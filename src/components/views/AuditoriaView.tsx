@@ -85,15 +85,15 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-600" aria-hidden="true" />
+          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
             Libro de Auditoría Inmutable & Seguridad
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             Trazabilidad dual: eventos operativos y cadena criptográfica SHA-256 con quién, cuándo, tabla, acción e IP.
           </p>
         </div>
@@ -102,19 +102,20 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
           type="button"
           onClick={() => refetch()}
           aria-label="Actualizar eventos de auditoría"
-          className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+          className="px-2.5 py-1 rounded-none bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
         >
-          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          <RefreshCw className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
           Actualizar Eventos
         </button>
       </div>
 
       {/* Filter */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
           <div className="relative min-w-[260px] flex-1 max-w-md">
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+              className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2"
+              strokeWidth={1.5}
               aria-hidden="true"
             />
             <input
@@ -123,14 +124,14 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
               aria-label="Buscar eventos de auditoría por tabla, acción, usuario o hash"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full pl-8 pr-2.5 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
             />
           </div>
 
           <div
             role="group"
             aria-label="Filtrar por origen de auditoría"
-            className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-xl gap-1"
+            className="inline-flex items-center p-0.5 bg-[#FFFFFF] border border-[#111827] rounded-none gap-1"
           >
             {OPCIONES_ORIGEN.map((opcion) => {
               const activo = filtroOrigen === opcion.value;
@@ -140,17 +141,17 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
                   type="button"
                   aria-pressed={activo}
                   onClick={() => setFiltroOrigen(opcion.value)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-none text-[11px] font-semibold cursor-pointer flex items-center gap-1.5 border ${
                     activo
-                      ? 'bg-[#1E3A5F] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+                      ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                      : 'bg-[#FFFFFF] text-[#111827] border-transparent hover:bg-[#F3F4F6]'
                   }`}
                 >
                   {opcion.value === 'ENCADENADA' && (
-                    <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Link2 className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                   )}
                   {opcion.value === 'OPERATIVA' && (
-                    <Database className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Database className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                   )}
                   {opcion.label}
                 </button>
@@ -159,35 +160,35 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
           </div>
         </div>
 
-        <div className="text-xs text-slate-500 shrink-0">
-          Registros mostrados: <strong className="text-slate-900">{filtrados.length}</strong>
+        <div className="text-[11px] text-[#4B5563] shrink-0 tabular-nums">
+          Registros mostrados: <strong className="text-[#111827]">{filtrados.length}</strong>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-x-auto">
-        <table className="w-full text-xs text-left">
-          <thead className="bg-slate-50 text-slate-600 font-semibold uppercase text-[10px]">
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-x-auto">
+        <table className="w-full text-[11px] text-left border-collapse bg-[#FFFFFF]">
+          <thead className="bg-[#FFFFFF] text-[#111827] font-bold text-[10.5px] border-b border-[#111827]">
             <tr>
-              <th className="py-3 px-4">Fecha y Hora</th>
-              <th className="py-3 px-4">Origen</th>
-              <th className="py-3 px-4">Usuario</th>
-              <th className="py-3 px-4">Tabla Afectada</th>
-              <th className="py-3 px-3 text-center">Acción</th>
-              <th className="py-3 px-3 font-mono">IP Origen</th>
-              <th className="py-3 px-4 text-center">Detalle</th>
+              <th className="py-1.5 px-3">Fecha y Hora</th>
+              <th className="py-1.5 px-3">Origen</th>
+              <th className="py-1.5 px-3">Usuario</th>
+              <th className="py-1.5 px-3">Tabla Afectada</th>
+              <th className="py-1.5 px-3 text-center">Acción</th>
+              <th className="py-1.5 px-3 font-mono">IP Origen</th>
+              <th className="py-1.5 px-3 text-center">Detalle</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#E5E7EB]">
             {isLoading ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-slate-400">
+                <td colSpan={7} className="py-6 text-center text-[#4B5563] text-[11px]">
                   Cargando eventos de auditoría...
                 </td>
               </tr>
             ) : filtrados.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-slate-400">
+                <td colSpan={7} className="py-6 text-center text-[#4B5563] text-[11px]">
                   No hay registros de auditoría que coincidan con los filtros seleccionados.
                 </td>
               </tr>
@@ -195,64 +196,58 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
               filtrados.map((r) => {
                 const encadenado = esOrigenEncadenado(r);
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                  <tr key={r.id} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[11px]">
+                    <td className="py-1.5 px-3 font-mono text-[#4B5563] whitespace-nowrap tabular-nums">
                       {formatearFechaHora(r.createdAt)}
                     </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-1.5 px-3 whitespace-nowrap">
                       {encadenado ? (
                         <span
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]"
                           title="Registro sellado en cadena criptográfica SHA-256"
                         >
-                          <Link2 className="w-3 h-3 text-indigo-600" aria-hidden="true" />
+                          <Link2 className="w-3 h-3 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                           Encadenada SHA-256
                         </span>
                       ) : (
                         <span
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#4B5563] border border-[#111827]"
                           title="Registro operativo estándar"
                         >
-                          <Database className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                          <Database className="w-3 h-3 text-[#4B5563]" strokeWidth={1.5} aria-hidden="true" />
                           Operativa
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">
+                    <td className="py-1.5 px-3 font-semibold text-[#111827]">
                       {r.usuarioEmail || r.usuarioId || 'Sistema'}
                     </td>
-                    <td className="py-3 px-4 font-mono text-blue-900 font-bold">
+                    <td className="py-1.5 px-3 font-mono text-[#111827] font-bold">
                       {r.tablaAfectada}
                     </td>
-                    <td className="py-3 px-3 text-center">
+                    <td className="py-1.5 px-3 text-center">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          r.accion === 'INSERT'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : r.accion === 'UPDATE'
-                              ? 'bg-blue-100 text-blue-800'
-                              : r.accion === 'ANULAR'
-                                ? 'bg-rose-100 text-rose-800'
-                                : r.accion === 'CIERRE_PERIODO'
-                                  ? 'bg-purple-100 text-purple-800'
-                                  : 'bg-slate-100 text-slate-800'
+                        className={`px-2 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] border ${
+                          r.accion === 'ANULAR'
+                            ? 'border-[#111827] text-[#B91C1C]'
+                            : 'border-[#111827] text-[#111827]'
                         }`}
                       >
                         {r.accion}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-mono text-slate-500">
+                    <td className="py-1.5 px-3 font-mono text-[#4B5563] tabular-nums">
                       {r.direccionIp || '—'}
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-1.5 px-3 text-center">
                       <button
                         type="button"
                         onClick={() => abrirDetalle(r)}
                         aria-label={`Ver detalle de auditoría para ${r.tablaAfectada} (${r.accion})`}
-                        className="p-1 rounded-lg text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                        className="p-1 rounded-none border border-transparent hover:border-[#111827] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
                         title="Ver comparación de datos e integridad"
                       >
-                        <Eye className="w-4 h-4" aria-hidden="true" />
+                        <Eye className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </td>
                   </tr>
@@ -269,32 +264,32 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="auditoria-modal-titulo"
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#111827]/50 flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 space-y-4 border border-slate-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="bg-[#FFFFFF] rounded-none max-w-2xl w-full p-4 space-y-3 border border-[#111827] max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-[#111827] pb-2.5">
               <div className="space-y-1">
                 <h3
                   id="auditoria-modal-titulo"
-                  className="font-bold text-slate-900 text-sm flex items-center gap-2 flex-wrap"
+                  className="font-bold text-[#111827] text-[12px] flex items-center gap-2 flex-wrap"
                 >
-                  <FileCode2 className="w-4 h-4 text-blue-600" aria-hidden="true" />
+                  <FileCode2 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                   <span>
                     Auditoría: {selectedRecord.tablaAfectada} ({selectedRecord.accion})
                   </span>
                   {selectedEsEncadenado ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                      <Link2 className="w-3 h-3 text-indigo-600" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                      <Link2 className="w-3 h-3 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                       Encadenada SHA-256
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                      <Database className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#4B5563] border border-[#111827]">
+                      <Database className="w-3 h-3 text-[#4B5563]" strokeWidth={1.5} aria-hidden="true" />
                       Operativa
                     </span>
                   )}
                 </h3>
-                <p className="font-mono text-[11px] text-slate-500">
+                <p className="font-mono text-[10.5px] text-[#4B5563] tabular-nums">
                   {formatearFechaHora(selectedRecord.createdAt)} · Registro: {selectedRecord.registroId || '—'}
                 </p>
               </div>
@@ -303,31 +298,31 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
                 type="button"
                 onClick={cerrarDetalle}
                 aria-label="Cerrar detalle de auditoría"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1 rounded-none text-[#111827] hover:bg-[#F3F4F6] border border-transparent hover:border-[#111827] cursor-pointer"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
 
             {tieneIntegridadSha256 && (
               <section
                 aria-label="Integridad criptográfica SHA-256"
-                className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-2.5"
+                className="rounded-none border border-[#111827] bg-[#FFFFFF] p-3 space-y-2.5"
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
-                    <ShieldCheck className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[#E5E7EB] pb-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#111827]">
+                    <ShieldCheck className="w-4 h-4 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                     <span>Integridad Criptográfica SHA-256</span>
                   </div>
-                  <span className="text-[11px] font-medium text-indigo-800">
+                  <span className="text-[10.5px] font-medium text-[#4B5563]">
                     Origen encadenado verificado en libro inmutable
                   </span>
                 </div>
 
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2 text-[11px]">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-indigo-900 text-[11px]">
+                      <span className="font-semibold text-[#111827] text-[10.5px]">
                         Hash Actual (SHA-256):
                       </span>
                       {selectedRecord.hashActual && (
@@ -335,30 +330,30 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
                           type="button"
                           onClick={() => handleCopyHash('actual', selectedRecord.hashActual!)}
                           aria-label="Copiar hash actual SHA-256"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100/70 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
                         >
                           {copiedHash === 'actual' ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                              <Check className="w-3 h-3 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                               Copiado
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3 h-3" aria-hidden="true" />
+                              <Copy className="w-3 h-3 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                               Copiar
                             </>
                           )}
                         </button>
                       )}
                     </div>
-                    <code className="block w-full p-2 rounded-lg bg-white border border-indigo-200/80 font-mono text-[11px] text-slate-800 break-all select-all">
+                    <code className="block w-full p-2 rounded-none bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] break-all select-all">
                       {selectedRecord.hashActual || '—'}
                     </code>
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-indigo-900 text-[11px]">
+                      <span className="font-semibold text-[#111827] text-[10.5px]">
                         Hash Anterior (SHA-256):
                       </span>
                       {selectedRecord.hashAnterior && (
@@ -366,23 +361,23 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
                           type="button"
                           onClick={() => handleCopyHash('anterior', selectedRecord.hashAnterior!)}
                           aria-label="Copiar hash anterior SHA-256"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100/70 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
                         >
                           {copiedHash === 'anterior' ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                              <Check className="w-3 h-3 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                               Copiado
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3 h-3" aria-hidden="true" />
+                              <Copy className="w-3 h-3 text-[#111827]" strokeWidth={1.5} aria-hidden="true" />
                               Copiar
                             </>
                           )}
                         </button>
                       )}
                     </div>
-                    <code className="block w-full p-2 rounded-lg bg-white border border-indigo-200/80 font-mono text-[11px] text-slate-700 break-all select-all">
+                    <code className="block w-full p-2 rounded-none bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#4B5563] break-all select-all">
                       {selectedRecord.hashAnterior || 'Génesis (primer eslabón de la cadena)'}
                     </code>
                   </div>
@@ -390,18 +385,18 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
               </section>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
               <div>
-                <span className="font-bold text-slate-700 block mb-1">Datos Previos:</span>
-                <pre className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-[11px] overflow-auto max-h-56">
+                <span className="font-bold text-[#111827] block mb-1">Datos Previos:</span>
+                <pre className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827] font-mono text-[11px] text-[#111827] overflow-auto max-h-56">
                   {selectedRecord.datosAnteriores
                     ? JSON.stringify(selectedRecord.datosAnteriores, null, 2)
                     : '(Ninguno)'}
                 </pre>
               </div>
               <div>
-                <span className="font-bold text-slate-700 block mb-1">Datos Nuevos:</span>
-                <pre className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-[11px] overflow-auto max-h-56">
+                <span className="font-bold text-[#111827] block mb-1">Datos Nuevos:</span>
+                <pre className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827] font-mono text-[11px] text-[#111827] overflow-auto max-h-56">
                   {selectedRecord.datosNuevos
                     ? JSON.stringify(selectedRecord.datosNuevos, null, 2)
                     : '(Ninguno)'}
@@ -409,11 +404,11 @@ export const AuditoriaView: React.FC<AuditoriaViewProps> = ({ empresaId }) => {
               </div>
             </div>
 
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-end pt-2 border-t border-[#111827]">
               <button
                 type="button"
                 onClick={cerrarDetalle}
-                className="px-4 py-2 bg-[#1E3A5F] text-white font-bold text-xs rounded-xl hover:bg-[#162d4a] transition cursor-pointer"
+                className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none cursor-pointer"
               >
                 Cerrar
               </button>

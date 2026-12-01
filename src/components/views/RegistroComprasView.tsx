@@ -734,34 +734,38 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   const cuadre = libroReporte?.cuadreLibroDiario;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-[#FFFFFF] text-[#111827]">
       {/* Top Banner Navigation & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111827] pb-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+          <h2 className="text-base font-bold text-[#111827] flex items-center gap-2">
+            <FileSpreadsheet className="w-4 h-4 text-[#111827]" />
             Registro de Compras Electrónico (RCE) — Formato SIRE 8.4
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             Digitación rápida de teclado, contabilización automática por reglas PCGE, libro oficial y cuadre con Libro Diario.
           </p>
         </div>
 
         {/* Tab switcher & New Button */}
-        <div className="flex items-center gap-2">
-          <div className="flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center bg-[#FFFFFF] border-b border-[#E5E7EB]">
             <button
               onClick={() => setActiveTab('LIBRO')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                activeTab === 'LIBRO' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-none text-[11px] transition cursor-pointer border-b-2 ${
+                activeTab === 'LIBRO'
+                  ? 'border-[#111827] font-bold text-[#111827] bg-[#FFFFFF]'
+                  : 'border-transparent text-[#4B5563] hover:text-[#111827] bg-[#FFFFFF]'
               }`}
             >
               Consulta Libro (8.4)
             </button>
             <button
               onClick={() => setActiveTab('DIGITACION')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'DIGITACION' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-none text-[11px] transition flex items-center gap-1.5 cursor-pointer border-b-2 ${
+                activeTab === 'DIGITACION'
+                  ? 'border-[#111827] font-bold text-[#111827] bg-[#FFFFFF]'
+                  : 'border-transparent text-[#4B5563] hover:text-[#111827] bg-[#FFFFFF]'
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -770,8 +774,10 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
             </button>
             <button
               onClick={() => setActiveTab('IMPORTAR')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'IMPORTAR' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-none text-[11px] transition flex items-center gap-1.5 cursor-pointer border-b-2 ${
+                activeTab === 'IMPORTAR'
+                  ? 'border-[#111827] font-bold text-[#111827] bg-[#FFFFFF]'
+                  : 'border-transparent text-[#4B5563] hover:text-[#111827] bg-[#FFFFFF]'
               }`}
             >
               <Download className="w-3.5 h-3.5" />
@@ -781,10 +787,10 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
           <button
             onClick={() => setModalEstandarOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+            className="h-7 px-3 rounded-none bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer"
             title="Abrir vista previa y exportación del Registro de Compras"
           >
-            <FileText className="w-4 h-4 text-slate-700" />
+            <FileText className="w-3.5 h-3.5 text-[#111827]" />
             <span>Reporte</span>
           </button>
         </div>
@@ -792,53 +798,55 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
       {/* Indicador de Cuadre con Libro Diario Banner */}
       {itemsCompras.length === 0 ? (
-        <div className="p-3 rounded-2xl border flex flex-col md:flex-row items-center justify-between gap-3 text-xs bg-slate-50 border-slate-200 text-slate-700">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-slate-200 text-slate-700">
+        <div className="p-3 rounded-none border border-[#111827] flex flex-col md:flex-row items-center justify-between gap-3 text-xs bg-[#FFFFFF] text-[#111827]">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827]">
               <Info className="w-4 h-4" />
             </div>
             <div>
-              <div className="font-bold flex items-center gap-2">
+              <div className="font-bold flex items-center gap-2 text-[11px]">
                 <span>Sin movimientos en el período</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border border-slate-200 text-slate-600">
+                <span className="px-1.5 py-0.5 rounded-none text-[10px] font-mono font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827]">
                   Periodo {periodo}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-[#4B5563]">
                 No se registran comprobantes de compras en el período seleccionado.
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3 font-mono text-[11px] shrink-0 text-slate-500">
-            <span>IGV Registro: <strong>S/ 0.00</strong></span>
+          <div className="flex items-center gap-3 font-mono text-[11px] shrink-0 text-[#4B5563] tabular-nums">
+            <span>IGV Registro: <strong className="text-[#111827]">S/ 0.00</strong></span>
             <span>|</span>
-            <span>Cuenta 40111: <strong>S/ 0.00</strong></span>
+            <span>Cuenta 40111: <strong className="text-[#111827]">S/ 0.00</strong></span>
           </div>
         </div>
       ) : (
-        <div className={`p-3 rounded-2xl border flex flex-col md:flex-row items-center justify-between gap-3 text-xs ${
+        <div className={`p-3 rounded-none border flex flex-col md:flex-row items-center justify-between gap-3 text-xs bg-[#FFFFFF] ${
           cuadre?.estaCuadrado !== false
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-            : 'bg-amber-50 border-amber-200 text-amber-900'
+            ? 'border-[#111827] text-[#111827]'
+            : 'border-[#B91C1C] text-[#B91C1C]'
         }`}>
-          <div className="flex items-center gap-2">
-            <div className={`p-1.5 rounded-lg ${cuadre?.estaCuadrado !== false ? 'bg-emerald-200 text-emerald-800' : 'bg-amber-200 text-amber-800'}`}>
+          <div className="flex items-center gap-2.5">
+            <div className={`p-1.5 rounded-none border bg-[#FFFFFF] ${
+              cuadre?.estaCuadrado !== false ? 'border-[#111827] text-[#111827]' : 'border-[#B91C1C] text-[#B91C1C]'
+            }`}>
               {cuadre?.estaCuadrado !== false ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
             </div>
             <div>
-              <div className="font-bold flex items-center gap-2">
+              <div className="font-bold flex items-center gap-2 text-[11px]">
                 <span>{cuadre?.estaCuadrado !== false ? 'Libro Cuadrado con el Diario' : 'Descuadre Detectado con el Libro Diario'}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/70">
+                <span className="px-1.5 py-0.5 rounded-none text-[10px] font-mono font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827]">
                   Periodo {periodo}
                 </span>
               </div>
-              <div className="text-[11px] opacity-90">
+              <div className={`text-[11px] ${cuadre?.estaCuadrado !== false ? 'text-[#4B5563]' : 'text-[#B91C1C]'}`}>
                 {cuadre?.mensaje || 'El total de crédito fiscal IGV de compras coincide exactamente con la cuenta 40111 del Libro Diario.'}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-[11px] shrink-0">
+          <div className="flex items-center gap-3 font-mono text-[11px] shrink-0 text-[#111827] tabular-nums">
             <span>IGV Registro: <strong>S/ {libroReporte?.totales?.totalIgv?.toFixed(2) || '0.00'}</strong></span>
             <span>|</span>
             <span>Cuenta 40111 (Debe): <strong>S/ {cuadre?.totalDebeCuenta40111Diario?.toFixed(2) || '0.00'}</strong></span>
@@ -850,56 +858,56 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
       {/* VISTA 1: ASISTENTE DE REGISTRO COMPLETO (COMPROBANTES Y ASIENTO PCGE)       */}
       {/* ========================================================================= */}
       {activeTab === 'DIGITACION' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Columna Izquierda: Formulario Estructurado y Completo (8 cols) */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 space-y-3">
             {/* Cabecera del Asistente */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-[#E6EDFE] text-[#2457D6]">
-                    <Sparkles className="w-5 h-5" />
+                  <div className="p-1.5 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827]">
+                    <Sparkles className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm">
+                  <h3 className="font-bold text-[#111827] text-xs uppercase tracking-wide">
                     Asistente de Registro Completo de Compras
                   </h3>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-[#4B5563] mt-0.5">
                   Registro detallado con bases gravadas (destinos 1, 2, 3), exoneradas, ISC, ICBPER, SPOT, percepciones, retenciones y centros de costo.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
-                <span className="px-2.5 py-1 rounded-md bg-[#F1F4F9] border border-[#E3E8EF] font-bold text-slate-700">
+              <div className="flex items-center gap-2 text-[10px] text-[#111827] font-mono">
+                <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] border border-[#111827] font-semibold text-[#111827]">
                   Ctrl+Enter: Registrar
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-[#F1F4F9] border border-[#E3E8EF] font-bold text-slate-700">
+                <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] border border-[#111827] font-semibold text-[#111827]">
                   Ctrl+N: Nuevo
                 </span>
               </div>
             </div>
 
             {bannerError && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+              <div className="p-3 rounded-none bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
                 <span>{bannerError}</span>
               </div>
             )}
 
             {/* 1. Comprobante, Fechas y Moneda */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs space-y-3">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-2 text-xs font-bold text-slate-800">
-                <FileText className="w-4 h-4 text-[#2457D6]" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#111827] border-b border-[#111827] pb-0.5 mb-2">
+                <FileText className="w-3.5 h-3.5 text-[#111827]" />
                 <span>1. Datos del Comprobante y Fechas</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Tipo Comprobante</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Tipo Comprobante</label>
                   <select
                     value={formTipo}
                     onChange={(e) => setFormTipo(e.target.value as any)}
-                    className="w-full text-xs font-semibold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   >
                     <option value="01">01 - Factura Electrónica</option>
                     <option value="03">03 - Boleta de Venta</option>
@@ -910,35 +918,35 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Serie</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Serie</label>
                   <input
                     type="text"
                     maxLength={10}
                     value={formSerie}
                     onChange={(e) => setFormSerie(e.target.value.toUpperCase())}
                     placeholder="F001"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-xl uppercase bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none uppercase bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Número Correlativo</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Número Correlativo</label>
                   <input
                     type="text"
                     value={formNumero}
                     onChange={(e) => setFormNumero(e.target.value)}
                     placeholder="00012345"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Moneda y T/C</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Moneda y T/C</label>
                   <div className="flex gap-1.5">
                     <select
                       value={formMoneda}
                       onChange={(e) => setFormMoneda(e.target.value as any)}
-                      className="w-20 text-xs font-bold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC]"
+                      className="w-20 h-6 px-1.5 text-[11px] font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                     >
                       <option value="PEN">PEN (S/)</option>
                       <option value="USD">USD ($)</option>
@@ -949,7 +957,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       value={formTipoCambio}
                       onChange={(e) => setFormTipoCambio(parseFloat(e.target.value) || 1.0)}
                       placeholder="1.000"
-                      className="flex-1 text-xs font-mono font-bold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] text-right"
+                      className="flex-1 h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                       title="Tipo de cambio aplicable"
                     />
                   </div>
@@ -958,61 +966,61 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Fecha Emisión</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Fecha Emisión</label>
                   <input
                     type="date"
                     value={formFechaEmision}
                     onChange={(e) => setFormFechaEmision(e.target.value)}
-                    className="w-full text-xs font-semibold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Fecha Vencimiento</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Fecha Vencimiento</label>
                   <input
                     type="date"
                     value={formFechaVencimiento}
                     onChange={(e) => setFormFechaVencimiento(e.target.value)}
-                    className="w-full text-xs font-semibold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Fecha Contable</label>
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Fecha Contable</label>
                   <input
                     type="date"
                     value={formFechaContable}
                     onChange={(e) => setFormFechaContable(e.target.value)}
-                    className="w-full text-xs font-semibold p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Glosa de la Operación</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Glosa de la Operación</label>
                 <input
                   type="text"
                   value={formGlosa}
                   onChange={(e) => setFormGlosa(e.target.value)}
                   placeholder={`Ej: Compra de mercaderías según factura ${formSerie}-${formNumero || '00000001'}`}
-                  className="w-full text-xs p-2 border border-slate-300 rounded-xl bg-[#F7F9FC] focus:bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                  className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
             </div>
 
             {/* 2. Proveedor y Validación SUNAT en Tiempo Real */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                  <Building2 className="w-4 h-4 text-[#2457D6]" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between border-b border-[#111827] pb-0.5 mb-2">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#111827]">
+                  <Building2 className="w-3.5 h-3.5 text-[#111827]" />
                   <span>2. Proveedor y Situación Tributaria SUNAT</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setModalAltaProveedor(true)}
-                  className="text-xs font-bold text-[#2457D6] hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                  className="px-2 h-6 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] text-[10.5px] font-semibold rounded-none flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> + Alta Rápida de Proveedor
+                  <Plus className="w-3 h-3" /> + Alta Rápida de Proveedor
                 </button>
               </div>
 
@@ -1034,9 +1042,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       }
                     }}
                     placeholder="Consultar RUC (11 dígitos, ej. 20100070970)..."
-                    className="w-full text-xs font-mono font-bold pl-3 pr-20 py-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                    className="w-full h-6 text-[11px] font-mono font-bold pl-2.5 pr-14 border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono font-semibold text-slate-400">
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono font-semibold text-[#4B5563]">
                     {rucBusquedaDirecta.length}/11
                   </span>
                 </div>
@@ -1045,11 +1053,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   type="button"
                   onClick={() => handleConsultarRucEnRegistro(false)}
                   disabled={consultarRucMutation.isPending || rucBusquedaDirecta.length !== 11}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer ${
-                    consultarRucMutation.isPending || rucBusquedaDirecta.length !== 11
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-[#2457D6] hover:bg-blue-700 text-white'
-                  }`}
+                  className="h-6 px-3 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {consultarRucMutation.isPending ? (
                     <>
@@ -1066,15 +1070,15 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               </div>
 
               {errorConsultaRuc && (
-                <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                <div className="p-2 rounded-none bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#B91C1C] shrink-0" />
                   <span>{errorConsultaRuc}</span>
                 </div>
               )}
 
               {/* Selector de lista de proveedores registrados */}
               <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#4B5563]">
                   O seleccionar de catálogo registrado:
                 </label>
                 <select
@@ -1087,7 +1091,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       setResultadoConsultaRuc(null);
                     }
                   }}
-                  className="w-full text-xs font-semibold p-2 border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-[#2457D6] outline-none"
+                  className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 >
                   <option value="">-- Seleccionar proveedor del catálogo --</option>
                   {anexosList.map((a: any) => (
@@ -1100,39 +1104,43 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
               {/* Ficha Tributaria del Proveedor */}
               {(proveedorSeleccionado || resultadoConsultaRuc) && (
-                <div className="p-3 bg-[#F7F9FC] border border-[#E3E8EF] rounded-xl space-y-2 text-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div className="p-3 bg-[#FFFFFF] border border-[#111827] rounded-none space-y-2 text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5E7EB] pb-2">
                     <div>
-                      <div className="font-mono font-bold text-slate-900 text-xs">
+                      <div className="font-mono font-bold text-[#111827] text-[11px]">
                         RUC: {proveedorSeleccionado?.numeroDocumento || resultadoConsultaRuc?.ruc}
                       </div>
-                      <div className="font-bold text-slate-800 text-xs mt-0.5">
+                      <div className="font-bold text-[#111827] text-[11px] mt-0.5">
                         {proveedorSeleccionado?.razonSocial || resultadoConsultaRuc?.razonSocial}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {/* Estado */}
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 ${
+                      <span className={`px-1.5 py-0.5 rounded-none text-[10px] font-semibold flex items-center gap-1 bg-[#FFFFFF] border ${
                         (proveedorSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado) === 'ACTIVO'
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          : 'bg-rose-100 text-rose-800 border border-rose-300'
+                          ? 'border-[#111827] text-[#111827]'
+                          : 'border-[#B91C1C] text-[#B91C1C]'
                       }`}>
-                        <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                        <ShieldCheck className={`w-3 h-3 ${
+                          (proveedorSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado) === 'ACTIVO'
+                            ? 'text-[#111827]'
+                            : 'text-[#B91C1C]'
+                        }`} />
                         {proveedorSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado || 'ACTIVO'}
                       </span>
 
                       {/* Condición */}
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 ${
+                      <span className={`px-1.5 py-0.5 rounded-none text-[10px] font-semibold flex items-center gap-1 bg-[#FFFFFF] border ${
                         (proveedorSeleccionado?.condicionSunat || resultadoConsultaRuc?.condicion) === 'HABIDO'
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          : 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
+                          ? 'border-[#111827] text-[#111827]'
+                          : 'border-[#B91C1C] text-[#B91C1C]'
                       }`}>
                         {(proveedorSeleccionado?.condicionSunat || resultadoConsultaRuc?.condicion) === 'HABIDO' ? (
                           'HABIDO'
                         ) : (
                           <>
-                            <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
+                            <AlertTriangle className="w-3 h-3 text-[#B91C1C] shrink-0" />
                             <span>NO HABIDO</span>
                           </>
                         )}
@@ -1140,8 +1148,8 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-slate-600">
-                    <span className="font-semibold text-slate-700">Dirección Fiscal: </span>
+                  <div className="text-[11px] text-[#4B5563]">
+                    <span className="font-semibold text-[#111827]">Dirección Fiscal: </span>
                     {proveedorSeleccionado?.direccion || resultadoConsultaRuc?.direccion || 'Sin dirección registrada'}
                   </div>
                 </div>
@@ -1149,14 +1157,14 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
             </div>
 
             {/* 3. Bases Imponibles y Tributos SUNAT (Asiento Completo) */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                  <Coins className="w-4 h-4 text-[#2457D6]" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between border-b border-[#111827] pb-0.5 mb-2">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#111827]">
+                  <Coins className="w-3.5 h-3.5 text-[#111827]" />
                   <span>3. Bases Imponibles y Tributos del Comprobante</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-[11px] font-bold text-slate-600">Tasa IGV:</label>
+                  <label className="text-[10.5px] font-semibold text-[#4B5563]">Tasa IGV:</label>
                   <select
                     value={formTasaIgv}
                     onChange={(e) => {
@@ -1164,7 +1172,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       setFormTasaIgv(tasa);
                       recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, formIcbper, formOtrosTributos, tasa);
                     }}
-                    className="text-xs font-bold px-2 py-1 border border-slate-300 rounded-lg bg-[#F7F9FC]"
+                    className="h-6 text-[11px] font-bold px-2 border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   >
                     <option value={0.18}>18% (General: 16% IGV + 2% IPM)</option>
                     <option value={0.10}>10% (Ley 31556 / 32219: 8% IGV + 2% IPM - Hasta 2026)</option>
@@ -1174,12 +1182,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               </div>
 
               {formTasaIgv === 0.10 && (
-                <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 p-2.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px]">
+                  <AlertTriangle className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold">Advertencia de Tasa Especial (Ley 31556 ampliada por Ley 32219): </span>
                     Tasa reducida del 10% (8% IGV + 2% IPM) aplicable a micro y pequeñas empresas del rubro restaurantes, hoteles y alojamientos turísticos que califiquen según ley.
-                    <span className="block mt-0.5 text-[11px] text-amber-700">
+                    <span className="block mt-0.5 text-[11px] text-[#4B5563]">
                       <strong>Vigencia oficial:</strong> Rige hasta el 31/12/2026. Conforme a la Ley 32219, para el ejercicio fiscal 2027 la tasa especial será del 14% (12% IGV + 2% IPM) y en 2028 retornará al 18% general.
                     </span>
                   </div>
@@ -1187,12 +1195,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               )}
 
               {formTasaIgv === 0.14 && (
-                <div className="flex items-start gap-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs">
-                  <AlertTriangle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 p-2.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px]">
+                  <AlertTriangle className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold">Tasa Especial 14% (Ley 32219 - Escalonamiento 2027): </span>
                     Tasa especial del 14% (12% IGV + 2% IPM) dispuesta por la Ley 32219 para el año fiscal 2027 para empresas del rubro turístico y gastronómico beneficiarias de la Ley 31556.
-                    <span className="block mt-0.5 text-[11px] text-blue-700">
+                    <span className="block mt-0.5 text-[11px] text-[#4B5563]">
                       <strong>Vigencia:</strong> 01/01/2027 al 31/12/2027. A partir del 01/01/2028 rige la tasa general del 18%.
                     </span>
                   </div>
@@ -1201,26 +1209,26 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
               {/* Fila 1: Las 4 Bases Imponibles Oficiales SUNAT */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="p-2.5 rounded-xl bg-blue-50/50 border border-blue-200">
-                  <label className="block text-[10.5px] font-bold text-blue-900 mb-1">
+                <div className="p-2.5 rounded-none bg-[#FFFFFF] border border-[#111827]">
+                  <label className="block text-[10.5px] font-bold text-[#111827] mb-0.5">
                     Base Gravada (Destino 1)
                   </label>
-                  <span className="text-[9.5px] text-slate-500 block mb-1">100% Crédito Fiscal</span>
+                  <span className="text-[9.5px] text-[#4B5563] block mb-1">100% Crédito Fiscal</span>
                   <input
                     type="number"
                     step="0.01"
                     value={formBase || ''}
                     onChange={(e) => handleBaseChange(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-blue-300 rounded-lg bg-white text-right outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <label className="block text-[10.5px] font-bold text-slate-700 mb-1">
+                <div className="p-2.5 rounded-none bg-[#FFFFFF] border border-[#CBD5E1]">
+                  <label className="block text-[10.5px] font-bold text-[#111827] mb-0.5">
                     Base Gravada (Destino 2)
                   </label>
-                  <span className="text-[9.5px] text-slate-500 block mb-1">Prorrata / Común</span>
+                  <span className="text-[9.5px] text-[#4B5563] block mb-1">Prorrata / Común</span>
                   <input
                     type="number"
                     step="0.01"
@@ -1231,15 +1239,15 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       recalcularTotales(formBase, v, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, formIcbper, formOtrosTributos, formTasaIgv);
                     }}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white text-right outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <label className="block text-[10.5px] font-bold text-slate-700 mb-1">
+                <div className="p-2.5 rounded-none bg-[#FFFFFF] border border-[#CBD5E1]">
+                  <label className="block text-[10.5px] font-bold text-[#111827] mb-0.5">
                     Base Gravada (Destino 3)
                   </label>
-                  <span className="text-[9.5px] text-slate-500 block mb-1">Sin Crédito (Al Costo)</span>
+                  <span className="text-[9.5px] text-[#4B5563] block mb-1">Sin Crédito (Al Costo)</span>
                   <input
                     type="number"
                     step="0.01"
@@ -1250,15 +1258,15 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       recalcularTotales(formBase, formBaseDestino2, v, formBaseNoGravada, formExonerado, formIsc, formIcbper, formOtrosTributos, formTasaIgv);
                     }}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white text-right outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <label className="block text-[10.5px] font-bold text-slate-700 mb-1">
+                <div className="p-2.5 rounded-none bg-[#FFFFFF] border border-[#CBD5E1]">
+                  <label className="block text-[10.5px] font-bold text-[#111827] mb-0.5">
                     No Gravada / Exonerada
                   </label>
-                  <span className="text-[9.5px] text-slate-500 block mb-1">Sin IGV (Destino 4)</span>
+                  <span className="text-[9.5px] text-[#4B5563] block mb-1">Sin IGV (Destino 4)</span>
                   <input
                     type="number"
                     step="0.01"
@@ -1269,7 +1277,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, v, formExonerado, formIsc, formIcbper, formOtrosTributos, formTasaIgv);
                     }}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white text-right outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
               </div>
@@ -1277,7 +1285,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               {/* Fila 2: Tributos Complementarios (IGV, ISC, ICBPER, Otros y Total) */}
               <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 pt-1">
                 <div>
-                  <label className="block text-[10.5px] font-bold text-blue-900 mb-1">
+                  <label className="block text-[10.5px] font-bold text-[#111827] mb-1">
                     IGV (S/)
                   </label>
                   <input
@@ -1286,12 +1294,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     value={formIgv || ''}
                     onChange={(e) => setFormIgv(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-blue-300 rounded-lg bg-white text-right outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10.5px] font-bold text-slate-700 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">
                     I.S.C. (S/)
                   </label>
                   <input
@@ -1304,12 +1312,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, v, formIcbper, formOtrosTributos, formTasaIgv);
                     }}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white text-right outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10.5px] font-bold text-slate-700 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">
                     ICBPER (Bolsa)
                   </label>
                   <input
@@ -1322,12 +1330,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, v, formOtrosTributos, formTasaIgv);
                     }}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white text-right outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10.5px] font-bold text-slate-700 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">
                     Otros Tributos
                   </label>
                   <input
@@ -1340,12 +1348,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, formIcbper, v, formTasaIgv);
                     }}
                     placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold p-2 border border-slate-300 rounded-lg bg-white text-right outline-none"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                   />
                 </div>
 
                 <div className="col-span-2">
-                  <label className="block text-[10.5px] font-bold text-[#2457D6] mb-1">
+                  <label className="block text-[10.5px] font-bold text-[#111827] mb-1">
                     Total Comprobante (Precio con IGV)
                   </label>
                   <input
@@ -1354,17 +1362,17 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     value={formTotal || ''}
                     onChange={(e) => handleTotalChange(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
-                    className="w-full text-sm font-mono font-black text-[#2457D6] p-2 border-2 border-blue-400 rounded-lg bg-blue-50/40 text-right outline-none focus:ring-2 focus:ring-[#2457D6]"
+                    className="w-full h-6 px-2 text-[11px] font-mono font-black tabular-nums text-[#111827] border border-[#111827] rounded-none bg-[#FFFFFF] text-right outline-none"
                   />
                 </div>
               </div>
 
               {/* Selector de Tratamiento de Tributos No Recuperables (NIC 2 Costo vs Gasto) */}
               {(formIsc > 0 || formIcbper > 0 || formOtrosTributos > 0) && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between p-2.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-800">Tratamiento Tributos No Recuperables:</span>
-                    <span className="text-[11px] text-slate-500">(ISC, ICBPER y Otros recargos)</span>
+                    <span className="font-bold text-[#111827]">Tratamiento Tributos No Recuperables:</span>
+                    <span className="text-[10.5px] text-[#4B5563]">(ISC, ICBPER y Otros recargos)</span>
                   </div>
                   <div className="flex items-center gap-4">
                     <label className="flex items-center gap-1.5 cursor-pointer font-medium">
@@ -1373,7 +1381,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                         name="tratamientoTributos"
                         checked={formTratamientoTributos === 'COSTO'}
                         onChange={() => setFormTratamientoTributos('COSTO')}
-                        className="text-[#2457D6]"
+                        className="accent-[#111827]"
                       />
                       <span>Mayor costo existencias (NIC 2 / Cta 60111)</span>
                     </label>
@@ -1383,7 +1391,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                         name="tratamientoTributos"
                         checked={formTratamientoTributos === 'GASTO'}
                         onChange={() => setFormTratamientoTributos('GASTO')}
-                        className="text-[#2457D6]"
+                        className="accent-[#111827]"
                       />
                       <span>Gasto por tributos (Cuentas 6412 / 6413 / 6491)</span>
                     </label>
@@ -1393,38 +1401,36 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
             </div>
 
             {/* 4. Regímenes de Recaudación SUNAT (SPOT, Percepción, Retención) */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs font-bold text-slate-800">
-                <div className="flex items-center gap-2">
-                  <Receipt className="w-4 h-4 text-[#2457D6]" />
-                  <span>4. Regímenes de Recaudación (Detracción SPOT / Percepción / Retención)</span>
-                </div>
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#111827] border-b border-[#111827] pb-0.5 mb-2">
+                <Receipt className="w-3.5 h-3.5 text-[#111827]" />
+                <span>4. Regímenes de Recaudación (Detracción SPOT / Percepción / Retención)</span>
               </div>
 
               {/* Alerta de Incompatibilidad Normativa: Percepción + Retención */}
               {formTienePercepcion && formTieneRetencion && (
-                <div role="alert" className="p-3 bg-rose-50 border border-rose-300 rounded-xl flex items-start gap-2.5 text-xs text-rose-800">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div role="alert" className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] rounded-none flex items-start gap-2.5 text-[11px] text-[#B91C1C]">
+                  <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
                   <div>
-                    <strong className="font-bold">COMBINACIÓN BLOQUEADA:</strong> Un comprobante no puede estar sujeto simultáneamente al Régimen de Percepciones y al Régimen de Retenciones del IGV (RS 037-2002/SUNAT y Ley 28053). Desactive uno de los dos regímenes para poder registrar. <span className="font-semibold text-rose-900">[SUPUESTO A VALIDAR con contador]</span>
+                    <strong className="font-bold">COMBINACIÓN BLOQUEADA:</strong> Un comprobante no puede estar sujeto simultáneamente al Régimen de Percepciones y al Régimen de Retenciones del IGV (RS 037-2002/SUNAT y Ley 28053). Desactive uno de los dos regímenes para poder registrar. <span className="font-semibold text-[#B91C1C]">[SUPUESTO A VALIDAR con contador]</span>
                   </div>
                 </div>
               )}
 
               {/* Advertencia Normativa: Detracción SPOT + Retención */}
               {formTieneDetraccion && formTieneRetencion && (
-                <div role="alert" className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-2.5 text-xs text-amber-800">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div role="alert" className="p-2.5 bg-[#FFFFFF] border border-[#111827] rounded-none flex items-start gap-2.5 text-[11px] text-[#111827]">
+                  <AlertTriangle className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
                   <div>
-                    <strong className="font-bold">ADVERTENCIA NORMATIVA (R.S. 037-2002/SUNAT):</strong> Según el Art. 5 inc. a de la norma, las operaciones sujetas al Sistema de Detracciones (SPOT) están excluidas de la Retención del IGV. Verifique si corresponde aplicar ambas en esta operación. <span className="font-semibold text-amber-900">[SUPUESTO A VALIDAR con contador]</span>
+                    <strong className="font-bold">ADVERTENCIA NORMATIVA (R.S. 037-2002/SUNAT):</strong> Según el Art. 5 inc. a de la norma, las operaciones sujetas al Sistema de Detracciones (SPOT) están excluidas de la Retención del IGV. Verifique si corresponde aplicar ambas en esta operación. <span className="font-semibold text-[#111827]">[SUPUESTO A VALIDAR con contador]</span>
                   </div>
                 </div>
               )}
 
               {/* Detracción SPOT */}
-              <div className={`p-3 rounded-xl border transition ${formTieneDetraccion ? 'bg-amber-50/60 border-amber-300' : 'bg-[#F7F9FC] border-slate-200'}`}>
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <div className={`p-3 rounded-none border bg-[#FFFFFF] ${formTieneDetraccion ? 'border-[#111827]' : 'border-[#CBD5E1]'}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[11px] font-bold text-[#111827] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formTieneDetraccion}
@@ -1441,12 +1447,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           setFormJustificacionTasaDetraccion('');
                         }
                       }}
-                      className="rounded text-amber-600 focus:ring-amber-500 w-4 h-4"
+                      className="accent-[#111827] rounded-none w-3.5 h-3.5"
                     />
                     <span>Sujeto a Detracción SPOT (Banco de la Nación - Cuenta 4213)</span>
                   </label>
                   {formTieneDetraccion && (
-                    <span className="font-mono font-bold text-xs text-amber-800">
+                    <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[10px] font-semibold font-mono tabular-nums rounded-none">
                       Monto Detracción: S/ {formMontoDetraccion.toFixed(2)}
                     </span>
                   )}
@@ -1458,9 +1464,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   const bajoUmbral = itemOficial && itemOficial.umbralMinimo > 0 && formTotal > 0 && formTotal <= itemOficial.umbralMinimo;
 
                   return (
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-amber-200 text-xs">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-[#E5E7EB] text-xs">
                       <div className="md:col-span-2">
-                        <label className="block text-[10px] font-bold text-amber-900 mb-1">Catálogo Oficial Bien / Servicio</label>
+                        <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Catálogo Oficial Bien / Servicio</label>
                         <select
                           value={formCodigoBienDetraccion}
                           onChange={(e) => {
@@ -1473,7 +1479,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                               setFormJustificacionTasaDetraccion('');
                             }
                           }}
-                          className="w-full text-xs font-semibold p-1.5 border border-amber-300 rounded-lg bg-white"
+                          className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                         >
                           {CATALOGO_OFICIAL_DETRACCIONES_SUNAT.map((item) => (
                             <option key={item.codigo} value={item.codigo}>
@@ -1482,14 +1488,14 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           ))}
                         </select>
                         {bajoUmbral && (
-                          <span className="text-[10px] text-amber-800 font-semibold block mt-1">
+                          <span className="text-[10px] text-[#4B5563] font-semibold block mt-1">
                             Aviso: Importe (S/ {formTotal.toFixed(2)}) no supera el umbral oficial (S/ {itemOficial.umbralMinimo.toFixed(2)}). [SUPUESTO A VALIDAR: Verifique si aplica por acumulación].
                           </span>
                         )}
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-amber-900 mb-1">Tasa %</label>
+                        <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Tasa %</label>
                         <input
                           type="number"
                           step="0.5"
@@ -1499,24 +1505,24 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                             setFormPctDetraccion(p);
                             setFormMontoDetraccion(Number((formTotal * (p / 100)).toFixed(2)));
                           }}
-                          className="w-full text-xs font-mono font-bold p-1.5 border border-amber-300 rounded-lg bg-white text-right"
+                          className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-amber-900 mb-1">Nº Constancia Depósito</label>
+                        <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Nº Constancia Depósito</label>
                         <input
                           type="text"
                           value={formNroConstanciaDetraccion}
                           onChange={(e) => setFormNroConstanciaDetraccion(e.target.value)}
                           placeholder="Ej: 99012345"
-                          className="w-full text-xs font-mono p-1.5 border border-amber-300 rounded-lg bg-white"
+                          className="w-full h-6 px-2 text-[11px] font-mono border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                         />
                       </div>
 
                       {difiereTasa && (
-                        <div className="md:col-span-4 bg-amber-100/70 p-2.5 rounded-lg border border-amber-300">
-                          <label className="block text-[10px] font-bold text-amber-900 mb-1">
+                        <div className="md:col-span-4 bg-[#FFFFFF] p-2.5 rounded-none border border-[#B91C1C]">
+                          <label className="block text-[10px] font-bold text-[#B91C1C] mb-1">
                             Justificación visible de tasa especial (Tasa oficial: {itemOficial.porcentaje}% vs ingresada: {formPctDetraccion}%) *
                           </label>
                           <input
@@ -1524,7 +1530,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                             value={formJustificacionTasaDetraccion}
                             onChange={(e) => setFormJustificacionTasaDetraccion(e.target.value)}
                             placeholder="Indique convenio, resolución SUNAT o base legal que justifica tasa distinta"
-                            className="w-full text-xs p-1.5 border border-amber-400 rounded-lg bg-white"
+                            className="w-full h-6 px-2 text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                           />
                         </div>
                       )}
@@ -1534,9 +1540,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               </div>
 
               {/* Percepción de IGV */}
-              <div className={`p-3 rounded-xl border transition ${formTienePercepcion ? 'bg-purple-50/60 border-purple-300' : 'bg-[#F7F9FC] border-slate-200'}`}>
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <div className={`p-3 rounded-none border bg-[#FFFFFF] ${formTienePercepcion ? 'border-[#111827]' : 'border-[#CBD5E1]'}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[11px] font-bold text-[#111827] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formTienePercepcion}
@@ -1552,21 +1558,21 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           setFormMontoPercepcion(0);
                         }
                       }}
-                      className="rounded text-purple-600 focus:ring-purple-500 w-4 h-4"
+                      className="accent-[#111827] rounded-none w-3.5 h-3.5"
                     />
                     <span>Afecto a Régimen de Percepción de IGV (Suma al pasivo, imputa a cuenta 40113)</span>
                   </label>
                   {formTienePercepcion && (
-                    <span className="font-mono font-bold text-xs text-purple-800">
+                    <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[10px] font-semibold font-mono tabular-nums rounded-none">
                       Monto Percepción: S/ {formMontoPercepcion.toFixed(2)}
                     </span>
                   )}
                 </div>
 
                 {formTienePercepcion && (
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-purple-200 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-[#E5E7EB] text-xs">
                     <div>
-                      <label className="block text-[10px] font-bold text-purple-900 mb-1">Tasa % Percepción</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Tasa % Percepción</label>
                       <select
                         value={formPctPercepcion}
                         onChange={(e) => {
@@ -1574,7 +1580,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           setFormPctPercepcion(p);
                           setFormMontoPercepcion(Number((formTotal * (p / 100)).toFixed(2)));
                         }}
-                        className="w-full text-xs font-semibold p-1.5 border border-purple-300 rounded-lg bg-white"
+                        className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                       >
                         <option value={2.0}>2.0% (Ventas con agentes de percepción)</option>
                         <option value={0.5}>0.5% (Combustibles y derivados)</option>
@@ -1583,36 +1589,36 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-purple-900 mb-1">Monto Percepción (S/)</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Monto Percepción (S/)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={formMontoPercepcion || ''}
                         onChange={(e) => setFormMontoPercepcion(parseFloat(e.target.value) || 0)}
                         placeholder="0.00"
-                        className="w-full text-xs font-mono font-bold p-1.5 border border-purple-300 rounded-lg bg-white text-right"
+                        className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-purple-900 mb-1">Serie Percepción</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Serie Percepción</label>
                       <input
                         type="text"
                         value={formSeriePercepcion}
                         onChange={(e) => setFormSeriePercepcion(e.target.value.toUpperCase())}
                         placeholder="P001"
-                        className="w-full text-xs font-mono p-1.5 border border-purple-300 rounded-lg bg-white uppercase"
+                        className="w-full h-6 px-2 text-[11px] font-mono border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] uppercase outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-purple-900 mb-1">Número Percepción</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Número Percepción</label>
                       <input
                         type="text"
                         value={formNumeroPercepcion}
                         onChange={(e) => setFormNumeroPercepcion(e.target.value)}
                         placeholder="000123"
-                        className="w-full text-xs font-mono p-1.5 border border-purple-300 rounded-lg bg-white"
+                        className="w-full h-6 px-2 text-[11px] font-mono border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                       />
                     </div>
                   </div>
@@ -1620,9 +1626,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               </div>
 
               {/* Retención de IGV */}
-              <div className={`p-3 rounded-xl border transition ${formTieneRetencion ? 'bg-indigo-50/60 border-indigo-300' : 'bg-[#F7F9FC] border-slate-200'}`}>
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <div className={`p-3 rounded-none border bg-[#FFFFFF] ${formTieneRetencion ? 'border-[#111827]' : 'border-[#CBD5E1]'}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[11px] font-bold text-[#111827] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={formTieneRetencion}
@@ -1638,21 +1644,21 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           setFormMontoRetencion(0);
                         }
                       }}
-                      className="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4"
+                      className="accent-[#111827] rounded-none w-3.5 h-3.5"
                     />
                     <span>Afecto a Régimen de Retención de IGV (Resta del pago neto, imputa a cuenta 40114)</span>
                   </label>
                   {formTieneRetencion && (
-                    <span className="font-mono font-bold text-xs text-indigo-800">
+                    <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[10px] font-semibold font-mono tabular-nums rounded-none">
                       Monto Retenido: S/ {formMontoRetencion.toFixed(2)}
                     </span>
                   )}
                 </div>
 
                 {formTieneRetencion && (
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-indigo-200 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-[#E5E7EB] text-xs">
                     <div>
-                      <label className="block text-[10px] font-bold text-indigo-900 mb-1">Tasa % Retención</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Tasa % Retención</label>
                       <input
                         type="number"
                         value={formPctRetencion}
@@ -1661,41 +1667,41 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           setFormPctRetencion(p);
                           setFormMontoRetencion(Number((formTotal * (p / 100)).toFixed(2)));
                         }}
-                        className="w-full text-xs font-mono font-bold p-1.5 border border-indigo-300 rounded-lg bg-white text-right"
+                        className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-indigo-900 mb-1">Monto Retención (S/)</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Monto Retención (S/)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={formMontoRetencion || ''}
                         onChange={(e) => setFormMontoRetencion(parseFloat(e.target.value) || 0)}
                         placeholder="0.00"
-                        className="w-full text-xs font-mono font-bold p-1.5 border border-indigo-300 rounded-lg bg-white text-right"
+                        className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-indigo-900 mb-1">Serie Retención</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Serie Retención</label>
                       <input
                         type="text"
                         value={formSerieRetencion}
                         onChange={(e) => setFormSerieRetencion(e.target.value.toUpperCase())}
                         placeholder="R001"
-                        className="w-full text-xs font-mono p-1.5 border border-indigo-300 rounded-lg bg-white uppercase"
+                        className="w-full h-6 px-2 text-[11px] font-mono border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] uppercase outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-indigo-900 mb-1">Número Retención</label>
+                      <label className="block text-[10px] font-bold text-[#4B5563] mb-1">Número Retención</label>
                       <input
                         type="text"
                         value={formNumeroRetencion}
                         onChange={(e) => setFormNumeroRetencion(e.target.value)}
                         placeholder="000456"
-                        className="w-full text-xs font-mono p-1.5 border border-indigo-300 rounded-lg bg-white"
+                        className="w-full h-6 px-2 text-[11px] font-mono border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                       />
                     </div>
                   </div>
@@ -1704,24 +1710,24 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
             </div>
 
             {/* 5. Desglose Contable y Centros de Costo (U.Negocio) */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2 gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                  <Layers className="w-4 h-4 text-[#2457D6]" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between border-b border-[#111827] pb-0.5 mb-2 gap-2">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#111827]">
+                  <Layers className="w-3.5 h-3.5 text-[#111827]" />
                   <span>5. Distribución de Cuentas Contables y Centros de Costo</span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pb-1">
                   <button
                     type="button"
                     onClick={() => setModoDesglose(!modoDesglose)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                    className={`h-6 px-2.5 rounded-none text-[11px] font-semibold transition flex items-center gap-1.5 cursor-pointer border border-[#111827] ${
                       modoDesglose
-                        ? 'bg-[#2457D6] text-white shadow-xs'
-                        : 'bg-[#F1F4F9] text-slate-700 hover:bg-[#E8EDF6]'
+                        ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF]'
+                        : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
                     }`}
                   >
-                    <Split className="w-3.5 h-3.5" />
+                    <Split className="w-3 h-3" />
                     <span>{modoDesglose ? 'Desglose Multilínea Activo' : 'Cuenta Única (Modo Rápido)'}</span>
                   </button>
                 </div>
@@ -1729,23 +1735,24 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
               {!modoDesglose ? (
                 /* Modo Simple: Cuenta Única */
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-[#F7F9FC] border border-[#E3E8EF] rounded-xl text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-[#FFFFFF] border border-[#CBD5E1] rounded-none text-xs">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Cuenta Contable de Gasto/Costo (PCGE)</label>
+                    <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Cuenta Contable de Gasto/Costo (PCGE)</label>
                     <SelectorCuentaContable
                       value={formCuentaCompra}
                       onChange={(codigo) => setFormCuentaCompra(codigo)}
                       filtroPrefijo="6"
                       placeholder="Escriba código o presione [F2]..."
+                      tamano="compacto"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Destino Tributario SUNAT</label>
+                    <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Destino Tributario SUNAT</label>
                     <select
                       value={formTipoAdquisicion}
                       onChange={(e) => setFormTipoAdquisicion(e.target.value as any)}
-                      className="w-full text-xs font-semibold p-2 border border-slate-300 rounded-xl bg-white"
+                      className="w-full h-6 px-2 text-[11px] font-semibold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                     >
                       <option value="1">1: Gravada (100% Crédito Fiscal)</option>
                       <option value="2">2: Prorrata (Operaciones Mixtas)</option>
@@ -1757,22 +1764,22 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               ) : (
                 /* Modo Multilínea: Hasta 3 o más cuentas y centros de costo */
                 <div className="space-y-2.5">
-                  <div className="overflow-x-auto border border-[#E3E8EF] rounded-xl">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-[#F7F9FC] text-slate-700 font-bold border-b border-[#E3E8EF]">
+                  <div className="overflow-x-auto border border-[#111827] rounded-none">
+                    <table className="w-full text-[11px] text-left border-collapse">
+                      <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] text-[10.5px]">
                         <tr>
                           <th className="p-2 w-10 text-center">#</th>
-                          <th className="p-2 w-28">Monto (S/)</th>
+                          <th className="p-2 w-28 text-right">Monto (S/)</th>
                           <th className="p-2 w-32">Cta Contable</th>
                           <th className="p-2">Denominación</th>
                           <th className="p-2 w-32">Centro Costo</th>
                           <th className="p-2 w-12 text-center"></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody>
                         {lineasDesglose.map((item, idx) => (
-                          <tr key={item.id} className="hover:bg-slate-50">
-                            <td className="p-2 text-center font-bold text-slate-400">{idx + 1}</td>
+                          <tr key={item.id} className="border-b border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F8FAFC]">
+                            <td className="p-2 text-center font-bold text-[#4B5563]">{idx + 1}</td>
                             <td className="p-2">
                               <input
                                 type="number"
@@ -1785,7 +1792,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                   setLineasDesglose(copy);
                                 }}
                                 placeholder="0.00"
-                                className="w-full p-1.5 font-mono font-bold text-right border border-slate-300 rounded-lg bg-white"
+                                className="w-full h-6 px-1.5 text-[11px] font-mono font-bold tabular-nums text-right border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                               />
                             </td>
                             <td className="p-2 min-w-[140px]">
@@ -1814,7 +1821,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                   setLineasDesglose(copy);
                                 }}
                                 placeholder="Descripción del gasto / cuenta"
-                                className="w-full p-1.5 border border-slate-300 rounded-lg bg-white"
+                                className="w-full h-6 px-1.5 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                               />
                             </td>
                             <td className="p-2">
@@ -1826,7 +1833,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                   copy[idx].centroCostoId = val;
                                   setLineasDesglose(copy);
                                 }}
-                                className="w-full p-1.5 border border-slate-300 rounded-lg bg-white font-semibold"
+                                className="w-full h-6 px-1.5 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-semibold outline-none"
                               >
                                 <option value="CC-ADM">CC-ADM (Administración)</option>
                                 <option value="CC-VTAS">CC-VTAS (Ventas)</option>
@@ -1839,7 +1846,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setLineasDesglose(lineasDesglose.filter((_, i) => i !== idx))}
-                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded cursor-pointer"
+                                  className="p-1 bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
                                   title="Eliminar línea"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1868,17 +1875,17 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                           }
                         ]);
                       }}
-                      className="px-2.5 py-1 text-xs font-bold text-[#2457D6] bg-blue-50 hover:bg-blue-100 rounded-lg flex items-center gap-1 cursor-pointer"
+                      className="h-6 px-2.5 text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] rounded-none flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3 h-3" /> + Agregar Cuenta / Gasto
                     </button>
 
-                    <div className="font-mono text-[11px] text-slate-600">
+                    <div className="font-mono text-[11px] text-[#4B5563] tabular-nums">
                       Total Desglosado:{' '}
-                      <strong className="text-slate-900 font-bold">
+                      <strong className="text-[#111827] font-bold">
                         S/ {lineasDesglose.reduce((acc, l) => acc + (l.monto || 0), 0).toFixed(2)}
                       </strong>{' '}
-                      / Base Total: <strong>S/ {(formBase + formBaseDestino2 + formBaseDestino3 + formBaseNoGravada).toFixed(2)}</strong>
+                      / Base Total: <strong className="text-[#111827]">S/ {(formBase + formBaseDestino2 + formBaseDestino3 + formBaseNoGravada).toFixed(2)}</strong>
                     </div>
                   </div>
                 </div>
@@ -1886,48 +1893,50 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
             </div>
 
             {/* 6. Forma de Pago */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <span className="text-xs font-bold text-slate-700">Forma de Pago:</span>
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-[#111827]">Forma de Pago:</span>
+                <label className="flex items-center gap-2 text-[11px] font-semibold text-[#111827] cursor-pointer">
                   <input
                     type="radio"
                     name="formaPago"
                     checked={formFormaPago === 'CONTADO'}
                     onChange={() => setFormFormaPago('CONTADO')}
+                    className="accent-[#111827]"
                   />
                   <span>Contado</span>
                 </label>
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-[11px] font-semibold text-[#111827] cursor-pointer">
                   <input
                     type="radio"
                     name="formaPago"
                     checked={formFormaPago === 'CREDITO'}
                     onChange={() => setFormFormaPago('CREDITO')}
+                    className="accent-[#111827]"
                   />
                   <span>Crédito (Genera CxP)</span>
                 </label>
               </div>
 
               {formFormaPago === 'CREDITO' && (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-slate-500">Plazo en días:</span>
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="text-[#4B5563]">Plazo en días:</span>
                   <input
                     type="number"
                     value={formDiasCredito}
                     onChange={(e) => setFormDiasCredito(parseInt(e.target.value, 10) || 30)}
-                    className="w-20 p-1 font-mono font-bold text-center border border-slate-300 rounded-lg bg-white"
+                    className="w-20 h-6 px-2 text-[11px] font-mono font-bold tabular-nums text-center border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
               )}
             </div>
 
             {/* Barra de Acciones y Guardado */}
-            <div className="bg-white border border-[#E3E8EF] rounded-2xl p-4 shadow-xs flex items-center justify-between">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3.5 flex items-center justify-between gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={limpiarFormulario}
-                className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-bold transition cursor-pointer"
+                className="h-7 px-3 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] text-[11px] font-semibold transition cursor-pointer"
               >
                 Limpiar (Ctrl+N)
               </button>
@@ -1937,7 +1946,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   type="button"
                   onClick={() => handleRegistrar(true)}
                   disabled={crearCompraMutation.isPending}
-                  className="px-4 py-2.5 rounded-xl bg-[#F1F4F9] hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer"
+                  className="h-7 px-3 rounded-none bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold transition cursor-pointer disabled:opacity-40"
                 >
                   Guardar Borrador
                 </button>
@@ -1945,9 +1954,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   type="button"
                   onClick={() => handleRegistrar(false)}
                   disabled={crearCompraMutation.isPending}
-                  className="px-5 py-2.5 rounded-xl bg-[#2457D6] hover:bg-blue-700 text-white text-xs font-bold shadow-md transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="h-7 px-4 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Registrar y Contabilizar (Ctrl+Enter)</span>
                 </button>
               </div>
@@ -1955,85 +1964,85 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
           </div>
 
           {/* Columna Derecha: Previsualización de Asiento PCGE en Tiempo Real (4 cols) */}
-          <div className="lg:col-span-4 bg-white border border-[#E3E8EF] rounded-2xl p-5 shadow-xs space-y-4 h-fit sticky top-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-500" />
+          <div className="lg:col-span-4 bg-[#FFFFFF] border border-[#111827] rounded-none p-4 space-y-3 h-fit sticky top-4">
+            <div className="flex items-center justify-between border-b border-[#111827] pb-1.5">
+              <h3 className="font-bold text-[#111827] text-[10px] uppercase tracking-wide flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#111827]" />
                 Previsualización de Asiento PCGE
               </h3>
-              {loadingPreview && <RefreshCw className="w-3.5 h-3.5 text-[#2457D6] animate-spin" />}
+              {loadingPreview && <RefreshCw className="w-3.5 h-3.5 text-[#111827] animate-spin" />}
             </div>
 
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-[#4B5563]">
               Generado en tiempo real según las cuentas, bases tributarias, SPOT y percepciones configuradas.
             </p>
 
             {previewAsiento ? (
               <div className="space-y-3">
-                <div className="p-2.5 rounded-xl bg-[#F7F9FC] border border-[#E3E8EF] text-xs font-mono">
-                  <div className="text-[10px] text-slate-400 uppercase font-bold">Glosa Automática</div>
-                  <div className="font-semibold text-slate-800 truncate">{previewAsiento.glosaGeneral}</div>
+                <div className="p-2.5 rounded-none bg-[#FFFFFF] border border-[#CBD5E1] text-[11px] font-mono">
+                  <div className="text-[10px] text-[#4B5563] uppercase font-bold">Glosa Automática</div>
+                  <div className="font-semibold text-[#111827] truncate">{previewAsiento.glosaGeneral}</div>
                 </div>
 
-                <div className="border border-[#E3E8EF] rounded-xl overflow-hidden">
-                  <table className="w-full text-[11px] font-mono">
-                    <thead className="bg-[#F1F4F9] text-slate-600 font-bold border-b border-[#E3E8EF]">
+                <div className="border border-[#111827] rounded-none overflow-hidden">
+                  <table className="w-full text-[11px] font-mono border-collapse">
+                    <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] text-[10.5px]">
                       <tr>
                         <th className="p-2 text-left">Cuenta</th>
                         <th className="p-2 text-right">Debe</th>
                         <th className="p-2 text-right">Haber</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {previewAsiento.lineas.map((l: any, idx: number) => (
-                        <tr key={idx} className="hover:bg-slate-50">
+                        <tr key={idx} className="border-b border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F8FAFC]">
                           <td className="p-2">
-                            <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                            <div className="font-bold text-[#111827] flex items-center gap-1.5">
                               <span>{l.codigoCuenta}</span>
                               {l.centroCosto && (
-                                <span className="text-[9px] px-1 py-0.2 bg-blue-100 text-blue-800 rounded font-sans">
+                                <span className="text-[10px] px-1 py-0.2 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none font-sans font-semibold">
                                   {l.centroCosto}
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-slate-500 truncate max-w-[140px]" title={l.denominacion || l.glosaLinea}>
+                            <div className="text-[10px] text-[#4B5563] font-sans truncate max-w-[140px]" title={l.denominacion || l.glosaLinea}>
                               {l.denominacion || l.glosaLinea}
                             </div>
                           </td>
-                          <td className="p-2 text-right font-bold text-slate-900">
+                          <td className="p-2 text-right font-bold text-[#111827] tabular-nums">
                             {l.debe > 0 ? l.debe.toFixed(2) : '-'}
                           </td>
-                          <td className="p-2 text-right font-bold text-slate-900">
+                          <td className="p-2 text-right font-bold text-[#111827] tabular-nums">
                             {l.haber > 0 ? l.haber.toFixed(2) : '-'}
                           </td>
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="bg-[#F7F9FC] font-bold border-t border-[#E3E8EF] text-slate-900">
-                      <tr>
+                    <tfoot className="bg-[#FFFFFF] font-bold text-[#111827] text-[11px]">
+                      <tr className="border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
                         <td className="p-2">Total</td>
-                        <td className="p-2 text-right">{previewAsiento.totalDebe.toFixed(2)}</td>
-                        <td className="p-2 text-right">{previewAsiento.totalHaber.toFixed(2)}</td>
+                        <td className="p-2 text-right tabular-nums">{previewAsiento.totalDebe.toFixed(2)}</td>
+                        <td className="p-2 text-right tabular-nums">{previewAsiento.totalHaber.toFixed(2)}</td>
                       </tr>
                     </tfoot>
                   </table>
                 </div>
 
-                <div className={`p-2.5 rounded-xl border text-[11px] font-bold flex items-center justify-between ${
+                <div className={`p-2 rounded-none border text-[11px] font-semibold flex items-center justify-between bg-[#FFFFFF] ${
                   previewAsiento.cuadrado
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                    ? 'border-[#111827] text-[#111827]'
+                    : 'border-[#B91C1C] text-[#B91C1C]'
                 }`}>
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Partida Doble:</span>
                   </span>
-                  <span>{previewAsiento.cuadrado ? `CUADRADO (Dif: S/ ${previewAsiento.diferenciaCuadre.toFixed(2)})` : `DESCUADRADO (Dif: S/ ${previewAsiento.diferenciaCuadre.toFixed(2)})`}</span>
+                  <span className="font-mono tabular-nums">{previewAsiento.cuadrado ? `CUADRADO (Dif: S/ ${previewAsiento.diferenciaCuadre.toFixed(2)})` : `DESCUADRADO (Dif: S/ ${previewAsiento.diferenciaCuadre.toFixed(2)})`}</span>
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs">
-                <FileText className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              <div className="p-8 text-center border border-dashed border-[#CBD5E1] rounded-none text-[#4B5563] text-[11px]">
+                <FileText className="w-7 h-7 mx-auto mb-2 text-[#4B5563]" />
                 Ingrese un importe mayor a cero para previsualizar el asiento completo con todas las cuentas y tributos.
               </div>
             )}
@@ -2047,15 +2056,15 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
       {activeTab === 'LIBRO' && (
         <div className="space-y-4">
           {/* Filters Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 border border-slate-200 rounded-2xl shadow-xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 border border-[#111827] rounded-none">
             <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por RUC, razón social, serie o correlativo..."
-                className="w-full pl-9 pr-4 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full h-6 pl-8 pr-3 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
               />
             </div>
 
@@ -2063,7 +2072,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               <select
                 value={filtroTipo}
                 onChange={(e) => setFiltroTipo(e.target.value)}
-                className="text-xs p-1.5 border border-slate-200 rounded-xl bg-slate-50 font-semibold"
+                className="h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-semibold outline-none"
               >
                 <option value="TODOS">Todos los comprobantes</option>
                 <option value="01">Factura (01)</option>
@@ -2074,7 +2083,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               <select
                 value={filtroEstado}
                 onChange={(e) => setFiltroEstado(e.target.value)}
-                className="text-xs p-1.5 border border-slate-200 rounded-xl bg-slate-50 font-semibold"
+                className="h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-semibold outline-none"
               >
                 <option value="TODOS">Todos los estados</option>
                 <option value="REGISTRADO">Registrados</option>
@@ -2085,26 +2094,26 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
           </div>
 
           {/* Tabla Densa Virtualizada */}
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
             <div className="overflow-x-auto max-h-[500px]">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200 sticky top-0 z-10 text-[11px] uppercase">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] sticky top-0 z-10 text-[10.5px] uppercase">
                   <tr>
-                    <th className="p-3">Fecha</th>
-                    <th className="p-3">Tipo</th>
-                    <th className="p-3">Serie-Número</th>
-                    <th className="p-3">RUC Proveedor</th>
-                    <th className="p-3">Razón Social</th>
-                    <th className="p-3 text-right">Base Gravada</th>
-                    <th className="p-3 text-right">IGV (18%)</th>
-                    <th className="p-3 text-right">Total</th>
-                    <th className="p-3 text-center">Destino</th>
-                    <th className="p-3 text-center">Estado</th>
-                    <th className="p-3 text-center">Asiento</th>
-                    <th className="p-3 text-center">Acciones</th>
+                    <th className="p-2.5 border-b border-[#111827]">Fecha</th>
+                    <th className="p-2.5 border-b border-[#111827]">Tipo</th>
+                    <th className="p-2.5 border-b border-[#111827]">Serie-Número</th>
+                    <th className="p-2.5 border-b border-[#111827]">RUC Proveedor</th>
+                    <th className="p-2.5 border-b border-[#111827]">Razón Social</th>
+                    <th className="p-2.5 border-b border-[#111827] text-right">Base Gravada</th>
+                    <th className="p-2.5 border-b border-[#111827] text-right">IGV (18%)</th>
+                    <th className="p-2.5 border-b border-[#111827] text-right">Total</th>
+                    <th className="p-2.5 border-b border-[#111827] text-center">Destino</th>
+                    <th className="p-2.5 border-b border-[#111827] text-center">Estado</th>
+                    <th className="p-2.5 border-b border-[#111827] text-center">Asiento</th>
+                    <th className="p-2.5 border-b border-[#111827] text-center">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                <tbody className="font-mono text-[11px] text-[#111827]">
                   {filtrados.length === 0 ? (
                     <tr>
                       <td colSpan={12} className="p-4 text-center font-sans">
@@ -2124,35 +2133,40 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     </tr>
                   ) : (
                     filtrados.map((c: any) => (
-                      <tr key={c.id} className={`hover:bg-slate-50 ${c.estado === 'ANULADO' ? 'opacity-50 line-through' : ''}`}>
-                        <td className="p-3 whitespace-nowrap">{c.fechaEmision}</td>
-                        <td className="p-3 font-bold text-blue-700">{c.tipoComprobante}</td>
-                        <td className="p-3 font-bold text-slate-900 whitespace-nowrap">{c.serie}-{c.numero}</td>
-                        <td className="p-3 text-slate-600">{c.proveedorRuc}</td>
-                        <td className="p-3 font-sans truncate max-w-[180px] font-medium text-slate-800" title={c.proveedorNombre}>
+                      <tr
+                        key={c.id}
+                        className={`border-b border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F8FAFC] ${
+                          c.estado === 'ANULADO' ? 'text-[#6B7280] line-through' : ''
+                        }`}
+                      >
+                        <td className="p-2.5 whitespace-nowrap">{c.fechaEmision}</td>
+                        <td className="p-2.5 font-bold text-[#111827]">{c.tipoComprobante}</td>
+                        <td className="p-2.5 font-bold text-[#111827] whitespace-nowrap">{c.serie}-{c.numero}</td>
+                        <td className="p-2.5 text-[#4B5563]">{c.proveedorRuc}</td>
+                        <td className="p-2.5 font-sans truncate max-w-[180px] font-medium text-[#111827]" title={c.proveedorNombre}>
                           {c.proveedorNombre}
                         </td>
-                        <td className="p-3 text-right font-bold text-slate-800">{Number(c.baseGravada).toFixed(2)}</td>
-                        <td className="p-3 text-right font-bold text-slate-800">{Number(c.igv).toFixed(2)}</td>
-                        <td className="p-3 text-right font-black text-slate-900">{Number(c.total).toFixed(2)}</td>
-                        <td className="p-3 text-center">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">
+                        <td className="p-2.5 text-right font-semibold text-[#111827] tabular-nums">{Number(c.baseGravada).toFixed(2)}</td>
+                        <td className="p-2.5 text-right font-semibold text-[#111827] tabular-nums">{Number(c.igv).toFixed(2)}</td>
+                        <td className="p-2.5 text-right font-bold text-[#111827] tabular-nums">{Number(c.total).toFixed(2)}</td>
+                        <td className="p-2.5 text-center">
+                          <span className="px-1.5 py-0.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[10px] font-semibold">
                             {c.tipoAdquisicion || '1'}
                           </span>
                         </td>
-                        <td className="p-3 text-center">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            c.estado === 'REGISTRADO' ? 'bg-emerald-100 text-emerald-800' :
-                            c.estado === 'BORRADOR' ? 'bg-amber-100 text-amber-800' :
-                            'bg-rose-100 text-rose-800'
+                        <td className="p-2.5 text-center">
+                          <span className={`px-1.5 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border ${
+                            c.estado === 'ANULADO'
+                              ? 'border-[#B91C1C] text-[#B91C1C]'
+                              : 'border-[#111827] text-[#111827]'
                           }`}>
                             {c.estado}
                           </span>
                         </td>
-                        <td className="p-3 text-center">
-                          <span className="text-indigo-600 font-bold">{c.asientoNumero || '-'}</span>
+                        <td className="p-2.5 text-center">
+                          <span className="text-[#111827] font-bold">{c.asientoNumero || '-'}</span>
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="p-2.5 text-center">
                           <div className="flex items-center justify-center gap-1.5">
                             <button
                               onClick={() => {
@@ -2164,7 +2178,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                 setFormTotal(c.total);
                                 setActiveTab('DIGITACION');
                               }}
-                              className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-100 transition cursor-pointer"
+                              className="p-1 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] transition cursor-pointer"
                               title="Duplicar datos para nueva factura (Ctrl+D)"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -2177,7 +2191,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                   serieNumero: `${c.serie}-${c.numero}`,
                                   motivo: 'Error de digitación'
                                 })}
-                                className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                                className="p-1 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] transition cursor-pointer"
                                 title="Anular comprobante con extorno contable"
                               >
                                 <Ban className="w-3.5 h-3.5" />
@@ -2189,16 +2203,16 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     ))
                   )}
                 </tbody>
-                <tfoot className="bg-slate-50 font-bold border-t-2 border-slate-200 text-xs text-slate-900 sticky bottom-0">
-                  <tr>
-                    <td colSpan={5} className="p-3">Totales ({filtrados.length} comprobantes)</td>
-                    <td className="p-3 text-right font-mono">
+                <tfoot className="bg-[#FFFFFF] font-bold text-[11px] text-[#111827] sticky bottom-0">
+                  <tr className="border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    <td colSpan={5} className="p-2.5">Totales ({filtrados.length} comprobantes)</td>
+                    <td className="p-2.5 text-right font-mono tabular-nums">
                       S/ {filtrados.reduce((acc: number, c: any) => acc + (c.estado !== 'ANULADO' ? Number(c.baseGravada) : 0), 0).toFixed(2)}
                     </td>
-                    <td className="p-3 text-right font-mono">
+                    <td className="p-2.5 text-right font-mono tabular-nums">
                       S/ {filtrados.reduce((acc: number, c: any) => acc + (c.estado !== 'ANULADO' ? Number(c.igv) : 0), 0).toFixed(2)}
                     </td>
-                    <td className="p-3 text-right font-mono text-blue-900 font-black">
+                    <td className="p-2.5 text-right font-mono font-black text-[#111827] tabular-nums">
                       S/ {filtrados.reduce((acc: number, c: any) => acc + (c.estado !== 'ANULADO' ? Number(c.total) : 0), 0).toFixed(2)}
                     </td>
                     <td colSpan={4}></td>
@@ -2228,12 +2242,14 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
       {/* MODAL: ALTA RÁPIDA DE PROVEEDOR */}
       {modalAltaProveedor && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="font-bold text-slate-900 text-base">Alta Rápida de Proveedor</h3>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] rounded-none p-5 border border-[#111827] max-w-md w-full space-y-4">
+            <h3 className="font-bold text-[#111827] text-sm uppercase tracking-wide border-b border-[#111827] pb-1.5">
+              Alta Rápida de Proveedor
+            </h3>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">RUC (11 dígitos)</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">RUC (11 dígitos)</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -2247,17 +2263,13 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       }
                     }}
                     placeholder="20XXXXXXXXX"
-                    className="flex-1 text-xs font-mono font-bold p-2 border border-slate-300 rounded-xl"
+                    className="flex-1 h-6 px-2 text-[11px] font-mono font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleConsultarRucEnModal}
                     disabled={consultandoModalRuc || nuevoProvRuc.length !== 11}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
-                      consultandoModalRuc || nuevoProvRuc.length !== 11
-                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                        : 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer shadow-xs'
-                    }`}
+                    className="h-6 px-3 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {consultandoModalRuc ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2269,47 +2281,47 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Razón Social</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Razón Social</label>
                 <input
                   type="text"
                   value={nuevoProvRazon}
                   onChange={(e) => setNuevoProvRazon(e.target.value.toUpperCase())}
                   placeholder="NOMBRE COMERCIAL S.A.C."
-                  className="w-full text-xs font-bold p-2 border border-slate-300 rounded-xl"
+                  className="w-full h-6 px-2 text-[11px] font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Dirección Fiscal</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Dirección Fiscal</label>
                 <input
                   type="text"
                   value={nuevoProvDireccion}
                   onChange={(e) => setNuevoProvDireccion(e.target.value)}
                   placeholder="Av. Principal 123, Lima"
-                  className="w-full text-xs p-2 border border-slate-300 rounded-xl"
+                  className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Condición SUNAT</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Condición SUNAT</label>
                 <select
                   value={nuevoProvCondicion}
                   onChange={(e) => setNuevoProvCondicion(e.target.value as any)}
-                  className="w-full text-xs font-bold p-2 border border-slate-300 rounded-xl"
+                  className="w-full h-6 px-2 text-[11px] font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 >
                   <option value="HABIDO">HABIDO</option>
                   <option value="NO_HABIDO">NO HABIDO (Sin derecho a crédito fiscal)</option>
                 </select>
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
               <button
                 onClick={() => setModalAltaProveedor(false)}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleCrearProveedorRapido}
-                className="px-4 py-2 text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 rounded-xl"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none cursor-pointer"
               >
                 Guardar Proveedor
               </button>
@@ -2320,34 +2332,34 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
       {/* MODAL: CONFIRMACIÓN DE ANULACIÓN */}
       {modalAnular.isOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center gap-3 text-rose-600">
-              <Ban className="w-6 h-6" />
-              <h3 className="font-bold text-slate-900 text-base">Anular Comprobante</h3>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] rounded-none p-5 border border-[#111827] max-w-md w-full space-y-4">
+            <div className="flex items-center gap-2 text-[#B91C1C] border-b border-[#111827] pb-1.5">
+              <Ban className="w-4 h-4" />
+              <h3 className="font-bold text-[#111827] text-sm uppercase tracking-wide">Anular Comprobante</h3>
             </div>
-            <p className="text-xs text-slate-600">
-              ¿Está seguro de anular el comprobante <strong>{modalAnular.serieNumero}</strong>? Se generará un asiento de extorno vinculado y se cancelará la cuenta por pagar asociada.
+            <p className="text-[11px] text-[#4B5563]">
+              ¿Está seguro de anular el comprobante <strong className="text-[#111827]">{modalAnular.serieNumero}</strong>? Se generará un asiento de extorno vinculado y se cancelará la cuenta por pagar asociada.
             </p>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Motivo de Anulación</label>
+              <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Motivo de Anulación</label>
               <input
                 type="text"
                 value={modalAnular.motivo}
                 onChange={(e) => setModalAnular(prev => ({ ...prev, motivo: e.target.value }))}
-                className="w-full text-xs p-2 border border-slate-300 rounded-xl"
+                className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
               <button
                 onClick={() => setModalAnular({ isOpen: false, id: '', serieNumero: '', motivo: '' })}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleConfirmarAnular}
-                className="px-4 py-2 text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 rounded-xl"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
               >
                 Confirmar Anulación
               </button>

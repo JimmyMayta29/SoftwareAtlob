@@ -114,21 +114,21 @@ export const SirePropuestaVentasView: React.FC = () => {
   };
 
   const columnas: ColumnaTablaDensa<FilaVistaRvie>[] = [
-    { key: 'carSunat', header: 'CAR SUNAT (27 dígitos)', width: '210px', render: (r) => <span className="font-mono text-[11px] font-bold text-[#1E3A5F]">{r.carSunat}</span> },
-    { key: 'fechaEmision', header: 'F. Emisión', width: '90px', render: (r) => <span className="font-mono">{r.fechaEmision}</span> },
-    { key: 'tipoComp', header: 'Tipo', width: '50px', align: 'center', render: (r) => <span className="font-mono">{r.tipoComp}</span> },
-    { key: 'serie', header: 'Serie', width: '65px', render: (r) => <span className="font-mono">{r.serie}</span> },
-    { key: 'numero', header: 'Número', width: '90px', render: (r) => <span className="font-mono">{r.numero}</span> },
-    { key: 'docCliente', header: 'RUC/DNI Cliente', width: '105px', render: (r) => <span className="font-mono">{r.docCliente}</span> },
-    { key: 'razonSocialCliente', header: 'Denominación del Adquirente o Usuario', render: (r) => r.razonSocialCliente },
-    { key: 'moneda', header: 'Mon.', width: '50px', align: 'center', render: (r) => <span className="font-mono">{r.moneda}</span> },
-    { key: 'biGravada', header: 'BI Gravada', width: '95px', align: 'right', render: (r) => r.biGravada.toFixed(2) },
-    { key: 'igv', header: 'IGV / IPM', width: '85px', align: 'right', render: (r) => r.igv.toFixed(2) },
-    { key: 'total', header: 'Total CP', width: '95px', align: 'right', render: (r) => <span className="font-bold">{r.total.toFixed(2)}</span> },
+    { key: 'carSunat', header: 'CAR SUNAT (27 dígitos)', width: '210px', render: (r) => <span className="font-mono text-[11px] font-bold text-[#111827]">{r.carSunat}</span> },
+    { key: 'fechaEmision', header: 'F. Emisión', width: '90px', render: (r) => <span className="font-mono text-[#111827]">{r.fechaEmision}</span> },
+    { key: 'tipoComp', header: 'Tipo', width: '50px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.tipoComp}</span> },
+    { key: 'serie', header: 'Serie', width: '65px', render: (r) => <span className="font-mono text-[#111827]">{r.serie}</span> },
+    { key: 'numero', header: 'Número', width: '90px', render: (r) => <span className="font-mono text-[#111827]">{r.numero}</span> },
+    { key: 'docCliente', header: 'RUC/DNI Cliente', width: '105px', render: (r) => <span className="font-mono text-[#111827]">{r.docCliente}</span> },
+    { key: 'razonSocialCliente', header: 'Denominación del Adquirente o Usuario', render: (r) => <span className="text-[#111827]">{r.razonSocialCliente}</span> },
+    { key: 'moneda', header: 'Mon.', width: '50px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.moneda}</span> },
+    { key: 'biGravada', header: 'BI Gravada', width: '95px', align: 'right', render: (r) => <span className="font-mono tabular-nums">{r.biGravada.toFixed(2)}</span> },
+    { key: 'igv', header: 'IGV / IPM', width: '85px', align: 'right', render: (r) => <span className="font-mono tabular-nums">{r.igv.toFixed(2)}</span> },
+    { key: 'total', header: 'Total CP', width: '95px', align: 'right', render: (r) => <span className="font-mono tabular-nums font-bold text-[#111827]">{r.total.toFixed(2)}</span> },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827]">
       <input
         ref={inputRef}
         type="file"
@@ -163,28 +163,36 @@ export const SirePropuestaVentasView: React.FC = () => {
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
-      <div className="px-3 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setModoVista('PROPUESTA')}
-            className={`px-2.5 py-1 border text-[11px] font-bold ${modoVista === 'PROPUESTA' ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F]' : 'bg-[#FFFFFF] text-[#374151] border-[#D1D5DB]'}`}
+            className={`px-2.5 py-1 border rounded-none text-[11px] font-semibold cursor-pointer transition-colors ${
+              modoVista === 'PROPUESTA'
+                ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
+            }`}
           >
             Propuesta SUNAT Importada ({filasPropuesta.length})
           </button>
           <button
             type="button"
             onClick={() => setModoVista('ERP')}
-            className={`px-2.5 py-1 border text-[11px] font-bold ${modoVista === 'ERP' ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F]' : 'bg-[#FFFFFF] text-[#374151] border-[#D1D5DB]'}`}
+            className={`px-2.5 py-1 border rounded-none text-[11px] font-semibold cursor-pointer transition-colors ${
+              modoVista === 'ERP'
+                ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
+            }`}
           >
             Ventas del ERP para Reemplazo ({filasErp.length})
           </button>
         </div>
 
-        <div className="flex items-center gap-4 text-[11px] font-mono">
+        <div className="flex items-center gap-4 text-[11px] font-mono tabular-nums text-[#111827]">
           <span>Base: <strong>{totales.bi.toFixed(2)}</strong></span>
           <span>IGV: <strong>{totales.igv.toFixed(2)}</strong></span>
-          <span>Total: <strong className="text-[#1E3A5F]">{totales.total.toFixed(2)}</strong></span>
+          <span>Total: <strong className="text-[#111827]">{totales.total.toFixed(2)}</strong></span>
         </div>
       </div>
 

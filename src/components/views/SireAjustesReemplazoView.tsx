@@ -143,12 +143,12 @@ export const SireAjustesReemplazoView: React.FC = () => {
   };
 
   const columnasMatriz: ColumnaTablaDensa<SireAnexoResumenItem>[] = [
-    { key: 'registro', header: 'Módulo', width: '115px', render: (r) => <span className="font-bold text-[#1E3A5F]">{r.registro}</span> },
+    { key: 'registro', header: 'Módulo', width: '115px', render: (r) => <span className="font-bold text-[#111827]">{r.registro}</span> },
     { key: 'titulo', header: 'Anexo Oficial SUNAT', render: (r) => <span className="font-bold text-[#111827]">{r.titulo}</span> },
-    { key: 'libro', header: 'Libro / Opp.', width: '95px', align: 'center', render: (r) => <span className="font-mono text-[11px]">{r.libro} ({r.oportunidadPorDefecto})</span> },
-    { key: 'nomenclatura', header: 'Nomenclatura Oficial (G=2)', width: '260px', render: (r) => <span className="font-mono text-[11px] text-[#1E6F42] font-bold">{r.nombreArchivoZip}</span> },
-    { key: 'totalCampos', header: 'Cols', width: '55px', align: 'center', render: (r) => <span className="font-mono font-bold">{r.totalCampos}</span> },
-    { key: 'totalRegistros', header: 'Regs', width: '55px', align: 'right', render: (r) => <span className="font-mono font-bold">{r.totalRegistros}</span> },
+    { key: 'libro', header: 'Libro / Opp.', width: '95px', align: 'center', render: (r) => <span className="font-mono text-[11px] text-[#111827]">{r.libro} ({r.oportunidadPorDefecto})</span> },
+    { key: 'nomenclatura', header: 'Nomenclatura Oficial (G=2)', width: '260px', render: (r) => <span className="font-mono text-[11px] text-[#111827] font-semibold">{r.nombreArchivoZip}</span> },
+    { key: 'totalCampos', header: 'Cols', width: '55px', align: 'center', render: (r) => <span className="font-mono tabular-nums font-bold text-[#111827]">{r.totalCampos}</span> },
+    { key: 'totalRegistros', header: 'Regs', width: '55px', align: 'right', render: (r) => <span className="font-mono tabular-nums font-bold text-[#111827]">{r.totalRegistros}</span> },
     {
       key: 'acciones',
       header: 'Generar / Validar',
@@ -156,13 +156,13 @@ export const SireAjustesReemplazoView: React.FC = () => {
       align: 'center',
       render: (r) => (
         <div className="inline-flex items-center gap-1">
-          <button type="button" onClick={() => generarPaquete(r, 'ZIP')} className="h-5 px-2 bg-[#1E3A5F] text-[#FFFFFF] text-[10px] inline-flex items-center gap-1 hover:bg-[#162C49]">
+          <button type="button" onClick={() => generarPaquete(r, 'ZIP')} className="h-5 px-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer">
             <Download className="w-3 h-3" /> .ZIP
           </button>
-          <button type="button" onClick={() => generarPaquete(r, 'TXT')} className="h-5 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[#111827] text-[10px]">
+          <button type="button" onClick={() => generarPaquete(r, 'TXT')} className="h-5 px-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none text-[10px] font-semibold cursor-pointer">
             .TXT
           </button>
-          <button type="button" onClick={() => generarPaquete(r, 'PREVIEW')} className="h-5 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[#1E3A5F] text-[10px] inline-flex items-center gap-1">
+          <button type="button" onClick={() => generarPaquete(r, 'PREVIEW')} className="h-5 px-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer">
             <Eye className="w-3 h-3" /> Ver
           </button>
         </div>
@@ -171,18 +171,18 @@ export const SireAjustesReemplazoView: React.FC = () => {
   ];
 
   const columnasAjustes: ColumnaTablaDensa<SireAjusteAnexo>[] = [
-    { key: 'codigoAnexo', header: 'Anexo', width: '125px', render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.codigoAnexo}</span> },
-    { key: 'periodoAjustado', header: 'Per. Ajustado', width: '90px', render: (r) => <span className="font-mono">{r.periodoAjustado}</span> },
-    { key: 'carOriginal', header: 'CAR CP a Modificar', width: '215px', render: (r) => <span className="font-mono text-[11px]">{r.carOriginal || '(Sin CAR / Pre-SIRE)'}</span> },
-    { key: 'doc', header: 'Comprobante', width: '130px', render: (r) => <span className="font-mono">{r.datosJson?.tipoComprobante} {r.datosJson?.serie}-{r.datosJson?.numero}</span> },
-    { key: 'tercero', header: 'Tercero / Proveedor / Cliente', render: (r) => r.datosJson?.proveedorNombre || r.datosJson?.razonSocialNoDomiciliado || '-' },
-    { key: 'total', header: 'Total', width: '85px', align: 'right', render: (r) => Number(r.datosJson?.total || 0).toFixed(2) },
+    { key: 'codigoAnexo', header: 'Anexo', width: '125px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigoAnexo}</span> },
+    { key: 'periodoAjustado', header: 'Per. Ajustado', width: '90px', render: (r) => <span className="font-mono text-[#111827]">{r.periodoAjustado}</span> },
+    { key: 'carOriginal', header: 'CAR CP a Modificar', width: '215px', render: (r) => <span className="font-mono text-[11px] text-[#111827]">{r.carOriginal || '(Sin CAR / Pre-SIRE)'}</span> },
+    { key: 'doc', header: 'Comprobante', width: '130px', render: (r) => <span className="font-mono text-[#111827]">{r.datosJson?.tipoComprobante} {r.datosJson?.serie}-{r.datosJson?.numero}</span> },
+    { key: 'tercero', header: 'Tercero / Proveedor / Cliente', render: (r) => <span className="text-[#111827]">{r.datosJson?.proveedorNombre || r.datosJson?.razonSocialNoDomiciliado || '-'}</span> },
+    { key: 'total', header: 'Total', width: '85px', align: 'right', render: (r) => <span className="font-mono tabular-nums">{Number(r.datosJson?.total || 0).toFixed(2)}</span> },
     {
       key: 'del',
       header: 'Quitar',
       width: '60px',
       align: 'center',
-      render: (r) => <button type="button" onClick={() => eliminarAjusteMut.mutate(r.id)} className="p-1 text-[#B91C1C]"><Trash2 className="w-3.5 h-3.5" /></button>,
+      render: (r) => <button type="button" onClick={() => eliminarAjusteMut.mutate(r.id)} className="p-1 bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>,
     },
   ];
 
@@ -191,39 +191,39 @@ export const SireAjustesReemplazoView: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827]">
       <BarraHerramientasLocal
         titulo="SIRE — Matriz Oficial de 13 Anexos (RVIE 2–5 y RCE 8–13) y Ajustes Posteriores"
         subtitulo="Generación ZIP/TXT desde PostgreSQL conforme a R.S. N° 000112-2021/SUNAT y R.S. N° 000040-2022/SUNAT"
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
-      <div className="px-3 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setTab('MATRIZ')}
-            className={`px-3 py-1 border font-bold ${tab === 'MATRIZ' ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F]' : 'bg-[#FFFFFF] border-[#D1D5DB]'}`}
+            className={`px-3 py-1 border rounded-none text-[11px] font-semibold cursor-pointer ${tab === 'MATRIZ' ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]' : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'}`}
           >
             Matriz Completa 13 Anexos ({resumen?.anexos?.length || 13})
           </button>
           <button
             type="button"
             onClick={() => setTab('AJUSTES')}
-            className={`px-3 py-1 border font-bold ${tab === 'AJUSTES' ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F]' : 'bg-[#FFFFFF] border-[#D1D5DB]'}`}
+            className={`px-3 py-1 border rounded-none text-[11px] font-semibold cursor-pointer ${tab === 'AJUSTES' ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]' : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'}`}
           >
             Gestión de Ajustes Posteriores (Anexos 4, 5, 12, 13) ({ajustesPosterioresLista.length})
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 text-[#111827]">
           <label className="inline-flex items-center gap-1">
             <span>Correlativo NN:</span>
-            <input type="text" value={correlativo} onChange={(e) => setCorrelativo(e.target.value)} className="w-10 h-6 px-1 text-center font-mono border border-[#D1D5DB] bg-[#FFFFFF]" />
+            <input type="text" value={correlativo} onChange={(e) => setCorrelativo(e.target.value)} className="w-10 h-6 px-1 text-center font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
           </label>
           <label className="inline-flex items-center gap-1">
             <span>Pre-SIRE:</span>
-            <select value={oportunidadPreSire} onChange={(e) => setOportunidadPreSire(e.target.value as '04' | '05')} className="h-6 px-1 border border-[#D1D5DB] bg-[#FFFFFF]">
+            <select value={oportunidadPreSire} onChange={(e) => setOportunidadPreSire(e.target.value as '04' | '05')} className="h-6 px-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
               <option value="04">04 - General</option>
               <option value="05">05 - Simplificado</option>
             </select>
@@ -233,7 +233,7 @@ export const SireAjustesReemplazoView: React.FC = () => {
             <span>Sin Movimiento (I=0)</span>
           </label>
           <div className="text-[#4B5563] flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#1E6F42]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#111827]" />
             <span>UTF-8 + CRLF + G=2</span>
           </div>
         </div>
@@ -250,8 +250,8 @@ export const SireAjustesReemplazoView: React.FC = () => {
           />
         ) : (
           <>
-            <form onSubmit={handleGuardarAjuste} className="p-2.5 bg-[#F9FAFB] border border-[#D1D5DB] grid grid-cols-6 gap-2 text-[11px]">
-              <select value={formAjuste.codigoAnexo} onChange={(e) => setFormAjuste({ ...formAjuste, codigoAnexo: e.target.value as CodigoAnexoAjuste })} className="col-span-2 h-7 px-2 border border-[#D1D5DB] font-bold">
+            <form onSubmit={handleGuardarAjuste} className="p-2.5 bg-[#FFFFFF] border border-[#111827] rounded-none grid grid-cols-6 gap-2 text-[11px]">
+              <select value={formAjuste.codigoAnexo} onChange={(e) => setFormAjuste({ ...formAjuste, codigoAnexo: e.target.value as CodigoAnexoAjuste })} className="col-span-2 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-bold">
                 <option value="RCE_ANEXO_12_1">Anexo 12.1 — RCE Ajustes SIRE (08040003)</option>
                 <option value="RCE_ANEXO_12_2">Anexo 12.2 — RCE No Dom. SIRE (08050003)</option>
                 <option value="RCE_ANEXO_13_1">Anexo 13.1 — RCE Ajustes Pre-SIRE PLE (08040004)</option>
@@ -259,24 +259,24 @@ export const SireAjustesReemplazoView: React.FC = () => {
                 <option value="RVIE_ANEXO_4">Anexo 4 — RVIE Ajustes SIRE (14040003)</option>
                 <option value="RVIE_ANEXO_5">Anexo 5 — RVIE Ajustes Pre-SIRE PLE (14040004)</option>
               </select>
-              <input type="text" required placeholder="Período Ajustado (YYYY-MM)" value={formAjuste.periodoAjustado} onChange={(e) => setFormAjuste({ ...formAjuste, periodoAjustado: e.target.value })} className="h-7 px-2 font-mono border border-[#D1D5DB]" />
-              <input type="text" placeholder="CAR CP a modificar (27 dígitos)" maxLength={27} value={formAjuste.carOriginal} onChange={(e) => setFormAjuste({ ...formAjuste, carOriginal: e.target.value })} className="col-span-2 h-7 px-2 font-mono border border-[#D1D5DB]" />
-              <input type="date" required value={formAjuste.fechaEmision} onChange={(e) => setFormAjuste({ ...formAjuste, fechaEmision: e.target.value })} className="h-7 px-2 border border-[#D1D5DB]" />
+              <input type="text" required placeholder="Período Ajustado (YYYY-MM)" value={formAjuste.periodoAjustado} onChange={(e) => setFormAjuste({ ...formAjuste, periodoAjustado: e.target.value })} className="h-7 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+              <input type="text" placeholder="CAR CP a modificar (27 dígitos)" maxLength={27} value={formAjuste.carOriginal} onChange={(e) => setFormAjuste({ ...formAjuste, carOriginal: e.target.value })} className="col-span-2 h-7 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+              <input type="date" required value={formAjuste.fechaEmision} onChange={(e) => setFormAjuste({ ...formAjuste, fechaEmision: e.target.value })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
 
-              <input type="text" required placeholder="Tipo (01/07/91)" value={formAjuste.tipoComprobante} onChange={(e) => setFormAjuste({ ...formAjuste, tipoComprobante: e.target.value })} className="h-7 px-2 border border-[#D1D5DB]" />
-              <input type="text" placeholder="Serie" value={formAjuste.serie} onChange={(e) => setFormAjuste({ ...formAjuste, serie: e.target.value })} className="h-7 px-2 border border-[#D1D5DB]" />
-              <input type="text" required placeholder="Número" value={formAjuste.numero} onChange={(e) => setFormAjuste({ ...formAjuste, numero: e.target.value })} className="h-7 px-2 border border-[#D1D5DB]" />
-              <input type="text" placeholder="RUC / DNI Tercero" value={formAjuste.docTercero} onChange={(e) => setFormAjuste({ ...formAjuste, docTercero: e.target.value })} className="h-7 px-2 border border-[#D1D5DB]" />
-              <input type="text" required placeholder="Razón Social Tercero" value={formAjuste.razonTercero} onChange={(e) => setFormAjuste({ ...formAjuste, razonTercero: e.target.value })} className="col-span-2 h-7 px-2 border border-[#D1D5DB]" />
+              <input type="text" required placeholder="Tipo (01/07/91)" value={formAjuste.tipoComprobante} onChange={(e) => setFormAjuste({ ...formAjuste, tipoComprobante: e.target.value })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+              <input type="text" placeholder="Serie" value={formAjuste.serie} onChange={(e) => setFormAjuste({ ...formAjuste, serie: e.target.value })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+              <input type="text" required placeholder="Número" value={formAjuste.numero} onChange={(e) => setFormAjuste({ ...formAjuste, numero: e.target.value })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+              <input type="text" placeholder="RUC / DNI Tercero" value={formAjuste.docTercero} onChange={(e) => setFormAjuste({ ...formAjuste, docTercero: e.target.value })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+              <input type="text" required placeholder="Razón Social Tercero" value={formAjuste.razonTercero} onChange={(e) => setFormAjuste({ ...formAjuste, razonTercero: e.target.value })} className="col-span-2 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
 
               <input type="number" step="0.01" placeholder="Base" value={formAjuste.baseGravada} onChange={(e) => {
                 const base = Number(e.target.value);
                 const igv = Number((base * 0.18).toFixed(2));
                 setFormAjuste({ ...formAjuste, baseGravada: base, igv, total: Number((base + igv).toFixed(2)) });
-              }} className="h-7 px-2 border border-[#D1D5DB]" />
-              <input type="number" step="0.01" placeholder="IGV" value={formAjuste.igv} onChange={(e) => setFormAjuste({ ...formAjuste, igv: Number(e.target.value) })} className="h-7 px-2 border border-[#D1D5DB]" />
-              <input type="number" step="0.01" placeholder="Total" value={formAjuste.total} onChange={(e) => setFormAjuste({ ...formAjuste, total: Number(e.target.value) })} className="h-7 px-2 border border-[#D1D5DB] font-bold" />
-              <button type="submit" disabled={crearAjusteMut.isPending} className="col-span-3 h-7 px-3 bg-[#1E3A5F] text-[#FFFFFF] font-bold inline-flex items-center justify-center gap-1">
+              }} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
+              <input type="number" step="0.01" placeholder="IGV" value={formAjuste.igv} onChange={(e) => setFormAjuste({ ...formAjuste, igv: Number(e.target.value) })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
+              <input type="number" step="0.01" placeholder="Total" value={formAjuste.total} onChange={(e) => setFormAjuste({ ...formAjuste, total: Number(e.target.value) })} className="h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-bold text-right font-mono tabular-nums" />
+              <button type="submit" disabled={crearAjusteMut.isPending} className="col-span-3 h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
                 <Plus className="w-3.5 h-3.5" /> Registrar Ajuste Posterior en PostgreSQL
               </button>
             </form>
@@ -284,13 +284,13 @@ export const SireAjustesReemplazoView: React.FC = () => {
             <TablaDensa columnas={columnasAjustes} datos={ajustesPosterioresLista} rowKey={(r) => r.id} />
 
             {historial.length > 0 && (
-              <div className="border border-[#D1D5DB] p-2 text-[11px]">
-                <div className="font-bold text-[#1E3A5F] mb-1">Historial de Generaciones SIRE del Período ({historial.length})</div>
+              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2 text-[11px]">
+                <div className="font-bold text-[#111827] mb-1">Historial de Generaciones SIRE del Período ({historial.length})</div>
                 <div className="max-h-28 overflow-auto divide-y divide-[#E5E7EB]">
                   {historial.slice(0, 8).map((h: any) => (
-                    <div key={h.id} className="py-1 flex items-center justify-between font-mono text-[10px]">
+                    <div key={h.id} className="py-1 flex items-center justify-between font-mono text-[10px] text-[#111827]">
                       <span>{h.nombreArchivo} ({h.subtipo})</span>
-                      <span>Regs: {h.totalRegistros} · SHA-256: {String(h.hashSha256 || '').slice(0, 16)}...</span>
+                      <span className="text-[#4B5563]">Regs: {h.totalRegistros} · SHA-256: {String(h.hashSha256 || '').slice(0, 16)}...</span>
                     </div>
                   ))}
                 </div>
@@ -300,37 +300,37 @@ export const SireAjustesReemplazoView: React.FC = () => {
         )}
 
         {preview && (
-          <div className="border border-[#D1D5DB] bg-[#F9FAFB] p-2.5 text-[11px]">
+          <div className="border border-[#111827] bg-[#FFFFFF] rounded-none p-2.5 text-[11px]">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 font-bold">
                 {preview.validacion.esValido ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#1E6F42]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#111827]" />
                 ) : (
                   <AlertTriangle className="w-4 h-4 text-[#B91C1C]" />
                 )}
-                <span className="text-[#1E3A5F]">{preview.nombreArchivoZip}</span>
+                <span className="text-[#111827]">{preview.nombreArchivoZip}</span>
                 <span className="font-mono text-[#4B5563]">({preview.totalFilas} filas · {preview.totalCampos} cols · SHA-256: {preview.hashSha256.slice(0, 14)}...)</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <button type="button" onClick={() => descargarArchivoZipBase64(preview.nombreArchivoZip, preview.zipBase64)} className="px-2 py-0.5 bg-[#1E6F42] text-[#FFFFFF]">
+                <button type="button" onClick={() => descargarArchivoZipBase64(preview.nombreArchivoZip, preview.zipBase64)} className="px-2 py-0.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer">
                   Descargar .ZIP
                 </button>
-                <button type="button" onClick={() => descargarArchivoTxtUtf8(preview.nombreArchivoTxt, preview.contenidoTxt)} className="px-2 py-0.5 bg-[#1E3A5F] text-[#FFFFFF]">
+                <button type="button" onClick={() => descargarArchivoTxtUtf8(preview.nombreArchivoTxt, preview.contenidoTxt)} className="px-2 py-0.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer">
                   Descargar .TXT
                 </button>
-                <button type="button" onClick={() => setPreview(null)} className="p-0.5 text-[#4B5563]">
+                <button type="button" onClick={() => setPreview(null)} className="p-0.5 text-[#111827] hover:bg-[#F3F4F6] border border-[#111827] rounded-none cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
             {preview.validacion.errores.length > 0 && (
-              <div className="mb-1.5 p-1.5 bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-[10px]">
+              <div className="mb-1.5 p-1.5 bg-[#FFFFFF] border border-[#B91C1C] rounded-none text-[#B91C1C] text-[10px]">
                 {preview.validacion.errores.slice(0, 5).map((err, i) => (
                   <div key={i}>Línea {err.linea}, Col {err.columna} ({err.nombreCampo}): {err.mensaje}</div>
                 ))}
               </div>
             )}
-            <pre className="bg-[#FFFFFF] border border-[#D1D5DB] p-2 font-mono text-[10px] max-h-36 overflow-auto">
+            <pre className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono text-[10px] text-[#111827] max-h-36 overflow-auto">
               {preview.contenidoTxt || '(Archivo vacío válido para período sin movimiento I=0)'}
             </pre>
           </div>

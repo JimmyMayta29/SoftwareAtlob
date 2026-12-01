@@ -153,18 +153,18 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
         ]}
         derecha={
           <div className="flex items-center gap-2">
-            <div className="inline-flex border border-[#D1D5DB] bg-[#F5F7FA] text-[11px]">
+            <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
               <button
                 type="button"
                 onClick={() => setAcumuladoAlMes(true)}
-                className={`px-2 py-0.5 font-bold cursor-pointer ${acumuladoAlMes ? 'bg-[#1E3A5F] text-white' : 'text-[#4B5563]'}`}
+                className={`px-2 py-0.5 font-semibold cursor-pointer ${acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
               >
                 Acumulado Ene–Mes
               </button>
               <button
                 type="button"
                 onClick={() => setAcumuladoAlMes(false)}
-                className={`px-2 py-0.5 font-bold cursor-pointer ${!acumuladoAlMes ? 'bg-[#1E3A5F] text-white' : 'text-[#4B5563]'}`}
+                className={`px-2 py-0.5 font-semibold cursor-pointer ${!acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
               >
                 Solo el mes
               </button>
@@ -174,21 +174,21 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
         }
       />
 
-      <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] flex flex-wrap items-center justify-between text-[12px] gap-2">
+      <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between text-[11px] text-[#111827] gap-2">
         <div className="flex flex-wrap items-center gap-6">
-          <span><strong>TOTAL ACTIVO:</strong> <span className="font-mono font-bold text-[#1E3A5F]">S/ {formatearMontoFinanciero(esf.totalActivoActual, { esTotal: true })}</span></span>
-          <span><strong>TOTAL PASIVO Y PATRIMONIO:</strong> <span className="font-mono font-bold text-[#1E3A5F]">S/ {formatearMontoFinanciero(esf.totalPasivoYPatrimonioActual, { esTotal: true })}</span></span>
-          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#334155] cursor-pointer select-none">
+          <span><strong>TOTAL ACTIVO:</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(esf.totalActivoActual, { esTotal: true })}</span></span>
+          <span><strong>TOTAL PASIVO Y PATRIMONIO:</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(esf.totalPasivoYPatrimonioActual, { esTotal: true })}</span></span>
+          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#111827] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={mostrarDesglosePcge}
               onChange={(e) => setMostrarDesglosePcge(e.target.checked)}
-              className="accent-[#1E3A5F]"
+              className="accent-[#111827]"
             />
             <span>Mostrar desglose PCGE</span>
           </label>
         </div>
-        <span className={`font-bold text-[11px] ${esf.estaCuadrado ? 'text-[#1E6F42]' : 'text-[#B91C1C]'}`}>
+        <span className={`font-bold text-[11px] tabular-nums ${esf.estaCuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'}`}>
           {esf.estaCuadrado ? 'ECUACIÓN CONTABLE CUADRADA' : 'DESCUADRE EN BALANCE'} (Diferencia: S/ {diferenciaCuadre.toFixed(2)})
         </span>
       </div>

@@ -486,43 +486,52 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] p-3">
       {/* Top Header & Account Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#111827] pb-2.5">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <Landmark className="w-5 h-5 text-blue-600" />
+          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
+            <Landmark className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
             Tesorería, Caja y Bancos (Libro 1.1 y 1.2)
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             Control de cuentas financieras, movimientos bancarizados, conciliación y flujo de efectivo.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Sub-tabs switch */}
-          <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200">
+          <div className="bg-[#FFFFFF] p-0.5 rounded-none flex items-center gap-1 border border-[#111827]">
             <button
+              type="button"
               onClick={() => setActiveSubTab('digitacion')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                activeSubTab === 'digitacion' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`h-6 px-2.5 rounded-none text-[11px] flex items-center gap-1.5 cursor-pointer ${
+                activeSubTab === 'digitacion'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               <FileCheck className="w-3.5 h-3.5" />
               Digitación Rápida
             </button>
             <button
+              type="button"
               onClick={() => setActiveSubTab('movimientos')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeSubTab === 'movimientos' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`h-6 px-2.5 rounded-none text-[11px] cursor-pointer ${
+                activeSubTab === 'movimientos'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               Movimientos en Libros
             </button>
             <button
+              type="button"
               onClick={() => setActiveSubTab('conciliacion')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                activeSubTab === 'conciliacion' ? 'bg-white text-purple-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`h-6 px-2.5 rounded-none text-[11px] flex items-center gap-1.5 cursor-pointer ${
+                activeSubTab === 'conciliacion'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -532,20 +541,22 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
           {activeSubTab === 'movimientos' && (
             <button
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               Nuevo Movimiento
             </button>
           )}
 
           {activeSubTab === 'conciliacion' && (
             <button
+              type="button"
               onClick={() => setIsModalExtractoOpen(true)}
-              className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Upload className="w-4 h-4" />
+              <Upload className="w-3.5 h-3.5" />
               Importar Extracto Bancario
             </button>
           )}
@@ -553,32 +564,32 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
       </div>
 
       {/* Account Cards Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
         {cuentas.map(c => {
           const isSelected = ctaActiva?.id === c.id;
           return (
             <div
               key={c.id}
               onClick={() => setCuentaSeleccionadaId(c.id)}
-              className={`p-4 rounded-2xl border transition cursor-pointer ${
+              className={`p-3 rounded-none border border-[#111827] cursor-pointer ${
                 isSelected
-                  ? 'border-blue-500 bg-blue-50/50 shadow-xs ring-2 ring-blue-500/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'bg-[#F3F4F6] text-[#111827]'
+                  : 'bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[#111827]'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-blue-600" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#111827] flex items-center gap-1.5">
+                  <Building className="w-3.5 h-3.5 text-[#111827]" />
                   {c.banco} ({c.moneda})
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827]">
                   Cta {c.cuentaContableCodigo}
                 </span>
               </div>
-              <div className="text-lg font-black text-slate-900 mt-2 font-mono">
+              <div className="text-[16px] font-bold text-[#111827] mt-1.5 font-mono tabular-nums">
                 {c.moneda === 'USD' ? '$' : 'S/'} {c.saldoActual.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <div className="text-xs text-slate-400 mt-0.5 truncate font-mono">
+              <div className="text-[11px] text-[#4B5563] mt-0.5 truncate font-mono">
                 N° {c.numero}
               </div>
             </div>
@@ -588,17 +599,17 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
       {/* SUB-TAB 0: DIGITACIÓN RÁPIDA DE TESORERÍA (SUBDIARIOS 03, 04, 05) */}
       {activeSubTab === 'digitacion' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
           {/* Columna Izquierda: Formulario de Digitación Estructurado */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="lg:col-span-7 bg-[#FFFFFF] rounded-none border border-[#111827] p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-[#111827] pb-2">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-5 h-5 text-blue-600" />
+                <SlidersHorizontal className="w-4 h-4 text-[#111827]" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800">
+                  <h3 className="text-[12px] font-bold text-[#111827]">
                     Digitación Rápida de Tesorería — Subdiario {codigoSubdiarioActivo}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[11px] text-[#4B5563]">
                     {codigoSubdiarioActivo === '03'
                       ? 'Registro de Cobranzas, Ingresos a Caja y Recuperaciones'
                       : (codigoSubdiarioActivo === '05'
@@ -607,20 +618,20 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                 SD: {codigoSubdiarioActivo}
               </span>
             </div>
 
             {/* Selector de Modo Operacional según Subdiario */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">
                 Tipo de Operación / Modo Contable
               </label>
               <select
                 value={formModo}
                 onChange={(e) => setFormModo(e.target.value)}
-                className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition text-slate-900"
+                className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
               >
                 {codigoSubdiarioActivo === '03' && (
                   <>
@@ -656,15 +667,15 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             </div>
 
             {/* Cuenta Financiera y Fecha */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Cuenta Financiera / Fondo
                 </label>
                 <select
                   value={cuentaSeleccionadaId || ctaActiva?.id}
                   onChange={(e) => setCuentaSeleccionadaId(e.target.value)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 >
                   {cuentas.map(c => (
                     <option key={c.id} value={c.id}>
@@ -675,26 +686,26 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Fecha de Operación
                 </label>
                 <input
                   type="date"
                   value={formFecha}
                   onChange={(e) => setFormFecha(e.target.value)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Moneda, Tipo de Cambio y N° Operación */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Moneda</label>
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">Moneda</label>
                 <select
                   value={formMoneda}
                   onChange={(e) => setFormMoneda(e.target.value as any)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 >
                   <option value="PEN">Soles (PEN)</option>
                   <option value="USD">Dólares (USD)</option>
@@ -702,39 +713,39 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Tipo de Cambio</label>
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">Tipo de Cambio</label>
                 <input
                   type="number"
                   step="0.001"
                   min="0.001"
                   value={formTipoCambio}
                   onChange={(e) => setFormTipoCambio(Number(e.target.value))}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-7 px-2 text-[11px] font-mono text-right font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">N° Operación / Constancia</label>
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">N° Operación / Constancia</label>
                 <input
                   type="text"
                   placeholder="Ej. OP-98231 o Constancia SPOT"
                   value={formOperacion}
                   onChange={(e) => setFormOperacion(e.target.value)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono"
+                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-mono focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Anexo y Documento Pendiente */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   {codigoSubdiarioActivo === '03' ? 'Cliente / Anexo' : 'Proveedor / Entidad Anexo'}
                 </label>
                 <select
                   value={formAnexoId}
                   onChange={(e) => setFormAnexoId(e.target.value)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 >
                   <option value="">-- Sin anexo específico / Varios --</option>
                   {anexos.map((a: any) => (
@@ -746,7 +757,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Documento Pendiente Relacionado
                 </label>
                 <select
@@ -760,7 +771,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       setFormGlosa(`Cobro/Pago ${d.serie}-${d.numero} - ${d.razonSocial || ''}`);
                     }
                   }}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 >
                   <option value="">-- Selección libre / Sin documento previo --</option>
                   {docsDisponibles.map((d: any) => (
@@ -773,10 +784,10 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             </div>
 
             {/* Importe y Parámetros Específicos */}
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-[#FFFFFF] p-2.5 rounded-none border border-[#111827] space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
                     Importe Principal ({formMoneda})
                   </label>
                   <input
@@ -786,18 +797,18 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                     placeholder="0.00"
                     value={formMonto || ''}
                     onChange={(e) => setFormMonto(Number(e.target.value))}
-                    className="w-full text-sm font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full h-7 px-2 text-[12px] font-mono text-right font-bold border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
                   />
                 </div>
 
                 {/* Tributo si es pago de impuestos */}
                 {(formModo === 'PAGO_TRIBUTOS_1662' || formModo === 'PAGO_TRIBUTOS_DETRACCION') && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Tributo a Cancelar</label>
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">Tributo a Cancelar</label>
                     <select
                       value={formTipoTributo}
                       onChange={(e) => setFormTipoTributo(e.target.value as any)}
-                      className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800"
+                      className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
                     >
                       <option value="IGV">IGV Cuenta Propia (Cta 40111)</option>
                       <option value="RENTA">Impuesto a la Renta 3ra Cat (Cta 40171)</option>
@@ -810,16 +821,16 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 {/* Retención si es pago con CRE */}
                 {formModo === 'PAGO_RETENCION_CRE' && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Retención CRE (3%)</label>
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">Retención CRE (3%)</label>
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
                         step="0.01"
                         value={formMontoRetencion || Number((formMonto * 0.03).toFixed(2))}
                         onChange={(e) => setFormMontoRetencion(Number(e.target.value))}
-                        className="w-full text-xs font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900"
+                        className="w-full h-7 px-2 text-[11px] font-mono text-right font-bold border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
                       />
-                      <span className="text-[11px] text-slate-500 whitespace-nowrap">Neto: S/ {(formMonto - (formMontoRetencion || Number((formMonto * 0.03).toFixed(2)))).toFixed(2)}</span>
+                      <span className="text-[11px] text-[#4B5563] whitespace-nowrap tabular-nums">Neto: S/ {(formMonto - (formMontoRetencion || Number((formMonto * 0.03).toFixed(2)))).toFixed(2)}</span>
                     </div>
                   </div>
                 )}
@@ -827,12 +838,12 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 {/* Diferencia de cambio si es USD */}
                 {(formModo === 'COBRO_USD' || formModo === 'PAGO_USD') && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Ajuste por Diferencia de Cambio</label>
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">Ajuste por Diferencia de Cambio</label>
                     <div className="flex items-center gap-2">
                       <select
                         value={formTipoDiferencia}
                         onChange={(e) => setFormTipoDiferencia(e.target.value as any)}
-                        className="text-xs border border-slate-300 rounded-xl p-2 bg-white text-slate-800"
+                        className="h-7 px-2 text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
                       >
                         <option value="NINGUNA">Sin diferencia</option>
                         <option value="GANANCIA">Ganancia (776)</option>
@@ -845,7 +856,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                           placeholder="Monto dif."
                           value={formDiferenciaCambio || ''}
                           onChange={(e) => setFormDiferenciaCambio(Number(e.target.value))}
-                          className="w-28 text-xs font-bold border border-slate-300 rounded-xl p-2 bg-white text-slate-900"
+                          className="w-28 h-7 px-2 text-[11px] font-mono text-right font-bold border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
                         />
                       )}
                     </div>
@@ -856,68 +867,68 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
             {/* Glosa */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Glosa Contable</label>
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">Glosa Contable</label>
               <input
                 type="text"
                 placeholder="Descripción concisa de la operación contable"
                 value={formGlosa}
                 onChange={(e) => setFormGlosa(e.target.value)}
-                className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Columna Derecha: Panel de Previsualización Contable PCGE */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Coins className="w-4 h-4 text-amber-600" />
+          <div className="lg:col-span-5 bg-[#FFFFFF] rounded-none border border-[#111827] p-4 flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between border-b border-[#111827] pb-2">
+                <span className="text-[12px] font-bold text-[#111827] flex items-center gap-1.5">
+                  <Coins className="w-4 h-4 text-[#111827]" />
                   Previsualización de Asiento PCGE
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] uppercase">
                   Partida Doble
                 </span>
               </div>
 
               {/* Glosa Automática */}
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Glosa Automática</div>
-                <div className="text-xs text-slate-800 font-medium truncate mt-0.5">
+              <div className="bg-[#FFFFFF] p-2 rounded-none border border-[#111827]">
+                <div className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider">Glosa Automática</div>
+                <div className="text-[11px] text-[#111827] font-medium truncate mt-0.5">
                   {formGlosa || `${formModo} - Operación ${formOperacion || 'SD' + codigoSubdiarioActivo}`}
                 </div>
               </div>
 
               {/* Grilla de Cuentas */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[10px] uppercase">
+              <div className="overflow-x-auto border border-[#111827] rounded-none">
+                <table className="tabla-densa">
+                  <thead>
                     <tr>
-                      <th className="p-2.5">Cuenta</th>
-                      <th className="p-2.5 text-right">Debe</th>
-                      <th className="p-2.5 text-right">Haber</th>
+                      <th className="text-left">Cuenta</th>
+                      <th className="text-right tabular-nums">Debe</th>
+                      <th className="text-right tabular-nums">Haber</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                  <tbody>
                     {previsualizacion.lineas.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="p-4 text-center text-slate-400 text-xs">
+                        <td colSpan={3} className="p-4 text-center text-[#4B5563] text-[11px]">
                           Ingrese el importe y seleccione la operación para ver el asiento contable.
                         </td>
                       </tr>
                     ) : (
                       previsualizacion.lineas.map((l) => (
-                        <tr key={l.linea} className="hover:bg-slate-50/60">
-                          <td className="p-2.5">
-                            <span className="font-mono font-bold text-blue-700">{l.codigoCuenta}</span>
-                            <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                        <tr key={l.linea} className="bg-[#FFFFFF] hover:bg-[#F8FAFC]">
+                          <td>
+                            <span className="font-mono font-bold text-[#111827]">{l.codigoCuenta}</span>
+                            <div className="text-[10.5px] text-[#4B5563] truncate max-w-[200px]">
                               {l.denominacionCuenta}
                             </div>
                           </td>
-                          <td className="p-2.5 text-right font-mono font-bold">
+                          <td className="text-right font-mono font-bold tabular-nums">
                             {l.debe > 0 ? l.debe.toFixed(2) : '-'}
                           </td>
-                          <td className="p-2.5 text-right font-mono font-bold">
+                          <td className="text-right font-mono font-bold tabular-nums">
                             {l.haber > 0 ? l.haber.toFixed(2) : '-'}
                           </td>
                         </tr>
@@ -925,13 +936,13 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                     )}
                   </tbody>
                   {previsualizacion.lineas.length > 0 && (
-                    <tfoot className="bg-slate-50 border-t border-slate-200 font-bold text-slate-900">
+                    <tfoot>
                       <tr>
-                        <td className="p-2.5 text-[11px] uppercase">Totales</td>
-                        <td className="p-2.5 text-right font-mono text-xs">
+                        <td className="text-[11px] uppercase">Totales</td>
+                        <td className="text-right font-mono text-[11px] tabular-nums">
                           {previsualizacion.totalDebe.toFixed(2)}
                         </td>
-                        <td className="p-2.5 text-right font-mono text-xs">
+                        <td className="text-right font-mono text-[11px] tabular-nums">
                           {previsualizacion.totalHaber.toFixed(2)}
                         </td>
                       </tr>
@@ -941,21 +952,21 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </div>
 
               {/* Estado de Partida Doble */}
-              <div className="flex items-center justify-between p-3 rounded-xl border bg-slate-50 border-slate-200">
-                <span className="text-xs font-bold text-slate-700">Partida Doble:</span>
+              <div className="flex items-center justify-between p-2.5 rounded-none border bg-[#FFFFFF] border-[#111827]">
+                <span className="text-[11px] font-bold text-[#111827]">Partida Doble:</span>
                 {formMonto <= 0 || previsualizacion.lineas.length === 0 ? (
-                  <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-slate-400" />
+                  <span className="text-[11px] font-medium text-[#4B5563] flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#4B5563]" />
                     Pendiente de datos (ingrese importe y contrapartida)
                   </span>
                 ) : previsualizacion.cuadrado ? (
-                  <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span className="text-[11px] font-bold text-[#111827] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#111827]" />
                     CUADRADO (Dif: S/ 0.00)
                   </span>
                 ) : (
-                  <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-rose-500" />
+                  <span className="text-[11px] font-bold text-[#B91C1C] flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 text-[#B91C1C]" />
                     DESCUADRADO (Dif: S/ {Math.abs(previsualizacion.diferencia).toFixed(2)})
                   </span>
                 )}
@@ -963,14 +974,14 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             </div>
 
             {/* Acciones de Registro */}
-            <div className="pt-4 border-t border-slate-100 flex flex-col gap-2 mt-4">
+            <div className="pt-3 border-t border-[#111827] flex flex-col gap-1.5 mt-3">
               <button
                 type="button"
                 onClick={handleRegistrarDigitacion}
                 disabled={!previsualizacion.cuadrado || previsualizacion.lineas.length === 0}
-                className="w-full py-2.5 px-4 bg-[#2457D6] hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] disabled:cursor-not-allowed text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center justify-center gap-2 cursor-pointer"
               >
-                <FileCheck className="w-4 h-4" />
+                <FileCheck className="w-3.5 h-3.5" />
                 Registrar y Contabilizar (Ctrl+Enter)
               </button>
               <button
@@ -981,7 +992,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                   setFormOperacion('');
                   setDocSeleccionadoId('');
                 }}
-                className="w-full py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition text-center"
+                className="w-full h-7 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none text-center cursor-pointer"
               >
                 Limpiar Formulario (Ctrl+N)
               </button>
@@ -990,15 +1001,15 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
         </div>
       )}
       {activeSubTab === 'movimientos' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
           {/* Filters Bar */}
-          <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+          <div className="p-2.5 border-b border-[#111827] flex flex-wrap items-center justify-between gap-3 bg-[#FFFFFF]">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-700">Filtro de Tipo:</span>
+              <span className="text-[11px] font-bold text-[#111827]">Filtro de Tipo:</span>
               <select
                 value={filtroTipo}
                 onChange={(e) => setFiltroTipo(e.target.value)}
-                className="text-xs border border-slate-300 rounded-lg p-1.5 bg-white text-slate-800"
+                className="h-6 text-[11px] border border-[#111827] rounded-none px-2 bg-[#FFFFFF] text-[#111827] focus:outline-none"
               >
                 <option value="TODOS">Todos los tipos</option>
                 <option value="INGRESO">Ingresos (+)</option>
@@ -1008,30 +1019,30 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </select>
             </div>
 
-            <div className="text-xs text-slate-500 font-medium">
-              Cuenta activa: <strong className="text-slate-800">{ctaActiva?.banco} - {ctaActiva?.numero}</strong>
+            <div className="text-[11px] text-[#4B5563] font-medium">
+              Cuenta activa: <strong className="text-[#111827]">{ctaActiva?.banco} - {ctaActiva?.numero}</strong>
             </div>
           </div>
 
           {/* Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+            <table className="tabla-densa">
+              <thead>
                 <tr>
-                  <th className="p-3">Fecha</th>
-                  <th className="p-3">Tipo</th>
-                  <th className="p-3">N° Operación</th>
-                  <th className="p-3">Glosa / Concepto</th>
-                  <th className="p-3 text-right">Importe</th>
-                  <th className="p-3">Estado</th>
-                  <th className="p-3">Conciliado</th>
-                  <th className="p-3 text-center">Acciones</th>
+                  <th className="text-left">Fecha</th>
+                  <th className="text-left">Tipo</th>
+                  <th className="text-left">N° Operación</th>
+                  <th className="text-left">Glosa / Concepto</th>
+                  <th className="text-right tabular-nums">Importe</th>
+                  <th className="text-left">Estado</th>
+                  <th className="text-left">Conciliado</th>
+                  <th className="text-center">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-800 font-medium">
+              <tbody>
                 {itemsMovimientos.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-400">
+                    <td colSpan={8} className="p-6 text-center text-[#4B5563]">
                       No hay movimientos registrados para esta cuenta financiera en el período.
                     </td>
                   </tr>
@@ -1040,41 +1051,40 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                     const isIngreso = m.tipo === 'INGRESO';
                     const isAnulado = m.estado === 'ANULADO';
                     return (
-                      <tr key={m.id} className={isAnulado ? 'bg-rose-50/40 text-slate-400 line-through' : 'hover:bg-slate-50'}>
-                        <td className="p-3 font-mono">{m.fecha}</td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            isIngreso ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                          }`}>
+                      <tr key={m.id} className={isAnulado ? 'bg-[#FFFFFF] text-[#9CA3AF] line-through' : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'}>
+                        <td className="font-mono">{m.fecha}</td>
+                        <td>
+                          <span className="px-1.5 py-0.5 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[10px] font-bold">
                             {m.tipo}
                           </span>
                         </td>
-                        <td className="p-3 font-mono">{m.numeroOperacion || '-'}</td>
-                        <td className="p-3 max-w-xs truncate">{m.glosa}</td>
-                        <td className={`p-3 text-right font-mono font-bold ${isIngreso ? 'text-emerald-700' : 'text-slate-900'}`}>
+                        <td className="font-mono">{m.numeroOperacion || '-'}</td>
+                        <td className="max-w-xs truncate">{m.glosa}</td>
+                        <td className="text-right font-mono font-bold tabular-nums text-[#111827]">
                           {isIngreso ? '+' : '-'} {m.moneda === 'USD' ? '$' : 'S/'} {m.importe.toFixed(2)}
                         </td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            m.estado === 'REGISTRADO' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-600'
+                        <td>
+                          <span className={`px-1.5 py-0.5 rounded-none border text-[10px] font-bold bg-[#FFFFFF] ${
+                            isAnulado ? 'border-[#B91C1C] text-[#B91C1C]' : 'border-[#111827] text-[#111827]'
                           }`}>
                             {m.estado}
                           </span>
                         </td>
-                        <td className="p-3">
+                        <td>
                           {m.conciliado ? (
-                            <span className="text-emerald-600 font-bold flex items-center gap-1 text-[11px]">
+                            <span className="text-[#111827] font-bold flex items-center gap-1 text-[11px]">
                               <CheckCircle2 className="w-3.5 h-3.5" /> Conciliado
                             </span>
                           ) : (
-                            <span className="text-amber-600 text-[11px]">En tránsito</span>
+                            <span className="text-[#4B5563] text-[11px]">En tránsito</span>
                           )}
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="text-center">
                           {!isAnulado && (
                             <button
+                              type="button"
                               onClick={() => handleSolicitarAnular(m.id)}
-                              className="text-rose-600 hover:text-rose-800 font-semibold text-[11px] underline cursor-pointer"
+                              className="h-5 px-2 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#111827] rounded-none text-[11px] cursor-pointer"
                             >
                               Anular
                             </button>
@@ -1092,39 +1102,41 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
       {/* SUB-TAB 2: CONCILIACIÓN BANCARIA */}
       {activeSubTab === 'conciliacion' && (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {/* Summary Box */}
           {conciliacionData && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-xs text-slate-500 font-semibold">1. Saldo Según Libros</span>
-                <div className="text-lg font-black text-slate-900 font-mono mt-1">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                <span className="text-[11px] text-[#4B5563] font-bold">1. Saldo Según Libros</span>
+                <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums mt-0.5">
                   S/ {conciliacionData.resumen.saldoSegunLibros.toFixed(2)}
                 </div>
               </div>
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-xs text-slate-500 font-semibold">2. Saldo Según Banco</span>
-                <div className="text-lg font-black text-blue-700 font-mono mt-1">
+              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                <span className="text-[11px] text-[#4B5563] font-bold">2. Saldo Según Banco</span>
+                <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums mt-0.5">
                   S/ {conciliacionData.resumen.saldoSegunBanco.toFixed(2)}
                 </div>
               </div>
-              <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-                <span className="text-xs text-slate-500 font-semibold">3. Partidas en Tránsito</span>
-                <div className="text-lg font-black text-amber-600 font-mono mt-1">
+              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                <span className="text-[11px] text-[#4B5563] font-bold">3. Partidas en Tránsito</span>
+                <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums mt-0.5">
                   S/ {conciliacionData.resumen.partidasEnTransito.toFixed(2)}
                 </div>
               </div>
-              <div className={`p-4 rounded-2xl border shadow-xs ${
-                conciliacionData.resumen.cuadrado ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'
+              <div className={`p-2.5 rounded-none border bg-[#FFFFFF] ${
+                conciliacionData.resumen.cuadrado ? 'border-[#111827]' : 'border-[#B91C1C]'
               }`}>
-                <span className="text-xs font-semibold text-slate-600">Diferencia de Cuadre</span>
-                <div className={`text-lg font-black font-mono mt-1 ${
-                  conciliacionData.resumen.cuadrado ? 'text-emerald-700' : 'text-rose-700'
+                <span className="text-[11px] font-bold text-[#4B5563]">Diferencia de Cuadre</span>
+                <div className={`text-[16px] font-bold font-mono tabular-nums mt-0.5 ${
+                  conciliacionData.resumen.cuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'
                 }`}>
                   S/ {conciliacionData.resumen.diferencia.toFixed(2)}
                 </div>
-                <div className="text-[10px] font-bold mt-0.5">
-                  {conciliacionData.resumen.cuadrado ? '✅ CONCILIACIÓN CUADRADA' : '⚠️ EXISTE DIFERENCIA'}
+                <div className={`text-[10px] font-bold mt-0.5 ${
+                  conciliacionData.resumen.cuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'
+                }`}>
+                  {conciliacionData.resumen.cuadrado ? 'VERDE / CUADRADO' : 'ROJO / DESCUADRE'}
                 </div>
               </div>
             </div>
@@ -1132,21 +1144,22 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
           {/* Coincidencias Sugeridas */}
           {conciliacionData?.coincidenciasSugeridas && conciliacionData.coincidenciasSugeridas.length > 0 && (
-            <div className="bg-purple-50/60 border border-purple-200 rounded-2xl p-4 shadow-xs">
-              <h3 className="text-xs font-bold text-purple-950 flex items-center gap-1.5 mb-2">
-                <CheckCircle2 className="w-4 h-4 text-purple-600" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+              <h3 className="text-[12px] font-bold text-[#111827] flex items-center gap-1.5 mb-2 border-b border-[#111827] pb-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[#111827]" />
                 Coincidencias Automáticas Sugeridas ({conciliacionData.coincidenciasSugeridas.length})
               </h3>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {conciliacionData.coincidenciasSugeridas.map((cs, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-purple-100 text-xs">
-                    <span className="text-purple-900 font-medium">{cs.motivo}</span>
+                  <div key={idx} className="flex items-center justify-between p-2 bg-[#FFFFFF] rounded-none border border-[#111827] text-[11px]">
+                    <span className="text-[#111827] font-medium">{cs.motivo}</span>
                     <button
+                      type="button"
                       onClick={async () => {
                         await conciliarMutation.mutateAsync({ extractoLineaId: cs.lineaExtractoId, movimientoId: cs.movimientoId });
                         refetchConciliacion();
                       }}
-                      className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold text-[11px] shadow-xs cursor-pointer"
+                      className="h-6 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none font-semibold text-[11px] cursor-pointer"
                     >
                       Aceptar y Conciliar
                     </button>
@@ -1157,27 +1170,27 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
           )}
 
           {/* Two-Column Comparison View */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {/* Extracto Bancario */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-3 bg-slate-100 font-bold text-xs text-slate-800 border-b border-slate-200 flex items-center justify-between">
+            <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
+              <div className="px-3 py-1.5 bg-[#FFFFFF] font-bold text-[12px] text-[#111827] border-b border-[#111827] flex items-center justify-between">
                 <span>Extracto Bancario (Importado)</span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[10.5px] font-mono text-[#4B5563]">
                   {conciliacionData?.extractoLineas?.length || 0} líneas
                 </span>
               </div>
-              <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 text-xs">
+              <div className="max-h-96 overflow-y-auto divide-y divide-[#E5E7EB] text-[11px]">
                 {conciliacionData?.extractoLineas?.map(l => (
-                  <div key={l.id} className="p-3 flex items-center justify-between hover:bg-slate-50">
+                  <div key={l.id} className="p-2.5 flex items-center justify-between bg-[#FFFFFF] hover:bg-[#F8FAFC]">
                     <div>
-                      <div className="font-mono text-[11px] text-slate-500">{l.fecha} | Ref: {l.referencia || '-'}</div>
-                      <div className="font-medium text-slate-800">{l.descripcion}</div>
+                      <div className="font-mono text-[10.5px] text-[#4B5563]">{l.fecha} | Ref: {l.referencia || '-'}</div>
+                      <div className="font-medium text-[#111827]">{l.descripcion}</div>
                     </div>
                     <div className="text-right">
-                      <div className={`font-mono font-bold ${l.monto >= 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
+                      <div className="font-mono font-bold tabular-nums text-[#111827]">
                         S/ {l.monto.toFixed(2)}
                       </div>
-                      <span className={`text-[10px] font-bold ${l.conciliada ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      <span className={`text-[10px] font-bold ${l.conciliada ? 'text-[#111827]' : 'text-[#4B5563]'}`}>
                         {l.conciliada ? 'Conciliada' : 'Pendiente'}
                       </span>
                     </div>
@@ -1187,25 +1200,25 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             </div>
 
             {/* Libros de la Empresa */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-3 bg-slate-100 font-bold text-xs text-slate-800 border-b border-slate-200 flex items-center justify-between">
+            <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
+              <div className="px-3 py-1.5 bg-[#FFFFFF] font-bold text-[12px] text-[#111827] border-b border-[#111827] flex items-center justify-between">
                 <span>Libros de Tesorería (Registrados)</span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[10.5px] font-mono text-[#4B5563]">
                   {conciliacionData?.movimientosLibros?.length || 0} movimientos
                 </span>
               </div>
-              <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 text-xs">
+              <div className="max-h-96 overflow-y-auto divide-y divide-[#E5E7EB] text-[11px]">
                 {conciliacionData?.movimientosLibros?.map(m => (
-                  <div key={m.id} className="p-3 flex items-center justify-between hover:bg-slate-50">
+                  <div key={m.id} className="p-2.5 flex items-center justify-between bg-[#FFFFFF] hover:bg-[#F8FAFC]">
                     <div>
-                      <div className="font-mono text-[11px] text-slate-500">{m.fecha} | Op: {m.numeroOperacion || '-'}</div>
-                      <div className="font-medium text-slate-800 truncate max-w-xs">{m.glosa}</div>
+                      <div className="font-mono text-[10.5px] text-[#4B5563]">{m.fecha} | Op: {m.numeroOperacion || '-'}</div>
+                      <div className="font-medium text-[#111827] truncate max-w-xs">{m.glosa}</div>
                     </div>
                     <div className="text-right">
-                      <div className={`font-mono font-bold ${m.tipo === 'INGRESO' ? 'text-emerald-700' : 'text-slate-900'}`}>
+                      <div className="font-mono font-bold tabular-nums text-[#111827]">
                         {m.tipo === 'INGRESO' ? '+' : '-'} S/ {m.importe.toFixed(2)}
                       </div>
-                      <span className={`text-[10px] font-bold ${m.conciliado ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      <span className={`text-[10px] font-bold ${m.conciliado ? 'text-[#111827]' : 'text-[#4B5563]'}`}>
                         {m.conciliado ? 'Conciliado' : 'En tránsito'}
                       </span>
                     </div>
@@ -1219,41 +1232,41 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
       {/* MODAL NUEVO MOVIMIENTO CON APLICACIÓN A CARTERA */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-blue-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none border border-[#111827] max-w-lg w-full p-4 space-y-3 text-[11px]">
+            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2 flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#111827]" />
               Registrar Movimiento de Tesorería
             </h3>
 
-            <form onSubmit={handleCrearMovimiento} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleCrearMovimiento} className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Tipo de Movimiento</label>
+                  <label className="text-[11px] font-bold text-[#111827]">Tipo de Movimiento</label>
                   <select
                     value={formTipo}
                     onChange={(e: any) => setFormTipo(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 bg-white text-slate-800"
+                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 bg-[#FFFFFF] text-[#111827]"
                   >
                     <option value="INGRESO">INGRESO (Cobro a Clientes)</option>
                     <option value="EGRESO">EGRESO (Pago a Proveedores)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Fecha Operación</label>
+                  <label className="text-[11px] font-bold text-[#111827]">Fecha Operación</label>
                   <input
                     type="date"
                     value={formFecha}
                     onChange={(e) => setFormFecha(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 bg-white text-slate-800"
+                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 bg-[#FFFFFF] text-[#111827]"
                     required
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Importe Total ({ctaActiva?.moneda})</label>
+                  <label className="text-[11px] font-bold text-[#111827]">Importe Total ({ctaActiva?.moneda})</label>
                   <input
                     type="number"
                     step="0.01"
@@ -1261,25 +1274,25 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                     value={formMonto || ''}
                     onChange={(e) => setFormMonto(parseFloat(e.target.value) || 0)}
                     placeholder="0.00"
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 font-mono font-bold text-slate-800"
+                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 font-mono text-right font-bold text-[#111827] tabular-nums"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">N° de Operación / Voucher</label>
+                  <label className="text-[11px] font-bold text-[#111827]">N° de Operación / Voucher</label>
                   <input
                     type="text"
                     value={formOperacion}
                     onChange={(e) => setFormOperacion(e.target.value)}
                     placeholder="Ej: OP-982182"
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 font-mono text-slate-800"
+                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 font-mono text-[#111827]"
                   />
                 </div>
               </div>
 
               {/* Selector de Anexo */}
               <div>
-                <label className="text-xs font-semibold text-slate-700">
+                <label className="text-[11px] font-bold text-[#111827]">
                   {formTipo === 'INGRESO' ? 'Cliente' : 'Proveedor'} (Anexo)
                 </label>
                 <select
@@ -1288,7 +1301,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                     setFormAnexoId(e.target.value);
                     setDocSeleccionadoId('');
                   }}
-                  className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 bg-white text-slate-800"
+                  className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 bg-[#FFFFFF] text-[#111827]"
                 >
                   <option value="">Seleccione o deje general...</option>
                   {anexos.map((a: any) => (
@@ -1299,8 +1312,8 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
               {/* Selector de Documento de Cartera */}
               {docsDisponibles.length > 0 && (
-                <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200 space-y-2">
-                  <span className="text-[11px] font-bold text-blue-900 block">
+                <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-2">
+                  <span className="text-[11px] font-bold text-[#111827] block">
                     Aplicar directamente a factura pendiente en cartera:
                   </span>
                   <select
@@ -1310,7 +1323,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       const d = docsDisponibles.find((x: any) => x.id === e.target.value);
                       if (d) setMontoAplicar(Math.min(d.saldo, formMonto || d.saldo));
                     }}
-                    className="w-full text-xs border border-blue-300 rounded-lg p-1.5 bg-white text-slate-800"
+                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 bg-[#FFFFFF] text-[#111827]"
                   >
                     <option value="">-- No aplicar a documento (dejar como anticipo) --</option>
                     {docsDisponibles.map((d: any) => (
@@ -1322,14 +1335,14 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
                   {docSeleccionadoId && (
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-blue-900 font-medium">Monto a aplicar:</span>
+                      <span className="text-[11px] text-[#111827] font-medium">Monto a aplicar:</span>
                       <input
                         type="number"
                         step="0.01"
                         max={formMonto}
                         value={montoAplicar || ''}
                         onChange={(e) => setMontoAplicar(parseFloat(e.target.value) || 0)}
-                        className="w-32 text-xs border border-blue-300 rounded-lg p-1 font-mono font-bold bg-white text-slate-800"
+                        className="w-32 h-7 text-[11px] border border-[#111827] rounded-none px-2 font-mono text-right font-bold bg-[#FFFFFF] text-[#111827]"
                       />
                     </div>
                   )}
@@ -1337,29 +1350,29 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               )}
 
               <div>
-                <label className="text-xs font-semibold text-slate-700">Glosa / Concepto Contable</label>
+                <label className="text-[11px] font-bold text-[#111827]">Glosa / Concepto Contable</label>
                 <input
                   type="text"
                   value={formGlosa}
                   onChange={(e) => setFormGlosa(e.target.value)}
                   placeholder="Ej: Cobranza factura F001-209 en BCP Soles"
-                  className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 text-slate-800"
+                  className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 text-[#111827]"
                   required
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#111827]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="h-7 px-3 border border-[#111827] bg-[#FFFFFF] rounded-none text-[11px] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={regMovMutation.isPending}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                  className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {regMovMutation.isPending ? 'Contabilizando...' : 'Registrar y Contabilizar'}
                 </button>
@@ -1371,42 +1384,42 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
       {/* MODAL IMPORTAR EXTRACTO */}
       {isModalExtractoOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Upload className="w-5 h-5 text-purple-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none border border-[#111827] max-w-lg w-full p-4 space-y-3 text-[11px]">
+            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2 flex items-center gap-2">
+              <Upload className="w-4 h-4 text-[#111827]" />
               Importar Extracto Bancario CSV
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-[11px] text-[#4B5563]">
               Pegue las líneas del extracto emitido por su banco (Fecha, Descripción, Referencia, Monto, Saldo) o use las filas de prueba por defecto.
             </p>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700">Nombre del Archivo</label>
+              <label className="text-[11px] font-bold text-[#111827]">Nombre del Archivo</label>
               <input
                 type="text"
                 value={nombreArchivoExtracto}
                 onChange={(e) => setNombreArchivoExtracto(e.target.value)}
-                className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 text-slate-800 font-mono"
+                className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 text-[#111827] font-mono"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700">Líneas CSV (opcional, deje vacío para demo)</label>
+              <label className="text-[11px] font-bold text-[#111827]">Líneas CSV (opcional, deje vacío para demo)</label>
               <textarea
                 value={extractoCsvTexto}
                 onChange={(e) => setExtractoCsvTexto(e.target.value)}
                 placeholder="2026-09-10, PAGO SERVICIOS, OP-99182, -450.00, 49550.00"
                 rows={5}
-                className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 font-mono text-slate-800"
+                className="w-full text-[11px] border border-[#111827] rounded-none p-2 mt-1 font-mono text-[#111827]"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#111827]">
               <button
                 type="button"
                 onClick={() => setIsModalExtractoOpen(false)}
-                className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="h-7 px-3 border border-[#111827] bg-[#FFFFFF] rounded-none text-[11px] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1414,7 +1427,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 type="button"
                 onClick={handleImportarExtracto}
                 disabled={importarExtractoMutation.isPending}
-                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer disabled:opacity-50"
               >
                 {importarExtractoMutation.isPending ? 'Importando...' : 'Importar Extracto'}
               </button>
@@ -1425,10 +1438,10 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
       {/* Modal Anular Movimiento */}
       {modalAnular.open && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-slate-200">
-            <h3 className="text-sm font-bold text-slate-900">Anular Movimiento de Tesorería</h3>
-            <p className="text-xs text-slate-500">
+        <div className="fixed inset-0 bg-[#111827]/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full p-4 space-y-3 border border-[#111827] text-[11px]">
+            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2">Anular Movimiento de Tesorería</h3>
+            <p className="text-[11px] text-[#4B5563]">
               Indique el motivo que quedará registrado en la pista de auditoría contable:
             </p>
             <input
@@ -1436,13 +1449,13 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               value={modalAnular.motivo}
               onChange={(e) => setModalAnular({ ...modalAnular, motivo: e.target.value })}
               placeholder="Ej: Cheque devuelto, error en importe..."
-              className="w-full text-xs border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:border-blue-500"
+              className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 text-[#111827] focus:outline-none"
             />
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
               <button
                 type="button"
                 onClick={() => setModalAnular({ open: false, id: '', motivo: '' })}
-                className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                className="h-7 px-3 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1450,7 +1463,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 type="button"
                 onClick={handleConfirmarAnular}
                 disabled={anularMovMutation.isPending}
-                className="px-3.5 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition cursor-pointer"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] text-[#B91C1C] border border-[#111827] hover:bg-[#FEF2F2] rounded-none cursor-pointer"
               >
                 {anularMovMutation.isPending ? 'Anulando...' : 'Confirmar Anulación'}
               </button>

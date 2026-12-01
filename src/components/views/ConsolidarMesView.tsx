@@ -160,26 +160,26 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[13px]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Encabezado */}
-      <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#D1D5DB]">
+      <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#111827]">
         <div>
-          <h2 className="text-base font-bold text-[#1E3A5F] flex items-center gap-2">
-            <Layers className="w-5 h-5 text-[#1D4ED8]" />
+          <h2 className="text-base font-bold text-[#111827] flex items-center gap-2">
+            <Layers className="w-5 h-5 text-[#111827]" />
             Consolidación Mensual de Inventarios y Asientos
           </h2>
-          <p className="text-[12px] text-[#4B5563]">
+          <p className="text-[11px] text-[#4B5563]">
             Cálculo integral de costo de ventas, variación de inventarios, traslado de almacén y regularizaciones del período.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="px-2.5 py-1 bg-[#F5F7FA] border border-[#D1D5DB] text-[12px] flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[#1E3A5F]" />
+          <div className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#111827]" />
             <span>Método: <strong>{metodoInventario || 'NO DEFINIDO'}</strong></span>
           </div>
 
-          <div className="px-2.5 py-1 bg-[#F5F7FA] border border-[#D1D5DB] text-[12px] font-mono">
+          <div className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] font-mono">
             Período: <strong>{periodo}</strong>
           </div>
         </div>
@@ -187,7 +187,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
 
       {/* Alerta de Período Cerrado */}
       {isPeriodoCerrado && (
-        <div className="p-3 mb-3 bg-[#FEF2F2] border border-[#F87171] text-[#991B1B] text-[12px] flex items-start gap-2">
+        <div className="p-3 mb-3 bg-[#FFFFFF] border border-[#B91C1C] rounded-none text-[#B91C1C] text-[11px] flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div>
             <strong>Período contable cerrado:</strong> No se pueden generar ni extornar asientos de consolidación en este período.
@@ -197,7 +197,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
 
       {/* Alerta de Método no configurado */}
       {!metodoInventario && (
-        <div className="p-3 mb-3 bg-[#FFFBEB] border border-[#FBBF24] text-[#92400E] text-[12px] flex items-start gap-2">
+        <div className="p-3 mb-3 bg-[#FFFFFF] border border-[#B91C1C] rounded-none text-[#B91C1C] text-[11px] flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div>
             <strong>METODO_INVENTARIO_REQUERIDO:</strong> La empresa no tiene definido un método de inventario (PERIODICO o PERMANENTE). Debe ser configurado por un Administrador del estudio en <em>Datos de la empresa</em> antes de generar la consolidación automática.
@@ -207,14 +207,14 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
 
       {/* Mensajes de error o éxito */}
       {errorMsg && (
-        <div className="p-3 mb-3 bg-[#FEF2F2] border border-[#F87171] text-[#991B1B] text-[12px] flex items-start gap-2">
+        <div className="p-3 mb-3 bg-[#FFFFFF] border border-[#B91C1C] rounded-none text-[#B91C1C] text-[11px] flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 mb-3 bg-[#F0FDF4] border border-[#86EFAC] text-[#166534] text-[12px] flex items-start gap-2">
+        <div className="p-3 mb-3 bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] text-[11px] flex items-start gap-2">
           <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -230,40 +230,40 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
         ].map(step => (
           <div
             key={step.num}
-            className={`p-2 border text-center ${
+            className={`p-2 border rounded-none text-center ${
               paso === step.num
-                ? 'bg-[#EBF5FF] border-[#1D4ED8] text-[#1E3A5F] font-bold'
+                ? 'bg-[#111827] border-[#111827] text-[#FFFFFF] font-bold'
                 : paso > step.num
-                ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#166534]'
-                : 'bg-[#F5F7FA] border-[#D1D5DB] text-[#6B7280]'
+                ? 'bg-[#FFFFFF] border-[#111827] text-[#111827] font-semibold'
+                : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#4B5563]'
             }`}
           >
-            <div className="text-[12px]">{step.title}</div>
+            <div className="text-[11px]">{step.title}</div>
             <div className="text-[10px] font-normal">{step.desc}</div>
           </div>
         ))}
       </div>
 
       {/* Contenido según paso */}
-      <div className="flex-1 overflow-auto border border-[#D1D5DB] p-4 bg-[#FAFAFA]">
+      <div className="flex-1 overflow-auto border border-[#111827] rounded-none p-4 bg-[#FFFFFF]">
         {paso === 1 && (
           <div className="max-w-xl mx-auto py-6 text-center space-y-4">
-            <div className="w-12 h-12 bg-[#EBF5FF] text-[#1D4ED8] mx-auto rounded-full flex items-center justify-center">
+            <div className="w-12 h-12 bg-[#FFFFFF] border border-[#111827] text-[#111827] mx-auto rounded-none flex items-center justify-center">
               <Layers className="w-6 h-6" />
             </div>
             <h3 className="font-bold text-sm text-[#111827]">
               Iniciar consolidación del período {periodo}
             </h3>
-            <p className="text-[12px] text-[#4B5563] text-left leading-relaxed bg-[#FFFFFF] p-3 border border-[#E5E7EB]">
-              El proceso evaluará los comprobantes de compra, venta y el catálogo de existencias bajo el método <strong>{metodoInventario || 'NO DEFINIDO'}</strong>.
+            <p className="text-[11px] text-[#4B5563] text-left leading-relaxed bg-[#FFFFFF] p-3 border border-[#111827] rounded-none">
+              El proceso evaluará los comprobantes de compra, venta y el catálogo de existencias bajo el método <strong className="text-[#111827]">{metodoInventario || 'NO DEFINIDO'}</strong>.
               <br /><br />
               {metodoInventario === 'PERMANENTE' ? (
                 <span>
-                  <strong>Método Permanente:</strong> Calcula el costo de ventas acumulado desde los descargos del Kardex y verifica traslados pendientes.
+                  <strong className="text-[#111827]">Método Permanente:</strong> Calcula el costo de ventas acumulado desde los descargos del Kardex y verifica traslados pendientes.
                 </span>
               ) : (
                 <span>
-                  <strong>Método Periódico:</strong> Traslada las compras acumuladas al almacén (Cta 20 vs 61) y aplica la regla de determinación del Costo de Ventas mensual (Cta 69 vs 61).
+                  <strong className="text-[#111827]">Método Periódico:</strong> Traslada las compras acumuladas al almacén (Cta 20 vs 61) y aplica la regla de determinación del Costo de Ventas mensual (Cta 69 vs 61).
                 </span>
               )}
             </p>
@@ -273,7 +273,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
                 type="button"
                 disabled={loading || !metodoInventario || isPeriodoCerrado}
                 onClick={handleCalcular}
-                className="h-8 px-4 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-medium hover:bg-[#152942] disabled:bg-[#9CA3AF] disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+                className="h-8 px-4 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                 <span>Calcular consolidación</span>
@@ -284,7 +284,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
                   type="button"
                   disabled={loading || isPeriodoCerrado}
                   onClick={() => setMostrarModalExtorno(true)}
-                  className="h-8 px-3 bg-[#FFFFFF] text-[#B91C1C] border border-[#F87171] hover:bg-[#FEF2F2] text-[12px] font-medium inline-flex items-center gap-1.5"
+                  className="h-8 px-3 bg-[#FFFFFF] text-[#B91C1C] border border-[#111827] hover:bg-[#F3F4F6] rounded-none text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Extornar consolidación anterior</span>
@@ -297,8 +297,8 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
         {(paso === 2 || paso === 3) && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-[#1E3A5F] flex items-center gap-2">
-                <FileText className="w-4 h-4" />
+              <h3 className="font-bold text-sm text-[#111827] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#111827]" />
                 Vista Previa de Asientos Propuestos ({asientosPropuestos.length})
               </h3>
               <span className="text-[11px] text-[#4B5563]">
@@ -307,50 +307,50 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
             </div>
 
             {asientosPropuestos.map((asiento, idx) => (
-              <div key={idx} className="bg-[#FFFFFF] border border-[#D1D5DB]">
-                <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] flex items-center justify-between">
-                  <span className="font-bold text-[12px] text-[#1E3A5F]">
+              <div key={idx} className="bg-[#FFFFFF] border border-[#111827] rounded-none">
+                <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between">
+                  <span className="font-bold text-[11px] text-[#111827]">
                     Asiento #{idx + 1}: {asiento.glosa}
                   </span>
                   <span className="text-[11px] font-mono text-[#4B5563]">
                     {asiento.subdiario}
                   </span>
                 </div>
-                <table className="w-full text-[11px] border-collapse">
+                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="bg-[#FFFFFF] border-b border-[#E5E7EB] text-[#4B5563]">
-                      <th className="p-1.5 text-left font-semibold">Cuenta</th>
-                      <th className="p-1.5 text-left font-semibold">Denominación</th>
-                      <th className="p-1.5 text-left font-semibold">Glosa Línea</th>
-                      <th className="p-1.5 text-right font-semibold w-24">Debe S/</th>
-                      <th className="p-1.5 text-right font-semibold w-24">Haber S/</th>
+                    <tr className="bg-[#FFFFFF] text-[10.5px] font-bold text-[#111827] border-b border-[#111827]">
+                      <th className="p-1.5 text-left font-bold">Cuenta</th>
+                      <th className="p-1.5 text-left font-bold">Denominación</th>
+                      <th className="p-1.5 text-left font-bold">Glosa Línea</th>
+                      <th className="p-1.5 text-right font-bold w-24">Debe S/</th>
+                      <th className="p-1.5 text-right font-bold w-24">Haber S/</th>
                     </tr>
                   </thead>
                   <tbody>
                     {asiento.lineas.map((linea, lIdx) => (
-                      <tr key={lIdx} className="border-b border-[#F3F4F6] hover:bg-[#F9FAFB]">
-                        <td className="p-1.5 font-mono font-bold text-[#1E3A5F]">{linea.cuenta}</td>
+                      <tr key={lIdx} className="text-[11px] border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                        <td className="p-1.5 font-mono font-bold text-[#111827]">{linea.cuenta}</td>
                         <td className="p-1.5 text-[#111827]">{linea.denominacion}</td>
-                        <td className="p-1.5 text-[#6B7280]">{linea.glosa}</td>
-                        <td className="p-1.5 text-right font-mono text-[#111827]">{linea.debe > 0 ? linea.debe.toFixed(2) : '-'}</td>
-                        <td className="p-1.5 text-right font-mono text-[#111827]">{linea.haber > 0 ? linea.haber.toFixed(2) : '-'}</td>
+                        <td className="p-1.5 text-[#4B5563]">{linea.glosa}</td>
+                        <td className="p-1.5 text-right font-mono tabular-nums text-[#111827]">{linea.debe > 0 ? linea.debe.toFixed(2) : '-'}</td>
+                        <td className="p-1.5 text-right font-mono tabular-nums text-[#111827]">{linea.haber > 0 ? linea.haber.toFixed(2) : '-'}</td>
                       </tr>
                     ))}
-                    <tr className="bg-[#F8FAFC] font-bold border-t border-[#D1D5DB]">
+                    <tr className="bg-[#FFFFFF] font-bold text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
                       <td colSpan={3} className="p-1.5 text-right">TOTALES CUADRADOS:</td>
-                      <td className="p-1.5 text-right font-mono">{asiento.totalDebe.toFixed(2)}</td>
-                      <td className="p-1.5 text-right font-mono">{asiento.totalHaber.toFixed(2)}</td>
+                      <td className="p-1.5 text-right font-mono tabular-nums">{asiento.totalDebe.toFixed(2)}</td>
+                      <td className="p-1.5 text-right font-mono tabular-nums">{asiento.totalHaber.toFixed(2)}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             ))}
 
-            <div className="pt-3 border-t border-[#D1D5DB] flex justify-between items-center">
+            <div className="pt-3 border-t border-[#111827] flex justify-between items-center">
               <button
                 type="button"
                 onClick={() => setPaso(1)}
-                className="h-7 px-3 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] hover:bg-[#F3F4F6]"
+                className="h-7 px-3 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none text-[11px] font-semibold cursor-pointer"
               >
                 Volver a calcular
               </button>
@@ -360,7 +360,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setPaso(3)}
-                    className="h-8 px-4 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-medium hover:bg-[#152942] inline-flex items-center gap-1.5"
+                    className="h-8 px-4 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Proceder a confirmación</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -370,7 +370,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
                     type="button"
                     disabled={loading || isPeriodoCerrado}
                     onClick={handleContabilizar}
-                    className="h-8 px-4 bg-[#15803D] text-[#FFFFFF] text-[12px] font-medium hover:bg-[#166534] inline-flex items-center gap-1.5"
+                    className="h-8 px-4 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                     <span>Confirmar y Contabilizar en 1 Transacción</span>
@@ -383,27 +383,27 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
 
         {paso === 4 && (
           <div className="max-w-xl mx-auto py-8 text-center space-y-4">
-            <div className="w-12 h-12 bg-[#F0FDF4] text-[#166534] mx-auto rounded-full flex items-center justify-center border border-[#86EFAC]">
+            <div className="w-12 h-12 bg-[#FFFFFF] text-[#111827] mx-auto rounded-none flex items-center justify-center border border-[#111827]">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-base text-[#1E3A5F]">
+            <h3 className="font-bold text-base text-[#111827]">
               Consolidación Contabilizada con Éxito
             </h3>
-            <p className="text-[12px] text-[#4B5563]">
+            <p className="text-[11px] text-[#4B5563]">
               Los asientos han sido generados con origen <code>CONSOLIDACION</code> y numerados correlativamente en el libro diario oficial. La ejecución es idempotente y reversible mediante extorno.
             </p>
             <div className="pt-2 flex justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setPaso(1)}
-                className="h-8 px-4 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-medium hover:bg-[#152942]"
+                className="h-8 px-4 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
               >
                 Aceptar
               </button>
               <button
                 type="button"
                 onClick={() => setMostrarModalExtorno(true)}
-                className="h-8 px-3 bg-[#FFFFFF] text-[#B91C1C] border border-[#F87171] hover:bg-[#FEF2F2] text-[12px] font-medium inline-flex items-center gap-1.5"
+                className="h-8 px-3 bg-[#FFFFFF] text-[#B91C1C] border border-[#111827] hover:bg-[#F3F4F6] rounded-none text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Extornar</span>
@@ -416,16 +416,16 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
       {/* Modal de Extorno */}
       {mostrarModalExtorno && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] border border-[#D1D5DB] w-full max-w-md p-4 shadow-xl">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none w-full max-w-md p-4">
             <h3 className="font-bold text-sm text-[#B91C1C] flex items-center gap-2 mb-2">
               <RotateCcw className="w-4 h-4" />
               Extorno de Consolidación Mensual ({periodo})
             </h3>
-            <p className="text-[12px] text-[#4B5563] mb-3 leading-relaxed">
+            <p className="text-[11px] text-[#4B5563] mb-3 leading-relaxed">
               El extorno generará contra-asientos invertidos (Debe ↔ Haber) sin eliminar los registros previos, restaurando los saldos anteriores conforme a normativa de auditoría.
             </p>
             <div className="mb-3">
-              <label className="block text-[11px] font-semibold text-[#374151] mb-1">
+              <label className="block text-[11px] font-semibold text-[#111827] mb-1">
                 Motivo del extorno:
               </label>
               <textarea
@@ -433,14 +433,14 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
                 onChange={(e) => setMotivoExtorno(e.target.value)}
                 placeholder="Indique el motivo técnico o corrección requerida..."
                 rows={3}
-                className="w-full text-[12px] p-2 border border-[#D1D5DB] focus:outline-none focus:border-[#1E3A5F]"
+                className="w-full text-[11px] p-2 bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] focus:outline-none"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setMostrarModalExtorno(false)}
-                className="h-7 px-3 text-[12px] border border-[#D1D5DB] hover:bg-[#F3F4F6]"
+                className="h-7 px-3 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none font-semibold cursor-pointer"
               >
                 Cancelar
               </button>
@@ -448,7 +448,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
                 type="button"
                 disabled={loading || !motivoExtorno.trim()}
                 onClick={handleExtornar}
-                className="h-7 px-3 text-[12px] bg-[#B91C1C] text-[#FFFFFF] hover:bg-[#991B1B] disabled:bg-[#9CA3AF]"
+                className="h-7 px-3 text-[11px] bg-[#FFFFFF] text-[#B91C1C] border border-[#111827] hover:bg-[#F3F4F6] rounded-none font-semibold disabled:opacity-50 cursor-pointer"
               >
                 Confirmar Extorno
               </button>

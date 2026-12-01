@@ -124,20 +124,20 @@ export const CatalogoCuentasDialog: React.FC<CatalogoCuentasDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3">
       <div 
-        className="bg-white rounded-none border-2 border-slate-700 shadow-2xl w-full max-w-3xl flex flex-col max-h-[85vh] font-mono text-xs select-none"
+        className="bg-[#FFFFFF] rounded-none border border-[#111827] w-full max-w-3xl flex flex-col max-h-[85vh] font-mono text-[11px] select-none"
         onKeyDown={handleKeyDown}
       >
         {/* Barra de Título Desktop Clásica */}
-        <div className="bg-slate-800 text-white px-3 py-1.5 flex items-center justify-between font-bold text-xs">
+        <div className="bg-[#FFFFFF] text-[#111827] border-b border-[#111827] px-3 py-1.5 flex items-center justify-between font-bold text-[12px]">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-amber-400" />
+            <BookOpen className="w-4 h-4 text-[#111827]" />
             <span>CATÁLOGO DE CUENTAS DEL PLAN CONTABLE GENERAL EMPRESARIAL (PCGE)</span>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-300 hover:text-white px-1.5 py-0.5 hover:bg-slate-700 rounded-none cursor-pointer"
+            className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 border border-[#111827] rounded-none cursor-pointer"
             title="Cerrar [Esc]"
           >
             ✕
@@ -145,40 +145,40 @@ export const CatalogoCuentasDialog: React.FC<CatalogoCuentasDialogProps> = ({
         </div>
 
         {/* Input de Búsqueda Rápida */}
-        <div className="p-2.5 bg-slate-100 border-b border-slate-300 flex items-center gap-2">
-          <Search className="w-4 h-4 text-slate-500 shrink-0" />
+        <div className="p-2.5 bg-[#FFFFFF] border-b border-[#CBD5E1] flex items-center gap-2">
+          <Search className="w-4 h-4 text-[#4B5563] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Escriba código o nombre de la cuenta para filtrar... (ej: 1212, facturas, compras)"
-            className="flex-1 bg-white border border-slate-400 px-2 py-1 text-slate-900 focus:outline-none focus:border-blue-600 font-mono text-xs"
+            className="flex-1 h-6 bg-[#FFFFFF] border border-[#CBD5E1] focus:border-[#111827] px-2 text-[#111827] focus:outline-none font-mono text-[11px] rounded-none"
           />
-          <span className="text-[10px] text-slate-500 font-sans">
+          <span className="text-[10px] text-[#4B5563] font-sans">
             {cuentasFiltradas.length} cuentas
           </span>
         </div>
 
         {/* Aviso de Validación / Restricción */}
         {errorValidacion && (
-          <div className="bg-rose-100 border-b border-rose-300 text-rose-800 px-3 py-1.5 flex items-center gap-2 text-[11px] font-sans">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <div className="bg-[#FFFFFF] border-b border-[#B91C1C] text-[#B91C1C] px-3 py-1.5 flex items-center gap-2 text-[11px] font-sans">
+            <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0" />
             <span className="font-semibold">{errorValidacion}</span>
           </div>
         )}
 
         {/* Lista Tabular de Cuentas */}
-        <div className="bg-slate-200 border-b border-slate-400 grid grid-cols-12 px-2 py-1 font-bold text-[10px] text-slate-700 uppercase">
+        <div className="bg-[#FFFFFF] border-b border-[#111827] grid grid-cols-12 px-2 py-1 font-bold text-[10.5px] text-[#111827] uppercase">
           <div className="col-span-2">Código</div>
           <div className="col-span-6">Denominación PCGE</div>
           <div className="col-span-2 text-center">Nivel / Estado</div>
           <div className="col-span-2 text-right">Requisitos</div>
         </div>
 
-        <div ref={listRef} className="flex-1 overflow-y-auto divide-y divide-slate-200 bg-white min-h-[280px]">
+        <div ref={listRef} className="flex-1 overflow-y-auto divide-y divide-[#E5E7EB] bg-[#FFFFFF] min-h-[280px]">
           {cuentasFiltradas.length === 0 ? (
-            <div className="p-6 text-center text-slate-400 font-sans">
+            <div className="p-6 text-center text-[#4B5563] font-sans text-[11px]">
               No se encontraron cuentas contables que coincidan con &quot;{searchTerm}&quot;
             </div>
           ) : (
@@ -189,32 +189,32 @@ export const CatalogoCuentasDialog: React.FC<CatalogoCuentasDialogProps> = ({
                 <div
                   key={c.codigo}
                   onClick={() => handleSelect(c)}
-                  className={`grid grid-cols-12 px-2 py-1 items-center cursor-pointer text-[11px] transition-colors ${
+                  className={`grid grid-cols-12 px-2 py-1 items-center cursor-pointer text-[11px] ${
                     isSelected
-                      ? 'bg-blue-800 text-white font-semibold'
+                      ? 'bg-[#F3F4F6] text-[#111827] font-bold'
                       : esImputable
-                      ? 'hover:bg-blue-50 text-slate-800'
-                      : 'bg-slate-50 text-slate-500 italic'
+                      ? 'hover:bg-[#F8FAFC] text-[#111827]'
+                      : 'bg-[#FFFFFF] text-[#4B5563] italic'
                   }`}
                 >
                   <div className="col-span-2 font-bold tracking-wider">
                     {c.codigo}
                   </div>
-                  <div className="col-span-6 truncate font-sans text-xs">
+                  <div className="col-span-6 truncate font-sans text-[11px]">
                     {c.denominacion}
                   </div>
                   <div className="col-span-2 text-center text-[10px]">
                     {esImputable ? (
-                      <span className={`px-1.5 py-0.2 border ${isSelected ? 'border-emerald-300 text-emerald-200' : 'border-emerald-600 text-emerald-700'} font-bold`}>
+                      <span className="px-1.5 py-0.2 border border-[#111827] text-[#111827] bg-[#FFFFFF] font-bold rounded-none">
                         IMPUTABLE
                       </span>
                     ) : (
-                      <span className={`px-1.5 py-0.2 border ${isSelected ? 'border-amber-300 text-amber-200' : 'border-amber-600 text-amber-700'}`}>
+                      <span className="px-1.5 py-0.2 border border-[#CBD5E1] text-[#4B5563] bg-[#FFFFFF] rounded-none">
                         MAYOR (NIVEL {c.nivel})
                       </span>
                     )}
                   </div>
-                  <div className="col-span-2 text-right text-[10px] font-sans truncate">
+                  <div className="col-span-2 text-right text-[10px] text-[#4B5563] font-sans truncate">
                     {c.requiereAnexo && <span className="mr-1">Anexo</span>}
                     {c.requiereDocumento && <span className="mr-1">Doc</span>}
                     {c.requiereCentroCosto && <span>C.Costo</span>}
@@ -226,14 +226,14 @@ export const CatalogoCuentasDialog: React.FC<CatalogoCuentasDialogProps> = ({
         </div>
 
         {/* Barra de Estado Inferior con Teclas Rápidas */}
-        <div className="bg-slate-100 border-t border-slate-300 px-3 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
+        <div className="bg-[#FFFFFF] border-t border-[#111827] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#4B5563]">
           <div className="flex items-center gap-3">
             <span>[▲/▼] Navegar</span>
             <span>[Enter] Seleccionar</span>
             <span>[Esc] Cerrar</span>
           </div>
           <div>
-            <span className="font-semibold text-slate-700">
+            <span className="font-semibold text-[#111827]">
               * Solo cuentas de último nivel (Imputables) pueden registrar movimientos
             </span>
           </div>

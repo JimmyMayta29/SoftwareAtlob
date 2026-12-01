@@ -250,7 +250,7 @@ export const TrabajadoresView: React.FC = () => {
       key: 'numeroDocumento',
       header: 'Doc. Identidad',
       width: '90px',
-      render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.numeroDocumento}</span>
+      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.numeroDocumento}</span>
     },
     {
       key: 'nombreCompleto',
@@ -277,7 +277,7 @@ export const TrabajadoresView: React.FC = () => {
       key: 'regimenLaboral',
       header: 'Régimen Laboral',
       width: '115px',
-      render: (r) => <span className="font-mono text-[11px] font-bold">{r.regimenLaboral}</span>
+      render: (r) => <span className="font-mono text-[11px] font-bold text-[#111827]">{r.regimenLaboral}</span>
     },
     {
       key: 'sistemaPensiones',
@@ -285,7 +285,7 @@ export const TrabajadoresView: React.FC = () => {
       width: '165px',
       render: (r) => (
         <div className="text-[11px]">
-          <span className="font-mono font-bold text-[#1E3A5F]">
+          <span className="font-mono font-bold text-[#111827]">
             {r.sistemaPensiones === 'AFP' ? `AFP ${r.afpAdministradora || ''}` : 'ONP (13%)'}
           </span>
           {r.sistemaPensiones === 'AFP' && (
@@ -301,7 +301,8 @@ export const TrabajadoresView: React.FC = () => {
       header: 'Rem. Básica S/',
       width: '100px',
       align: 'right',
-      render: (r) => <span className="font-mono font-bold">{Number(r.sueldoBase || 0).toFixed(2)}</span>
+      numeric: true,
+      render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.sueldoBase || 0).toFixed(2)}</span>
     },
     {
       key: 'asignacionFamiliar',
@@ -310,11 +311,11 @@ export const TrabajadoresView: React.FC = () => {
       align: 'center',
       render: (r) =>
         r.tieneAsignacionFamiliar || (r.cargasFamiliares || 0) > 0 ? (
-          <span className="text-[#1E6F42] font-bold text-[11px]">
+          <span className="text-[#111827] font-bold text-[11px] tabular-nums">
             SÍ ({r.cargasFamiliares || 1}) S/ {(rmvActual * 0.1).toFixed(2)}
           </span>
         ) : (
-          <span className="text-[#6B7280] text-[11px]">NO (0)</span>
+          <span className="text-[#4B5563] text-[11px] tabular-nums">NO (0)</span>
         )
     },
     {
@@ -335,12 +336,12 @@ export const TrabajadoresView: React.FC = () => {
       align: 'center',
       render: (r) =>
         r.activo ? (
-          <span className="px-1.5 py-0.5 bg-[#DCFCE7] text-[#166534] font-bold text-[10px] border border-[#86EFAC]">
+          <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#111827] font-bold text-[10px] border border-[#111827] rounded-none">
             ACTIVO
           </span>
         ) : (
           <span
-            className="px-1.5 py-0.5 bg-[#FEE2E2] text-[#991B1B] font-bold text-[10px] border border-[#FCA5A5]"
+            className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#4B5563] font-bold text-[10px] border border-[#111827] rounded-none"
             title={`Cese: ${r.fechaCese || ''} - ${r.motivoCese || ''}`}
           >
             CESADO ({r.fechaCese || ''})
@@ -357,10 +358,10 @@ export const TrabajadoresView: React.FC = () => {
           <button
             type="button"
             onClick={() => abrirEdicion(r)}
-            className="h-5 px-1.5 text-[10px] border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F3F4F6] inline-flex items-center gap-0.5"
+            className="h-5 px-1.5 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none inline-flex items-center gap-0.5 cursor-pointer"
             title="Editar datos personales, contrato, pensión o cuenta bancaria"
           >
-            <Edit3 className="w-3 h-3" />
+            <Edit3 className="w-3 h-3" strokeWidth={1.5} />
             Editar
           </button>
           {r.activo && (
@@ -372,10 +373,10 @@ export const TrabajadoresView: React.FC = () => {
                 setMotivoCese('RENUNCIA VOLUNTARIA');
                 setModalBajaAbierto(true);
               }}
-              className="h-5 px-1.5 text-[10px] border border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B] hover:bg-[#FEE2E2] inline-flex items-center gap-0.5"
+              className="h-5 px-1.5 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none inline-flex items-center gap-0.5 cursor-pointer"
               title="Registrar baja / cese del trabajador"
             >
-              <UserX className="w-3 h-3" />
+              <UserX className="w-3 h-3" strokeWidth={1.5} />
               Baja
             </button>
           )}
@@ -406,29 +407,29 @@ export const TrabajadoresView: React.FC = () => {
         ]}
       />
 
-      <div className="px-3 py-1.5 bg-[#F8FAFC] border-b border-[#D1D5DB] flex items-center justify-between text-[11px]">
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between text-[11px] text-[#111827]">
         <div className="flex items-center gap-4">
           <span>
-            <strong>Total Trabajadores:</strong> {trabajadores.length} ({trabajadores.filter((t: any) => t.activo).length} activos /{' '}
-            {trabajadores.filter((t: any) => !t.activo).length} cesados)
+            <strong>Total Trabajadores:</strong> <span className="tabular-nums">{trabajadores.length} ({trabajadores.filter((t: any) => t.activo).length} activos /{' '}
+            {trabajadores.filter((t: any) => !t.activo).length} cesados)</span>
           </span>
           <span>
-            <strong>RMV Vigente:</strong> <span className="font-mono font-bold text-[#1D4ED8]">S/ {rmvActual.toFixed(2)}</span>
+            <strong>RMV Vigente:</strong> <span className="font-mono font-bold tabular-nums text-[#111827]">S/ {rmvActual.toFixed(2)}</span>
           </span>
           <span>
             <strong>Asignación Familiar (10% RMV):</strong>{' '}
-            <span className="font-mono font-bold text-[#1E6F42]">S/ {(rmvActual * 0.1).toFixed(2)}</span>
+            <span className="font-mono font-bold tabular-nums text-[#111827]">S/ {(rmvActual * 0.1).toFixed(2)}</span>
           </span>
         </div>
         <div className="flex items-center gap-1 text-[#4B5563]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#1D4ED8]" />
+          <ShieldCheck className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
           <span>Aislado de declaraciones IGV-Renta · Sincronizado con T-Registro</span>
         </div>
       </div>
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">
         {isLoading ? (
-          <div className="p-6 text-center text-[12px] text-[#6B7280]">Cargando padrón de trabajadores...</div>
+          <div className="p-6 text-center text-[11px] text-[#4B5563]">Cargando padrón de trabajadores...</div>
         ) : (
           <TablaDensa columnas={columnas} datos={trabajadores} rowKey={(r) => r.id} />
         )}
@@ -445,7 +446,7 @@ export const TrabajadoresView: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalAbierto(false)}
-              className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
             >
               Cancelar
             </button>
@@ -453,20 +454,20 @@ export const TrabajadoresView: React.FC = () => {
               type="button"
               onClick={guardarTrabajador}
               disabled={crearMutation.isPending || actualizarMutation.isPending}
-              className="h-6 px-3 text-[12px] border border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] font-bold"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] rounded-none cursor-pointer disabled:opacity-50"
             >
               {modoEdicionId ? 'Guardar Cambios' : 'Registrar Alta'}
             </button>
           </>
         }
       >
-        <div className="grid grid-cols-3 gap-3 text-[12px]">
+        <div className="grid grid-cols-3 gap-3 text-[11px] text-[#111827]">
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Tipo Doc. (Tabla 03)</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Tipo Doc. (Tabla 03)</label>
             <select
               value={tipoDocumento}
               onChange={(e) => setTipoDocumento(e.target.value)}
-              className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             >
               <option value="1">01 - DNI</option>
               <option value="4">04 - Carnet de Extranjería</option>
@@ -474,21 +475,21 @@ export const TrabajadoresView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">N° Documento</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">N° Documento</label>
             <input
               type="text"
               value={numeroDocumento}
               onChange={(e) => setNumeroDocumento(e.target.value)}
               placeholder="44556677"
-              className="w-full h-6 px-2 font-mono border border-[#D1D5DB]"
+              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Centro de Costos (Asiento 62/94/95)</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Centro de Costos (Asiento 62/94/95)</label>
             <select
               value={centroCosto}
               onChange={(e) => setCentroCosto(e.target.value)}
-              className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             >
               <option value="ADMINISTRACION">ADMINISTRACION (Cta. 941)</option>
               <option value="VENTAS">VENTAS / COMERCIAL (Cta. 951)</option>
@@ -497,42 +498,42 @@ export const TrabajadoresView: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Apellidos Completos</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Apellidos Completos</label>
             <input
               type="text"
               value={apellidos}
               onChange={(e) => setApellidos(e.target.value)}
               placeholder="QUISPE MENDOZA"
-              className="w-full h-6 px-2 border border-[#D1D5DB]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Nombres Completos</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Nombres Completos</label>
             <input
               type="text"
               value={nombres}
               onChange={(e) => setNombres(e.target.value)}
               placeholder="CARLOS ALBERTO"
-              className="w-full h-6 px-2 border border-[#D1D5DB]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Cargo / Ocupación</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Cargo / Ocupación</label>
             <input
               type="text"
               value={cargo}
               onChange={(e) => setCargo(e.target.value)}
-              className="w-full h-6 px-2 border border-[#D1D5DB]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
 
           {/* Contrato y Régimen Laboral */}
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Tipo de Contrato (Tabla 12)</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Tipo de Contrato (Tabla 12)</label>
             <select
               value={tipoContrato}
               onChange={(e) => setTipoContrato(e.target.value as any)}
-              className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             >
               <option value="INDETERMINADO">Plazo Indeterminado (D.L. 728)</option>
               <option value="PLAZO_FIJO">Sujeto a Modalidad / Plazo Fijo</option>
@@ -540,30 +541,30 @@ export const TrabajadoresView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Fecha de Ingreso / Inicio</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Fecha de Ingreso / Inicio</label>
             <input
               type="date"
               value={fechaIngreso}
               onChange={(e) => setFechaIngreso(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#D1D5DB]"
+              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Fecha Fin Contrato (Opcional)</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Fecha Fin Contrato (Opcional)</label>
             <input
               type="date"
               value={fechaFinContrato}
               onChange={(e) => setFechaFinContrato(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#D1D5DB]"
+              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Régimen Laboral</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Régimen Laboral</label>
             <select
               value={regimenLaboral}
               onChange={(e) => setRegimenLaboral(e.target.value as any)}
-              className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             >
               <option value="GENERAL">GENERAL — D.L. 728 (100% Grati / CTS / 30d Vac.)</option>
               <option value="MYPE_PEQUENA">MYPE PEQUEÑA EMPRESA (50% Grati / 50% CTS / 15d Vac.)</option>
@@ -574,7 +575,7 @@ export const TrabajadoresView: React.FC = () => {
             <CampoNumerico label="Remuneración Básica Mensual S/" value={sueldoBase} onChange={setSueldoBase} />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Cargas Familiares (Hijos &lt; 18 / Est.)</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Cargas Familiares (Hijos &lt; 18 / Est.)</label>
             <input
               type="number"
               min={0}
@@ -585,17 +586,17 @@ export const TrabajadoresView: React.FC = () => {
                 setCargasFamiliares(v);
                 if (parseInt(v, 10) > 0) setTieneAsignacionFamiliar(true);
               }}
-              className="w-full h-6 px-2 font-mono border border-[#D1D5DB]"
+              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
 
           {/* Sistema Pensionario */}
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Sistema Pensionario</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Sistema Pensionario</label>
             <select
               value={sistemaPensiones}
               onChange={(e) => setSistemaPensiones(e.target.value as 'ONP' | 'AFP')}
-              className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             >
               <option value="ONP">ONP — SNP D.L. 19990 (13%)</option>
               <option value="AFP">SPP — AFP (Aporte 10% + Seguro + Comisión)</option>
@@ -604,11 +605,11 @@ export const TrabajadoresView: React.FC = () => {
           {sistemaPensiones === 'AFP' ? (
             <>
               <div>
-                <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Administradora AFP</label>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Administradora AFP</label>
                 <select
                   value={afpAdministradora}
                   onChange={(e) => setAfpAdministradora(e.target.value as any)}
-                  className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+                  className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
                 >
                   <option value="INTEGRA">AFP Integra</option>
                   <option value="PRIMA">AFP Prima</option>
@@ -617,11 +618,11 @@ export const TrabajadoresView: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Tipo de Comisión AFP</label>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Tipo de Comisión AFP</label>
                 <select
                   value={afpTipoComision}
                   onChange={(e) => setAfpTipoComision(e.target.value as 'FLUJO' | 'MIXTA')}
-                  className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+                  className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
                 >
                   <option value="FLUJO">Comisión sobre Flujo (Remuneración)</option>
                   <option value="MIXTA">Comisión Mixta (Saldo / Flujo Reducido)</option>
@@ -636,22 +637,22 @@ export const TrabajadoresView: React.FC = () => {
 
           {/* Cuenta bancaria y CUSPP */}
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">CUSPP (Afiliados AFP)</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">CUSPP (Afiliados AFP)</label>
             <input
               type="text"
               value={cuspp}
               onChange={(e) => setCuspp(e.target.value)}
               disabled={sistemaPensiones === 'ONP'}
               placeholder="598411CQMEN0"
-              className="w-full h-6 px-2 font-mono border border-[#D1D5DB] disabled:bg-[#F3F4F6]"
+              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none disabled:bg-[#F3F4F6]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Banco Haberes / CTS</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Banco Haberes / CTS</label>
             <select
               value={bancoSueldo}
               onChange={(e) => setBancoSueldo(e.target.value)}
-              className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             >
               <option value="BCP">BCP - Banco de Crédito</option>
               <option value="BBVA">BBVA Perú</option>
@@ -661,30 +662,32 @@ export const TrabajadoresView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">N° Cuenta / CCI Haberes</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">N° Cuenta / CCI Haberes</label>
             <input
               type="text"
               value={cuentaBancoSueldo}
               onChange={(e) => setCuentaBancoSueldo(e.target.value)}
               placeholder="191-98765432-0-12"
-              className="w-full h-6 px-2 font-mono border border-[#D1D5DB]"
+              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
 
-          <div className="col-span-3 flex items-center gap-6 pt-1 border-t border-[#E5E7EB]">
-            <label className="flex items-center gap-1.5 text-[12px] cursor-pointer">
+          <div className="col-span-3 flex items-center gap-6 pt-2 border-t border-[#E5E7EB]">
+            <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={tieneAsignacionFamiliar}
                 onChange={(e) => setTieneAsignacionFamiliar(e.target.checked)}
+                className="accent-[#111827]"
               />
               <span>Percibe Asignación Familiar (Ley N° 25129 — 10% RMV = S/ {(rmvActual * 0.1).toFixed(2)})</span>
             </label>
-            <label className="flex items-center gap-1.5 text-[12px] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-[11px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={afiliadoEps}
                 onChange={(e) => setAfiliadoEps(e.target.checked)}
+                className="accent-[#111827]"
               />
               <span>Afiliado a EPS (Bonif. Extraordinaria Gratificación 6.75% en lugar de 9%)</span>
             </label>
@@ -703,14 +706,14 @@ export const TrabajadoresView: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalBajaAbierto(false)}
-              className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={confirmarBaja}
-              className="h-6 px-3 text-[12px] border border-[#991B1B] bg-[#991B1B] text-[#FFFFFF] font-bold"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
             >
               Confirmar Baja
             </button>
@@ -718,29 +721,29 @@ export const TrabajadoresView: React.FC = () => {
         }
       >
         {trabajadorBaja && (
-          <div className="space-y-3 text-[12px]">
-            <div className="p-2 bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B]">
-              <strong>Trabajador:</strong> {trabajadorBaja.apellidos}, {trabajadorBaja.nombres} (Doc: {trabajadorBaja.numeroDocumento})
-              <span className="block text-[11px] mt-0.5">
+          <div className="space-y-3 text-[11px] text-[#111827]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#111827] rounded-none">
+              <strong className="text-[#B91C1C]">Trabajador:</strong> {trabajadorBaja.apellidos}, {trabajadorBaja.nombres} (Doc: {trabajadorBaja.numeroDocumento})
+              <span className="block text-[11px] text-[#4B5563] mt-0.5">
                 Si la fecha de cese ocurre a mitad de mes, la Planilla Mensual calculará automáticamente los días efectivamente laborados y podrá emitir su Liquidación de Beneficios Sociales (Vacaciones, CTS y Gratificación truncas).
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Fecha de CeseEfectivo</label>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Fecha de CeseEfectivo</label>
                 <input
                   type="date"
                   value={fechaCese}
                   onChange={(e) => setFechaCese(e.target.value)}
-                  className="w-full h-6 px-2 font-mono border border-[#D1D5DB]"
+                  className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#374151] mb-0.5">Motivo de Baja (Tabla 17 PLAME)</label>
+                <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Motivo de Baja (Tabla 17 PLAME)</label>
                 <select
                   value={motivoCese}
                   onChange={(e) => setMotivoCese(e.target.value)}
-                  className="w-full h-6 px-2 border border-[#D1D5DB] bg-[#FFFFFF]"
+                  className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
                 >
                   <option value="RENUNCIA VOLUNTARIA">01 - Renuncia Voluntaria</option>
                   <option value="TERMINO DE CONTRATO">07 - Término de Contrato / Vencimiento</option>
@@ -763,16 +766,16 @@ export const TrabajadoresView: React.FC = () => {
           <button
             type="button"
             onClick={() => setModalParametrosAbierto(false)}
-            className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+            className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
           >
             Cerrar
           </button>
         }
       >
-        <div className="space-y-3 text-[12px]">
-          <div className="p-2.5 bg-[#F8FAFC] border border-[#D1D5DB] grid grid-cols-6 gap-2 items-end">
+        <div className="space-y-3 text-[11px] text-[#111827]">
+          <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] grid grid-cols-6 gap-2 items-end rounded-none">
             <div>
-              <label className="block text-[10px] font-bold text-[#374151]">Código Parámetro</label>
+              <label className="block text-[10.5px] font-bold text-[#111827]">Código Parámetro</label>
               <select
                 value={paramCodigo}
                 onChange={(e) => {
@@ -786,7 +789,7 @@ export const TrabajadoresView: React.FC = () => {
                     setParamDesde(existente.vigenteDesde || '2026-01-01');
                   }
                 }}
-                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#D1D5DB] bg-[#FFFFFF]"
+                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
               >
                 {CODIGOS_PARAMETROS_LABORALES.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -794,31 +797,31 @@ export const TrabajadoresView: React.FC = () => {
               </select>
             </div>
             <div className="col-span-2">
-              <label className="block text-[10px] font-bold text-[#374151]">Descripción Oficial / Base Legal</label>
+              <label className="block text-[10.5px] font-bold text-[#111827]">Descripción Oficial / Base Legal</label>
               <input
                 type="text"
                 value={paramDesc}
                 onChange={(e) => setParamDesc(e.target.value)}
-                className="w-full h-6 px-2 text-[11px] border border-[#D1D5DB]"
+                className="w-full h-6 px-2 text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-[#374151]">Valor Numérico</label>
+              <label className="block text-[10.5px] font-bold text-[#111827]">Valor Numérico</label>
               <input
                 type="number"
                 step="0.0001"
                 value={paramValor}
                 onChange={(e) => setParamValor(e.target.value)}
-                className="w-full h-6 px-2 font-mono text-[11px] border border-[#D1D5DB]"
+                className="w-full h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-[#374151]">Vigente Desde</label>
+              <label className="block text-[10.5px] font-bold text-[#111827]">Vigente Desde</label>
               <input
                 type="date"
                 value={paramDesde}
                 onChange={(e) => setParamDesde(e.target.value)}
-                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#D1D5DB]"
+                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
               />
             </div>
             <div>
@@ -826,30 +829,30 @@ export const TrabajadoresView: React.FC = () => {
                 type="button"
                 onClick={guardarParametro}
                 disabled={guardarParametroMutation.isPending}
-                className="w-full h-6 px-2 bg-[#1D4ED8] text-[#FFFFFF] font-bold text-[11px] hover:bg-[#1E40AF]"
+                className="w-full h-6 px-2 bg-[#111827] hover:bg-[#1F2937] border border-[#111827] text-[#FFFFFF] font-semibold text-[11px] rounded-none cursor-pointer disabled:opacity-50"
               >
                 Guardar Vigencia
               </button>
             </div>
           </div>
 
-          <div className="max-h-72 overflow-auto border border-[#D1D5DB]">
-            <table className="w-full text-left text-[11px] border-collapse">
-              <thead className="bg-[#E8ECF1] text-[#111827] border-b border-[#D1D5DB] sticky top-0">
+          <div className="max-h-72 overflow-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
+            <table className="w-full text-left text-[11px] border-collapse bg-[#FFFFFF]">
+              <thead className="bg-[#FFFFFF] text-[#111827] text-[10.5px] font-bold border-b border-[#111827] sticky top-0">
                 <tr>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB]">Código</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB]">Descripción</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-right">Valor</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">Tipo</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">Vigente Desde</th>
-                  <th className="py-1 px-2 text-center">Vigente Hasta</th>
+                  <th className="py-1.5 px-2">Código</th>
+                  <th className="py-1.5 px-2">Descripción</th>
+                  <th className="py-1.5 px-2 text-right">Valor</th>
+                  <th className="py-1.5 px-2 text-center">Tipo</th>
+                  <th className="py-1.5 px-2 text-center">Vigente Desde</th>
+                  <th className="py-1.5 px-2 text-center">Vigente Hasta</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
                 {parametrosLaborales.map((p: any, idx: number) => (
                   <tr
                     key={`${p.codigoParametro}-${p.vigenteDesde}-${idx}`}
-                    className="hover:bg-[#F3F4F6] cursor-pointer"
+                    className="bg-[#FFFFFF] hover:bg-[#F8FAFC] cursor-pointer"
                     onClick={() => {
                       setParamCodigo(p.codigoParametro);
                       setParamDesc(p.descripcion);
@@ -859,20 +862,20 @@ export const TrabajadoresView: React.FC = () => {
                       setParamHasta(p.vigenteHasta || '');
                     }}
                   >
-                    <td className="py-1 px-2 font-mono font-bold text-[#1E3A5F] border-r border-[#E5E7EB]">
+                    <td className="py-1 px-2 font-mono font-bold text-[#111827]">
                       {p.codigoParametro}
                     </td>
-                    <td className="py-1 px-2 border-r border-[#E5E7EB]">{p.descripcion}</td>
-                    <td className="py-1 px-2 font-mono font-bold text-right border-r border-[#E5E7EB]">
+                    <td className="py-1 px-2 text-[#111827]">{p.descripcion}</td>
+                    <td className="py-1 px-2 font-mono font-bold tabular-nums text-right text-[#111827]">
                       {p.tipoDato === 'PORCENTAJE'
                         ? `${(Number(p.valorNumerico) * 100).toFixed(2)}% (${p.valorNumerico})`
                         : Number(p.valorNumerico).toFixed(2)}
                     </td>
-                    <td className="py-1 px-2 text-center font-mono text-[10px] border-r border-[#E5E7EB]">
+                    <td className="py-1 px-2 text-center font-mono text-[10px] text-[#4B5563]">
                       {p.tipoDato}
                     </td>
-                    <td className="py-1 px-2 text-center font-mono border-r border-[#E5E7EB]">{p.vigenteDesde}</td>
-                    <td className="py-1 px-2 text-center font-mono">{p.vigenteHasta || 'VIGENTE'}</td>
+                    <td className="py-1 px-2 text-center font-mono text-[#111827]">{p.vigenteDesde}</td>
+                    <td className="py-1 px-2 text-center font-mono text-[#111827]">{p.vigenteHasta || 'VIGENTE'}</td>
                   </tr>
                 ))}
               </tbody>

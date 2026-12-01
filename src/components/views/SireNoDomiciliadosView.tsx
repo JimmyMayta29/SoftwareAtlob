@@ -221,15 +221,15 @@ export const SireNoDomiciliadosView: React.FC = () => {
   );
 
   const columnas: ColumnaTablaDensa<SireNoDomiciliado>[] = [
-    { key: 'fechaEmision', header: 'F. Emisión', width: '90px', render: (r) => <span className="font-mono">{r.fechaEmision}</span> },
-    { key: 'tipoComprobante', header: 'Tipo', width: '50px', align: 'center', render: (r) => <span className="font-mono">{r.tipoComprobante}</span> },
-    { key: 'doc', header: 'Serie-Nro', width: '125px', render: (r) => <span className="font-mono">{r.serie ? `${r.serie}-${r.numero}` : r.numero}</span> },
-    { key: 'paisResidencia', header: 'País', width: '65px', align: 'center', render: (r) => <span className="font-mono">{r.paisResidencia}</span> },
-    { key: 'razonSocialNoDomiciliado', header: 'Sujeto No Domiciliado', render: (r) => <span className="font-bold">{r.razonSocialNoDomiciliado}</span> },
-    { key: 'numIdFiscal', header: 'ID Fiscal / TIN', width: '105px', render: (r) => <span className="font-mono">{r.numIdFiscal || '-'}</span> },
-    { key: 'moneda', header: 'Mon.', width: '50px', align: 'center', render: (r) => <span className="font-mono">{r.moneda}</span> },
-    { key: 'importeTotal', header: 'Importe Total', width: '95px', align: 'right', render: (r) => r.importeTotal.toFixed(2) },
-    { key: 'impuestoRetenido', header: 'Ret. IR', width: '85px', align: 'right', render: (r) => r.impuestoRetenido.toFixed(2) },
+    { key: 'fechaEmision', header: 'F. Emisión', width: '90px', render: (r) => <span className="font-mono text-[#111827]">{r.fechaEmision}</span> },
+    { key: 'tipoComprobante', header: 'Tipo', width: '50px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.tipoComprobante}</span> },
+    { key: 'doc', header: 'Serie-Nro', width: '125px', render: (r) => <span className="font-mono text-[#111827]">{r.serie ? `${r.serie}-${r.numero}` : r.numero}</span> },
+    { key: 'paisResidencia', header: 'País', width: '65px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.paisResidencia}</span> },
+    { key: 'razonSocialNoDomiciliado', header: 'Sujeto No Domiciliado', render: (r) => <span className="font-bold text-[#111827]">{r.razonSocialNoDomiciliado}</span> },
+    { key: 'numIdFiscal', header: 'ID Fiscal / TIN', width: '105px', render: (r) => <span className="font-mono text-[#111827]">{r.numIdFiscal || '-'}</span> },
+    { key: 'moneda', header: 'Mon.', width: '50px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.moneda}</span> },
+    { key: 'importeTotal', header: 'Importe Total', width: '95px', align: 'right', render: (r) => <span className="font-mono tabular-nums">{r.importeTotal.toFixed(2)}</span> },
+    { key: 'impuestoRetenido', header: 'Ret. IR', width: '85px', align: 'right', render: (r) => <span className="font-mono tabular-nums">{r.impuestoRetenido.toFixed(2)}</span> },
     {
       key: 'acciones',
       header: 'Acciones',
@@ -237,10 +237,10 @@ export const SireNoDomiciliadosView: React.FC = () => {
       align: 'center',
       render: (r) => (
         <div className="inline-flex items-center gap-1">
-          <button type="button" onClick={() => abrirEditar(r)} title="Editar" className="p-1 text-[#1E3A5F] hover:bg-[#E5E7EB]">
+          <button type="button" onClick={() => abrirEditar(r)} title="Editar" className="p-1 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer">
             <Edit3 className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => handleEliminar(r.id)} title="Eliminar" className="p-1 text-[#B91C1C] hover:bg-[#FEE2E2]">
+          <button type="button" onClick={() => handleEliminar(r.id)} title="Eliminar" className="p-1 bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none cursor-pointer">
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -249,7 +249,7 @@ export const SireNoDomiciliadosView: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827]">
       <BarraHerramientasLocal
         titulo="SIRE RCE — Compras a Sujetos No Domiciliados (Anexo 9 — Libro 080500)"
         subtitulo="Registro persistente de invoices del exterior, sustento DUA/IGV y retención IR (35 columnas oficiales)"
@@ -262,14 +262,14 @@ export const SireNoDomiciliadosView: React.FC = () => {
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
-      <div className="px-3 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <span>
-          Nomenclatura oficial: <strong className="font-mono text-[#1E3A5F]">LE{state.activeEmpresaRuc}{periodo.replace('-', '')}00080500021{registros.length > 0 ? '1' : '0'}22.zip</strong>
+          Nomenclatura oficial: <strong className="font-mono text-[#111827]">LE{state.activeEmpresaRuc}{periodo.replace('-', '')}00080500021{registros.length > 0 ? '1' : '0'}22.zip</strong>
         </span>
-        <div className="flex items-center gap-4 font-mono">
+        <div className="flex items-center gap-4 font-mono tabular-nums text-[#111827]">
           <span>Registros: <strong>{registros.length}</strong></span>
           <span>Importe Adquisiciones: <strong>{totales.total.toFixed(2)}</strong></span>
-          <span>Impuesto Retenido IR: <strong className="text-[#1E6F42]">{totales.renta.toFixed(2)}</strong></span>
+          <span>Impuesto Retenido IR: <strong className="text-[#111827]">{totales.renta.toFixed(2)}</strong></span>
         </div>
       </div>
 
@@ -284,21 +284,21 @@ export const SireNoDomiciliadosView: React.FC = () => {
         />
 
         {preview && (
-          <div className="border border-[#D1D5DB] bg-[#F9FAFB] p-2.5 text-[11px]">
+          <div className="border border-[#111827] bg-[#FFFFFF] rounded-none p-2.5 text-[11px]">
             <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 font-bold text-[#1E3A5F]">
-                <CheckCircle2 className={`w-4 h-4 ${preview.validacion.esValido ? 'text-[#1E6F42]' : 'text-[#B91C1C]'}`} />
+              <div className="flex items-center gap-2 font-bold text-[#111827]">
+                <CheckCircle2 className={`w-4 h-4 ${preview.validacion.esValido ? 'text-[#111827]' : 'text-[#B91C1C]'}`} />
                 <span>{preview.nombreArchivoTxt} — {preview.totalFilas} fila(s), {preview.totalCampos} campos</span>
               </div>
               <button
                 type="button"
                 onClick={() => descargarArchivoTxtUtf8(preview.nombreArchivoTxt, preview.contenidoTxt)}
-                className="px-2 py-0.5 bg-[#1E3A5F] text-[#FFFFFF] text-[11px]"
+                className="px-2 py-0.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
               >
                 Descargar .TXT
               </button>
             </div>
-            <pre className="bg-[#FFFFFF] border border-[#D1D5DB] p-2 font-mono text-[10px] overflow-x-auto max-h-36">
+            <pre className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono text-[10px] text-[#111827] overflow-x-auto max-h-36">
               {preview.contenidoTxt || '(Archivo vacío válido para período sin movimiento I=0)'}
             </pre>
           </div>
@@ -307,17 +307,17 @@ export const SireNoDomiciliadosView: React.FC = () => {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <form onSubmit={handleGuardar} className="bg-[#FFFFFF] border border-[#9CA3AF] w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div className="px-3 py-2 bg-[#1E3A5F] text-[#FFFFFF] flex items-center justify-between">
+          <form onSubmit={handleGuardar} className="bg-[#FFFFFF] border border-[#111827] rounded-none w-full max-w-4xl max-h-[90vh] flex flex-col">
+            <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] text-[#111827] flex items-center justify-between">
               <span className="text-[12px] font-bold">
                 {editId ? 'Editar Operación No Domiciliado (Anexo 9)' : 'Nueva Operación con Sujeto No Domiciliado (Anexo 9 — 080500)'}
               </span>
-              <button type="button" onClick={() => setModalOpen(false)}><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setModalOpen(false)} className="p-0.5 text-[#111827] hover:bg-[#F3F4F6] border border-[#111827] rounded-none cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-3 overflow-y-auto grid grid-cols-3 gap-2.5 text-[11px]">
               <div>
-                <label className="block font-bold mb-0.5">Tipo Comprobante (Tabla 10)</label>
-                <select value={form.tipoComprobante} onChange={(e) => setForm({ ...form, tipoComprobante: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]">
+                <label className="block font-bold text-[#111827] mb-0.5">Tipo Comprobante (Tabla 10)</label>
+                <select value={form.tipoComprobante} onChange={(e) => setForm({ ...form, tipoComprobante: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
                   <option value="91">91 - Comprobante No Domiciliado</option>
                   <option value="97">97 - Nota de Crédito No Domiciliado</option>
                   <option value="98">98 - Nota de Débito No Domiciliado</option>
@@ -325,94 +325,94 @@ export const SireNoDomiciliadosView: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Serie / Prefijo</label>
-                <input type="text" value={form.serie} onChange={(e) => setForm({ ...form, serie: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Serie / Prefijo</label>
+                <input type="text" value={form.serie} onChange={(e) => setForm({ ...form, serie: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Número *</label>
-                <input type="text" required value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Número *</label>
+                <input type="text" required value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
 
               <div>
-                <label className="block font-bold mb-0.5">Fecha Emisión *</label>
-                <input type="date" required value={form.fechaEmision} onChange={(e) => setForm({ ...form, fechaEmision: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Fecha Emisión *</label>
+                <input type="date" required value={form.fechaEmision} onChange={(e) => setForm({ ...form, fechaEmision: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Moneda / Tipo Cambio</label>
+                <label className="block font-bold text-[#111827] mb-0.5">Moneda / Tipo Cambio</label>
                 <div className="flex gap-1">
-                  <select value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value as 'PEN' | 'USD' })} className="w-20 h-7 px-1 border border-[#D1D5DB]">
+                  <select value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value as 'PEN' | 'USD' })} className="w-20 h-7 px-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
                     <option value="USD">USD</option>
                     <option value="PEN">PEN</option>
                   </select>
-                  <input type="number" step="0.001" value={form.tipoCambio} onChange={(e) => setForm({ ...form, tipoCambio: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-[#D1D5DB]" />
+                  <input type="number" step="0.001" value={form.tipoCambio} onChange={(e) => setForm({ ...form, tipoCambio: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
                 </div>
               </div>
               <div>
-                <label className="block font-bold mb-0.5">País Residencia (Tabla 35)</label>
-                <select value={form.paisResidencia} onChange={(e) => setForm({ ...form, paisResidencia: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]">
+                <label className="block font-bold text-[#111827] mb-0.5">País Residencia (Tabla 35)</label>
+                <select value={form.paisResidencia} onChange={(e) => setForm({ ...form, paisResidencia: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
                   {PAISES_COMUNES.map((p) => <option key={p.codigo} value={p.codigo}>{p.label}</option>)}
                 </select>
               </div>
 
               <div className="col-span-2">
-                <label className="block font-bold mb-0.5">Razón Social / Nombre del Sujeto No Domiciliado *</label>
-                <input type="text" required value={form.razonSocialNoDomiciliado} onChange={(e) => setForm({ ...form, razonSocialNoDomiciliado: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Razón Social / Nombre del Sujeto No Domiciliado *</label>
+                <input type="text" required value={form.razonSocialNoDomiciliado} onChange={(e) => setForm({ ...form, razonSocialNoDomiciliado: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
               <div>
-                <label className="block font-bold mb-0.5">ID Fiscal / TIN Extranjero</label>
-                <input type="text" value={form.numIdFiscal} onChange={(e) => setForm({ ...form, numIdFiscal: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">ID Fiscal / TIN Extranjero</label>
+                <input type="text" value={form.numIdFiscal} onChange={(e) => setForm({ ...form, numIdFiscal: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
 
               <div className="col-span-3">
-                <label className="block font-bold mb-0.5">Domicilio en el Extranjero</label>
-                <input type="text" value={form.domicilioExtranjero} onChange={(e) => setForm({ ...form, domicilioExtranjero: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Domicilio en el Extranjero</label>
+                <input type="text" value={form.domicilioExtranjero} onChange={(e) => setForm({ ...form, domicilioExtranjero: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
 
               <div>
-                <label className="block font-bold mb-0.5">Valor Adquisiciones *</label>
-                <input type="number" step="0.01" required value={form.valorAdquisiciones} onChange={(e) => recalcularTotales({ valorAdquisiciones: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Valor Adquisiciones *</label>
+                <input type="number" step="0.01" required value={form.valorAdquisiciones} onChange={(e) => recalcularTotales({ valorAdquisiciones: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Otros Conceptos</label>
-                <input type="number" step="0.01" value={form.otrosConceptos} onChange={(e) => recalcularTotales({ otrosConceptos: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Otros Conceptos</label>
+                <input type="number" step="0.01" value={form.otrosConceptos} onChange={(e) => recalcularTotales({ otrosConceptos: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Importe Total</label>
-                <input type="number" step="0.01" value={form.importeTotal} onChange={(e) => setForm({ ...form, importeTotal: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#F9FAFB] font-bold" />
+                <label className="block font-bold text-[#111827] mb-0.5">Importe Total</label>
+                <input type="number" step="0.01" value={form.importeTotal} onChange={(e) => setForm({ ...form, importeTotal: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-bold text-right font-mono tabular-nums" />
               </div>
 
               <div>
-                <label className="block font-bold mb-0.5">Tipo Doc. Sustenta Crédito (DUA=50 / 46)</label>
-                <input type="text" value={form.tipoDocSustentaCredito} onChange={(e) => setForm({ ...form, tipoDocSustentaCredito: e.target.value })} placeholder="50 o 46" className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Tipo Doc. Sustenta Crédito (DUA=50 / 46)</label>
+                <input type="text" value={form.tipoDocSustentaCredito} onChange={(e) => setForm({ ...form, tipoDocSustentaCredito: e.target.value })} placeholder="50 o 46" className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Serie / Año DUA / Nro Sustento</label>
+                <label className="block font-bold text-[#111827] mb-0.5">Serie / Año DUA / Nro Sustento</label>
                 <div className="flex gap-1">
-                  <input type="text" value={form.serieDocSustentaCredito} onChange={(e) => setForm({ ...form, serieDocSustentaCredito: e.target.value })} placeholder="Serie" className="w-1/3 h-7 px-1 border border-[#D1D5DB]" />
-                  <input type="text" value={form.anioDua} onChange={(e) => setForm({ ...form, anioDua: e.target.value })} placeholder="Año" className="w-1/3 h-7 px-1 border border-[#D1D5DB]" />
-                  <input type="text" value={form.numeroDocSustentaCredito} onChange={(e) => setForm({ ...form, numeroDocSustentaCredito: e.target.value })} placeholder="Nro" className="w-1/3 h-7 px-1 border border-[#D1D5DB]" />
+                  <input type="text" value={form.serieDocSustentaCredito} onChange={(e) => setForm({ ...form, serieDocSustentaCredito: e.target.value })} placeholder="Serie" className="w-1/3 h-7 px-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+                  <input type="text" value={form.anioDua} onChange={(e) => setForm({ ...form, anioDua: e.target.value })} placeholder="Año" className="w-1/3 h-7 px-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
+                  <input type="text" value={form.numeroDocSustentaCredito} onChange={(e) => setForm({ ...form, numeroDocSustentaCredito: e.target.value })} placeholder="Nro" className="w-1/3 h-7 px-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]" />
                 </div>
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Retención IGV (No Domiciliado)</label>
-                <input type="number" step="0.01" value={form.retencionIgv} onChange={(e) => setForm({ ...form, retencionIgv: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#D1D5DB]" />
+                <label className="block font-bold text-[#111827] mb-0.5">Retención IGV (No Domiciliado)</label>
+                <input type="number" step="0.01" value={form.retencionIgv} onChange={(e) => setForm({ ...form, retencionIgv: Number(e.target.value) })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
               </div>
 
               <div>
-                <label className="block font-bold mb-0.5">Tipo de Renta (Tabla 31)</label>
-                <select value={form.tipoRenta} onChange={(e) => setForm({ ...form, tipoRenta: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]">
+                <label className="block font-bold text-[#111827] mb-0.5">Tipo de Renta (Tabla 31)</label>
+                <select value={form.tipoRenta} onChange={(e) => setForm({ ...form, tipoRenta: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
                   {TIPOS_RENTA.map((t) => <option key={t.codigo} value={t.codigo}>{t.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Convenio Doble Imposición (Tabla 25)</label>
-                <select value={form.convenioDobleImposicion} onChange={(e) => setForm({ ...form, convenioDobleImposicion: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]">
+                <label className="block font-bold text-[#111827] mb-0.5">Convenio Doble Imposición (Tabla 25)</label>
+                <select value={form.convenioDobleImposicion} onChange={(e) => setForm({ ...form, convenioDobleImposicion: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
                   {CONVENIOS_CDI.map((c) => <option key={c.codigo} value={c.codigo}>{c.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Modalidad Servicio (Tabla 32)</label>
-                <select value={form.modalidadServicio} onChange={(e) => setForm({ ...form, modalidadServicio: e.target.value })} className="w-full h-7 px-2 border border-[#D1D5DB]">
+                <label className="block font-bold text-[#111827] mb-0.5">Modalidad Servicio (Tabla 32)</label>
+                <select value={form.modalidadServicio} onChange={(e) => setForm({ ...form, modalidadServicio: e.target.value })} className="w-full h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]">
                   <option value="">No aplica</option>
                   <option value="1">1 - Íntegramente en el Perú</option>
                   <option value="2">2 - Parte Perú / Parte extranjero</option>
@@ -421,29 +421,29 @@ export const SireNoDomiciliadosView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold mb-0.5">Renta Bruta / Deducción</label>
+                <label className="block font-bold text-[#111827] mb-0.5">Renta Bruta / Deducción</label>
                 <div className="flex gap-1">
-                  <input type="number" step="0.01" value={form.rentaBruta} onChange={(e) => recalcularTotales({ rentaBruta: Number(e.target.value) })} className="w-1/2 h-7 px-2 border border-[#D1D5DB]" />
-                  <input type="number" step="0.01" value={form.deduccionCosto} onChange={(e) => recalcularTotales({ deduccionCosto: Number(e.target.value) })} className="w-1/2 h-7 px-2 border border-[#D1D5DB]" />
+                  <input type="number" step="0.01" value={form.rentaBruta} onChange={(e) => recalcularTotales({ rentaBruta: Number(e.target.value) })} className="w-1/2 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
+                  <input type="number" step="0.01" value={form.deduccionCosto} onChange={(e) => recalcularTotales({ deduccionCosto: Number(e.target.value) })} className="w-1/2 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
                 </div>
               </div>
               <div>
-                <label className="block font-bold mb-0.5">Tasa Ret. (%) / Impuesto Retenido</label>
+                <label className="block font-bold text-[#111827] mb-0.5">Tasa Ret. (%) / Impuesto Retenido</label>
                 <div className="flex gap-1">
-                  <input type="number" step="0.01" value={form.tasaRetencion} onChange={(e) => recalcularTotales({ tasaRetencion: Number(e.target.value) })} className="w-20 h-7 px-2 border border-[#D1D5DB]" />
-                  <input type="number" step="0.01" value={form.impuestoRetenido} onChange={(e) => setForm({ ...form, impuestoRetenido: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-[#D1D5DB] font-bold" />
+                  <input type="number" step="0.01" value={form.tasaRetencion} onChange={(e) => recalcularTotales({ tasaRetencion: Number(e.target.value) })} className="w-20 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] text-right font-mono tabular-nums" />
+                  <input type="number" step="0.01" value={form.impuestoRetenido} onChange={(e) => setForm({ ...form, impuestoRetenido: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-bold text-right font-mono tabular-nums" />
                 </div>
               </div>
               <div className="flex items-end pb-1">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-[#111827]">
                   <input type="checkbox" checked={form.aplicaArt76} onChange={(e) => setForm({ ...form, aplicaArt76: e.target.checked })} />
                   <span>Aplica Art. 76° último párrafo LIR</span>
                 </label>
               </div>
             </div>
-            <div className="px-3 py-2 bg-[#F5F7FA] border-t border-[#D1D5DB] flex justify-end gap-2">
-              <button type="button" onClick={() => setModalOpen(false)} className="px-3 py-1 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px]">Cancelar</button>
-              <button type="submit" disabled={crearMut.isPending || actualizarMut.isPending} className="px-4 py-1 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-bold">
+            <div className="px-3 py-2 bg-[#FFFFFF] border-t border-[#111827] flex justify-end gap-2">
+              <button type="button" onClick={() => setModalOpen(false)} className="px-3 py-1 border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none text-[11px] font-semibold cursor-pointer">Cancelar</button>
+              <button type="submit" disabled={crearMut.isPending || actualizarMut.isPending} className="px-4 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer">
                 {editId ? 'Guardar Cambios' : 'Registrar Comprobante'}
               </button>
             </div>

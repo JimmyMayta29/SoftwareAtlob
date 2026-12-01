@@ -98,7 +98,7 @@ export const ProrrataIgvView: React.FC = () => {
       header: 'Período Tributario',
       width: '120px',
       render: (r) => (
-        <span className={`font-mono font-bold ${r.periodo === periodoSeleccionado ? 'text-[#1D4ED8]' : 'text-[#1E3A5F]'}`}>
+        <span className={`font-mono font-bold tabular-nums ${r.periodo === periodoSeleccionado ? 'text-[#111827] underline' : 'text-[#111827]'}`}>
           {r.periodo}
         </span>
       ),
@@ -107,27 +107,31 @@ export const ProrrataIgvView: React.FC = () => {
       key: 'ventasGravadas',
       header: 'Operaciones Gravadas S/',
       align: 'right',
-      render: (r) => <span className="font-mono">{r.ventasGravadas.toFixed(2)}</span>,
+      numeric: true,
+      render: (r) => <span className="font-mono tabular-nums">{r.ventasGravadas.toFixed(2)}</span>,
     },
     {
       key: 'exportaciones',
       header: 'Exportaciones S/',
       align: 'right',
-      render: (r) => <span className="font-mono">{r.exportaciones.toFixed(2)}</span>,
+      numeric: true,
+      render: (r) => <span className="font-mono tabular-nums">{r.exportaciones.toFixed(2)}</span>,
     },
     {
       key: 'ventasNoGravadas',
       header: 'Operaciones No Gravadas S/',
       align: 'right',
-      render: (r) => <span className="font-mono text-[#B45309]">{r.ventasNoGravadas.toFixed(2)}</span>,
+      numeric: true,
+      render: (r) => <span className="font-mono text-[#4B5563] tabular-nums">{r.ventasNoGravadas.toFixed(2)}</span>,
     },
     {
       key: 'subtotal',
       header: 'Total Operaciones Mes S/',
       align: 'right',
+      numeric: true,
       render: (r) => {
         const sub = r.ventasGravadas + r.exportaciones + r.ventasNoGravadas;
-        return <span className="font-mono font-bold">{sub.toFixed(2)}</span>;
+        return <span className="font-mono font-bold tabular-nums">{sub.toFixed(2)}</span>;
       },
     },
     {
@@ -135,17 +139,18 @@ export const ProrrataIgvView: React.FC = () => {
       header: '% Gravado Mes',
       width: '110px',
       align: 'right',
+      numeric: true,
       render: (r) => {
         const num = r.ventasGravadas + r.exportaciones;
         const den = num + r.ventasNoGravadas;
         const pct = den > 0 ? ((num / den) * 100).toFixed(2) : '100.00';
-        return <span className="font-mono font-bold text-[#1E6F42]">{pct}%</span>;
+        return <span className="font-mono font-bold text-[#111827] tabular-nums">{pct}%</span>;
       },
     },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         titulo="Prorrata del Crédito Fiscal del IGV (Art. 23° TUO LIGV y Art. 6° num. 6 Reglamento)"
         subtitulo="Determinación del porcentaje de operaciones gravadas y distribución del crédito fiscal de utilización común (Destino 2)"
@@ -174,7 +179,7 @@ export const ProrrataIgvView: React.FC = () => {
             <select
               value={modoCalculo}
               onChange={(e) => setModoCalculo(e.target.value as 'ACUMULADO_12M' | 'MENSUAL')}
-              className="h-6 px-2 text-[12px] bg-[#FFFFFF] border border-[#D1D5DB]"
+              className="h-6 px-2 text-[11px] bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] focus:outline-none"
             >
               <option value="MENSUAL">Proporción del Mes Seleccionado</option>
               <option value="ACUMULADO_12M">Regularización Acumulada 12 Meses (Art. 6° Rgto.)</option>
@@ -182,7 +187,7 @@ export const ProrrataIgvView: React.FC = () => {
             <select
               value={periodoSeleccionado}
               onChange={(e) => setPeriodoSeleccionado(e.target.value)}
-              className="h-6 px-2 text-[12px] font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+              className="h-6 px-2 text-[11px] font-mono bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] focus:outline-none"
             >
               <option value="2026-09">2026-09</option>
               <option value="2026-08">2026-08</option>
@@ -192,50 +197,50 @@ export const ProrrataIgvView: React.FC = () => {
         }
       />
 
-      <div className="p-3 grid grid-cols-12 gap-3 border-b border-[#D1D5DB] bg-[#F5F7FA] text-[12px]">
+      <div className="p-2.5 grid grid-cols-12 gap-2.5 border border-[#111827] rounded-none mb-2 bg-[#FFFFFF] text-[11px]">
         {/* Columna izquierda: Parámetros del mes y Compras de uso común */}
-        <div className="col-span-5 border border-[#D1D5DB] bg-[#FFFFFF] p-2.5 space-y-2">
-          <div className="font-bold text-[#1E3A5F] border-b border-[#D1D5DB] pb-1 flex items-center justify-between">
+        <div className="col-span-12 lg:col-span-5 border border-[#111827] bg-[#FFFFFF] rounded-none p-2.5 space-y-2">
+          <div className="font-bold text-[#111827] border-b border-[#111827] pb-1 flex items-center justify-between">
             <span>1. Operaciones del Período ({periodoSeleccionado}) y Compras Comunes</span>
-            <span className="font-mono text-[11px] text-[#4B5563]">Destino Mixto (Tipo 2)</span>
+            <span className="font-mono text-[10.5px] text-[#4B5563]">Destino Mixto (Tipo 2)</span>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-[11px] text-[#4B5563]">Ventas Gravadas S/</label>
+              <label className="block text-[10.5px] text-[#4B5563]">Ventas Gravadas S/</label>
               <input
                 type="number"
                 step="0.01"
                 value={mesActualObj.ventasGravadas}
                 onChange={(e) => handleActualizarMesActual('ventasGravadas', e.target.value)}
-                className="w-full h-6 px-1.5 text-right font-mono text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+                className="w-full h-6 px-1.5 text-right font-mono text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#4B5563]">Exportaciones S/</label>
+              <label className="block text-[10.5px] text-[#4B5563]">Exportaciones S/</label>
               <input
                 type="number"
                 step="0.01"
                 value={mesActualObj.exportaciones}
                 onChange={(e) => handleActualizarMesActual('exportaciones', e.target.value)}
-                className="w-full h-6 px-1.5 text-right font-mono text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+                className="w-full h-6 px-1.5 text-right font-mono text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#4B5563]">Ventas No Gravadas S/</label>
+              <label className="block text-[10.5px] text-[#4B5563]">Ventas No Gravadas S/</label>
               <input
                 type="number"
                 step="0.01"
                 value={mesActualObj.ventasNoGravadas}
                 onChange={(e) => handleActualizarMesActual('ventasNoGravadas', e.target.value)}
-                className="w-full h-6 px-1.5 text-right font-mono text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+                className="w-full h-6 px-1.5 text-right font-mono text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#E5E7EB]">
             <div>
-              <label className="block text-[11px] text-[#4B5563]">Compras Comunes Base (Cas. 110) S/</label>
+              <label className="block text-[10.5px] text-[#4B5563]">Compras Comunes Base (Cas. 110) S/</label>
               <input
                 type="number"
                 step="0.01"
@@ -245,85 +250,86 @@ export const ProrrataIgvView: React.FC = () => {
                   const base = parseFloat(e.target.value) || 0;
                   setComprasUsoComunIgv((base * 0.18).toFixed(2));
                 }}
-                className="w-full h-6 px-1.5 text-right font-mono text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+                className="w-full h-6 px-1.5 text-right font-mono text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#4B5563]">IGV Compras Comunes (18%) S/</label>
+              <label className="block text-[10.5px] text-[#4B5563]">IGV Compras Comunes (18%) S/</label>
               <input
                 type="number"
                 step="0.01"
                 value={comprasUsoComunIgv}
                 onChange={(e) => setComprasUsoComunIgv(e.target.value)}
-                className="w-full h-6 px-1.5 text-right font-mono text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+                className="w-full h-6 px-1.5 text-right font-mono text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="pt-1 border-t border-[#E5E7EB] flex items-center justify-between">
-            <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#111827] cursor-pointer">
+          <div className="pt-1 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#111827] cursor-pointer">
               <input
                 type="checkbox"
                 checked={integrarConPdt621}
                 onChange={(e) => setIntegrarConPdt621(e.target.checked)}
+                className="accent-[#111827]"
               />
               Integrar automáticamente con Declaración Mensual PDT 621 (Casilla 111 / 173)
             </label>
             {integrarConPdt621 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E6F42] bg-[#ECFDF5] border border-[#1E6F42] px-1.5 py-0.5">
-                <CheckCircle2 className="w-3 h-3" /> ACTIVO
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#111827] bg-[#FFFFFF] border border-[#111827] rounded-none px-1.5 py-0.5">
+                <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} /> ACTIVO
               </span>
             )}
           </div>
         </div>
 
         {/* Columna derecha: Resultado de la Prorrata y Asiento de Costo/Gasto */}
-        <div className="col-span-7 border border-[#D1D5DB] bg-[#FFFFFF] p-2.5 flex flex-col justify-between">
-          <div className="font-bold text-[#1E3A5F] border-b border-[#D1D5DB] pb-1 flex items-center justify-between">
+        <div className="col-span-12 lg:col-span-7 border border-[#111827] bg-[#FFFFFF] rounded-none p-2.5 flex flex-col justify-between">
+          <div className="font-bold text-[#111827] border-b border-[#111827] pb-1 flex items-center justify-between flex-wrap gap-1">
             <span>2. Liquidación del Coeficiente de Prorrata y Distribución del IGV Común</span>
-            <span className="font-mono text-[11px] text-[#1D4ED8] font-bold">
+            <span className="font-mono text-[11px] text-[#111827] font-bold tabular-nums">
               Coeficiente [Cas. 173]: {calculo.coeficiente.toFixed(4)} ({calculo.porcentajeProrrata.toFixed(2)}%)
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 my-1.5">
-            <div className="p-2 bg-[#F5F7FA] border border-[#D1D5DB]">
-              <div className="text-[10px] text-[#4B5563] uppercase">Numerador (Grav. + Exp.)</div>
-              <div className="font-mono font-bold text-[13px] text-[#111827]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
+              <div className="text-[10px] text-[#4B5563] uppercase font-semibold">Numerador (Grav. + Exp.)</div>
+              <div className="font-mono font-bold text-[13px] text-[#111827] tabular-nums">
                 S/ {calculo.numerador.toFixed(2)}
               </div>
             </div>
-            <div className="p-2 bg-[#F5F7FA] border border-[#D1D5DB]">
-              <div className="text-[10px] text-[#4B5563] uppercase">Denominador (Total Op.)</div>
-              <div className="font-mono font-bold text-[13px] text-[#111827]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
+              <div className="text-[10px] text-[#4B5563] uppercase font-semibold">Denominador (Total Op.)</div>
+              <div className="font-mono font-bold text-[13px] text-[#111827] tabular-nums">
                 S/ {calculo.denominador.toFixed(2)}
               </div>
             </div>
-            <div className="p-2 bg-[#E8ECF1] border border-[#1E3A5F]">
-              <div className="text-[10px] text-[#1E3A5F] font-bold uppercase">Porcentaje Aplicable</div>
-              <div className="font-mono font-bold text-[14px] text-[#1D4ED8]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
+              <div className="text-[10px] text-[#111827] font-bold uppercase">Porcentaje Aplicable</div>
+              <div className="font-mono font-bold text-[14px] text-[#111827] tabular-nums">
                 {calculo.porcentajeProrrata.toFixed(2)}%
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[12px]">
-            <div className="p-2 bg-[#ECFDF5] border border-[#1E6F42] flex items-center justify-between">
+          <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none flex items-center justify-between">
               <div>
-                <div className="font-bold text-[#1E6F42]">Crédito Fiscal Admitido [Cas. 111]</div>
+                <div className="font-bold text-[#111827]">Crédito Fiscal Admitido [Cas. 111]</div>
                 <div className="text-[10px] text-[#4B5563]">Cta. 40111 — IGV Cuenta Propia</div>
               </div>
-              <div className="font-mono font-bold text-[14px] text-[#1E6F42]">
+              <div className="font-mono font-bold text-[13px] text-[#111827] tabular-nums">
                 S/ {calculo.creditoFiscalAdmitido.toFixed(2)}
               </div>
             </div>
 
-            <div className="p-2 bg-[#FEF3C7] border border-[#B45309] flex items-center justify-between">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none flex items-center justify-between">
               <div>
-                <div className="font-bold text-[#B45309]">IGV No Admitido (Costo / Gasto)</div>
+                <div className="font-bold text-[#B91C1C]">IGV No Admitido (Costo / Gasto)</div>
                 <div className="text-[10px] text-[#4B5563]">Cta. 64111 — IGV por Prorrata (Art. 69° LIGV)</div>
               </div>
-              <div className="font-mono font-bold text-[14px] text-[#B45309]">
+              <div className="font-mono font-bold text-[13px] text-[#B91C1C] tabular-nums">
                 S/ {calculo.igvCostoGasto64111.toFixed(2)}
               </div>
             </div>
@@ -332,8 +338,8 @@ export const ProrrataIgvView: React.FC = () => {
       </div>
 
       {/* Tabla densa de los 12 meses */}
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
-        <div className="text-[11px] font-bold text-[#1E3A5F] mb-1">
+      <div className="flex-1 overflow-hidden flex flex-col">
+        <div className="text-[11px] font-bold text-[#111827] mb-1">
           Detalle de Operaciones de los Últimos 12 Meses (Base de Regularización Anual / Mensual)
         </div>
         <TablaDensa

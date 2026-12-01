@@ -63,7 +63,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       key: 'periodoTributario',
       header: 'Período',
       width: '105px',
-      render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.periodoTributario}</span>,
+      render: (r) => <span className="font-mono font-bold text-[#111827] tabular-nums">{r.periodoTributario}</span>,
     },
     {
       key: 'obligacion',
@@ -77,7 +77,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Dígito 0',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${!esBuenContribuyente && ultimoDigito === '0' ? 'font-bold text-[#1E6F42] bg-[#ECFDF5] px-1' : ''}`}>
+        <span className={`font-mono tabular-nums ${!esBuenContribuyente && ultimoDigito === '0' ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.digito0}
         </span>
       ),
@@ -87,7 +87,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Dígito 1',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${!esBuenContribuyente && ultimoDigito === '1' ? 'font-bold text-[#1E6F42] bg-[#ECFDF5] px-1' : ''}`}>
+        <span className={`font-mono tabular-nums ${!esBuenContribuyente && ultimoDigito === '1' ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.digito1}
         </span>
       ),
@@ -97,7 +97,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Dígitos 2 y 3',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${!esBuenContribuyente && ['2', '3'].includes(ultimoDigito) ? 'font-bold text-[#1E6F42] bg-[#ECFDF5] px-1' : ''}`}>
+        <span className={`font-mono tabular-nums ${!esBuenContribuyente && ['2', '3'].includes(ultimoDigito) ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.digito2y3}
         </span>
       ),
@@ -107,7 +107,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Dígitos 4 y 5',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${!esBuenContribuyente && ['4', '5'].includes(ultimoDigito) ? 'font-bold text-[#1E6F42] bg-[#ECFDF5] px-1' : ''}`}>
+        <span className={`font-mono tabular-nums ${!esBuenContribuyente && ['4', '5'].includes(ultimoDigito) ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.digito4y5}
         </span>
       ),
@@ -117,7 +117,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Dígitos 6 y 7',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${!esBuenContribuyente && ['6', '7'].includes(ultimoDigito) ? 'font-bold text-[#1E6F42] bg-[#ECFDF5] px-1' : ''}`}>
+        <span className={`font-mono tabular-nums ${!esBuenContribuyente && ['6', '7'].includes(ultimoDigito) ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.digito6y7}
         </span>
       ),
@@ -127,7 +127,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Dígitos 8 y 9',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${!esBuenContribuyente && ['8', '9'].includes(ultimoDigito) ? 'font-bold text-[#1E6F42] bg-[#ECFDF5] px-1' : ''}`}>
+        <span className={`font-mono tabular-nums ${!esBuenContribuyente && ['8', '9'].includes(ultimoDigito) ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.digito8y9}
         </span>
       ),
@@ -137,7 +137,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       header: 'Buenos Contrib. (B)',
       align: 'center',
       render: (r) => (
-        <span className={`font-mono ${esBuenContribuyente ? 'font-bold text-[#1D4ED8] bg-[#EFF6FF] px-1' : 'text-[#4B5563]'}`}>
+        <span className={`font-mono tabular-nums ${esBuenContribuyente ? 'font-bold text-[#111827] border border-[#111827] px-1' : 'text-[#4B5563]'}`}>
           {r.buenosContribuyentes}
         </span>
       ),
@@ -149,11 +149,11 @@ export const CronogramaVencimientosView: React.FC = () => {
       align: 'center',
       render: (r) =>
         r.esSupuestoValidar ? (
-          <span className="font-mono text-[10px] font-bold text-[#B45309] bg-[#FEF3C7] border border-[#B45309] px-1.5 py-0.5">
+          <span className="font-mono text-[10px] font-bold text-[#111827] bg-[#FFFFFF] border border-[#111827] rounded-none px-1.5 py-0.5">
             SUPUESTO A VALIDAR
           </span>
         ) : (
-          <span className="font-mono text-[10px] font-bold text-[#1E6F42] bg-[#ECFDF5] border border-[#1E6F42] px-1.5 py-0.5">
+          <span className="font-mono text-[10px] font-bold text-[#111827] bg-[#FFFFFF] border border-[#111827] rounded-none px-1.5 py-0.5">
             VERIFICADO R.S.
           </span>
         ),
@@ -167,55 +167,56 @@ export const CronogramaVencimientosView: React.FC = () => {
         <button
           type="button"
           onClick={() => abrirEdicion(r)}
-          className="h-5 px-2 bg-[#1E3A5F] text-[#FFFFFF] text-[10px] font-bold inline-flex items-center gap-1"
+          className="h-5 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
         >
-          <Edit3 className="w-3 h-3" /> Editar
+          <Edit3 className="w-3 h-3" strokeWidth={1.5} /> Editar
         </button>
       ),
     },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         titulo="Cronograma de Vencimientos SUNAT Según Último Dígito del RUC y Buenos Contribuyentes"
         subtitulo="Tabla versionada por año, período, dígito (0-9 y B) y obligación (PDT 621, PLAME, DAOT, Renta Anual); editable por el Administrador"
         derecha={
-          <div className="flex items-center gap-2 text-[12px]">
-            <label className="flex items-center gap-1 text-[11px] font-bold text-[#1E3A5F] cursor-pointer">
+          <div className="flex items-center gap-2 text-[11px]">
+            <label className="flex items-center gap-1 text-[11px] font-bold text-[#111827] cursor-pointer">
               <input
                 type="checkbox"
                 checked={esBuenContribuyente}
                 onChange={(e) => setEsBuenContribuyente(e.target.checked)}
+                className="accent-[#111827]"
               />
               Régimen Buen Contribuyente (Dígito B)
             </label>
             <select
               value={obligacionFiltro}
               onChange={(e) => setObligacionFiltro(e.target.value as any)}
-              className="h-6 px-2 text-[11px] font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+              className="h-6 px-2 text-[11px] font-mono bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] focus:outline-none"
             >
               <option value="PDT_621">PDT 621 (IGV - Renta Mensual)</option>
               <option value="PLAME">PDT 601 — PLAME</option>
               <option value="DAOT">DAOT (PDT 3500)</option>
               <option value="RENTA_ANUAL">DJ Renta Anual (FV 710)</option>
             </select>
-            <span className="font-mono font-bold text-[#111827]">{rucActual}</span>
-            <span className="px-2 py-0.5 bg-[#ECFDF5] border border-[#1E6F42] text-[#1E6F42] font-bold text-[11px]">
+            <span className="font-mono font-bold text-[#111827] tabular-nums">{rucActual}</span>
+            <span className="px-2 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none font-bold text-[10.5px]">
               Dígito activo: {esBuenContribuyente ? 'B (Buen Contribuyente)' : ultimoDigito}
             </span>
           </div>
         }
       />
 
-      <div className="px-3 py-1.5 bg-[#FEF3C7] border-b border-[#D1D5DB] text-[11px] text-[#92400E] flex items-center gap-2">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2 text-[11px] text-[#111827] flex items-center gap-2">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#111827]" strokeWidth={1.5} />
         <span>
           <strong>SUPUESTO A VALIDAR:</strong> Las fechas pre-cargadas del ejercicio 2026 están marcadas como referencia operativa hasta que el Administrador verifique o actualice la Resolución de Superintendencia oficial de SUNAT.
         </span>
       </div>
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 overflow-hidden flex flex-col">
         <TablaDensa
           columnas={columnas}
           datos={filas}
@@ -233,14 +234,14 @@ export const CronogramaVencimientosView: React.FC = () => {
             <button
               type="button"
               onClick={() => setEditFila(null)}
-              className="h-6 px-3 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px]"
+              className="h-6 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] rounded-none text-[11px] cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={guardarEdicion}
-              className="h-6 px-3 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-bold"
+              className="h-6 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
             >
               Guardar y Marcar Verificado
             </button>
@@ -248,9 +249,9 @@ export const CronogramaVencimientosView: React.FC = () => {
         }
       >
         {editFila && (
-          <div className="space-y-2 text-[12px]">
+          <div className="space-y-2 text-[11px]">
             <p className="text-[#4B5563]">
-              Actualice la fecha límite oficial para el período <strong>{editFila.periodoTributario}</strong> y confirme contra la Resolución de Superintendencia vigente:
+              Actualice la fecha límite oficial para el período <strong className="text-[#111827]">{editFila.periodoTributario}</strong> y confirme contra la Resolución de Superintendencia vigente:
             </p>
             <div>
               <label className="block text-[11px] font-bold text-[#111827] mb-0.5">
@@ -260,7 +261,7 @@ export const CronogramaVencimientosView: React.FC = () => {
                 type="text"
                 value={editFechaBc}
                 onChange={(e) => setEditFechaBc(e.target.value)}
-                className="w-full h-6 px-2 font-mono border border-[#1E3A5F] bg-[#FFFFFF]"
+                className="w-full h-6 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
               />
             </div>
           </div>

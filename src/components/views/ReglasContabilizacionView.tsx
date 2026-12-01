@@ -40,29 +40,29 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-blue-600" />
+          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
             Reglas de Contabilización & Destinos Parametrizables
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             Configuración por empresa: define las cuentas predeterminadas y las proporciones de destino a gastos de administración (94) y ventas (95).
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {/* Left: Operation Selector & Destination Proportions */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <Layers className="w-4 h-4 text-blue-600" />
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <h3 className="font-bold text-[#111827] text-[12px] flex items-center gap-2 border-b border-[#E5E7EB] pb-1.5">
+            <Layers className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
             Tipo de Operación
           </h3>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {[
               { id: 'COMPRA_SERVICIO', label: 'Compra de Servicios (Gasto + Destino 94/95)' },
               { id: 'COMPRA_MERCADERIA', label: 'Compra de Mercadería (Destino Almacén 20/61)' },
@@ -78,26 +78,26 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
                   setOperacionSeleccionada(op.id);
                   setSimulacion(null);
                 }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center justify-between ${
+                className={`w-full text-left px-2.5 py-1.5 rounded-none border text-[11px] font-semibold cursor-pointer flex items-center justify-between ${
                   operacionSeleccionada === op.id
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
+                    ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                    : 'bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border-[#E5E7EB]'
                 }`}
               >
                 <span>{op.label}</span>
-                <ArrowRight className="w-3.5 h-3.5 opacity-60" />
+                <ArrowRight className="w-3.5 h-3.5 opacity-70" strokeWidth={1.5} />
               </button>
             ))}
           </div>
 
           {/* Configuración de Porcentajes de Destino */}
           {(operacionSeleccionada === 'COMPRA_SERVICIO' || operacionSeleccionada === 'HONORARIO' || operacionSeleccionada === 'PLANILLA') && (
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <h4 className="font-bold text-xs text-slate-900">Distribución de Gastos por Función</h4>
+            <div className="pt-3 border-t border-[#111827] space-y-2.5">
+              <h4 className="font-bold text-[11px] text-[#111827]">Distribución de Gastos por Función</h4>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5 text-[11px]">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Cta 941 Administración (%)</label>
+                  <label className="font-semibold text-[#111827] block mb-1">Cta 941 Administración (%)</label>
                   <input
                     type="number"
                     value={pctAdmin}
@@ -108,11 +108,11 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
                       setPctAdmin(val);
                       setPctVentas(100 - val);
                     }}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-center font-bold text-blue-900"
+                    className="w-full p-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-center font-bold text-[#111827] tabular-nums focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Cta 951 Ventas (%)</label>
+                  <label className="font-semibold text-[#111827] block mb-1">Cta 951 Ventas (%)</label>
                   <input
                     type="number"
                     value={pctVentas}
@@ -123,14 +123,14 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
                       setPctVentas(val);
                       setPctAdmin(100 - val);
                     }}
-                    className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-center font-bold text-blue-900"
+                    className="w-full p-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-center font-bold text-[#111827] tabular-nums focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-between items-center text-xs text-slate-500 pt-1 font-mono">
+              <div className="flex justify-between items-center text-[11px] text-[#4B5563] pt-1 font-mono tabular-nums">
                 <span>Suma de porcentajes:</span>
-                <strong className={pctAdmin + pctVentas === 100 ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
+                <strong className={pctAdmin + pctVentas === 100 ? 'text-[#111827] font-bold' : 'text-[#B91C1C] font-bold'}>
                   {pctAdmin + pctVentas}% {pctAdmin + pctVentas === 100 ? '✓' : '(Debe sumar 100%)'}
                 </strong>
               </div>
@@ -139,30 +139,30 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
         </div>
 
         {/* Right: Live Test & Resulting Lines */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="lg:col-span-2 bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#111827] pb-2.5 flex-wrap gap-2">
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Simulador de Generación de Partida Doble</h3>
-              <p className="text-xs text-slate-500">Prueba que la regla genere líneas cuadradas antes de aplicarla.</p>
+              <h3 className="font-bold text-[#111827] text-[12px]">Simulador de Generación de Partida Doble</h3>
+              <p className="text-[11px] text-[#4B5563]">Prueba que la regla genere líneas cuadradas antes de aplicarla.</p>
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-mono">
-                <span className="text-slate-500">Total: S/</span>
+              <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums">
+                <span className="text-[#4B5563]">Total: S/</span>
                 <input
                   type="number"
                   value={montoPrueba}
                   onChange={(e) => setMontoPrueba(parseFloat(e.target.value) || 0)}
-                  className="w-24 p-1.5 bg-slate-50 border border-slate-200 rounded-xl text-right font-bold text-slate-900"
+                  className="w-24 px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-bold text-[#111827] focus:outline-none"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={ejecutarPrueba}
-                className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer"
+                className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
               >
-                <Play className="w-3.5 h-3.5" />
+                <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Ejecutar Simulación
               </button>
             </div>
@@ -170,44 +170,44 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
 
           {/* Resultado de la Simulación */}
           {simulacion ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
-                <span className="font-semibold text-slate-700">{simulacion.glosaGeneral}</span>
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 ${
-                  simulacion.cuadrado ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+            <div className="space-y-3">
+              <div className="flex items-center justify-between bg-[#FFFFFF] p-2.5 rounded-none border border-[#111827] text-[11px]">
+                <span className="font-semibold text-[#111827]">{simulacion.glosaGeneral}</span>
+                <span className={`px-2 py-0.5 rounded-none border text-[10px] font-bold flex items-center gap-1 bg-[#FFFFFF] ${
+                  simulacion.cuadrado ? 'border-[#111827] text-[#111827]' : 'border-[#B91C1C] text-[#B91C1C]'
                 }`}>
-                  {simulacion.cuadrado ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
+                  {simulacion.cuadrado ? <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> : <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   {simulacion.cuadrado ? 'PARTIDA DOBLE CUADRADA' : 'DESCUADRADO'}
                 </span>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase">
+              <div className="border border-[#111827] rounded-none overflow-hidden">
+                <table className="w-full text-[11px] text-left border-collapse bg-[#FFFFFF]">
+                  <thead className="bg-[#FFFFFF] text-[#111827] font-bold text-[10.5px] border-b border-[#111827]">
                     <tr>
-                      <th className="py-2.5 px-3">Cuenta</th>
-                      <th className="py-2.5 px-3">Denominación</th>
-                      <th className="py-2.5 px-3 text-right">Debe (S/)</th>
-                      <th className="py-2.5 px-3 text-right">Haber (S/)</th>
-                      <th className="py-2.5 px-3">Glosa Línea</th>
+                      <th className="py-1.5 px-3">Cuenta</th>
+                      <th className="py-1.5 px-3">Denominación</th>
+                      <th className="py-1.5 px-3 text-right tabular-nums">Debe (S/)</th>
+                      <th className="py-1.5 px-3 text-right tabular-nums">Haber (S/)</th>
+                      <th className="py-1.5 px-3">Glosa Línea</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono">
+                  <tbody className="divide-y divide-[#E5E7EB] font-mono">
                     {simulacion.lineas.map((l: any, idx: number) => (
-                      <tr key={idx} className="hover:bg-slate-50">
-                        <td className="py-2 px-3 font-bold text-blue-900">{l.codigoCuenta}</td>
-                        <td className="py-2 px-3 font-sans text-slate-800">{l.denominacionCuenta}</td>
-                        <td className="py-2 px-3 text-right font-bold text-slate-900">{l.debe > 0 ? Number(l.debe).toFixed(2) : '—'}</td>
-                        <td className="py-2 px-3 text-right font-bold text-slate-900">{l.haber > 0 ? Number(l.haber).toFixed(2) : '—'}</td>
-                        <td className="py-2 px-3 font-sans text-slate-500 text-[11px]">{l.glosaLinea}</td>
+                      <tr key={idx} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[11px]">
+                        <td className="py-1.5 px-3 font-bold text-[#111827]">{l.codigoCuenta}</td>
+                        <td className="py-1.5 px-3 font-sans text-[#111827]">{l.denominacionCuenta}</td>
+                        <td className="py-1.5 px-3 text-right font-bold text-[#111827] tabular-nums">{l.debe > 0 ? Number(l.debe).toFixed(2) : '—'}</td>
+                        <td className="py-1.5 px-3 text-right font-bold text-[#111827] tabular-nums">{l.haber > 0 ? Number(l.haber).toFixed(2) : '—'}</td>
+                        <td className="py-1.5 px-3 font-sans text-[#4B5563] text-[11px]">{l.glosaLinea}</td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="bg-slate-50 font-mono font-bold text-slate-900 border-t border-slate-200">
-                    <tr>
-                      <td colSpan={2} className="py-2.5 px-3 text-right font-sans">SUMAS TOTALES:</td>
-                      <td className="py-2.5 px-3 text-right">S/ {Number(simulacion.totalDebe).toFixed(2)}</td>
-                      <td className="py-2.5 px-3 text-right">S/ {Number(simulacion.totalHaber).toFixed(2)}</td>
+                  <tfoot>
+                    <tr className="bg-[#FFFFFF] font-mono font-bold text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                      <td colSpan={2} className="py-2 px-3 text-right font-sans">SUMAS TOTALES:</td>
+                      <td className="py-2 px-3 text-right tabular-nums">S/ {Number(simulacion.totalDebe).toFixed(2)}</td>
+                      <td className="py-2 px-3 text-right tabular-nums">S/ {Number(simulacion.totalHaber).toFixed(2)}</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -215,7 +215,7 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
               </div>
             </div>
           ) : (
-            <div className="py-12 text-center text-slate-400 text-xs">
+            <div className="py-10 text-center text-[#4B5563] text-[11px]">
               Haga clic en <strong>Ejecutar Simulación</strong> para ver el desglose contable generado por las reglas.
             </div>
           )}

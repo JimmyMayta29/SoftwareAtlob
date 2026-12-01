@@ -50,11 +50,11 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
   const tituloMostrar = tituloModulo || titulo || '';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#FFFFFF] border border-[#D1D5DB] rounded-none mb-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2">
       <div className="flex items-center gap-2 min-w-0">
-        <h2 className="text-[13px] font-bold text-[#111827] truncate">{tituloMostrar}</h2>
+        <h2 className="text-[12px] font-bold text-[#111827] truncate">{tituloMostrar}</h2>
         {subtitulo && (
-          <span className="text-[11px] text-[#4B5563] font-light truncate">
+          <span className="text-[10.5px] text-[#4B5563] font-normal truncate">
             · {subtitulo}
           </span>
         )}
@@ -69,13 +69,13 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
               type="button"
               disabled={acc.disabled || (acc.primario && deshabilitarEscritura)}
               onClick={acc.onClick}
-              className={`h-6 px-2.5 text-[12px] inline-flex items-center gap-1 border rounded-none cursor-pointer disabled:cursor-not-allowed ${
+              className={`h-6 px-2.5 text-[11px] font-semibold inline-flex items-center gap-1 border rounded-none cursor-pointer disabled:cursor-not-allowed ${
                 acc.primario
-                  ? 'bg-[#1E3A5F] hover:bg-[#162C49] text-[#FFFFFF] border-[#1E3A5F] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#D1D5DB]'
-                  : 'bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#111827] border-[#D1D5DB] disabled:bg-[#F5F7FA] disabled:text-[#9CA3AF]'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1]'
+                  : 'bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border-[#111827] disabled:bg-[#FFFFFF] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1]'
               }`}
             >
-              {Icono && <Icono className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              {Icono && <Icono className="w-3 h-3" strokeWidth={1.5} />}
               <span>{acc.label}</span>
             </button>
           );
@@ -87,9 +87,9 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             onClick={onNuevo}
             disabled={deshabilitarEscritura}
             title={deshabilitarEscritura ? motivoDeshabilitado : labelNuevo}
-            className="h-6 px-2.5 bg-[#1E3A5F] hover:bg-[#162C49] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] text-[12px] flex items-center gap-1 border border-[#1E3A5F] disabled:border-[#D1D5DB] cursor-pointer disabled:cursor-not-allowed rounded-none"
+            className="h-6 px-2.5 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] text-[11px] font-semibold flex items-center gap-1 border border-[#111827] disabled:border-[#CBD5E1] cursor-pointer disabled:cursor-not-allowed rounded-none"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Plus className="w-3 h-3" strokeWidth={1.5} />
             <span>{labelNuevo}</span>
           </button>
         )}
@@ -100,9 +100,9 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             onClick={onEditar}
             disabled={deshabilitarEscritura}
             title={deshabilitarEscritura ? motivoDeshabilitado : 'Editar registro seleccionado'}
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#E8ECF1] disabled:bg-[#F5F7FA] disabled:text-[#9CA3AF] text-[#111827] text-[12px] flex items-center gap-1 border border-[#D1D5DB] cursor-pointer disabled:cursor-not-allowed rounded-none"
+            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:bg-[#FFFFFF] disabled:text-[#9CA3AF] text-[#111827] text-[11px] flex items-center gap-1 border border-[#111827] disabled:border-[#CBD5E1] cursor-pointer disabled:cursor-not-allowed rounded-none"
           >
-            <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Edit3 className="w-3 h-3" strokeWidth={1.5} />
             <span>Editar</span>
           </button>
         )}
@@ -113,9 +113,9 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             onClick={onAnular}
             disabled={deshabilitarEscritura}
             title={deshabilitarEscritura ? motivoDeshabilitado : 'Anular registro'}
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#F5F7FA] disabled:text-[#9CA3AF] text-[#B91C1C] text-[12px] flex items-center gap-1 border border-[#D1D5DB] cursor-pointer disabled:cursor-not-allowed rounded-none"
+            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#FFFFFF] disabled:text-[#9CA3AF] text-[#B91C1C] text-[11px] flex items-center gap-1 border border-[#111827] disabled:border-[#CBD5E1] cursor-pointer disabled:cursor-not-allowed rounded-none"
           >
-            <Ban className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Ban className="w-3 h-3" strokeWidth={1.5} />
             <span>Anular</span>
           </button>
         )}
@@ -125,9 +125,9 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             type="button"
             onClick={onImprimir}
             title="Imprimir / Vista previa PDF"
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#111827] text-[12px] flex items-center gap-1 border border-[#D1D5DB] cursor-pointer rounded-none"
+            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] flex items-center gap-1 border border-[#111827] cursor-pointer rounded-none"
           >
-            <Printer className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Printer className="w-3 h-3" strokeWidth={1.5} />
             <span>Imprimir</span>
           </button>
         )}
@@ -137,9 +137,9 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             type="button"
             onClick={onExportar}
             title={labelExportar}
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#1E6F42] text-[12px] flex items-center gap-1 border border-[#D1D5DB] cursor-pointer rounded-none"
+            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] flex items-center gap-1 border border-[#111827] cursor-pointer rounded-none"
           >
-            <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Download className="w-3 h-3" strokeWidth={1.5} />
             <span>{labelExportar}</span>
           </button>
         )}
@@ -149,9 +149,9 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             type="button"
             onClick={onRefrescar}
             title="Actualizar vista"
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#111827] text-[12px] flex items-center gap-1 border border-[#D1D5DB] cursor-pointer rounded-none"
+            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] flex items-center gap-1 border border-[#111827] cursor-pointer rounded-none"
           >
-            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <RefreshCw className="w-3 h-3" strokeWidth={1.5} />
           </button>
         )}
 

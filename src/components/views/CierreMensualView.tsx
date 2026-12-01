@@ -67,7 +67,7 @@ export const CierreMensualView: React.FC = () => {
       width: '110px',
       align: 'center',
       render: (r) => (
-        <span className={`inline-flex items-center gap-1 font-bold text-[11px] ${r.estado === 'OK' ? 'text-[#1E6F42]' : 'text-[#B45309]'}`}>
+        <span className={`inline-flex items-center gap-1 font-bold text-[11px] ${r.estado === 'OK' ? 'text-[#111827]' : 'text-[#B91C1C]'}`}>
           <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
           {r.estado}
         </span>
@@ -77,7 +77,7 @@ export const CierreMensualView: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         titulo="Cierre Contable Mensual y Bloqueo de Período"
         subtitulo="Verificación de consistencia antes de bloquear el registro de vouchers en el mes"
@@ -101,16 +101,16 @@ export const CierreMensualView: React.FC = () => {
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
-      <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] flex items-center justify-between">
-        <div className="flex items-center gap-3 text-[12px]">
+      <div className="px-3 py-2 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2 flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-3 text-[11px]">
           <span className="text-[#4B5563]">Período seleccionado:</span>
-          <span className="font-mono font-bold text-[#111827]">{periodo}</span>
-          <span className="text-[#D1D5DB]">|</span>
+          <span className="font-mono font-bold text-[#111827] tabular-nums">{periodo}</span>
+          <span className="text-[#CBD5E1]">|</span>
           <span className="text-[#4B5563]">Estado actual:</span>
-          <span className={`px-2 py-0.5 font-bold text-[11px] border ${
+          <span className={`px-2 py-0.5 font-bold text-[10px] border rounded-none bg-[#FFFFFF] ${
             estadoPeriodo === 'CERRADO'
-              ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C]'
-              : 'bg-[#ECFDF5] text-[#1E6F42] border-[#1E6F42]'
+              ? 'text-[#B91C1C] border-[#B91C1C]'
+              : 'text-[#111827] border-[#111827]'
           }`}>
             {estadoPeriodo}
           </span>
@@ -120,7 +120,7 @@ export const CierreMensualView: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 overflow-hidden flex flex-col">
         <TablaDensa
           columnas={columnas}
           datos={validaciones}

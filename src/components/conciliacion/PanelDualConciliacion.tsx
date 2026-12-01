@@ -67,28 +67,28 @@ function claseBadgeEstadoExtracto(estado: EstadoConciliacionV2): string {
   switch (estado) {
     case 'CONCILIADO':
     case 'CONCILIADO_MANUAL':
-      return 'bg-[#ECFDF5] text-[#1E6F42] border-[#1E6F42]';
+      return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
     case 'SUGERIDO':
-      return 'bg-[#EFF6FF] text-[#1E3A5F] border-[#1E3A5F]';
+      return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
     case 'DIFERENCIA_IMPORTE':
     case 'DUPLICADO':
-      return 'bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C]';
+      return 'bg-[#FFFFFF] text-[#B91C1C] border-[#B91C1C]';
     default:
-      return 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]';
+      return 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]';
   }
 }
 
 function claseBadgeEstadoLibro(estado: EstadoLibroV2, esSugerido: boolean): string {
   if (esSugerido && estado !== 'CONCILIADO') {
-    return 'bg-[#EFF6FF] text-[#1E3A5F] border-[#1E3A5F]';
+    return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
   }
   switch (estado) {
     case 'CONCILIADO':
-      return 'bg-[#ECFDF5] text-[#1E6F42] border-[#1E6F42]';
+      return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
     case 'CHEQUE_NO_COBRADO':
     case 'PENDIENTE_BANCO':
     default:
-      return 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]';
+      return 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]';
   }
 }
 
@@ -103,7 +103,7 @@ function tipoMatchTexto(cantBanco: number, cantLibros: number): string {
 const FilasEsqueletoTabla: React.FC = () => (
   <>
     {Array.from({ length: FILAS_ESQUELETO }, (_, idx) => (
-      <tr key={`skeleton-${idx}`} className={idx % 2 === 0 ? 'bg-[#FFFFFF]' : 'bg-[#F5F7FA]'}>
+      <tr key={`skeleton-${idx}`} className="bg-[#FFFFFF]">
         <td className="text-center">
           <div className="w-3.5 h-3.5 mx-auto bg-[#E5E7EB] animate-pulse" />
         </td>
@@ -140,7 +140,7 @@ const EstadoErrorTabla: React.FC<EstadoErrorTablaProps> = ({ mensaje, onReintent
     <td colSpan={6} className="text-center py-4 px-3">
       <div
         role="alert"
-        className="inline-flex flex-wrap items-center justify-center gap-2.5 text-[#B91C1C] font-bold text-[12px]"
+        className="inline-flex flex-wrap items-center justify-center gap-2.5 text-[#B91C1C] font-bold text-[11px]"
       >
         <span>{mensaje}</span>
         {onReintentar && (
@@ -148,7 +148,7 @@ const EstadoErrorTabla: React.FC<EstadoErrorTablaProps> = ({ mensaje, onReintent
             type="button"
             onClick={onReintentar}
             aria-label="Reintentar carga de conciliación"
-            className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#B91C1C] text-[11px] font-bold cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+            className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#B91C1C] text-[11px] font-semibold cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
           >
             Reintentar
           </button>
@@ -684,7 +684,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
   return (
     <div className="flex-1 flex flex-col min-h-0 px-3 pb-3 gap-2">
       {/* Barra superior: Progreso visual + Filtros por estado + Búsqueda */}
-      <div className="p-2 bg-[#F5F7FA] border border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2.5 text-[12px]">
+      <div className="p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2.5 text-[11px] rounded-none">
         {/* Progreso visual */}
         <div
           role="status"
@@ -692,7 +692,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
           aria-label={`Progreso de conciliación: ${conciliadasExtracto} de ${totalExtracto} partidas (${porcentajeProgreso}%)`}
           className="flex items-center gap-2.5 min-w-[240px]"
         >
-          <div className="text-[11px] font-bold text-[#1E3A5F] whitespace-nowrap">
+          <div className="text-[11px] font-bold text-[#111827] whitespace-nowrap">
             Progreso conciliación:
           </div>
           <div
@@ -700,12 +700,10 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
             aria-valuenow={porcentajeProgreso}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="w-36 h-2.5 bg-[#E5E7EB] border border-[#D1D5DB] overflow-hidden"
+            className="w-36 h-2.5 bg-[#FFFFFF] border border-[#111827] overflow-hidden"
           >
             <div
-              className={`h-full transition-all ${
-                porcentajeProgreso === 100 ? 'bg-[#1E6F42]' : 'bg-[#1E3A5F]'
-              }`}
+              className="h-full transition-all bg-[#111827]"
               style={{ width: `${porcentajeProgreso}%` }}
             />
           </div>
@@ -728,10 +726,10 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                 aria-pressed={filtroEstado === est}
                 aria-label={`Filtrar por ${est.toLowerCase()}`}
                 onClick={() => setFiltroEstado(est)}
-                className={`h-6 px-2.5 text-[11px] border cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F] ${
+                className={`h-6 px-2.5 text-[11px] border cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827] ${
                   filtroEstado === est
-                    ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F] font-bold'
-                    : 'bg-[#FFFFFF] text-[#111827] border-[#D1D5DB] hover:bg-[#E8ECF1]'
+                    ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
+                    : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
                 }`}
               >
                 {est}
@@ -742,7 +740,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
 
         {/* Búsqueda por texto / referencia / monto */}
         <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2 pointer-events-none" />
           <input
             ref={busquedaInputRef}
             type="text"
@@ -750,14 +748,14 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
             onChange={(e) => setTextoBusqueda(e.target.value)}
             aria-label="Buscar partidas por glosa, referencia, RUC o monto"
             placeholder="Buscar glosa, referencia, RUC o monto... (/)"
-            className="h-7 pl-7 pr-6 w-72 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] focus:outline-none focus:border-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-[#1E3A5F] rounded-none"
+            className="h-7 pl-7 pr-6 w-72 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#111827] rounded-none"
           />
           {textoBusqueda && (
             <button
               type="button"
               onClick={() => setTextoBusqueda('')}
               aria-label="Limpiar búsqueda"
-              className="absolute right-1.5 text-[#6B7280] hover:text-[#111827] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+              className="absolute right-1.5 text-[#4B5563] hover:text-[#111827] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#111827]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -770,19 +768,17 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
         role="status"
         aria-live="polite"
         aria-label="Resumen de selección y cuadre en vivo"
-        className={`p-2 border transition-colors ${
-          tieneSeleccionAmbosLados
-            ? dentroTolerancia
-              ? 'bg-[#ECFDF5] border-[#1E6F42]'
-              : 'bg-[#FEF3C7] border-[#B45309]'
-            : 'bg-[#FFFFFF] border-[#D1D5DB]'
+        className={`p-2 bg-[#FFFFFF] border rounded-none ${
+          tieneSeleccionAmbosLados && !dentroTolerancia
+            ? 'border-[#B91C1C]'
+            : 'border-[#111827]'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-3">
             <div>
               <span className="text-[11px] text-[#4B5563]">Total Banco selec.: </span>
-              <span className="font-mono font-bold text-[#111827]">
+              <span className="font-mono font-bold tabular-nums text-[#111827]">
                 {formatearCentavos(totalBancoCentavos, moneda)}
               </span>{' '}
               <span className="text-[10px] text-[#4B5563] font-mono">
@@ -792,7 +788,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
 
             <div>
               <span className="text-[11px] text-[#4B5563]">Total Libros selec.: </span>
-              <span className="font-mono font-bold text-[#1E3A5F]">
+              <span className="font-mono font-bold tabular-nums text-[#111827]">
                 {formatearCentavos(totalLibrosCentavos, moneda)}
               </span>{' '}
               <span className="text-[10px] text-[#4B5563] font-mono">
@@ -803,23 +799,23 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] text-[#4B5563]">Diferencia en vivo:</span>
               <span
-                className={`px-1.5 py-0.5 font-mono font-bold border text-[11px] ${
+                className={`px-1.5 py-0.5 font-mono font-bold tabular-nums border text-[11px] bg-[#FFFFFF] ${
                   !tieneSeleccionAmbosLados
-                    ? 'bg-[#F5F7FA] text-[#4B5563] border-[#D1D5DB]'
+                    ? 'text-[#4B5563] border-[#111827]'
                     : dentroTolerancia
-                    ? 'bg-[#FFFFFF] text-[#1E6F42] border-[#1E6F42]'
-                    : 'bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C]'
+                    ? 'text-[#111827] border-[#111827]'
+                    : 'text-[#B91C1C] border-[#B91C1C]'
                 }`}
               >
                 {formatearCentavos(diferenciaCentavos, moneda)}
               </span>
               {tieneSeleccionAmbosLados && (
-                <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[10px] font-bold text-[#1E3A5F]">
+                <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] font-mono text-[10px] font-bold text-[#111827]">
                   {tipoMatchTexto(extractoSeleccionados.length, librosSeleccionados.length)}
                 </span>
               )}
               {tieneSeleccionAmbosLados && dentroTolerancia && (
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1E6F42]">
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#111827]">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Cuadrado</span>
                 </span>
@@ -837,9 +833,9 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                       checked={recordarRegla}
                       disabled={operacionesBloqueadas || conciliandoManual}
                       onChange={(e) => setRecordarRegla(e.target.checked)}
-                      className="w-3.5 h-3.5 accent-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                      className="w-3.5 h-3.5 accent-[#111827] focus-visible:outline-2 focus-visible:outline-[#111827]"
                     />
-                    <Sparkles className="w-3 h-3 text-[#1E3A5F]" />
+                    <Sparkles className="w-3 h-3 text-[#111827]" />
                     <span>Recordar regla para esta contraparte</span>
                   </label>
                 )}
@@ -849,7 +845,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                   onClick={limpiarSeleccion}
                   disabled={conciliandoManual}
                   aria-label="Limpiar selección actual"
-                  className="h-7 px-2 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#374151] border border-[#D1D5DB] text-[11px] cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                  className="h-7 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
                 >
                   Limpiar
                 </button>
@@ -868,7 +864,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                   ? 'Seleccione al menos 1 partida de Extracto y 1 de Libros'
                   : 'Conciliar selección [Enter]'
               }
-              className="h-7 px-3 bg-[#1E3A5F] hover:bg-[#162C49] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1E3A5F] disabled:border-[#D1D5DB] text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>
@@ -880,7 +876,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
 
         {/* Inputs opcionales cuando hay selección en ambos lados */}
         {tieneSeleccionAmbosLados && (
-          <div className="mt-2 pt-2 border-t border-[#D1D5DB]/70 flex flex-wrap items-center gap-2 text-[11px]">
+          <div className="mt-2 pt-2 border-t border-[#111827] flex flex-wrap items-center gap-2 text-[11px]">
             <input
               type="text"
               maxLength={300}
@@ -888,7 +884,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
               onChange={(e) => setObservacionManual(e.target.value)}
               aria-label="Observación opcional de conciliación manual"
               placeholder="Observación opcional de conciliación manual..."
-              className="h-6 px-2 flex-1 min-w-[200px] bg-[#FFFFFF] border border-[#D1D5DB] text-[11px] focus:outline-none focus:border-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-[#1E3A5F] rounded-none"
+              className="h-6 px-2 flex-1 min-w-[200px] bg-[#FFFFFF] border border-[#111827] text-[11px] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#111827] rounded-none"
             />
             {puedeAprenderRegla && recordarRegla && (
               <>
@@ -899,7 +895,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                   onChange={(e) => setPatronRegla(e.target.value)}
                   aria-label="Patrón de contraparte para regla automática"
                   placeholder="Patrón contraparte * (mín. 2 car.)"
-                  className="h-6 px-2 w-56 bg-[#FFFFFF] border border-[#1E3A5F] text-[11px] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F] rounded-none"
+                  className="h-6 px-2 w-56 bg-[#FFFFFF] border border-[#111827] text-[11px] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#111827] rounded-none"
                 />
                 <input
                   type="text"
@@ -908,7 +904,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                   onChange={(e) => setRucRegla(e.target.value)}
                   aria-label="RUC opcional de contraparte"
                   placeholder="RUC (opcional)"
-                  className="h-6 px-2 w-28 bg-[#FFFFFF] border border-[#D1D5DB] text-[11px] font-mono focus:outline-none focus:border-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-[#1E3A5F] rounded-none"
+                  className="h-6 px-2 w-28 bg-[#FFFFFF] border border-[#111827] text-[11px] font-mono focus:outline-none focus-visible:outline-2 focus-visible:outline-[#111827] rounded-none"
                 />
                 <select
                   value={tipoClasifRegla}
@@ -916,7 +912,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                   onChange={(e) =>
                     setTipoClasifRegla(e.target.value as TipoClasificacionExtracto | '')
                   }
-                  className="h-6 px-1.5 bg-[#FFFFFF] border border-[#D1D5DB] text-[11px] focus:outline-none focus:border-[#1E3A5F] focus-visible:outline-2 focus-visible:outline-[#1E3A5F] rounded-none"
+                  className="h-6 px-1.5 bg-[#FFFFFF] border border-[#111827] text-[11px] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#111827] rounded-none"
                 >
                   <option value="">Clasificación (opc.)</option>
                   {TIPOS_CLASIFICACION_EXTRACTO.map((t) => (
@@ -934,33 +930,33 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
       {/* Tira informativa discreta de atajos de teclado */}
       <div
         aria-label="Atajos de teclado disponibles"
-        className="px-2 py-1 bg-[#F5F7FA] border border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4B5563]"
+        className="px-2 py-1 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4B5563] rounded-none"
       >
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-bold text-[#1E3A5F]">Atajos:</span>
+          <span className="font-bold text-[#111827]">Atajos:</span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[10px] font-bold text-[#1E3A5F] rounded-none">
+            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#111827] font-mono text-[10px] font-bold text-[#111827] rounded-none">
               /
             </kbd>
             <span>Buscar</span>
           </span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[10px] font-bold text-[#1E3A5F] rounded-none">
+            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#111827] font-mono text-[10px] font-bold text-[#111827] rounded-none">
               Esc
             </kbd>
             <span>Limpiar</span>
           </span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[10px] font-bold text-[#1E3A5F] rounded-none">
+            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#111827] font-mono text-[10px] font-bold text-[#111827] rounded-none">
               Enter
             </kbd>
             <span>Conciliar</span>
           </span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[10px] font-bold text-[#1E3A5F] rounded-none">
+            <kbd className="px-1 py-0 bg-[#FFFFFF] border border-[#111827] font-mono text-[10px] font-bold text-[#111827] rounded-none">
               Alt+M
             </kbd>
             <span>Matching</span>
@@ -979,11 +975,11 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
         <div
           role="region"
           aria-label="Extracto Bancario"
-          className="flex flex-col min-h-[280px] border border-[#D1D5DB] bg-[#FFFFFF]"
+          className="flex flex-col min-h-[280px] border border-[#111827] bg-[#FFFFFF] rounded-none"
         >
-          <div className="px-2.5 py-1.5 bg-[#1E3A5F] text-[#FFFFFF] flex items-center justify-between text-[12px]">
+          <div className="px-2.5 py-1.5 bg-[#FFFFFF] text-[#111827] border-b border-[#111827] flex items-center justify-between text-[12px]">
             <span className="font-bold">Extracto Bancario</span>
-            <span className="font-mono text-[11px] text-[#E8ECF1]">
+            <span className="font-mono text-[11px] text-[#4B5563]">
               {extractoFiltrado.length} de {resumen?.extractoLineas.length ?? 0} partidas
             </span>
           </div>
@@ -1026,7 +1022,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                               setFiltroEstado('TODOS');
                               setTextoBusqueda('');
                             }}
-                            className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#1E3A5F] border border-[#D1D5DB] text-[11px] cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                            className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
                           >
                             Restablecer filtros
                           </button>
@@ -1048,8 +1044,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                         />
                       </tr>
                     )}
-                    {extractoVirt.visibleItems.map((l, localIdx) => {
-                      const idx = extractoVirt.startIndex + localIdx;
+                    {extractoVirt.visibleItems.map((l) => {
                       const seleccionada = extractoSeleccionadoSet.has(l.id);
                       const seleccionable =
                         !operacionesBloqueadas &&
@@ -1073,10 +1068,8 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                           }}
                           className={`${
                             seleccionada
-                              ? 'bg-[#DBEAFE] text-[#111827]'
-                              : idx % 2 === 0
-                              ? 'bg-[#FFFFFF] hover:bg-[#E8ECF1]'
-                              : 'bg-[#F5F7FA] hover:bg-[#E8ECF1]'
+                              ? 'bg-[#F3F4F6] text-[#111827] font-semibold'
+                              : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'
                           } ${seleccionable ? 'cursor-pointer' : ''}`}
                         >
                           <td
@@ -1089,7 +1082,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                               checked={seleccionada}
                               disabled={!seleccionable}
                               onChange={() => toggleExtracto(l.id)}
-                              className="w-3.5 h-3.5 accent-[#1E3A5F] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                              className="w-3.5 h-3.5 accent-[#111827] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#111827]"
                             />
                           </td>
                           <td className="font-mono text-[11px] whitespace-nowrap">{l.fecha}</td>
@@ -1117,12 +1110,12 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                 }`}
                               >
                                 {l.referencia && (
-                                  <span className="font-mono text-[#1E3A5F]">
+                                  <span className="font-mono text-[#111827]">
                                     Ref: {l.referencia}
                                   </span>
                                 )}
                                 {l.tipoClasificacion && (
-                                  <span className="px-1 py-0 bg-[#F3F4F6] text-[#374151] border border-[#D1D5DB] font-bold">
+                                  <span className="px-1 py-0 bg-[#FFFFFF] text-[#111827] border border-[#111827] text-[10px] font-bold">
                                     {l.tipoClasificacion}
                                   </span>
                                 )}
@@ -1132,7 +1125,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                   </span>
                                 )}
                                 {grupo && (
-                                  <span className="px-1 py-0 bg-[#EFF6FF] text-[#1E3A5F] border border-[#1E3A5F] font-mono font-bold">
+                                  <span className="px-1 py-0 bg-[#FFFFFF] text-[#111827] border border-[#111827] font-mono text-[10px] font-bold">
                                     {grupo.tipoMatch}
                                   </span>
                                 )}
@@ -1141,7 +1134,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                           </td>
                           <td>
                             <span
-                              className={`inline-block px-1 py-0.5 text-[9px] font-bold border ${claseBadgeEstadoExtracto(
+                              className={`inline-block px-1 py-0.5 text-[10px] font-bold border ${claseBadgeEstadoExtracto(
                                 l.estadoConciliacion
                               )}`}
                             >
@@ -1151,7 +1144,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                           <td className="text-right tabular-nums">
                             <span
                               className={`font-mono font-bold text-[11px] ${
-                                montoNeg ? 'text-[#B91C1C]' : 'text-[#1E6F42]'
+                                montoNeg ? 'text-[#111827]' : 'text-[#111827]'
                               }`}
                             >
                               {formatearMonedaExacta(l.monto, moneda)}
@@ -1172,7 +1165,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                     ? motivoBloqueo
                                     : 'Desconciliar partida/grupo'
                                 }
-                                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#D1D5DB] text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#111827] text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
                               >
                                 <Unlink className="w-3 h-3" />
                                 <span>Desconciliar</span>
@@ -1195,7 +1188,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                     title="Aplicar línea bancaria a Cartera CxC/CxP o caso especial"
                                     className={`${
                                       extractoVirt.isVirtualized ? 'h-[18px]' : 'h-5'
-                                    } px-1.5 bg-[#FFFFFF] hover:bg-[#EFF6FF] text-[#1E3A5F] border border-[#1E3A5F] text-[10px] font-medium inline-flex items-center gap-0.5 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]`}
+                                    } px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[10px] font-medium inline-flex items-center gap-0.5 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]`}
                                   >
                                     <FileCheck2 className="w-2.5 h-2.5" />
                                     <span>Aplicar CxC/CxP</span>
@@ -1209,7 +1202,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                     title="Previsualizar y generar asiento contable bancario"
                                     className={`${
                                       extractoVirt.isVirtualized ? 'h-[18px]' : 'h-5'
-                                    } px-1.5 bg-[#F5F7FA] hover:bg-[#ECFDF5] text-[#1E6F42] border border-[#1E6F42] text-[10px] font-medium inline-flex items-center gap-0.5 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]`}
+                                    } px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[10px] font-medium inline-flex items-center gap-0.5 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]`}
                                   >
                                     <FileSpreadsheet className="w-2.5 h-2.5" />
                                     <span>Generar Asiento</span>
@@ -1251,11 +1244,11 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
         <div
           role="region"
           aria-label="Libros Contables (Tesorería + Mayor 104x)"
-          className="flex flex-col min-h-[280px] border border-[#D1D5DB] bg-[#FFFFFF]"
+          className="flex flex-col min-h-[280px] border border-[#111827] bg-[#FFFFFF] rounded-none"
         >
-          <div className="px-2.5 py-1.5 bg-[#1E3A5F] text-[#FFFFFF] flex items-center justify-between text-[12px]">
+          <div className="px-2.5 py-1.5 bg-[#FFFFFF] text-[#111827] border-b border-[#111827] flex items-center justify-between text-[12px]">
             <span className="font-bold">Libros Contables (Tesorería + Mayor 104x)</span>
-            <span className="font-mono text-[11px] text-[#E8ECF1]">
+            <span className="font-mono text-[11px] text-[#4B5563]">
               {librosFiltrado.length} de {librosUnificados.length} partidas
             </span>
           </div>
@@ -1298,7 +1291,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                               setFiltroEstado('TODOS');
                               setTextoBusqueda('');
                             }}
-                            className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#1E3A5F] border border-[#D1D5DB] text-[11px] cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                            className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
                           >
                             Restablecer filtros
                           </button>
@@ -1320,12 +1313,10 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                         />
                       </tr>
                     )}
-                    {librosVirt.visibleItems.map((m, localIdx) => {
-                      const idx = librosVirt.startIndex + localIdx;
+                    {librosVirt.visibleItems.map((m) => {
                       const seleccionada = librosSeleccionadosSet.has(m.claveCompuesta);
                       const seleccionable =
                         !operacionesBloqueadas && !m.conciliado && m.estado !== 'ANULADO';
-                      const importeNeg = aCentavos(m.importeConSigno) < 0;
                       const esAsientoManual = m.origenEfectivo === 'ASIENTO_MANUAL';
                       const esSugerido =
                         !m.conciliado && librosSugeridosKeys.has(m.claveCompuesta);
@@ -1346,10 +1337,8 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                           }}
                           className={`${
                             seleccionada
-                              ? 'bg-[#DBEAFE] text-[#111827]'
-                              : idx % 2 === 0
-                              ? 'bg-[#FFFFFF] hover:bg-[#E8ECF1]'
-                              : 'bg-[#F5F7FA] hover:bg-[#E8ECF1]'
+                              ? 'bg-[#F3F4F6] text-[#111827] font-semibold'
+                              : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'
                           } ${seleccionable ? 'cursor-pointer' : ''}`}
                         >
                           <td
@@ -1362,7 +1351,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                               checked={seleccionada}
                               disabled={!seleccionable}
                               onChange={() => toggleLibro(m.claveCompuesta)}
-                              className="w-3.5 h-3.5 accent-[#1E3A5F] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                              className="w-3.5 h-3.5 accent-[#111827] cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#111827]"
                             />
                           </td>
                           <td className="font-mono text-[11px] whitespace-nowrap">{m.fecha}</td>
@@ -1381,7 +1370,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                 }`}
                               >
                                 {esAsientoManual && (
-                                  <span className="inline-block px-1 py-0 text-[9px] font-bold bg-[#EFF6FF] text-[#1E3A5F] border border-[#1E3A5F] mr-1">
+                                  <span className="inline-block px-1 py-0 text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] mr-1">
                                     Asiento Manual 104x
                                   </span>
                                 )}
@@ -1398,7 +1387,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                   {m.tipo} · {m.medioPago}
                                 </span>
                                 {(m.numeroOperacion || m.docRef) && (
-                                  <span className="font-mono text-[#1E3A5F]">
+                                  <span className="font-mono text-[#111827]">
                                     Op: {m.numeroOperacion || m.docRef}
                                   </span>
                                 )}
@@ -1412,7 +1401,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                   </span>
                                 )}
                                 {grupo && (
-                                  <span className="px-1 py-0 bg-[#EFF6FF] text-[#1E3A5F] border border-[#1E3A5F] font-mono font-bold">
+                                  <span className="px-1 py-0 bg-[#FFFFFF] text-[#111827] border border-[#111827] font-mono text-[10px] font-bold">
                                     {grupo.tipoMatch}
                                   </span>
                                 )}
@@ -1421,7 +1410,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                           </td>
                           <td>
                             <span
-                              className={`inline-block px-1 py-0.5 text-[9px] font-bold border ${claseBadgeEstadoLibro(
+                              className={`inline-block px-1 py-0.5 text-[10px] font-bold border ${claseBadgeEstadoLibro(
                                 m.estadoLibroV2,
                                 esSugerido
                               )}`}
@@ -1430,11 +1419,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                             </span>
                           </td>
                           <td className="text-right tabular-nums">
-                            <span
-                              className={`font-mono font-bold text-[11px] ${
-                                importeNeg ? 'text-[#B91C1C]' : 'text-[#1E6F42]'
-                              }`}
-                            >
+                            <span className="font-mono font-bold text-[11px] text-[#111827]">
                               {formatearMonedaExacta(m.importeConSigno, moneda)}
                             </span>
                           </td>
@@ -1453,7 +1438,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                                     ? motivoBloqueo
                                     : 'Desconciliar grupo'
                                 }
-                                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#D1D5DB] text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#1E3A5F]"
+                                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#111827] text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
                               >
                                 <Unlink className="w-3 h-3" />
                                 <span>Desconciliar</span>
@@ -1496,7 +1481,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
             <button
               type="button"
               onClick={() => setDesconciliarObjetivo(null)}
-              className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#111827] border border-[#D1D5DB] text-[12px] cursor-pointer rounded-none"
+              className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
             >
               Cancelar
             </button>
@@ -1508,7 +1493,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                 operacionesBloqueadas ||
                 motivoDesconciliar.trim().length < 5
               }
-              className="h-7 px-3 bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#B91C1C] disabled:border-[#D1D5DB] text-[12px] cursor-pointer disabled:cursor-not-allowed rounded-none"
+              className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#B91C1C] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold cursor-pointer disabled:cursor-not-allowed rounded-none"
             >
               {desconciliando ? 'Procesando...' : 'Confirmar Desconciliación'}
             </button>
@@ -1521,15 +1506,15 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
             onSubmit={handleConfirmarDesconciliar}
             className="space-y-2.5"
           >
-            <div className="p-2 bg-[#F5F7FA] border border-[#D1D5DB] text-[11px] text-[#111827]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] rounded-none">
               {desconciliarObjetivo.descripcion}
             </div>
-            <p className="text-[12px] text-[#374151]">
+            <p className="text-[11px] text-[#4B5563]">
               Las partidas involucradas volverán a estado pendiente y este evento quedará
               registrado en el historial de desconciliaciones.
             </p>
             <div>
-              <label className="block text-[11px] font-bold text-[#374151] mb-1">
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">
                 Motivo de desconciliación * (mínimo 5 caracteres)
               </label>
               <textarea
@@ -1540,7 +1525,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                 value={motivoDesconciliar}
                 onChange={(e) => setMotivoDesconciliar(e.target.value)}
                 placeholder="Ej. Cruce equivocado por diferencia de fecha / comprobante..."
-                className="w-full p-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] focus:outline-none focus:border-[#1E3A5F] rounded-none"
+                className="w-full p-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
               />
             </div>
           </form>

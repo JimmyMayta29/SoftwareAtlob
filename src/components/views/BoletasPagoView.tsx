@@ -94,7 +94,7 @@ export const BoletasPagoView: React.FC = () => {
       key: 'doc',
       header: 'DNI / C.E.',
       width: '90px',
-      render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.trabajadorDocumento}</span>
+      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.trabajadorDocumento}</span>
     },
     {
       key: 'nombre',
@@ -106,35 +106,39 @@ export const BoletasPagoView: React.FC = () => {
       header: 'Días / Horas',
       width: '95px',
       align: 'center',
-      render: (r) => <span className="font-mono text-[11px]">{r.diasTrabajados}d / {r.horasOrdinarias}h</span>
+      render: (r) => <span className="font-mono tabular-nums text-[11px] text-[#4B5563]">{r.diasTrabajados}d / {r.horasOrdinarias}h</span>
     },
     {
       key: 'ingresos',
       header: 'Total Ingresos S/',
       width: '120px',
       align: 'right',
-      render: (r) => <span className="font-mono font-bold">{Number(r.totalRemuneracion || 0).toFixed(2)}</span>
+      numeric: true,
+      render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.totalRemuneracion || 0).toFixed(2)}</span>
     },
     {
       key: 'descuentos',
       header: 'Total Descuentos S/',
       width: '130px',
       align: 'right',
-      render: (r) => <span className="font-mono text-[#B91C1C]">- {Number(r.totalDescuentos || 0).toFixed(2)}</span>
+      numeric: true,
+      render: (r) => <span className="font-mono tabular-nums text-[#4B5563]">- {Number(r.totalDescuentos || 0).toFixed(2)}</span>
     },
     {
       key: 'essalud',
       header: 'EsSalud Emp. S/',
       width: '115px',
       align: 'right',
-      render: (r) => <span className="font-mono text-[#B45309]">{Number(r.aporteEssalud || 0).toFixed(2)}</span>
+      numeric: true,
+      render: (r) => <span className="font-mono tabular-nums text-[#4B5563]">{Number(r.aporteEssalud || 0).toFixed(2)}</span>
     },
     {
       key: 'neto',
       header: 'Neto a Pagar S/',
       width: '120px',
       align: 'right',
-      render: (r) => <span className="font-mono font-bold text-[#1E6F42]">{Number(r.netoPagar || 0).toFixed(2)}</span>
+      numeric: true,
+      render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.netoPagar || 0).toFixed(2)}</span>
     },
     {
       key: 'acciones',
@@ -146,9 +150,9 @@ export const BoletasPagoView: React.FC = () => {
           <button
             type="button"
             onClick={() => setBoletaPreview(construirBoleta(r))}
-            className="h-5 px-2 text-[10px] border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F3F4F6] inline-flex items-center gap-1"
+            className="h-5 px-2 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none inline-flex items-center gap-1 cursor-pointer"
           >
-            <Eye className="w-3 h-3 text-[#1D4ED8]" />
+            <Eye className="w-3 h-3 text-[#111827]" strokeWidth={1.5} />
             Vista Previa
           </button>
           <button
@@ -164,9 +168,9 @@ export const BoletasPagoView: React.FC = () => {
               });
               success(`Boleta PDF de ${r.trabajadorNombre} descargada.`, 'Boleta PDF');
             }}
-            className="h-5 px-2 text-[10px] bg-[#1E3A5F] text-[#FFFFFF] hover:bg-[#162C49] inline-flex items-center gap-1 font-bold"
+            className="h-5 px-2 text-[11px] font-semibold border border-[#111827] bg-[#111827] text-[#FFFFFF] hover:bg-[#1F2937] rounded-none inline-flex items-center gap-1 cursor-pointer"
           >
-            <FileText className="w-3 h-3" />
+            <FileText className="w-3 h-3" strokeWidth={1.5} />
             PDF Estándar
           </button>
         </div>
@@ -181,12 +185,12 @@ export const BoletasPagoView: React.FC = () => {
         subtitulo="Generación individual y masiva de Boletas de Pago en PDF con el Formato estándar Atlob (codificación oficial PLAME)"
         derecha={
           <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#374151]">Período:</label>
+            <label className="text-[11px] font-bold text-[#111827]">Período:</label>
             <input
               type="month"
               value={mes}
               onChange={(e) => setMes(e.target.value)}
-              className="h-6 px-2 font-mono text-[12px] border border-[#D1D5DB]"
+              className="h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
         }
@@ -220,9 +224,9 @@ export const BoletasPagoView: React.FC = () => {
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">
         {lineas.length === 0 ? (
-          <div className="p-8 text-center border border-[#D1D5DB] bg-[#F8FAFC] text-[12px] text-[#4B5563]">
-            No hay boletas procesadas para el período <strong>{mes}</strong>. Pulse{' '}
-            <strong>"Actualizar desde Planilla del Mes"</strong> para generar las boletas de pago de los trabajadores activos.
+          <div className="p-8 text-center border border-[#111827] bg-[#FFFFFF] text-[11px] text-[#4B5563] rounded-none">
+            No hay boletas procesadas para el período <strong className="text-[#111827]">{mes}</strong>. Pulse{' '}
+            <strong className="text-[#111827]">"Actualizar desde Planilla del Mes"</strong> para generar las boletas de pago de los trabajadores activos.
           </div>
         ) : (
           <TablaDensa columnas={columnas} datos={lineas} rowKey={(r) => r.id} />
@@ -240,7 +244,7 @@ export const BoletasPagoView: React.FC = () => {
             <button
               type="button"
               onClick={() => setBoletaPreview(null)}
-              className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
             >
               Cerrar
             </button>
@@ -257,9 +261,9 @@ export const BoletasPagoView: React.FC = () => {
                     boleta: boletaPreview
                   });
                 }}
-                className="h-6 px-3 text-[12px] bg-[#1D4ED8] text-[#FFFFFF] font-bold inline-flex items-center gap-1"
+                className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] rounded-none inline-flex items-center gap-1 cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Descargar PDF
               </button>
             )}
@@ -267,7 +271,7 @@ export const BoletasPagoView: React.FC = () => {
         }
       >
         {boletaPreview && (
-          <div className="p-3 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono space-y-2">
+          <div className="p-3 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-mono space-y-2 rounded-none">
             <div className="flex justify-between border-b border-[#111827] pb-2">
               <div>
                 <div className="font-bold text-[12px]">{empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'}</div>
@@ -283,7 +287,7 @@ export const BoletasPagoView: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 py-1 border-b border-[#D1D5DB]">
+            <div className="grid grid-cols-2 gap-1 py-1 border-b border-[#111827]">
               <div><strong>TRABAJADOR:</strong> {boletaPreview.trabajadorNombre}</div>
               <div><strong>DOC. IDENTIDAD:</strong> {boletaPreview.trabajadorDocumento}</div>
               <div><strong>CARGO:</strong> {boletaPreview.cargo}</div>
@@ -292,88 +296,88 @@ export const BoletasPagoView: React.FC = () => {
               <div><strong>RÉGIMEN:</strong> {boletaPreview.regimenLaboral}</div>
             </div>
 
-            <table className="w-full border border-[#111827] border-collapse text-[11px]">
-              <thead className="bg-[#E8ECF1] border-b border-[#111827]">
+            <table className="w-full border border-[#111827] border-collapse text-[11px] bg-[#FFFFFF]">
+              <thead className="bg-[#FFFFFF] border-b border-[#111827] text-[10.5px] font-bold text-[#111827]">
                 <tr>
                   <th className="p-1 text-left">CÓD.</th>
                   <th className="p-1 text-left">CONCEPTO PLAME</th>
-                  <th className="p-1 text-right">INGRESOS S/</th>
-                  <th className="p-1 text-right">DESCUENTOS S/</th>
-                  <th className="p-1 text-right">APORTES EMP. S/</th>
+                  <th className="p-1 text-right tabular-nums">INGRESOS S/</th>
+                  <th className="p-1 text-right tabular-nums">DESCUENTOS S/</th>
+                  <th className="p-1 text-right tabular-nums">APORTES EMP. S/</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#E5E7EB]">
                 <tr>
                   <td className="p-1">0121</td>
                   <td className="p-1">REMUNERACIÓN O JORNAL BÁSICO</td>
-                  <td className="p-1 text-right">{boletaPreview.sueldoBasico.toFixed(2)}</td>
-                  <td className="p-1 text-right"></td>
-                  <td className="p-1 text-right"></td>
+                  <td className="p-1 text-right tabular-nums">{boletaPreview.sueldoBasico.toFixed(2)}</td>
+                  <td className="p-1 text-right tabular-nums"></td>
+                  <td className="p-1 text-right tabular-nums"></td>
                 </tr>
                 {boletaPreview.asignacionFamiliar > 0 && (
                   <tr>
                     <td className="p-1">0201</td>
                     <td className="p-1">ASIGNACIÓN FAMILIAR (10% RMV)</td>
-                    <td className="p-1 text-right">{boletaPreview.asignacionFamiliar.toFixed(2)}</td>
-                    <td className="p-1 text-right"></td>
-                    <td className="p-1 text-right"></td>
+                    <td className="p-1 text-right tabular-nums">{boletaPreview.asignacionFamiliar.toFixed(2)}</td>
+                    <td className="p-1 text-right tabular-nums"></td>
+                    <td className="p-1 text-right tabular-nums"></td>
                   </tr>
                 )}
                 {boletaPreview.aporteObligatorioPension > 0 && (
                   <tr>
                     <td className="p-1">{boletaPreview.sistemaPensiones === 'ONP' ? '0607' : '0608'}</td>
                     <td className="p-1">APORTE OBLIGATORIO SISTEMA DE PENSIONES ({boletaPreview.sistemaPensiones})</td>
-                    <td className="p-1 text-right"></td>
-                    <td className="p-1 text-right">{boletaPreview.aporteObligatorioPension.toFixed(2)}</td>
-                    <td className="p-1 text-right"></td>
+                    <td className="p-1 text-right tabular-nums"></td>
+                    <td className="p-1 text-right tabular-nums">{boletaPreview.aporteObligatorioPension.toFixed(2)}</td>
+                    <td className="p-1 text-right tabular-nums"></td>
                   </tr>
                 )}
                 {boletaPreview.comisionAfp > 0 && (
                   <tr>
                     <td className="p-1">0601</td>
                     <td className="p-1">COMISIÓN PORCENTUAL AFP</td>
-                    <td className="p-1 text-right"></td>
-                    <td className="p-1 text-right">{boletaPreview.comisionAfp.toFixed(2)}</td>
-                    <td className="p-1 text-right"></td>
+                    <td className="p-1 text-right tabular-nums"></td>
+                    <td className="p-1 text-right tabular-nums">{boletaPreview.comisionAfp.toFixed(2)}</td>
+                    <td className="p-1 text-right tabular-nums"></td>
                   </tr>
                 )}
                 {boletaPreview.primaSeguroAfp > 0 && (
                   <tr>
                     <td className="p-1">0606</td>
                     <td className="p-1">PRIMA DE SEGURO AFP</td>
-                    <td className="p-1 text-right"></td>
-                    <td className="p-1 text-right">{boletaPreview.primaSeguroAfp.toFixed(2)}</td>
-                    <td className="p-1 text-right"></td>
+                    <td className="p-1 text-right tabular-nums"></td>
+                    <td className="p-1 text-right tabular-nums">{boletaPreview.primaSeguroAfp.toFixed(2)}</td>
+                    <td className="p-1 text-right tabular-nums"></td>
                   </tr>
                 )}
                 {boletaPreview.retencionQuintaCategoria > 0 && (
                   <tr>
                     <td className="p-1">0605</td>
                     <td className="p-1">RENTA DE QUINTA CATEGORÍA RETENCIONES</td>
-                    <td className="p-1 text-right"></td>
-                    <td className="p-1 text-right">{boletaPreview.retencionQuintaCategoria.toFixed(2)}</td>
-                    <td className="p-1 text-right"></td>
+                    <td className="p-1 text-right tabular-nums"></td>
+                    <td className="p-1 text-right tabular-nums">{boletaPreview.retencionQuintaCategoria.toFixed(2)}</td>
+                    <td className="p-1 text-right tabular-nums"></td>
                   </tr>
                 )}
                 <tr>
                   <td className="p-1">0804</td>
                   <td className="p-1">ESSALUD SEGURO REGULAR TRABAJADOR (9%)</td>
-                  <td className="p-1 text-right"></td>
-                  <td className="p-1 text-right"></td>
-                  <td className="p-1 text-right">{boletaPreview.aporteEssalud.toFixed(2)}</td>
+                  <td className="p-1 text-right tabular-nums"></td>
+                  <td className="p-1 text-right tabular-nums"></td>
+                  <td className="p-1 text-right tabular-nums">{boletaPreview.aporteEssalud.toFixed(2)}</td>
                 </tr>
               </tbody>
-              <tfoot className="bg-[#F3F4F6] font-bold border-t border-[#111827]">
+              <tfoot className="bg-[#FFFFFF] font-bold border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
                 <tr>
                   <td colSpan={2} className="p-1">TOTALES S/</td>
-                  <td className="p-1 text-right">{boletaPreview.totalRemuneracion.toFixed(2)}</td>
-                  <td className="p-1 text-right">{boletaPreview.totalDescuentos.toFixed(2)}</td>
-                  <td className="p-1 text-right">{boletaPreview.aporteEssalud.toFixed(2)}</td>
+                  <td className="p-1 text-right tabular-nums">{boletaPreview.totalRemuneracion.toFixed(2)}</td>
+                  <td className="p-1 text-right tabular-nums">{boletaPreview.totalDescuentos.toFixed(2)}</td>
+                  <td className="p-1 text-right tabular-nums">{boletaPreview.aporteEssalud.toFixed(2)}</td>
                 </tr>
               </tfoot>
             </table>
 
-            <div className="p-1.5 bg-[#E8ECF1] border border-[#111827] flex justify-between font-bold text-[12px]">
+            <div className="p-1.5 bg-[#FFFFFF] border border-[#111827] flex justify-between font-bold text-[11px] tabular-nums">
               <span>NETO A PAGAR AL TRABAJADOR:</span>
               <span>S/ {boletaPreview.netoPagar.toFixed(2)}</span>
             </div>

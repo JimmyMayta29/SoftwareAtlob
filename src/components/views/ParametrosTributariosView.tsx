@@ -120,7 +120,7 @@ export const ParametrosTributariosView: React.FC = () => {
       key: 'codigoParametro',
       header: 'Código Parámetro',
       width: '215px',
-      render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.codigoParametro}</span>,
+      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigoParametro}</span>,
     },
     {
       key: 'descripcion',
@@ -139,8 +139,9 @@ export const ParametrosTributariosView: React.FC = () => {
       header: 'Valor Vigente',
       width: '125px',
       align: 'right',
+      numeric: true,
       render: (r) => (
-        <span className="font-mono font-bold text-[#111827]">
+        <span className="font-mono font-bold text-[#111827] tabular-nums">
           {r.tipoDato === 'PORCENTAJE'
             ? `${(r.valorNumerico * 100).toFixed(2)}% (${r.valorNumerico})`
             : r.valorNumerico.toFixed(2)}
@@ -152,14 +153,14 @@ export const ParametrosTributariosView: React.FC = () => {
       header: 'Vigente Desde',
       width: '105px',
       align: 'center',
-      render: (r) => <span className="font-mono">{r.vigenteDesde}</span>,
+      render: (r) => <span className="font-mono tabular-nums">{r.vigenteDesde}</span>,
     },
     {
       key: 'vigenteHasta',
       header: 'Vigente Hasta',
       width: '105px',
       align: 'center',
-      render: (r) => <span className="font-mono text-[#4B5563]">{r.vigenteHasta || 'INDEFINIDO'}</span>,
+      render: (r) => <span className="font-mono text-[#4B5563] tabular-nums">{r.vigenteHasta || 'INDEFINIDO'}</span>,
     },
     {
       key: 'acciones',
@@ -170,7 +171,7 @@ export const ParametrosTributariosView: React.FC = () => {
         <button
           type="button"
           onClick={() => abrirEdicion(r)}
-          className="h-5 px-2 bg-[#1E3A5F] text-[#FFFFFF] text-[11px] font-bold hover:bg-[#1D4ED8]"
+          className="h-5 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
         >
           Modificar
         </button>
@@ -179,16 +180,16 @@ export const ParametrosTributariosView: React.FC = () => {
   ];
 
   const columnasAuditoria: ColumnaTablaDensa<RegistroAuditoriaParametro>[] = [
-    { key: 'fechaHora', header: 'Fecha y Hora', width: '145px', render: (r) => <span className="font-mono">{r.fechaHora}</span> },
+    { key: 'fechaHora', header: 'Fecha y Hora', width: '145px', render: (r) => <span className="font-mono tabular-nums">{r.fechaHora}</span> },
     { key: 'usuarioEmail', header: 'Administrador', width: '180px', render: (r) => r.usuarioEmail },
-    { key: 'codigoParametro', header: 'Parámetro Modificado', width: '200px', render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.codigoParametro}</span> },
-    { key: 'valorAnterior', header: 'Valor Anterior', width: '110px', align: 'right', render: (r) => <span className="font-mono text-[#4B5563]">{r.valorAnterior ?? '-'}</span> },
-    { key: 'valorNuevo', header: 'Valor Nuevo', width: '110px', align: 'right', render: (r) => <span className="font-mono font-bold text-[#1E6F42]">{r.valorNuevo}</span> },
-    { key: 'vigenteDesde', header: 'Vigencia Desde', width: '110px', align: 'center', render: (r) => <span className="font-mono">{r.vigenteDesde}</span> },
+    { key: 'codigoParametro', header: 'Parámetro Modificado', width: '200px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigoParametro}</span> },
+    { key: 'valorAnterior', header: 'Valor Anterior', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono text-[#4B5563] tabular-nums">{r.valorAnterior ?? '-'}</span> },
+    { key: 'valorNuevo', header: 'Valor Nuevo', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-bold text-[#111827] tabular-nums">{r.valorNuevo}</span> },
+    { key: 'vigenteDesde', header: 'Vigencia Desde', width: '110px', align: 'center', render: (r) => <span className="font-mono tabular-nums">{r.vigenteDesde}</span> },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         titulo="Parámetros Tributarios Editables (UIT, Tasas IGV, Renta, DAOT y Tramos Legales)"
         subtitulo="Tabla maestra de parámetros con vigencia temporal; consumida por PDT 621, Prorrata, Renta Anual y DAOT"
@@ -202,21 +203,21 @@ export const ParametrosTributariosView: React.FC = () => {
           },
         ]}
         derecha={
-          <div className="flex items-center gap-1.5 text-[11px] text-[#1E3A5F] font-bold bg-[#E8ECF1] border border-[#D1D5DB] px-2 py-0.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#1D4ED8]" />
+          <div className="flex items-center gap-1.5 text-[11px] text-[#111827] font-bold bg-[#FFFFFF] border border-[#111827] rounded-none px-2 py-0.5">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
             <span>Edición exclusiva: ADMINISTRADOR (con registro en cadena de auditoría)</span>
           </div>
         }
       />
 
-      <div className="bg-[#FEF3C7] border-b border-[#FCD34D] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#92400E]">
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5 mb-2 flex items-center justify-between text-[11px] text-[#111827]">
         <div className="flex items-center gap-2">
-          <span className="font-bold uppercase tracking-wider bg-[#F59E0B] text-white px-1.5 py-0.5 text-[10px]">Aviso Normativo</span>
+          <span className="font-bold uppercase tracking-wider bg-[#111827] text-[#FFFFFF] px-1.5 py-0.5 text-[10px]">Aviso Normativo</span>
           <span><strong>RMV segundo tramo pendiente de decreto:</strong> El incremento a S/ 1,300.00 no tiene fecha de vigencia publicada y se mantiene inactivo. La RMV vigente es S/ 1,230.00 (desde 01/10/2026, D.S. 015-2026-TR).</span>
         </div>
       </div>
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 overflow-hidden flex flex-col">
         {!mostrarAuditoria ? (
           <TablaDensa
             columnas={columnas}
@@ -225,7 +226,7 @@ export const ParametrosTributariosView: React.FC = () => {
           />
         ) : (
           <div className="flex flex-col h-full">
-            <div className="text-[11px] font-bold text-[#1E3A5F] mb-1.5">
+            <div className="text-[11px] font-bold text-[#111827] mb-1.5">
               Historial de Cambios de Parámetros Tributarios (Auditoría Inmutable)
             </div>
             <TablaDensa
@@ -247,25 +248,25 @@ export const ParametrosTributariosView: React.FC = () => {
             <button
               type="button"
               onClick={() => setEditItem(null)}
-              className="h-6 px-3 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px]"
+              className="h-6 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] rounded-none text-[11px] cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={guardarCambio}
-              className="h-6 px-3 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-bold flex items-center gap-1"
+              className="h-6 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <Save className="w-3.5 h-3.5" />
+              <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
               Guardar y Auditar
             </button>
           </div>
         }
       >
         {editItem && (
-          <div className="space-y-2.5 text-[12px]">
-            <div className="p-2 bg-[#F5F7FA] border border-[#D1D5DB]">
-              <div className="font-mono font-bold text-[#1E3A5F]">{editItem.codigoParametro}</div>
+          <div className="space-y-2.5 text-[11px]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
+              <div className="font-mono font-bold text-[#111827]">{editItem.codigoParametro}</div>
               <div className="text-[11px] text-[#4B5563]">{editItem.descripcion}</div>
             </div>
 
@@ -277,7 +278,7 @@ export const ParametrosTributariosView: React.FC = () => {
                   step="0.0001"
                   value={nuevoValor}
                   onChange={(e) => setNuevoValor(e.target.value)}
-                  className="w-full h-6 px-2 font-mono text-right border border-[#1E3A5F] bg-[#FFFFFF]"
+                  className="w-full h-6 px-2 font-mono text-right border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
                 />
               </div>
               <div>
@@ -287,7 +288,7 @@ export const ParametrosTributariosView: React.FC = () => {
                   value={nuevaVigenciaDesde}
                   onChange={(e) => setNuevaVigenciaDesde(e.target.value)}
                   placeholder="YYYY-MM-DD"
-                  className="w-full h-6 px-2 font-mono border border-[#D1D5DB] bg-[#FFFFFF]"
+                  className="w-full h-6 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 />
               </div>
               <div>
@@ -297,7 +298,7 @@ export const ParametrosTributariosView: React.FC = () => {
                   value={nuevaVigenciaHasta}
                   onChange={(e) => setNuevaVigenciaHasta(e.target.value)}
                   placeholder="YYYY-MM-DD"
-                  className="w-full h-6 px-2 font-mono border border-[#D1D5DB] bg-[#FFFFFF]"
+                  className="w-full h-6 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
                 />
               </div>
             </div>

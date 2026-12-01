@@ -52,7 +52,7 @@ export const ClientesProveedoresView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         tituloModulo="Padrón Maestro de Clientes y Proveedores (Anexos)"
         subtitulo={`${filtradas.length} terceros con condición SUNAT verificada`}
@@ -60,15 +60,15 @@ export const ClientesProveedoresView: React.FC = () => {
         labelNuevo="Nuevo Anexo (RUC/DNI)"
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[#CBD5E1] px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5">
         <div className="relative w-full max-w-md">
-          <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-2" strokeWidth={1.5} />
+          <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-2" strokeWidth={1.5} />
           <input
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar por RUC, DNI o Razón Social..."
-            className="w-full pl-8 pr-2 py-1 border border-[#CBD5E1] text-[12px] focus:outline-none focus:border-[#1D4ED8]"
+            className="w-full pl-8 pr-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-1 text-[11px]">
@@ -77,10 +77,10 @@ export const ClientesProveedoresView: React.FC = () => {
               key={t}
               type="button"
               onClick={() => setTipoFiltro(t)}
-              className={`px-2.5 py-0.5 border cursor-pointer ${
+              className={`px-2.5 py-0.5 border rounded-none cursor-pointer ${
                 tipoFiltro === t
-                  ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] font-bold'
-                  : 'bg-white text-[#0F172A] border-[#CBD5E1]'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               {t}
@@ -104,7 +104,7 @@ export const ClientesProveedoresView: React.FC = () => {
             key: 'numeroDocumento',
             header: 'N° Documento',
             width: '120px',
-            render: (e) => <span className="font-mono font-bold text-[#1D4ED8]">{e.numeroDocumento}</span>
+            render: (e) => <span className="font-mono font-bold text-[#111827] tabular-nums">{e.numeroDocumento}</span>
           },
           { key: 'razonSocial', header: 'Razón Social / Apellidos y Nombres' },
           {
@@ -113,7 +113,7 @@ export const ClientesProveedoresView: React.FC = () => {
             width: '130px',
             align: 'center',
             render: (e) => (
-              <span className="px-1.5 py-0.5 text-[11px] border bg-[#F8FAFC] border-[#CBD5E1]">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold border bg-[#FFFFFF] border-[#111827] text-[#111827] rounded-none">
                 {e.tipoEntidad}
               </span>
             )
@@ -125,7 +125,7 @@ export const ClientesProveedoresView: React.FC = () => {
             width: '120px',
             align: 'center',
             render: (e) => (
-              <span className="px-1.5 py-0.5 text-[11px] bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0]">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
                 {e.estadoSunat} · {e.condicionSunat}
               </span>
             )
@@ -139,10 +139,10 @@ export const ClientesProveedoresView: React.FC = () => {
         titulo="Alta de Cliente / Proveedor en Padrón de Anexos"
         ancho="md"
       >
-        <form onSubmit={handleGuardar} className="space-y-3">
+        <form onSubmit={handleGuardar} className="space-y-3 text-[11px]">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-[#475569] mb-0.5">RUC (11 dígitos) o DNI (8 dígitos)</label>
+              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">RUC (11 dígitos) o DNI (8 dígitos)</label>
               <input
                 type="text"
                 required
@@ -150,15 +150,15 @@ export const ClientesProveedoresView: React.FC = () => {
                 value={ruc}
                 onChange={(e) => setRuc(e.target.value)}
                 placeholder="20601234567"
-                className="w-full px-2 py-1 border border-[#CBD5E1] font-mono text-[12px]"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[11px] text-[#111827] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#475569] mb-0.5">Tipo de Tercero</label>
+              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Tipo de Tercero</label>
               <select
                 value={tipoEntidad}
                 onChange={(e) => setTipoEntidad(e.target.value as any)}
-                className="w-full px-2 py-1 border border-[#CBD5E1] text-[12px] bg-white"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
               >
                 <option value="PROVEEDOR">PROVEEDOR</option>
                 <option value="CLIENTE">CLIENTE</option>
@@ -166,31 +166,31 @@ export const ClientesProveedoresView: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className="block text-[11px] text-[#475569] mb-0.5">Razón Social o Nombre Completo</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Razón Social o Nombre Completo</label>
             <input
               type="text"
               required
               value={razonSocial}
               onChange={(e) => setRazonSocial(e.target.value)}
               placeholder="CORPORACIÓN PERUANA DE SUMINISTROS S.A.C."
-              className="w-full px-2 py-1 border border-[#CBD5E1] text-[12px]"
+              className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#475569] mb-0.5">Domicilio Fiscal</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Domicilio Fiscal</label>
             <input
               type="text"
               value={direccion}
               onChange={(e) => setDireccion(e.target.value)}
               placeholder="Av. República de Panamá 3420, San Isidro"
-              className="w-full px-2 py-1 border border-[#CBD5E1] text-[12px]"
+              className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#CBD5E1]">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-3 py-1 border border-[#CBD5E1]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
+            <button type="button" onClick={() => setModalOpen(false)} className="px-3 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] cursor-pointer">
               Cancelar
             </button>
-            <button type="submit" className="px-3 py-1 bg-[#1D4ED8] text-white font-bold">
+            <button type="submit" className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer">
               Guardar Anexo
             </button>
           </div>

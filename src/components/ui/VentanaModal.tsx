@@ -57,17 +57,17 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
       className="fixed inset-0 z-50 bg-[#111827]/50 flex items-center justify-center p-3 select-none"
     >
       <div
-        className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-[#D1D5DB] flex flex-col max-h-[90vh] rounded-none`}
+        className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-[#111827] flex flex-col max-h-[90vh] rounded-none`}
       >
-        {/* Barra de título de ventana (13px negrita) */}
-        <div className="flex items-center justify-between px-3 py-1.5 bg-[#1E3A5F] text-[#FFFFFF] border-b border-[#D1D5DB]">
+        {/* Barra de título de ventana (12px negrita monocroma) */}
+        <div className="flex items-center justify-between px-3 py-1.5 bg-[#FFFFFF] text-[#111827] border-b border-[#111827]">
           <div className="flex items-center gap-2 truncate">
-            <div className="w-4 h-4 bg-[#FFFFFF] text-[#1E3A5F] font-bold text-[10px] flex items-center justify-center shrink-0">
+            <div className="w-4 h-4 bg-[#111827] text-[#FFFFFF] font-bold text-[10px] flex items-center justify-center shrink-0">
               A
             </div>
-            <h2 className="text-[13px] font-bold tracking-tight truncate">{titulo}</h2>
+            <h2 className="text-[12px] font-bold tracking-tight truncate">{titulo}</h2>
             {subtitulo && (
-              <span className="text-[11px] text-[#E8ECF1] font-light truncate">
+              <span className="text-[10.5px] text-[#4B5563] font-normal truncate">
                 — {subtitulo}
               </span>
             )}
@@ -77,20 +77,20 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
             onClick={handleClose}
             aria-label="Cerrar ventana"
             title="Cerrar [Esc]"
-            className="w-5 h-5 flex items-center justify-center text-[#FFFFFF] hover:bg-[#B91C1C] transition-colors cursor-pointer"
+            className="w-5 h-5 flex items-center justify-center text-[#111827] hover:bg-[#F3F4F6] transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Cuerpo de la ventana (12px) */}
-        <div className="p-3 overflow-y-auto flex-1 text-[12px] text-[#111827] select-text">
+        {/* Cuerpo de la ventana (11px) */}
+        <div className="p-3 overflow-y-auto flex-1 text-[11px] text-[#111827] select-text bg-[#FFFFFF]">
           {children}
         </div>
 
         {/* Pie de ventana opcional */}
         {footer && (
-          <div className="px-3 py-2 bg-[#F5F7FA] border-t border-[#D1D5DB] flex items-center justify-end gap-2">
+          <div className="px-3 py-2 bg-[#FFFFFF] border-t border-[#111827] flex items-center justify-end gap-2">
             {footer}
           </div>
         )}

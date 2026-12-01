@@ -132,7 +132,7 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
           <button
             type="button"
             onClick={onCerrar}
-            className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#111827] border border-[#D1D5DB] text-[12px] cursor-pointer rounded-none"
+            className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
           >
             Cerrar
           </button>
@@ -140,7 +140,7 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
             type="submit"
             form="form-config-conciliacion-v2"
             disabled={!esAdministrador || isPending}
-            className="h-7 px-3 bg-[#1E3A5F] hover:bg-[#162C49] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1E3A5F] disabled:border-[#D1D5DB] text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none"
+            className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none"
           >
             <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>{isPending ? 'Guardando...' : 'Guardar Configuración'}</span>
@@ -150,21 +150,21 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
     >
       <form id="form-config-conciliacion-v2" onSubmit={handleGuardar} className="space-y-3">
         {!esAdministrador && (
-          <div className="p-2.5 bg-[#FEF2F2] border border-[#B91C1C] text-[#991B1B] text-[12px] flex items-center gap-2">
+          <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center gap-2 rounded-none">
             <Lock className="w-4 h-4 shrink-0" />
             <span>Solo un usuario con rol ADMINISTRADOR puede modificar la configuración de Conciliación V2.</span>
           </div>
         )}
 
         {errorValidacion && (
-          <div className="p-2 bg-[#FEF2F2] border border-[#B91C1C] text-[#B91C1C] text-[12px] font-medium">
+          <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] font-medium rounded-none">
             {errorValidacion}
           </div>
         )}
 
-        <div className="p-2.5 bg-[#F5F7FA] border border-[#D1D5DB] flex items-center justify-between gap-3">
+        <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] flex items-center justify-between gap-3 rounded-none">
           <div>
-            <div className="font-bold text-[#111827] text-[12px]">
+            <div className="font-bold text-[#111827] text-[11.5px]">
               Habilitar Conciliación Bancaria V2 (Feature Flag por empresa)
             </div>
             <div className="text-[11px] text-[#4B5563]">
@@ -177,9 +177,9 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
               checked={conciliacionV2Habilitada}
               onChange={(e) => setConciliacionV2Habilitada(e.target.checked)}
               disabled={!esAdministrador || isPending}
-              className="w-4 h-4 accent-[#1E3A5F]"
+              className="w-4 h-4 accent-[#111827]"
             />
-            <span className="font-bold text-[12px] text-[#1E3A5F]">
+            <span className="font-bold text-[11px] text-[#111827]">
               {conciliacionV2Habilitada ? 'ACTIVA' : 'INACTIVA'}
             </span>
           </label>
@@ -187,7 +187,7 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-[11px] font-bold text-[#374151] mb-1">
+            <label className="block text-[11px] font-bold text-[#111827] mb-1">
               Tolerancia en Días (0 - 30)
             </label>
             <input
@@ -198,12 +198,12 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
               value={toleranciaDias}
               onChange={(e) => setToleranciaDias(e.target.value)}
               disabled={!esAdministrador || isPending}
-              className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+              className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#374151] mb-1">
+            <label className="block text-[11px] font-bold text-[#111827] mb-1">
               Tolerancia de Monto (Semáforo)
             </label>
             <input
@@ -213,12 +213,12 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
               onChange={(e) => setToleranciaMonto(e.target.value)}
               disabled={!esAdministrador || isPending}
               placeholder="0.00"
-              className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono text-right focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+              className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono text-right focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#374151] mb-1">
+            <label className="block text-[11px] font-bold text-[#111827] mb-1">
               Umbral Auto-Match (60% - 100%)
             </label>
             <div className="flex items-center">
@@ -230,22 +230,22 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                 value={umbralAutoMatchPct}
                 onChange={(e) => setUmbralAutoMatchPct(e.target.value)}
                 disabled={!esAdministrador || isPending}
-                className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono text-right focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono text-right focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
               />
-              <span className="h-7 px-2 bg-[#F5F7FA] border border-l-0 border-[#D1D5DB] text-[12px] font-mono text-[#4B5563] inline-flex items-center">
+              <span className="h-7 px-2 bg-[#FFFFFF] border border-l-0 border-[#111827] text-[11px] font-mono text-[#4B5563] inline-flex items-center">
                 %
               </span>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-[#D1D5DB] pt-2.5">
-          <div className="text-[11px] font-bold uppercase tracking-wide text-[#1E3A5F] mb-2">
+        <div className="border-t border-[#111827] pt-2.5">
+          <div className="text-[11px] font-bold uppercase tracking-wide text-[#111827] mb-2">
             Cuentas PCGE de Ajustes Bancarios
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-[#374151] mb-1">
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">
                 Cuenta ITF (Default: 6412)
               </label>
               <input
@@ -254,12 +254,12 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                 value={cuentaItfCodigo}
                 onChange={(e) => setCuentaItfCodigo(e.target.value)}
                 disabled={!esAdministrador || isPending}
-                className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#374151] mb-1">
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">
                 Cuenta Comisión / Portes (Default: 6391)
               </label>
               <input
@@ -268,12 +268,12 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                 value={cuentaComisionCodigo}
                 onChange={(e) => setCuentaComisionCodigo(e.target.value)}
                 disabled={!esAdministrador || isPending}
-                className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#374151] mb-1">
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">
                 Cuenta Interés Gasto (Default: 67311)
               </label>
               <input
@@ -282,12 +282,12 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                 value={cuentaInteresGastoCodigo}
                 onChange={(e) => setCuentaInteresGastoCodigo(e.target.value)}
                 disabled={!esAdministrador || isPending}
-                className="w-full h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#374151] mb-1">
+              <label className="block text-[11px] font-bold text-[#111827] mb-1">
                 Cuenta Interés Ingreso (Opcional / Sin configurar por defecto)
               </label>
               <div className="flex items-center gap-1">
@@ -298,7 +298,7 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                   onChange={(e) => setCuentaInteresIngresoCodigo(e.target.value)}
                   disabled={!esAdministrador || isPending}
                   placeholder={`Sugerencia: ${sugerenciaIngreso} (sin configurar)`}
-                  className="flex-1 h-7 px-2 border border-[#D1D5DB] bg-[#FFFFFF] text-[12px] font-mono focus:outline-none focus:border-[#1E3A5F] disabled:bg-[#F3F4F6] rounded-none"
+                  className="flex-1 h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[11px] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
                 />
                 {esAdministrador && cuentaInteresIngresoCodigo.trim() !== sugerenciaIngreso && (
                   <button
@@ -306,7 +306,7 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                     disabled={isPending}
                     onClick={() => setCuentaInteresIngresoCodigo(sugerenciaIngreso)}
                     title={`Aplicar sugerencia ${sugerenciaIngreso}`}
-                    className="h-7 px-2 bg-[#F5F7FA] hover:bg-[#E8ECF1] text-[#1E3A5F] border border-[#D1D5DB] text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0 rounded-none"
+                    className="h-7 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0 rounded-none"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>Usar sugerencia ({sugerenciaIngreso})</span>
@@ -318,13 +318,13 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
                     disabled={isPending}
                     onClick={() => setCuentaInteresIngresoCodigo('')}
                     title="Dejar sin configurar (null)"
-                    className="h-7 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#D1D5DB] text-[11px] inline-flex items-center cursor-pointer shrink-0 rounded-none"
+                    className="h-7 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#111827] text-[11px] inline-flex items-center cursor-pointer shrink-0 rounded-none"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
-              <p className="mt-1 text-[10px] text-[#6B7280]">
+              <p className="mt-1 text-[10px] text-[#4B5563]">
                 Si permanece vacío, se guardará como sin configurar (null) hasta que la empresa lo defina.
               </p>
             </div>
@@ -332,13 +332,13 @@ export const ConfigConciliacionV2Modal: React.FC<ConfigConciliacionV2ModalProps>
         </div>
 
         {config && (
-          <div className="text-[11px] text-[#4B5563] bg-[#F5F7FA] border border-[#D1D5DB] px-2.5 py-1.5 flex flex-wrap justify-between gap-2">
+          <div className="text-[11px] text-[#4B5563] bg-[#FFFFFF] border border-[#111827] px-2.5 py-1.5 flex flex-wrap justify-between gap-2 rounded-none">
             <span>
-              Estado en BD: <strong>{config.configuradaEnBd ? 'Configurada' : 'Valores por defecto'}</strong>
+              Estado en BD: <strong className="text-[#111827]">{config.configuradaEnBd ? 'Configurada' : 'Valores por defecto'}</strong>
             </span>
             {config.updatedAt && (
               <span>
-                Última actualización: <strong className="font-mono">{config.updatedAt}</strong>
+                Última actualización: <strong className="font-mono text-[#111827]">{config.updatedAt}</strong>
               </span>
             )}
           </div>

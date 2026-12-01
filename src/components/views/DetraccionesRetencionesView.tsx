@@ -85,32 +85,32 @@ export const DetraccionesRetencionesView: React.FC = () => {
   };
 
   const columnas: ColumnaTablaDensa<OperacionSujetaTributo>[] = [
-    { key: 'fechaPago', header: 'Fecha Depósito', width: '95px', render: (r) => <span className="font-mono">{r.fechaPago}</span> },
+    { key: 'fechaPago', header: 'Fecha Depósito', width: '95px', render: (r) => <span className="font-mono tabular-nums">{r.fechaPago}</span> },
     {
       key: 'regimen',
       header: 'Régimen',
       width: '125px',
       render: (r) => (
-        <span className="font-mono font-bold text-[11px] text-[#1E3A5F]">
+        <span className="font-mono font-bold text-[11px] text-[#111827]">
           {r.regimen === 'DETRACCION_SPOT' ? 'SPOT Detracción' : r.regimen === 'RETENCION_IGV' ? 'Retención 3%' : 'Percepción'}
         </span>
       ),
     },
-    { key: 'rucProveedor', header: 'RUC', width: '95px', render: (r) => <span className="font-mono">{r.rucProveedor}</span> },
+    { key: 'rucProveedor', header: 'RUC', width: '95px', render: (r) => <span className="font-mono tabular-nums">{r.rucProveedor}</span> },
     { key: 'razonSocial', header: 'Proveedor / Agente', render: (r) => r.razonSocial },
     { key: 'comprobante', header: 'Comprobante', width: '115px', render: (r) => <span className="font-mono">{r.comprobante}</span> },
     { key: 'codigoBienServicio', header: 'Anexo SPOT / Concepto', width: '210px', render: (r) => <span className="text-[11px]">{r.codigoBienServicio}</span> },
-    { key: 'tasaPorcentaje', header: 'Tasa %', width: '65px', align: 'right', render: (r) => `${r.tasaPorcentaje.toFixed(2)}%` },
-    { key: 'importeOperacionPen', header: 'Importe Op. S/', width: '105px', align: 'right', render: (r) => r.importeOperacionPen.toFixed(2) },
-    { key: 'importeTributoPen', header: 'Depósito/Ret. S/', width: '110px', align: 'right', render: (r) => <span className="font-bold text-[#111827]">{r.importeTributoPen.toFixed(2)}</span> },
-    { key: 'constanciaNumero', header: 'N° Constancia', width: '105px', render: (r) => <span className="font-mono text-[#1E6F42] font-bold">{r.constanciaNumero}</span> },
+    { key: 'tasaPorcentaje', header: 'Tasa %', width: '65px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.tasaPorcentaje.toFixed(2)}%</span> },
+    { key: 'importeOperacionPen', header: 'Importe Op. S/', width: '105px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.importeOperacionPen.toFixed(2)}</span> },
+    { key: 'importeTributoPen', header: 'Depósito/Ret. S/', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-bold text-[#111827] tabular-nums">{r.importeTributoPen.toFixed(2)}</span> },
+    { key: 'constanciaNumero', header: 'N° Constancia', width: '105px', render: (r) => <span className="font-mono text-[#111827] font-bold tabular-nums">{r.constanciaNumero}</span> },
   ];
 
   const totalOperacion = filtrados.reduce((s, r) => s + r.importeOperacionPen, 0);
   const totalTributo = filtrados.reduce((s, r) => s + r.importeTributoPen, 0);
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         titulo="Control de Detracciones (SPOT - D.Leg. N° 940), Retenciones y Percepciones de IGV"
         subtitulo="Verificación de constancias de depósito Banco de la Nación para ejercicio del crédito fiscal"
@@ -126,18 +126,18 @@ export const DetraccionesRetencionesView: React.FC = () => {
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
-      <div className="px-3 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2 flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[11px] text-[#4B5563]">Filtrar por régimen:</span>
           {(['TODOS', 'DETRACCION_SPOT', 'RETENCION_IGV', 'PERCEPCION_IGV'] as const).map((reg) => (
             <button
               key={reg}
               type="button"
               onClick={() => setFiltroRegimen(reg)}
-              className={`h-6 px-2.5 text-[11px] border ${
+              className={`h-6 px-2.5 text-[11px] border rounded-none cursor-pointer ${
                 filtroRegimen === reg
-                  ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F]'
-                  : 'bg-[#FFFFFF] text-[#111827] border-[#D1D5DB] hover:bg-[#E5E7EB]'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               {reg === 'TODOS' ? 'Todos' : reg === 'DETRACCION_SPOT' ? 'Detracciones SPOT (Redondeo S/ entero)' : reg === 'RETENCION_IGV' ? 'Retenciones IGV (3%)' : 'Percepciones IGV'}
@@ -149,7 +149,7 @@ export const DetraccionesRetencionesView: React.FC = () => {
         </span>
       </div>
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 overflow-hidden flex flex-col">
         <TablaDensa
           columnas={columnas}
           datos={filtrados}

@@ -113,11 +113,11 @@ export const TRegistroView: React.FC = () => {
   };
 
   const columnasArchivos: ColumnaTablaDensa<ArchivoTRegistroItem>[] = [
-    { key: 'codigo', header: 'Cód.', width: '75px', align: 'center', render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.codigo}</span> },
-    { key: 'estructura', header: 'Estructura T-Registro (SUNAT Operaciones en Línea)', width: '320px', render: (r) => <span className="font-bold">{r.estructura}</span> },
-    { key: 'descripcion', header: 'Campos y Contenido Oficial', render: (r) => <span className="text-[11px]">{r.descripcion}</span> },
-    { key: 'lineas', header: 'Filas', width: '65px', align: 'center', render: (r) => <span className="font-mono font-bold">{r.lineas}</span> },
-    { key: 'nombreArchivo', header: 'Archivo Generado', width: '195px', render: (r) => <span className="font-mono text-[#1E6F42] font-bold">{r.nombreArchivo}</span> },
+    { key: 'codigo', header: 'Cód.', width: '75px', align: 'center', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigo}</span> },
+    { key: 'estructura', header: 'Estructura T-Registro (SUNAT Operaciones en Línea)', width: '320px', render: (r) => <span className="font-bold text-[#111827]">{r.estructura}</span> },
+    { key: 'descripcion', header: 'Campos y Contenido Oficial', render: (r) => <span className="text-[11px] text-[#4B5563]">{r.descripcion}</span> },
+    { key: 'lineas', header: 'Filas', width: '65px', align: 'center', render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{r.lineas}</span> },
+    { key: 'nombreArchivo', header: 'Archivo Generado', width: '195px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.nombreArchivo}</span> },
     {
       key: 'acciones',
       header: 'Exportar',
@@ -128,17 +128,17 @@ export const TRegistroView: React.FC = () => {
           <button
             type="button"
             onClick={() => setPreviewItem(r)}
-            className="h-5 px-1.5 text-[10px] border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F3F4F6] inline-flex items-center gap-0.5"
+            className="h-5 px-1.5 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none inline-flex items-center gap-0.5 cursor-pointer"
           >
-            <Eye className="w-3 h-3 text-[#1D4ED8]" />
+            <Eye className="w-3 h-3 text-[#111827]" strokeWidth={1.5} />
             Ver
           </button>
           <button
             type="button"
             onClick={() => descargarTxt(r)}
-            className="h-5 px-2 bg-[#1E3A5F] text-[#FFFFFF] text-[10px] font-bold inline-flex items-center gap-1"
+            className="h-5 px-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none inline-flex items-center gap-1 cursor-pointer"
           >
-            <Download className="w-3 h-3" />
+            <Download className="w-3 h-3" strokeWidth={1.5} />
             Descargar
           </button>
         </div>
@@ -172,16 +172,22 @@ export const TRegistroView: React.FC = () => {
       />
 
       {datosTRegistro?.validacion && (
-        <div className="mx-3 mt-2 p-2 bg-[#F0FDF4] border border-[#86EFAC] text-[#166534] text-[11px] flex items-center justify-between">
+        <div
+          className={`mx-3 mt-2 p-2 bg-[#FFFFFF] border text-[11px] flex items-center justify-between rounded-none ${
+            datosTRegistro.validacion.esValido
+              ? 'border-[#111827] text-[#111827]'
+              : 'border-[#B91C1C] text-[#B91C1C]'
+          }`}
+        >
           <div className="flex items-center gap-1.5 font-bold">
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
             <span>
               VALIDACIÓN T-REGISTRO:{' '}
               {datosTRegistro.validacion.esValido ? 'ESTRUCTURAS .IDE, .TRA, .PER Y .EST CONFORMES' : 'CON OBSERVACIONES'}
             </span>
           </div>
-          <div className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1 text-[#4B5563]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
             <span>Exportador independiente de PDT PLAME</span>
           </div>
         </div>
@@ -191,46 +197,38 @@ export const TRegistroView: React.FC = () => {
         <TablaDensa columnas={columnasArchivos} datos={archivos} rowKey={(r) => r.codigo} />
 
         {/* Bitácora de Movimientos de Altas, Bajas y Modificaciones */}
-        <div className="border border-[#D1D5DB]">
-          <div className="px-3 py-1.5 bg-[#E8ECF1] border-b border-[#D1D5DB] font-bold text-[11px] text-[#111827]">
+        <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
+          <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] font-bold text-[11px] text-[#111827]">
             Bitácora de Movimientos T-Registro (Altas, Bajas y Modificaciones Registradas: {movimientos.length})
           </div>
           <div className="max-h-48 overflow-auto">
-            <table className="w-full text-left text-[11px] border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#D1D5DB]">
+            <table className="w-full text-left text-[11px] border-collapse bg-[#FFFFFF]">
+              <thead className="bg-[#FFFFFF] border-b border-[#111827] text-[10.5px] font-bold text-[#111827]">
                 <tr>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB]">Tipo Mov.</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB]">Fecha Efectiva</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB]">Motivo / Detalle</th>
+                  <th className="py-1 px-2">Tipo Mov.</th>
+                  <th className="py-1 px-2">Fecha Efectiva</th>
+                  <th className="py-1 px-2">Motivo / Detalle</th>
                   <th className="py-1 px-2">Línea Estructura Generada</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
                 {movimientos.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="p-3 text-center text-[#6B7280]">
+                    <td colSpan={4} className="p-3 text-center text-[#4B5563]">
                       Los movimientos de alta, modificación o baja registrados en Trabajadores o Liquidaciones aparecerán aquí automáticamente.
                     </td>
                   </tr>
                 ) : (
                   movimientos.map((m: any) => (
-                    <tr key={m.id}>
-                      <td className="py-1 px-2 font-mono font-bold border-r border-[#E5E7EB]">
-                        <span
-                          className={`px-1.5 py-0.5 text-[10px] ${
-                            m.tipoMovimiento === 'ALTA'
-                              ? 'bg-[#DCFCE7] text-[#166534]'
-                              : m.tipoMovimiento === 'BAJA'
-                              ? 'bg-[#FEE2E2] text-[#991B1B]'
-                              : 'bg-[#DBEAFE] text-[#1E40AF]'
-                          }`}
-                        >
+                    <tr key={m.id} className="bg-[#FFFFFF] hover:bg-[#F8FAFC]">
+                      <td className="py-1 px-2 font-mono font-bold">
+                        <span className="px-1.5 py-0.5 text-[10px] font-bold border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
                           {m.tipoMovimiento}
                         </span>
                       </td>
-                      <td className="py-1 px-2 font-mono border-r border-[#E5E7EB]">{m.fechaEfectiva}</td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB]">{m.motivo}</td>
-                      <td className="py-1 px-2 font-mono text-[10px] text-[#4B5563]">{m.lineaExportacion}</td>
+                      <td className="py-1 px-2 font-mono text-[#111827]">{m.fechaEfectiva}</td>
+                      <td className="py-1 px-2 text-[#111827]">{m.motivo}</td>
+                      <td className="py-1 px-2 font-mono text-[10.5px] text-[#4B5563]">{m.lineaExportacion}</td>
                     </tr>
                   ))
                 )}
@@ -249,14 +247,14 @@ export const TRegistroView: React.FC = () => {
           <button
             type="button"
             onClick={() => setPreviewItem(null)}
-            className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+            className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
           >
             Cerrar
           </button>
         }
       >
         {previewItem && (
-          <pre className="p-3 bg-[#111827] text-[#F9FAFB] font-mono text-[11px] overflow-auto max-h-80">
+          <pre className="p-3 bg-[#FFFFFF] border border-[#111827] text-[#111827] font-mono text-[11px] overflow-auto max-h-80 rounded-none">
             {previewItem.contenido || '(Sin registros para este tipo de movimiento)'}
           </pre>
         )}

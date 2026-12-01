@@ -1,23 +1,23 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  Table, 
-  FileSpreadsheet, 
-  AlertTriangle, 
-  CheckCircle2, 
+import {
+  FileSpreadsheet,
+  AlertTriangle,
+  CheckCircle2,
   Info,
-  Settings2, 
+  Settings2,
   RefreshCw,
   X
 } from 'lucide-react';
 import { AsientoContable, EmpresaCliente } from '../../types';
-import { 
-  calcularHojaTrabajo10Columnas, 
+import {
+  calcularHojaTrabajo10Columnas,
   HojaTrabajo10ColumnasReporte
 } from '../../services/reportesEngine';
 import { useToast } from '../../context/ToastContext';
 import { construirDefinicionHojaTrabajo10ColEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
+import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { reportesApi } from '../../api/reportesApi';
 import { obtenerAccessToken } from '../../api/session';
 
@@ -106,157 +106,133 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px] space-y-2.5">
       {/* 1. Encabezado del reporte */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-bold font-mono">
-                Formato estándar
-              </span>
-              <span className="text-xs text-slate-400 font-mono">
-                PCGE 2020 / NIIF
-              </span>
-            </div>
-            <h1 className="text-xl font-bold text-slate-900 mt-1 flex items-center gap-2">
-              <Table className="w-5 h-5 text-blue-600" />
-              {reporte.titulo}
-            </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 mt-1 font-mono">
-              <span><strong>Razón Social:</strong> {reporte.razonSocial}</span>
-              <span>•</span>
-              <span><strong>RUC:</strong> {reporte.ruc}</span>
-              <span>•</span>
-              <span><strong>Moneda:</strong> {reporte.moneda} (Soles)</span>
-            </div>
-          </div>
-
-          {/* Botones de Exportación e Impresión */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {usarServidor && (
-              <button
-                onClick={() => void hojaQuery.refetch()}
-                disabled={hojaQuery.isFetching}
-                className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-                title="Actualizar saldos desde PostgreSQL"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${hojaQuery.isFetching ? 'animate-spin' : ''}`} />
-                Actualizar
-              </button>
-            )}
+      <BarraHerramientasLocal
+        titulo={reporte.titulo}
+        subtitulo={`${reporte.razonSocial} · RUC: ${reporte.ruc} · Moneda: ${reporte.moneda} (Soles) · Formato estándar · PCGE 2020 / NIIF`}
+        acciones={[
+          ...(usarServidor
+            ? [
+                {
+                  id: 'actualizar',
+                  label: hojaQuery.isFetching ? 'Actualizando...' : 'Actualizar',
+                  icono: RefreshCw,
+                  disabled: hojaQuery.isFetching,
+                  onClick: () => {
+                    void hojaQuery.refetch();
+                  }
+                }
+              ]
+            : []),
+          {
+            id: 'mapeo',
+            label: 'Mapeo Función',
+            icono: Settings2,
+            onClick: () => setModalMapeoOpen(true)
+          },
+          {
+            id: 'reporte',
+            label: 'Reporte',
+            icono: FileSpreadsheet,
+            primario: true,
+            onClick: () => setModalEstandarOpen(true)
+          }
+        ]}
+        derecha={
+          <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
             <button
-              onClick={() => setModalMapeoOpen(true)}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-              title="Configurar tabla de mapeo de cuentas a función y vigencia"
-            >
-              <Settings2 className="w-4 h-4 text-slate-600" />
-              Mapeo Función
-            </button>
-            <button
-              onClick={() => setModalEstandarOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
-              title="Vista previa e impresión / exportación de la Hoja de Trabajo"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Reporte</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 2. Barra de Opciones y Selectores */}
-        <div className="pt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          {/* Selector de Rango Temporal */}
-          <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
-            <span className="text-slate-500 font-medium px-2">Rango:</span>
-            <button
+              type="button"
               onClick={() => setAcumuladoAlMes(true)}
-              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
-                acumuladoAlMes ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200'
+              className={`px-2.5 py-0.5 font-semibold cursor-pointer ${
+                acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               Acumulado al mes (Ene - {reporte.mesNombre})
             </button>
             <button
+              type="button"
               onClick={() => setAcumuladoAlMes(false)}
-              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
-                !acumuladoAlMes ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200'
+              className={`px-2.5 py-0.5 font-semibold cursor-pointer ${
+                !acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               Solo el mes ({reporte.mesNombre})
             </button>
           </div>
+        }
+      />
 
-          {/* Opciones de presentación contable */}
-          <div className="flex items-center gap-4 flex-wrap">
-            <label className="flex items-center gap-2 text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={correctorasEnNegativo}
-                onChange={(e) => setCorrectorasEnNegativo(e.target.checked)}
-                className="rounded text-blue-600 focus:ring-blue-500"
-              />
-              <span title="Muestra cuentas correctoras (19, 29, 39) en Activo con signo negativo en vez de Pasivo">
-                Cuentas correctoras en Activo (-)
-              </span>
-            </label>
+      {/* 2. Barra de Opciones de presentación contable */}
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#111827] rounded-none">
+        <div className="flex items-center gap-4 flex-wrap">
+          <label className="flex items-center gap-1.5 text-[#111827] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={correctorasEnNegativo}
+              onChange={(e) => setCorrectorasEnNegativo(e.target.checked)}
+              className="accent-[#111827]"
+            />
+            <span title="Muestra cuentas correctoras (19, 29, 39) en Activo con signo negativo en vez de Pasivo">
+              Cuentas correctoras en Activo (-)
+            </span>
+          </label>
 
-            <label className="flex items-center gap-2 text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={incluirCierre}
-                onChange={(e) => setIncluirCierre(e.target.checked)}
-                className="rounded text-blue-600 focus:ring-blue-500"
-              />
-              <span>Incluir asientos de cierre / ajuste (00 y 09)</span>
-            </label>
+          <label className="flex items-center gap-1.5 text-[#111827] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={incluirCierre}
+              onChange={(e) => setIncluirCierre(e.target.checked)}
+              className="accent-[#111827]"
+            />
+            <span>Incluir asientos de cierre / ajuste (00 y 09)</span>
+          </label>
+        </div>
 
-            <div className="border-l border-slate-200 pl-3 flex items-center gap-3 text-[11px] text-slate-500">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={incluirFechaImpresion}
-                  onChange={(e) => setIncluirFechaImpresion(e.target.checked)}
-                  className="rounded text-blue-600"
-                />
-                <span>Fecha imp.</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={incluirUsuario}
-                  onChange={(e) => setIncluirUsuario(e.target.checked)}
-                  className="rounded text-blue-600"
-                />
-                <span>Usuario</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={incluirNumeroPagina}
-                  onChange={(e) => setIncluirNumeroPagina(e.target.checked)}
-                  className="rounded text-blue-600"
-                />
-                <span>N° pág.</span>
-              </label>
-            </div>
-          </div>
+        <div className="flex items-center gap-3 text-[11px] text-[#4B5563]">
+          <label className="flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={incluirFechaImpresion}
+              onChange={(e) => setIncluirFechaImpresion(e.target.checked)}
+              className="accent-[#111827]"
+            />
+            <span>Fecha imp.</span>
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={incluirUsuario}
+              onChange={(e) => setIncluirUsuario(e.target.checked)}
+              className="accent-[#111827]"
+            />
+            <span>Usuario</span>
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={incluirNumeroPagina}
+              onChange={(e) => setIncluirNumeroPagina(e.target.checked)}
+              className="accent-[#111827]"
+            />
+            <span>N° pág.</span>
+          </label>
         </div>
       </div>
 
       {/* Estado de carga o error desde PostgreSQL */}
       {usarServidor && hojaQuery.isPending && (
-        <div role="status" className="p-4 rounded-2xl border bg-blue-50 border-blue-200 text-blue-800 text-xs font-medium">
+        <div role="status" className="p-3 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-medium">
           Calculando Hoja de Trabajo de 10 Columnas desde los asientos contabilizados en PostgreSQL…
         </div>
       )}
       {usarServidor && hojaQuery.isError && (
-        <div role="alert" className="p-4 rounded-2xl border bg-rose-50 border-rose-300 text-rose-800 text-xs flex items-center justify-between gap-2">
+        <div role="alert" className="p-3 rounded-none border border-[#B91C1C] bg-[#FFFFFF] text-[#B91C1C] text-[11px] flex items-center justify-between gap-2">
           <span>No se pudo cargar la Hoja de Trabajo desde el servidor: {(hojaQuery.error as any)?.message || 'Error de conexión'}</span>
           <button
             type="button"
             onClick={() => void hojaQuery.refetch()}
-            className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer"
+            className="px-2.5 py-1 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#B91C1C] hover:bg-[#F3F4F6] font-semibold text-[11px] cursor-pointer"
           >
             Reintentar
           </button>
@@ -265,77 +241,87 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
 
       {/* 3. Panel de Controles de Validación & Alerta Roja de Descuadre */}
       {reporte.filas.length === 0 || (totales.montosDebe === 0 && totales.montosHaber === 0) ? (
-        <div className="p-4 rounded-2xl border text-xs shadow-xs bg-slate-50 border-slate-200 text-slate-700">
-          <div className="flex items-center gap-2.5">
-            <Info className="w-5 h-5 text-slate-500 shrink-0" />
+        <div className="p-3 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px]">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-[#111827] shrink-0" strokeWidth={1.5} />
             <div>
-              <span className="font-bold text-sm font-sans block">
+              <span className="font-bold text-[12px] block">
                 Sin movimientos en este período
               </span>
-              <span className="text-[11px] opacity-80">
+              <span className="text-[11px] text-[#4B5563]">
                 No se registran saldos acumulados en las cuentas contables del período seleccionado.
               </span>
             </div>
           </div>
         </div>
       ) : (
-        <div className={`p-4 rounded-2xl border text-xs shadow-xs transition-all ${
-          controlesCuadre.todoCuadrado
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-            : 'bg-rose-50 border-rose-300 text-rose-900 ring-2 ring-rose-400'
-        }`}>
+        <div
+          className={`p-3 rounded-none border bg-[#FFFFFF] text-[11px] ${
+            controlesCuadre.todoCuadrado
+              ? 'border-[#111827] text-[#111827]'
+              : 'border-[#B91C1C] text-[#B91C1C]'
+          }`}
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               {controlesCuadre.todoCuadrado ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#111827] shrink-0" strokeWidth={1.5} />
               ) : (
-                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 animate-pulse" />
+                <AlertTriangle className="w-4 h-4 text-[#B91C1C] shrink-0" strokeWidth={1.5} />
               )}
               <div>
-                <span className="font-bold text-sm font-sans block">
-                  {controlesCuadre.todoCuadrado 
-                    ? 'Hoja de Trabajo 10 Columnas Cuadrada y Validada' 
+                <span className="font-bold text-[12px] block">
+                  {controlesCuadre.todoCuadrado
+                    ? 'Hoja de Trabajo 10 Columnas Cuadrada y Validada'
                     : 'ALERTA DE DESCUADRE EN HOJA DE TRABAJO'}
                 </span>
-                <span className="text-[11px] opacity-80">
-                  {controlesCuadre.todoCuadrado 
-                    ? 'Las 5 verificaciones oficiales de cuadre (Montos, Saldos, Balance, Naturaleza y Función) cumplen la partida doble.' 
+                <span className={`text-[11px] ${controlesCuadre.todoCuadrado ? 'text-[#4B5563]' : 'text-[#B91C1C]'}`}>
+                  {controlesCuadre.todoCuadrado
+                    ? 'Las 5 verificaciones oficiales de cuadre (Montos, Saldos, Balance, Naturaleza y Función) cumplen la partida doble.'
                     : 'Se detectaron inconsistencias en las sumas o discrepancias entre Naturaleza y Función.'}
                 </span>
               </div>
             </div>
 
             {/* Badges de las 4 verificaciones clave */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className={`px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] border ${
-                controlesCuadre.montosCuadrados 
-                  ? 'bg-white text-emerald-700 border-emerald-300' 
-                  : 'bg-rose-100 text-rose-800 border-rose-300'
-              }`}>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`px-2 py-0.5 rounded-none font-mono font-bold text-[10px] border bg-[#FFFFFF] tabular-nums ${
+                  controlesCuadre.montosCuadrados
+                    ? 'text-[#111827] border-[#111827]'
+                    : 'text-[#B91C1C] border-[#B91C1C]'
+                }`}
+              >
                 D = C: {controlesCuadre.montosCuadrados ? '✓ OK' : `Dif S/ ${controlesCuadre.diferenciaMontos.toFixed(2)}`}
               </span>
 
-              <span className={`px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] border ${
-                controlesCuadre.saldosCuadrados 
-                  ? 'bg-white text-emerald-700 border-emerald-300' 
-                  : 'bg-rose-100 text-rose-800 border-rose-300'
-              }`}>
+              <span
+                className={`px-2 py-0.5 rounded-none font-mono font-bold text-[10px] border bg-[#FFFFFF] tabular-nums ${
+                  controlesCuadre.saldosCuadrados
+                    ? 'text-[#111827] border-[#111827]'
+                    : 'text-[#B91C1C] border-[#B91C1C]'
+                }`}
+              >
                 Deudor = Acreedor: {controlesCuadre.saldosCuadrados ? '✓ OK' : `Dif S/ ${controlesCuadre.diferenciaSaldos.toFixed(2)}`}
               </span>
 
-              <span className={`px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] border ${
-                controlesCuadre.balanceCuadrado 
-                  ? 'bg-white text-emerald-700 border-emerald-300' 
-                  : 'bg-rose-100 text-rose-800 border-rose-300'
-              }`}>
+              <span
+                className={`px-2 py-0.5 rounded-none font-mono font-bold text-[10px] border bg-[#FFFFFF] tabular-nums ${
+                  controlesCuadre.balanceCuadrado
+                    ? 'text-[#111827] border-[#111827]'
+                    : 'text-[#B91C1C] border-[#B91C1C]'
+                }`}
+              >
                 Balance: {controlesCuadre.balanceCuadrado ? '✓ OK' : 'DESCUADRADO'}
               </span>
 
-              <span className={`px-2.5 py-1 rounded-lg font-mono font-bold text-[11px] border ${
-                controlesCuadre.resultadosCoinciden 
-                  ? 'bg-white text-emerald-700 border-emerald-300' 
-                  : 'bg-rose-100 text-rose-900 border-rose-400 font-extrabold'
-              }`}>
+              <span
+                className={`px-2 py-0.5 rounded-none font-mono font-bold text-[10px] border bg-[#FFFFFF] tabular-nums ${
+                  controlesCuadre.resultadosCoinciden
+                    ? 'text-[#111827] border-[#111827]'
+                    : 'text-[#B91C1C] border-[#B91C1C]'
+                }`}
+              >
                 Naturaleza = Función: {controlesCuadre.resultadosCoinciden ? '✓ OK' : `DIF: S/ ${controlesCuadre.diferenciaNaturalezaFuncion.toFixed(2)}`}
               </span>
             </div>
@@ -343,9 +329,9 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
 
           {/* Lista de alertas rojas si hubiere descuadre */}
           {!controlesCuadre.todoCuadrado && controlesCuadre.alertas.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-rose-200 space-y-1">
+            <div className="mt-2.5 pt-2.5 border-t border-[#B91C1C] space-y-1">
               {controlesCuadre.alertas.map((al, idx) => (
-                <div key={idx} className="flex items-center gap-2 font-mono text-[11px] text-rose-800 font-semibold">
+                <div key={idx} className="flex items-center gap-2 font-mono text-[11px] text-[#B91C1C] font-semibold">
                   <span>•</span>
                   <span>{al}</span>
                 </div>
@@ -356,121 +342,121 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
       )}
 
       {/* 4. Tabla de la Hoja de Trabajo de 10 Columnas */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-slate-600">
-            <span className="font-bold text-slate-800 font-sans">{reporte.filas.length} cuentas con movimiento</span>
-            <span className="text-slate-400">•</span>
-            <span className="text-[11px] text-blue-700 font-semibold">Doble clic en una cuenta para abrir el Libro Mayor</span>
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
+        <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between text-[11px]">
+          <div className="flex items-center gap-2 text-[#4B5563]">
+            <span className="font-bold text-[#111827] tabular-nums">{reporte.filas.length} cuentas con movimiento</span>
+            <span>•</span>
+            <span className="text-[11px] text-[#4B5563] font-semibold">Doble clic en una cuenta para abrir el Libro Mayor</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-500">Valores expresados en Soles (PEN)</span>
+          <span className="text-[11px] font-mono text-[#4B5563]">Valores expresados en Soles (PEN)</span>
         </div>
 
         <div className="overflow-x-auto max-h-[600px]">
-          <table className="w-full text-left border-collapse text-xs font-mono">
-            {/* Cabecera de 10 Columnas */}
-            <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] font-bold sticky top-0 z-20 border-b-2 border-slate-300 select-none shadow-xs">
+          <table className="w-full text-left border-collapse text-[11px] bg-[#FFFFFF]">
+            {/* Cabecera de 10 Columnas (Monocromo puro con separadores finos #111827) */}
+            <thead className="bg-[#FFFFFF] text-[#111827] uppercase text-[10.5px] font-bold sticky top-0 z-20 border-b border-[#111827] select-none">
               <tr>
-                <th rowSpan={2} className="py-2.5 px-3 border-r border-slate-300 w-20 text-center bg-slate-200/80">
+                <th rowSpan={2} className="py-2 px-2.5 border-r border-[#111827] w-20 text-center bg-[#FFFFFF] text-[#111827]">
                   Cuenta
                 </th>
-                <th rowSpan={2} className="py-2.5 px-3 border-r border-slate-300 min-w-[220px] font-sans">
+                <th rowSpan={2} className="py-2 px-2.5 border-r border-[#111827] min-w-[220px] bg-[#FFFFFF] text-[#111827]">
                   Nombre de la Cuenta
                 </th>
-                <th colSpan={2} className="py-1 px-2 text-center border-r border-slate-300 bg-blue-50/70 text-blue-900">
+                <th colSpan={2} className="py-1 px-2 text-center border-r border-[#111827] bg-[#FFFFFF] text-[#111827]">
                   MONTOS
                 </th>
-                <th colSpan={2} className="py-1 px-2 text-center border-r border-slate-300 bg-slate-50">
+                <th colSpan={2} className="py-1 px-2 text-center border-r border-[#111827] bg-[#FFFFFF] text-[#111827]">
                   SALDO
                 </th>
-                <th colSpan={2} className="py-1 px-2 text-center border-r border-slate-300 bg-amber-50/60 text-amber-900">
+                <th colSpan={2} className="py-1 px-2 text-center border-r border-[#111827] bg-[#FFFFFF] text-[#111827]">
                   INVENTARIO
                 </th>
-                <th colSpan={2} className="py-1 px-2 text-center border-r border-slate-300 bg-emerald-50/60 text-emerald-900">
+                <th colSpan={2} className="py-1 px-2 text-center border-r border-[#111827] bg-[#FFFFFF] text-[#111827]">
                   NATURALEZA
                 </th>
-                <th colSpan={2} className="py-1 px-2 text-center bg-indigo-50/60 text-indigo-900">
+                <th colSpan={2} className="py-1 px-2 text-center bg-[#FFFFFF] text-[#111827]">
                   FUNCIÓN
                 </th>
               </tr>
-              <tr className="border-t border-slate-300 text-[10px]">
+              <tr className="border-t border-[#E5E7EB] text-[10.5px] bg-[#FFFFFF]">
                 {/* Montos */}
-                <th className="py-1 px-2 text-right border-r border-slate-200 bg-blue-50/40 text-blue-900 w-24">Débito</th>
-                <th className="py-1 px-2 text-right border-r border-slate-300 bg-blue-50/40 text-blue-900 w-24">Crédito</th>
+                <th className="py-1 px-2 text-right border-r border-[#E5E7EB] bg-[#FFFFFF] text-[#111827] w-24">Débito</th>
+                <th className="py-1 px-2 text-right border-r border-[#111827] bg-[#FFFFFF] text-[#111827] w-24">Crédito</th>
                 {/* Saldo */}
-                <th className="py-1 px-2 text-right border-r border-slate-200 w-24">Deudor</th>
-                <th className="py-1 px-2 text-right border-r border-slate-300 w-24">Acreedor</th>
+                <th className="py-1 px-2 text-right border-r border-[#E5E7EB] bg-[#FFFFFF] text-[#111827] w-24">Deudor</th>
+                <th className="py-1 px-2 text-right border-r border-[#111827] bg-[#FFFFFF] text-[#111827] w-24">Acreedor</th>
                 {/* Inventario */}
-                <th className="py-1 px-2 text-right border-r border-slate-200 bg-amber-50/30 text-amber-900 w-24">Activo</th>
-                <th className="py-1 px-2 text-right border-r border-slate-300 bg-amber-50/30 text-amber-900 w-24">Pasivo</th>
+                <th className="py-1 px-2 text-right border-r border-[#E5E7EB] bg-[#FFFFFF] text-[#111827] w-24">Activo</th>
+                <th className="py-1 px-2 text-right border-r border-[#111827] bg-[#FFFFFF] text-[#111827] w-24">Pasivo</th>
                 {/* Naturaleza */}
-                <th className="py-1 px-2 text-right border-r border-slate-200 bg-emerald-50/30 text-emerald-900 w-24">Pérdida</th>
-                <th className="py-1 px-2 text-right border-r border-slate-300 bg-emerald-50/30 text-emerald-900 w-24">Ganancia</th>
+                <th className="py-1 px-2 text-right border-r border-[#E5E7EB] bg-[#FFFFFF] text-[#111827] w-24">Pérdida</th>
+                <th className="py-1 px-2 text-right border-r border-[#111827] bg-[#FFFFFF] text-[#111827] w-24">Ganancia</th>
                 {/* Función */}
-                <th className="py-1 px-2 text-right border-r border-slate-200 bg-indigo-50/30 text-indigo-900 w-24">Pérdida</th>
-                <th className="py-1 px-2 text-right bg-indigo-50/30 text-indigo-900 w-24">Ganancia</th>
+                <th className="py-1 px-2 text-right border-r border-[#E5E7EB] bg-[#FFFFFF] text-[#111827] w-24">Pérdida</th>
+                <th className="py-1 px-2 text-right bg-[#FFFFFF] text-[#111827] w-24">Ganancia</th>
               </tr>
             </thead>
 
             {/* Filas de Cuentas Contables */}
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody className="divide-y divide-[#E5E7EB] text-[#111827] bg-[#FFFFFF]">
               {reporte.filas.map((fila) => (
-                <tr 
+                <tr
                   key={fila.codigoCuenta}
                   onDoubleClick={() => handleRowDoubleClick(fila.codigoCuenta)}
-                  className="hover:bg-blue-50/50 cursor-pointer transition"
+                  className="bg-[#FFFFFF] hover:bg-[#F8FAFC] cursor-pointer"
                   title="Doble clic para ver Libro Mayor de esta cuenta"
                 >
                   {/* Cuenta y Nombre */}
-                  <td className="py-1.5 px-3 font-bold text-blue-700 border-r border-slate-200 text-center">
+                  <td className="py-1 px-2.5 font-mono font-bold text-[#111827] border-r border-[#111827] text-center">
                     {fila.codigoCuenta}
                   </td>
-                  <td className="py-1.5 px-3 font-sans text-slate-900 border-r border-slate-200 truncate max-w-[240px]">
+                  <td className="py-1 px-2.5 text-[#111827] border-r border-[#111827] truncate max-w-[240px]">
                     {fila.nombreCuenta}
                     {fila.esCorrectora && (
-                      <span className="ml-1 text-[9px] font-mono text-amber-700 bg-amber-100 px-1 py-0.2 rounded">
+                      <span className="ml-1.5 text-[10px] font-bold text-[#111827] bg-[#FFFFFF] border border-[#111827] px-1 rounded-none">
                         correctora
                       </span>
                     )}
                   </td>
 
                   {/* 1. MONTOS */}
-                  <td className="py-1.5 px-2 text-right border-r border-slate-100">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#E5E7EB] text-[#111827]">
                     {fila.montosDebe > 0 ? fila.montosDebe.toFixed(2) : '-'}
                   </td>
-                  <td className="py-1.5 px-2 text-right border-r border-slate-200">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#111827] text-[#111827]">
                     {fila.montosHaber > 0 ? fila.montosHaber.toFixed(2) : '-'}
                   </td>
 
                   {/* 2. SALDO */}
-                  <td className="py-1.5 px-2 text-right border-r border-slate-100">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#E5E7EB] text-[#111827]">
                     {fila.saldoDeudor > 0 ? fila.saldoDeudor.toFixed(2) : '-'}
                   </td>
-                  <td className="py-1.5 px-2 text-right border-r border-slate-200">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#111827] text-[#111827]">
                     {fila.saldoAcreedor > 0 ? fila.saldoAcreedor.toFixed(2) : '-'}
                   </td>
 
                   {/* 3. INVENTARIO */}
-                  <td className={`py-1.5 px-2 text-right border-r border-slate-100 ${fila.inventarioActivo < 0 ? 'text-rose-600 font-bold' : ''}`}>
+                  <td className={`py-1 px-2 text-right font-mono tabular-nums border-r border-[#E5E7EB] text-[#111827] ${fila.inventarioActivo < 0 ? 'font-bold' : ''}`}>
                     {fila.inventarioActivo !== 0 ? fila.inventarioActivo.toFixed(2) : '-'}
                   </td>
-                  <td className="py-1.5 px-2 text-right border-r border-slate-200">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#111827] text-[#111827]">
                     {fila.inventarioPasivo > 0 ? fila.inventarioPasivo.toFixed(2) : '-'}
                   </td>
 
                   {/* 4. NATURALEZA */}
-                  <td className="py-1.5 px-2 text-right border-r border-slate-100 text-rose-700">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#E5E7EB] text-[#111827]">
                     {fila.naturalezaPerdida > 0 ? fila.naturalezaPerdida.toFixed(2) : '-'}
                   </td>
-                  <td className="py-1.5 px-2 text-right border-r border-slate-200 text-emerald-700">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#111827] text-[#111827]">
                     {fila.naturalezaGanancia > 0 ? fila.naturalezaGanancia.toFixed(2) : '-'}
                   </td>
 
                   {/* 5. FUNCIÓN */}
-                  <td className="py-1.5 px-2 text-right border-r border-slate-100 text-rose-700">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums border-r border-[#E5E7EB] text-[#111827]">
                     {fila.funcionPerdida > 0 ? fila.funcionPerdida.toFixed(2) : '-'}
                   </td>
-                  <td className="py-1.5 px-2 text-right text-emerald-700">
+                  <td className="py-1 px-2 text-right font-mono tabular-nums text-[#111827]">
                     {fila.funcionGanancia > 0 ? fila.funcionGanancia.toFixed(2) : '-'}
                   </td>
                 </tr>
@@ -478,108 +464,108 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
             </tbody>
 
             {/* Filas Finales de la Hoja de Trabajo */}
-            <tfoot className="border-t-2 border-slate-300 font-bold select-none">
-              {/* Fila 1: TOTALES */}
-              <tr className="bg-slate-100/90 text-slate-900 border-b border-slate-200">
-                <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px] font-sans border-r border-slate-300">
+            <tfoot className="bg-[#FFFFFF] text-[#111827] font-bold select-none">
+              {/* Fila 1: TOTALES (Subtotal) */}
+              <tr className="bg-[#FFFFFF] text-[#111827] border-t border-b border-[#111827]">
+                <td colSpan={2} className="py-1.5 px-2.5 text-right uppercase text-[11px] border-r border-[#111827]">
                   TOTALES:
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-200 font-mono text-blue-950">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums">
                   {totales.montosDebe.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono text-blue-950">
+                <td className="py-1.5 px-2 text-right border-r border-[#111827] font-mono tabular-nums">
                   {totales.montosHaber.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-200 font-mono">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums">
                   {totales.saldoDeudor.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono">
+                <td className="py-1.5 px-2 text-right border-r border-[#111827] font-mono tabular-nums">
                   {totales.saldoAcreedor.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-200 font-mono text-amber-950">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums">
                   {totales.inventarioActivo.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono text-amber-950">
+                <td className="py-1.5 px-2 text-right border-r border-[#111827] font-mono tabular-nums">
                   {totales.inventarioPasivo.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-200 font-mono text-rose-800">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums">
                   {totales.naturalezaPerdida.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono text-emerald-800">
+                <td className="py-1.5 px-2 text-right border-r border-[#111827] font-mono tabular-nums">
                   {totales.naturalezaGanancia.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-200 font-mono text-rose-800">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums">
                   {totales.funcionPerdida.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right font-mono text-emerald-800">
+                <td className="py-1.5 px-2 text-right font-mono tabular-nums">
                   {totales.funcionGanancia.toFixed(2)}
                 </td>
               </tr>
 
               {/* Fila 2: PÉRDIDA/UTILIDAD DEL EJERCICIO (Fila Equilibradora) */}
-              <tr className="bg-blue-50/70 text-blue-900 border-b border-slate-200">
-                <td colSpan={2} className="py-2 px-3 text-right uppercase text-[11px] font-sans font-extrabold border-r border-slate-300">
+              <tr className="bg-[#FFFFFF] text-[#111827] border-b-[3px] border-double border-[#111827]">
+                <td colSpan={2} className="py-1.5 px-2.5 text-right uppercase text-[11px] font-bold border-r border-[#111827]">
                   {filaResultado.etiqueta}:
                 </td>
-                <td colSpan={4} className="py-2 px-3 text-center text-slate-400 font-sans text-[10px] border-r border-slate-300">
+                <td colSpan={4} className="py-1.5 px-2 text-center text-[#4B5563] text-[10.5px] font-normal border-r border-[#111827]">
                   (Equilibrio de columnas)
                 </td>
                 {/* Inventario equilibrador */}
-                <td className="py-2 px-2 text-right border-r border-slate-200 font-mono font-extrabold">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {filaResultado.inventarioActivo > 0 ? filaResultado.inventarioActivo.toFixed(2) : ''}
                 </td>
-                <td className="py-2 px-2 text-right border-r border-slate-300 font-mono font-extrabold">
+                <td className="py-1.5 px-2 text-right border-r border-[#111827] font-mono tabular-nums font-bold">
                   {filaResultado.inventarioPasivo > 0 ? filaResultado.inventarioPasivo.toFixed(2) : ''}
                 </td>
                 {/* Naturaleza equilibrador */}
-                <td className="py-2 px-2 text-right border-r border-slate-200 font-mono font-extrabold text-rose-800">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {filaResultado.naturalezaPerdida > 0 ? filaResultado.naturalezaPerdida.toFixed(2) : ''}
                 </td>
-                <td className="py-2 px-2 text-right border-r border-slate-300 font-mono font-extrabold text-emerald-800">
+                <td className="py-1.5 px-2 text-right border-r border-[#111827] font-mono tabular-nums font-bold">
                   {filaResultado.naturalezaGanancia > 0 ? filaResultado.naturalezaGanancia.toFixed(2) : ''}
                 </td>
                 {/* Función equilibrador */}
-                <td className="py-2 px-2 text-right border-r border-slate-200 font-mono font-extrabold text-rose-800">
+                <td className="py-1.5 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {filaResultado.funcionPerdida > 0 ? filaResultado.funcionPerdida.toFixed(2) : ''}
                 </td>
-                <td className="py-2 px-2 text-right font-mono font-extrabold text-emerald-800">
+                <td className="py-1.5 px-2 text-right font-mono tabular-nums font-bold">
                   {filaResultado.funcionGanancia > 0 ? filaResultado.funcionGanancia.toFixed(2) : ''}
                 </td>
               </tr>
 
               {/* Fila 3: SUMAS IGUALES */}
-              <tr className="bg-slate-200 text-slate-900 border-t border-slate-300 text-[11px]">
-                <td colSpan={2} className="py-2.5 px-3 text-right uppercase font-sans font-extrabold border-r border-slate-400">
+              <tr className="bg-[#FFFFFF] text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827] text-[11px]">
+                <td colSpan={2} className="py-2 px-2.5 text-right uppercase font-bold border-r border-[#111827]">
                   SUMAS IGUALES:
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono font-extrabold text-blue-900">
+                <td className="py-2 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {sumasIguales.montosDebe.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-400 font-mono font-extrabold text-blue-900">
+                <td className="py-2 px-2 text-right border-r border-[#111827] font-mono tabular-nums font-bold">
                   {sumasIguales.montosHaber.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono font-extrabold">
+                <td className="py-2 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {sumasIguales.saldoDeudor.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-400 font-mono font-extrabold">
+                <td className="py-2 px-2 text-right border-r border-[#111827] font-mono tabular-nums font-bold">
                   {sumasIguales.saldoAcreedor.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono font-extrabold text-amber-900">
+                <td className="py-2 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {sumasIguales.inventarioActivo.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-400 font-mono font-extrabold text-amber-900">
+                <td className="py-2 px-2 text-right border-r border-[#111827] font-mono tabular-nums font-bold">
                   {sumasIguales.inventarioPasivo.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono font-extrabold text-emerald-900">
+                <td className="py-2 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {sumasIguales.naturalezaPerdida.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-400 font-mono font-extrabold text-emerald-900">
+                <td className="py-2 px-2 text-right border-r border-[#111827] font-mono tabular-nums font-bold">
                   {sumasIguales.naturalezaGanancia.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right border-r border-slate-300 font-mono font-extrabold text-indigo-900">
+                <td className="py-2 px-2 text-right border-r border-[#E5E7EB] font-mono tabular-nums font-bold">
                   {sumasIguales.funcionPerdida.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-2 text-right font-mono font-extrabold text-indigo-900">
+                <td className="py-2 px-2 text-right font-mono tabular-nums font-bold">
                   {sumasIguales.funcionGanancia.toFixed(2)}
                 </td>
               </tr>
@@ -590,85 +576,86 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
 
       {/* 5. Modal de Configuración de Mapeo Cuenta -> Función */}
       {modalMapeoOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl border border-slate-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 bg-[#111827]/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none max-w-xl w-full p-5 space-y-4 border border-[#111827] text-[#111827]">
+            <div className="flex items-center justify-between border-b border-[#111827] pb-3">
               <div>
-                <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                  <Settings2 className="w-5 h-5 text-blue-600" />
+                <h3 className="font-bold text-[12px] text-[#111827] flex items-center gap-2">
+                  <Settings2 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
                   Mapeo Configurable: Cuenta → Rubro de Función
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] text-[#4B5563] mt-0.5">
                   Establece la asignación para la columna Función con vigencia anual (Ejercicio 2026).
                 </p>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setModalMapeoOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-[#111827] hover:bg-[#F3F4F6] p-1 rounded-none border border-transparent hover:border-[#111827] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs max-h-80 overflow-y-auto pr-1">
-              <div className="p-3 rounded-xl bg-blue-50 border border-blue-100 text-blue-900 text-[11px]">
+            <div className="space-y-3 text-[11px] max-h-80 overflow-y-auto pr-1">
+              <div className="p-2.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px]">
                 <strong>Regla general PCGE:</strong> Las cuentas 69 (Costo de ventas) y elemento 9 (94 Administración, 95 Ventas, 97 Financieros) alimentan el Estado por Función. Cuentas 70 van a Ingresos y la cuenta 79 queda neutralizada.
               </div>
 
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <table className="w-full text-left border-collapse text-[11px] bg-[#FFFFFF] border border-[#111827]">
+                <thead className="bg-[#FFFFFF] text-[#111827] text-[10.5px] font-bold border-b border-[#111827]">
                   <tr>
-                    <th className="py-2 px-3">Cuenta PCGE</th>
-                    <th className="py-2 px-3">Rubro de Función Asignado</th>
+                    <th className="py-1.5 px-3">Cuenta PCGE</th>
+                    <th className="py-1.5 px-3">Rubro de Función Asignado</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono">
-                  <tr>
-                    <td className="py-2 px-3 font-bold text-blue-700">6911 (Costo de Ventas)</td>
-                    <td className="py-2 px-3">
-                      <select 
+                <tbody className="divide-y divide-[#E5E7EB] font-mono">
+                  <tr className="hover:bg-[#F8FAFC]">
+                    <td className="py-1.5 px-3 font-bold text-[#111827]">6911 (Costo de Ventas)</td>
+                    <td className="py-1.5 px-3">
+                      <select
                         value={mapeosFuncion['6911'] || 'COSTO_VENTAS'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '6911': e.target.value as any }))}
-                        className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                        className="bg-[#FFFFFF] border border-[#111827] rounded-none px-2 py-1 text-[11px] text-[#111827]"
                       >
                         <option value="COSTO_VENTAS">COSTO DE VENTAS (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
                       </select>
                     </td>
                   </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold text-blue-700">941 (Gastos de Administración)</td>
-                    <td className="py-2 px-3">
-                      <select 
+                  <tr className="hover:bg-[#F8FAFC]">
+                    <td className="py-1.5 px-3 font-bold text-[#111827]">941 (Gastos de Administración)</td>
+                    <td className="py-1.5 px-3">
+                      <select
                         value={mapeosFuncion['941'] || 'GASTOS_ADMIN'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '941': e.target.value as any }))}
-                        className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                        className="bg-[#FFFFFF] border border-[#111827] rounded-none px-2 py-1 text-[11px] text-[#111827]"
                       >
                         <option value="GASTOS_ADMIN">GASTOS DE ADMINISTRACIÓN (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
                       </select>
                     </td>
                   </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold text-blue-700">951 (Gastos de Ventas)</td>
-                    <td className="py-2 px-3">
-                      <select 
+                  <tr className="hover:bg-[#F8FAFC]">
+                    <td className="py-1.5 px-3 font-bold text-[#111827]">951 (Gastos de Ventas)</td>
+                    <td className="py-1.5 px-3">
+                      <select
                         value={mapeosFuncion['951'] || 'GASTOS_VENTAS'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '951': e.target.value as any }))}
-                        className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                        className="bg-[#FFFFFF] border border-[#111827] rounded-none px-2 py-1 text-[11px] text-[#111827]"
                       >
                         <option value="GASTOS_VENTAS">GASTOS DE VENTAS (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
                       </select>
                     </td>
                   </tr>
-                  <tr>
-                    <td className="py-2 px-3 font-bold text-blue-700">971 (Gastos Financieros)</td>
-                    <td className="py-2 px-3">
-                      <select 
+                  <tr className="hover:bg-[#F8FAFC]">
+                    <td className="py-1.5 px-3 font-bold text-[#111827]">971 (Gastos Financieros)</td>
+                    <td className="py-1.5 px-3">
+                      <select
                         value={mapeosFuncion['971'] || 'GASTOS_FINANCIEROS'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '971': e.target.value as any }))}
-                        className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                        className="bg-[#FFFFFF] border border-[#111827] rounded-none px-2 py-1 text-[11px] text-[#111827]"
                       >
                         <option value="GASTOS_FINANCIEROS">GASTOS FINANCIEROS (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
@@ -679,10 +666,11 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
               </table>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
               <button
+                type="button"
                 onClick={() => setModalMapeoOpen(false)}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer shadow-xs"
+                className="px-3 py-1.5 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] cursor-pointer"
               >
                 Guardar y Aplicar Mapeo
               </button>

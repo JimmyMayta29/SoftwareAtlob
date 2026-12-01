@@ -94,28 +94,27 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="space-y-3 max-w-7xl mx-auto pb-8 bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Header & Meta Barra */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
-              <Network className="w-6 h-6" />
+            <div className="p-1.5 rounded-none bg-[#111827] text-[#FFFFFF] border border-[#111827]">
+              <Network className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[14px] font-bold text-[#111827] tracking-tight">
                   Mapa del Sistema & Auditoría Integral
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                <span className="px-2 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                   v1.7.0 Enterprise
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="px-2 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] flex items-center gap-1">
                   {mapa?.sistema.estadoMotorDatos || 'MOTOR ACTIVO'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-[11px] text-[#4B5563] mt-0.5">
                 Dossier técnico para auditoría externa: topología de módulos, diccionario de datos, reglas tributarias SUNAT y verificación de integridad criptográfica.
               </p>
             </div>
@@ -123,37 +122,37 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
         </div>
 
         {/* Acciones Globales */}
-        <div className="flex items-center flex-wrap gap-2 w-full md:w-auto">
+        <div className="flex items-center flex-wrap gap-1.5 w-full md:w-auto">
           <button
             onClick={() => ejecutarDiagnostico()}
             disabled={isDiagnosticoLoading}
-            className="px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+            className="px-2.5 py-1 rounded-none bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Ejecutar comprobación de integridad en vivo"
           >
-            <RefreshCw className={`w-4 h-4 ${isDiagnosticoLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#111827] ${isDiagnosticoLoading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
             <span>Ejecutar Diagnóstico</span>
           </button>
 
           <button
             onClick={handleDescargarJson}
-            className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+            className="px-2.5 py-1 rounded-none bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="w-4 h-4 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
             <span>Exportar JSON</span>
           </button>
 
           <button
             onClick={handleImprimir}
-            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-sm"
+            className="px-2.5 py-1 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Imprimir Dossier</span>
           </button>
         </div>
       </div>
 
       {/* Navegación por Pestañas */}
-      <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto pb-1 scrollbar-thin">
+      <div className="flex items-center gap-1 border-b border-[#111827] overflow-x-auto pb-1">
         {[
           { id: 'arquitectura', label: 'Topología & Arquitectura', icon: Layers },
           { id: 'base_datos', label: 'Diccionario de Datos (Schema)', icon: Database },
@@ -168,17 +167,17 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as TabAudit)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-none border text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                 isActive 
-                  ? 'bg-blue-600 text-white shadow-xs' 
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]' 
+                  : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>{tab.label}</span>
               {tab.badge && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-none border font-bold ${
+                  isActive ? 'bg-[#FFFFFF] text-[#111827] border-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] border-[#111827]'
                 }`}>
                   {tab.badge}
                 </span>
@@ -190,104 +189,103 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
       {/* PESTAÑA 1: ARQUITECTURA & TOPOLOGÍA */}
       {activeTab === 'arquitectura' && (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {/* Tarjetas de Capas */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center gap-2 text-blue-600 font-bold text-sm mb-3">
-                <Code2 className="w-4 h-4" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+              <div className="flex items-center gap-2 text-[#111827] font-bold text-[12px] mb-2 border-b border-[#E5E7EB] pb-1.5">
+                <Code2 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
                 <span>1. Capa Frontend (Cliente SPA)</span>
               </div>
-              <ul className="text-xs text-slate-600 space-y-2">
-                <li><strong className="text-slate-800">Framework:</strong> React 19.x con Vite Bundler</li>
-                <li><strong className="text-slate-800">Tipado:</strong> TypeScript 5.x estricto</li>
-                <li><strong className="text-slate-800">Estilos:</strong> Tailwind CSS v4 con diseño modular</li>
-                <li><strong className="text-slate-800">Estado de Servidor:</strong> TanStack React Query v5</li>
-                <li><strong className="text-slate-800">Validaciones UI:</strong> Algoritmo Módulo 11 en tiempo real</li>
+              <ul className="text-[11px] text-[#4B5563] space-y-1.5">
+                <li><strong className="text-[#111827]">Framework:</strong> React 19.x con Vite Bundler</li>
+                <li><strong className="text-[#111827]">Tipado:</strong> TypeScript 5.x estricto</li>
+                <li><strong className="text-[#111827]">Estilos:</strong> Tailwind CSS v4 con diseño modular</li>
+                <li><strong className="text-[#111827]">Estado de Servidor:</strong> TanStack React Query v5</li>
+                <li><strong className="text-[#111827]">Validaciones UI:</strong> Algoritmo Módulo 11 en tiempo real</li>
               </ul>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center gap-2 text-indigo-600 font-bold text-sm mb-3">
-                <Server className="w-4 h-4" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+              <div className="flex items-center gap-2 text-[#111827] font-bold text-[12px] mb-2 border-b border-[#E5E7EB] pb-1.5">
+                <Server className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
                 <span>2. Capa Backend & API REST</span>
               </div>
-              <ul className="text-xs text-slate-600 space-y-2">
-                <li><strong className="text-slate-800">Servidor:</strong> Node.js con Express 4.21</li>
-                <li><strong className="text-slate-800">Seguridad:</strong> JWT, RBAC por empresa, Helmet, CORS</li>
-                <li><strong className="text-slate-800">Validación Payload:</strong> Zod en mutaciones</li>
-                <li><strong className="text-slate-800">Controles Transaccionales:</strong> Reversión atómica</li>
-                <li><strong className="text-slate-800">Inmutabilidad:</strong> SHA-256 Hash Chaining</li>
+              <ul className="text-[11px] text-[#4B5563] space-y-1.5">
+                <li><strong className="text-[#111827]">Servidor:</strong> Node.js con Express 4.21</li>
+                <li><strong className="text-[#111827]">Seguridad:</strong> JWT, RBAC por empresa, Helmet, CORS</li>
+                <li><strong className="text-[#111827]">Validación Payload:</strong> Zod en mutaciones</li>
+                <li><strong className="text-[#111827]">Controles Transaccionales:</strong> Reversión atómica</li>
+                <li><strong className="text-[#111827]">Inmutabilidad:</strong> SHA-256 Hash Chaining</li>
               </ul>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center gap-2 text-emerald-600 font-bold text-sm mb-3">
-                <Database className="w-4 h-4" />
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+              <div className="flex items-center gap-2 text-[#111827] font-bold text-[12px] mb-2 border-b border-[#E5E7EB] pb-1.5">
+                <Database className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
                 <span>3. Capa de Persistencia & SUNAT</span>
               </div>
-              <ul className="text-xs text-slate-600 space-y-2">
-                <li><strong className="text-slate-800">Motor Primario:</strong> Cloud SQL (PostgreSQL 15+)</li>
-                <li><strong className="text-slate-800">ORM / Esquema:</strong> Drizzle ORM</li>
-                <li><strong className="text-slate-800">Resiliencia:</strong> Fallback In-Memory tolerante a fallos</li>
-                <li><strong className="text-slate-800">Aislamiento:</strong> Tenant & Empresa ID forzosos</li>
-                <li><strong className="text-slate-800">Integración SUNAT:</strong> RCE, RVIE, PLE 5.1/6.1, RUC API</li>
+              <ul className="text-[11px] text-[#4B5563] space-y-1.5">
+                <li><strong className="text-[#111827]">Motor Primario:</strong> Cloud SQL (PostgreSQL 15+)</li>
+                <li><strong className="text-[#111827]">ORM / Esquema:</strong> Drizzle ORM</li>
+                <li><strong className="text-[#111827]">Resiliencia:</strong> Fallback In-Memory tolerante a fallos</li>
+                <li><strong className="text-[#111827]">Aislamiento:</strong> Tenant & Empresa ID forzosos</li>
+                <li><strong className="text-[#111827]">Integración SUNAT:</strong> RCE, RVIE, PLE 5.1/6.1, RUC API</li>
               </ul>
             </div>
           </div>
 
           {/* Matriz de Módulos del Sistema */}
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
+            <div className="p-3 border-b border-[#111827] bg-[#FFFFFF] flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Módulos Funcionales y Rutas del Sistema</h3>
-                <p className="text-xs text-slate-500">Mapeo entre interfaz de usuario, endpoints de API REST y tablas de base de datos afectadas.</p>
+                <h3 className="text-[12px] font-bold text-[#111827]">Módulos Funcionales y Rutas del Sistema</h3>
+                <p className="text-[11px] text-[#4B5563]">Mapeo entre interfaz de usuario, endpoints de API REST y tablas de base de datos afectadas.</p>
               </div>
-              <span className="text-xs font-bold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+              <span className="text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF] px-2 py-0.5 rounded-none border border-[#111827] tabular-nums">
                 {mapa?.topologiaModulos.length || 8} Módulos Registrados
               </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+              <table className="w-full text-left text-[11px] border-collapse bg-[#FFFFFF]">
+                <thead className="bg-[#FFFFFF] text-[#111827] font-bold text-[10.5px] border-b border-[#111827]">
                   <tr>
-                    <th className="py-2.5 px-4">Módulo Funcional</th>
-                    <th className="py-2.5 px-4">Vistas UI</th>
-                    <th className="py-2.5 px-4">Endpoints REST</th>
-                    <th className="py-2.5 px-4">Tablas Afectadas</th>
-                    <th className="py-2.5 px-4">Políticas de Control</th>
+                    <th className="py-1.5 px-3">Módulo Funcional</th>
+                    <th className="py-1.5 px-3">Vistas UI</th>
+                    <th className="py-1.5 px-3">Endpoints REST</th>
+                    <th className="py-1.5 px-3">Tablas Afectadas</th>
+                    <th className="py-1.5 px-3">Políticas de Control</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E5E7EB]">
                   {mapa?.topologiaModulos.map((mod, i) => (
-                    <tr key={i} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3 px-4 font-bold text-slate-900 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-blue-600" />
+                    <tr key={i} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[11px]">
+                      <td className="py-2 px-3 font-bold text-[#111827]">
                         {mod.modulo}
                       </td>
-                      <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">
+                      <td className="py-2 px-3 text-[#4B5563] font-mono text-[11px]">
                         {mod.rutaUI}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-2 px-3">
                         <div className="flex flex-col gap-1">
                           {mod.endpoints.map((ep, j) => (
-                            <span key={j} className="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 max-w-fit">
+                            <span key={j} className="text-[10px] font-mono bg-[#FFFFFF] px-1.5 py-0.5 rounded-none border border-[#111827] text-[#111827] max-w-fit">
                               {ep}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-2 px-3">
                         <div className="flex flex-wrap gap-1">
                           {mod.tablasAfectadas.map((tb, k) => (
-                            <span key={k} className="text-[10px] font-mono bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">
+                            <span key={k} className="text-[10px] font-mono bg-[#FFFFFF] text-[#111827] px-1.5 py-0.5 rounded-none border border-[#111827]">
                               {tb}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-600 text-[11px]">
+                      <td className="py-2 px-3 text-[#4B5563] text-[11px]">
                         {mod.seguridad}
                       </td>
                     </tr>
@@ -301,24 +299,24 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
       {/* PESTAÑA 2: BASE DE DATOS & DICCIONARIO */}
       {activeTab === 'base_datos' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           {/* Selector de Tablas */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs lg:col-span-1 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 lg:col-span-1 space-y-2.5">
+            <div className="flex items-center justify-between pb-2 border-b border-[#111827]">
+              <h3 className="text-[10.5px] font-bold uppercase tracking-wider text-[#111827]">
                 Tablas del Esquema ({mapa?.esquemaBaseDatos.length || 0})
               </h3>
-              <Database className="w-4 h-4 text-slate-400" />
+              <Database className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="text"
                 placeholder="Buscar tabla o campo..."
                 value={filtroTabla}
                 onChange={(e) => setFiltroTabla(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className="w-full pl-8 pr-2.5 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
               />
             </div>
 
@@ -329,19 +327,19 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
                   <button
                     key={tb.tabla}
                     onClick={() => setTablaSeleccionada(tb.tabla)}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs transition cursor-pointer flex items-center justify-between ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-none border text-[11px] cursor-pointer flex items-center justify-between ${
                       isSelected
-                        ? 'bg-blue-600 text-white font-bold shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[#111827] text-[#FFFFFF] border-[#111827] font-bold'
+                        : 'bg-[#FFFFFF] text-[#111827] border-[#E5E7EB] hover:bg-[#F3F4F6]'
                     }`}
                   >
                     <div className="truncate">
                       <p className="font-mono">{tb.tabla}</p>
-                      <p className={`text-[10px] truncate ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
+                      <p className={`text-[10px] truncate ${isSelected ? 'text-[#E5E7EB]' : 'text-[#4B5563]'}`}>
                         {tb.descripcion}
                       </p>
                     </div>
-                    <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-white' : 'text-slate-400'}`} />
+                    <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[#FFFFFF]' : 'text-[#4B5563]'}`} strokeWidth={1.5} />
                   </button>
                 );
               })}
@@ -349,44 +347,44 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           </div>
 
           {/* Detalle de la Tabla Seleccionada */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs lg:col-span-2 space-y-5">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4 lg:col-span-2 space-y-4">
             {(() => {
               const tb = (mapa?.esquemaBaseDatos || []).find(t => t.tabla === tablaSeleccionada) || (mapa?.esquemaBaseDatos?.[0]);
-              if (!tb) return <p className="text-xs text-slate-500">Selecciona una tabla.</p>;
+              if (!tb) return <p className="text-[11px] text-[#4B5563]">Selecciona una tabla.</p>;
 
               return (
                 <>
-                  <div className="border-b border-slate-200 pb-4">
+                  <div className="border-b border-[#111827] pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="p-1.5 rounded-lg bg-blue-100 text-blue-700 font-mono text-xs font-bold">
+                      <span className="px-1.5 py-0.5 rounded-none bg-[#111827] text-[#FFFFFF] border border-[#111827] font-mono text-[10px] font-bold">
                         TABLE
                       </span>
-                      <h2 className="text-lg font-mono font-bold text-slate-900">{tb.tabla}</h2>
+                      <h2 className="text-[14px] font-mono font-bold text-[#111827]">{tb.tabla}</h2>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">{tb.descripcion}</p>
+                    <p className="text-[11px] text-[#4B5563] mt-1">{tb.descripcion}</p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Clave Primaria (PK)</span>
-                      <code className="text-xs font-mono font-bold text-blue-700">{tb.clavePrimaria}</code>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                      <span className="text-[10px] font-bold uppercase text-[#4B5563] block mb-1">Clave Primaria (PK)</span>
+                      <code className="text-[11px] font-mono font-bold text-[#111827]">{tb.clavePrimaria}</code>
                     </div>
 
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Aislamiento Multitenant</span>
-                      <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Garantizado por <code className="text-[11px] bg-white px-1 py-0.5 rounded border border-emerald-200">empresa_id</code>
+                    <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                      <span className="text-[10px] font-bold uppercase text-[#4B5563] block mb-1">Aislamiento Multitenant</span>
+                      <span className="text-[11px] font-semibold text-[#111827] flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
+                        Garantizado por <code className="text-[10.5px] bg-[#FFFFFF] px-1 py-0.5 rounded-none border border-[#111827]">empresa_id</code>
                       </span>
                     </div>
                   </div>
 
                   {/* Índices */}
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Índices Configurados</h4>
-                    <div className="flex flex-wrap gap-2">
+                    <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#4B5563] mb-2">Índices Configurados</h4>
+                    <div className="flex flex-wrap gap-1.5">
                       {tb.indices.map((idx, i) => (
-                        <span key={i} className="text-xs font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200">
+                        <span key={i} className="text-[11px] font-mono bg-[#FFFFFF] text-[#111827] px-2 py-0.5 rounded-none border border-[#111827]">
                           {idx}
                         </span>
                       ))}
@@ -395,10 +393,10 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
                   {/* Campos Clave */}
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Campos Principales del Esquema</h4>
+                    <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#4B5563] mb-2">Campos Principales del Esquema</h4>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {tb.camposClave.map((campo, i) => (
-                        <div key={i} className="p-2 bg-slate-50 rounded-lg border border-slate-100 text-[11px] font-mono text-slate-800">
+                        <div key={i} className="p-2 bg-[#FFFFFF] rounded-none border border-[#111827] text-[11px] font-mono text-[#111827]">
                           {campo}
                         </div>
                       ))}
@@ -413,40 +411,40 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
       {/* PESTAÑA 3: NORMATIVA & REGLAS SUNAT */}
       {activeTab === 'normativa_sunat' && (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {/* IGV y Crédito Fiscal */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-              <FileCheck2 className="w-5 h-5 text-blue-600" />
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4 space-y-3">
+            <div className="flex items-center gap-2 border-b border-[#111827] pb-2.5">
+              <FileCheck2 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Impuesto General a las Ventas (IGV) & Crédito Fiscal</h3>
-                <p className="text-xs text-slate-500">Reglas de cálculo conforme al TUO de la Ley del IGV (Decreto Supremo Nº 055-99-EF)</p>
+                <h3 className="text-[12px] font-bold text-[#111827]">Impuesto General a las Ventas (IGV) & Crédito Fiscal</h3>
+                <p className="text-[11px] text-[#4B5563]">Reglas de cálculo conforme al TUO de la Ley del IGV (Decreto Supremo Nº 055-99-EF)</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Tasa Nominal</span>
-                <p className="text-sm font-extrabold text-blue-900">{mapa?.reglasTributariasSunat.igv.tasaNominal}</p>
-                <p className="text-[11px] text-slate-500 mt-1">16% IGV + 2% IPM</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                <span className="text-[10px] font-bold uppercase text-[#4B5563] block mb-1">Tasa Nominal</span>
+                <p className="text-[13px] font-bold text-[#111827] tabular-nums">{mapa?.reglasTributariasSunat.igv.tasaNominal}</p>
+                <p className="text-[10.5px] text-[#4B5563] mt-0.5">16% IGV + 2% IPM</p>
               </div>
 
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Fórmula Base</span>
-                <code className="text-xs font-mono font-bold text-slate-800">{mapa?.reglasTributariasSunat.igv.formulaBase}</code>
-                <p className="text-[11px] text-slate-500 mt-1">Aplica sobre operaciones gravadas locales</p>
+              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                <span className="text-[10px] font-bold uppercase text-[#4B5563] block mb-1">Fórmula Base</span>
+                <code className="text-[11px] font-mono font-bold text-[#111827]">{mapa?.reglasTributariasSunat.igv.formulaBase}</code>
+                <p className="text-[10.5px] text-[#4B5563] mt-0.5">Aplica sobre operaciones gravadas locales</p>
               </div>
 
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Criterio de Redondeo</span>
-                <p className="text-xs font-bold text-slate-800">{mapa?.reglasTributariasSunat.igv.redondeo}</p>
-                <p className="text-[11px] text-slate-500 mt-1">Redondeo aritmético a 2 decimales</p>
+              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                <span className="text-[10px] font-bold uppercase text-[#4B5563] block mb-1">Criterio de Redondeo</span>
+                <p className="text-[11px] font-bold text-[#111827]">{mapa?.reglasTributariasSunat.igv.redondeo}</p>
+                <p className="text-[10.5px] text-[#4B5563] mt-0.5">Redondeo aritmético a 2 decimales</p>
               </div>
             </div>
 
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Requisitos Sustanciales para el Crédito Fiscal (Art. 18 y 19 LIGV)</h4>
-              <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-5">
+              <h4 className="text-[10.5px] font-bold uppercase tracking-wider text-[#4B5563] mb-1.5">Requisitos Sustanciales para el Crédito Fiscal (Art. 18 y 19 LIGV)</h4>
+              <ul className="text-[11px] text-[#111827] space-y-1 list-disc pl-5">
                 {mapa?.reglasTributariasSunat.igv.creditoFiscalRequisitos.map((req, i) => (
                   <li key={i}>{req}</li>
                 ))}
@@ -455,47 +453,47 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           </div>
 
           {/* Regímenes de Renta */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Regímenes Tributarios del Impuesto a la Renta</h3>
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4 space-y-3">
+            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2">Regímenes Tributarios del Impuesto a la Renta</h3>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-blue-900">Régimen MYPE Tributario (RMT)</h4>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">D.L. 1269</span>
+                  <h4 className="text-[11px] font-bold text-[#111827]">Régimen MYPE Tributario (RMT)</h4>
+                  <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827]">D.L. 1269</span>
                 </div>
-                <p className="text-xs text-slate-600"><strong>Tasas Anuales:</strong> Primeras 15 UIT: 10% | Exceso: 29.5%</p>
-                <p className="text-xs text-slate-600"><strong>Pagos a Cuenta:</strong> 1.0% mensual (hasta 300 UIT) o coeficiente</p>
-                <p className="text-xs text-slate-600"><strong>Tope de Ingresos:</strong> Hasta 1,700 UIT anuales</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Tasas Anuales:</strong> Primeras 15 UIT: 10% | Exceso: 29.5%</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Pagos a Cuenta:</strong> 1.0% mensual (hasta 300 UIT) o coeficiente</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Tope de Ingresos:</strong> Hasta 1,700 UIT anuales</p>
               </div>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-indigo-900">Régimen Especial de Renta (RER)</h4>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">Definitivo</span>
+                  <h4 className="text-[11px] font-bold text-[#111827]">Régimen Especial de Renta (RER)</h4>
+                  <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827]">Definitivo</span>
                 </div>
-                <p className="text-xs text-slate-600"><strong>Cuota Mensual:</strong> 1.5% sobre ingresos netos mensuales</p>
-                <p className="text-xs text-slate-600"><strong>Sin DJ Anual:</strong> Los pagos mensuales tienen carácter cancelatorio</p>
-                <p className="text-xs text-slate-600"><strong>Límite:</strong> Hasta S/ 525,000 de ingresos o compras anuales</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Cuota Mensual:</strong> 1.5% sobre ingresos netos mensuales</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Sin DJ Anual:</strong> Los pagos mensuales tienen carácter cancelatorio</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Límite:</strong> Hasta S/ 525,000 de ingresos o compras anuales</p>
               </div>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-900">Régimen General (RG)</h4>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-800">Art. 55 LIR</span>
+                  <h4 className="text-[11px] font-bold text-[#111827]">Régimen General (RG)</h4>
+                  <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827]">Art. 55 LIR</span>
                 </div>
-                <p className="text-xs text-slate-600"><strong>Tasa Anual:</strong> 29.5% sobre la renta neta imponible</p>
-                <p className="text-xs text-slate-600"><strong>Pagos a Cuenta:</strong> Sistema de coeficiente o 1.5% mensual</p>
-                <p className="text-xs text-slate-600"><strong>Libros:</strong> Contabilidad completa si supera 1,700 UIT</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Tasa Anual:</strong> 29.5% sobre la renta neta imponible</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Pagos a Cuenta:</strong> Sistema de coeficiente o 1.5% mensual</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Libros:</strong> Contabilidad completa si supera 1,700 UIT</p>
               </div>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-amber-900">Detracciones SPOT (D.L. 940)</h4>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Monto Min. S/ 700</span>
+                  <h4 className="text-[11px] font-bold text-[#111827]">Detracciones SPOT (D.L. 940)</h4>
+                  <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827] tabular-nums">Monto Min. S/ 700</span>
                 </div>
-                <p className="text-xs text-slate-600"><strong>Servicios Frecuentes:</strong> 12% (Otros serv. empresariales), 10% (Alquileres), 4% (Construcción)</p>
-                <p className="text-xs text-slate-600"><strong>Condición de Crédito:</strong> El depósito debe efectuarse antes del día 5 hábil del mes siguiente</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Servicios Frecuentes:</strong> 12% (Otros serv. empresariales), 10% (Alquileres), 4% (Construcción)</p>
+                <p className="text-[11px] text-[#4B5563]"><strong className="text-[#111827]">Condición de Crédito:</strong> El depósito debe efectuarse antes del día 5 hábil del mes siguiente</p>
               </div>
             </div>
           </div>
@@ -504,38 +502,38 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
       {/* PESTAÑA 4: DIAGNÓSTICO EN VIVO */}
       {activeTab === 'diagnostico' && (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {/* Banner de Dictamen */}
-          <div className={`p-6 rounded-3xl border shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+          <div className={`p-3 rounded-none border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#FFFFFF] ${
             diagnostico?.dictamen === 'CONFORME_SIN_OBSERVACIONES'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              ? 'border-[#111827] text-[#111827]'
               : diagnostico?.dictamen === 'CONFORME_CON_OBSERVACIONES_PREVENTIVAS'
-              ? 'bg-amber-50 border-amber-200 text-amber-900'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
+              ? 'border-[#111827] text-[#111827]'
+              : 'border-[#B91C1C] text-[#B91C1C]'
           }`}>
             <div className="flex items-center gap-3">
               {diagnostico?.dictamen === 'CONFORME_SIN_OBSERVACIONES' ? (
-                <div className="p-3 bg-emerald-600 text-white rounded-2xl">
-                  <CheckCircle2 className="w-8 h-8" />
+                <div className="p-2 bg-[#111827] text-[#FFFFFF] rounded-none border border-[#111827]">
+                  <CheckCircle2 className="w-5 h-5" strokeWidth={1.5} />
                 </div>
               ) : (
-                <div className="p-3 bg-amber-600 text-white rounded-2xl">
-                  <AlertTriangle className="w-8 h-8" />
+                <div className="p-2 bg-[#FFFFFF] text-[#B91C1C] rounded-none border border-[#111827]">
+                  <AlertTriangle className="w-5 h-5" strokeWidth={1.5} />
                 </div>
               )}
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#4B5563]">
                   Dictamen de Auditoría en Tiempo Real
                 </span>
-                <h3 className="text-xl font-black">
+                <h3 className="text-[14px] font-bold">
                   {diagnostico?.dictamen === 'CONFORME_SIN_OBSERVACIONES'
                     ? 'CONFORME: SIN OBSERVACIONES'
                     : diagnostico?.dictamen === 'CONFORME_CON_OBSERVACIONES_PREVENTIVAS'
                     ? 'CONFORME CON ALERTAS PREVENTIVAS'
                     : 'NO CONFORME - REQUIERE SUBSANACIÓN'}
                 </h3>
-                <p className="text-xs opacity-90 mt-0.5">
-                  Empresa Auditada: <strong className="font-bold">{empresa.razonSocial}</strong> (RUC: {empresa.ruc}) | Evaluado: {diagnostico?.fechaDiagnostico ? new Date(diagnostico.fechaDiagnostico).toLocaleString() : 'En proceso...'}
+                <p className="text-[11px] text-[#4B5563] mt-0.5 tabular-nums">
+                  Empresa Auditada: <strong className="font-bold text-[#111827]">{empresa.razonSocial}</strong> (RUC: {empresa.ruc}) | Evaluado: {diagnostico?.fechaDiagnostico ? new Date(diagnostico.fechaDiagnostico).toLocaleString() : 'En proceso...'}
                 </p>
               </div>
             </div>
@@ -543,54 +541,54 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
             <button
               onClick={() => ejecutarDiagnostico()}
               disabled={isDiagnosticoLoading}
-              className="px-4 py-2 bg-white rounded-xl shadow-xs border border-slate-200 text-slate-800 text-xs font-bold hover:bg-slate-50 transition cursor-pointer flex items-center gap-2"
+              className="px-3 py-1 bg-[#FFFFFF] rounded-none border border-[#111827] text-[#111827] text-[11px] font-semibold hover:bg-[#F3F4F6] cursor-pointer flex items-center gap-1.5"
             >
-              <RefreshCw className={`w-4 h-4 ${isDiagnosticoLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isDiagnosticoLoading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
               Re-evaluar
             </button>
           </div>
 
           {/* Métricas Clave del Diagnóstico */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">Cuadre Debe vs Haber</span>
-              <p className="text-lg font-black text-slate-900 mt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5">
+              <span className="text-[10.5px] font-semibold uppercase text-[#4B5563] block">Cuadre Debe vs Haber</span>
+              <p className="text-[15px] font-mono font-bold text-[#111827] mt-0.5 tabular-nums">
                 S/ {diagnostico?.resumen.diferenciaGlobal.toFixed(2) || '0.00'}
               </p>
-              <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+              <span className="text-[10.5px] font-semibold text-[#111827] flex items-center gap-1 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 {diagnostico?.resumen.asientosDescuadradosCount === 0 ? 'Balance 100% Cuadrado' : `${diagnostico?.resumen.asientosDescuadradosCount} Descuadres`}
               </span>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">Cadena Hash Criptográfica</span>
-              <p className="text-lg font-black text-slate-900 mt-1">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5">
+              <span className="text-[10.5px] font-semibold uppercase text-[#4B5563] block">Cadena Hash Criptográfica</span>
+              <p className="text-[15px] font-bold text-[#111827] mt-0.5">
                 {diagnostico?.resumen.cadenaAuditoriaValida ? 'Inalterada' : 'Alterada'}
               </p>
-              <span className="text-[11px] font-bold text-indigo-600 flex items-center gap-1 mt-0.5">
-                <Lock className="w-3.5 h-3.5" />
+              <span className="text-[10.5px] font-semibold text-[#4B5563] flex items-center gap-1 mt-0.5 tabular-nums">
+                <Lock className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
                 {diagnostico?.resumen.eventosAuditoriaRegistrados || 0} Bloques SHA-256
               </span>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">Comprobantes RCE/RVIE</span>
-              <p className="text-lg font-black text-slate-900 mt-1">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5">
+              <span className="text-[10.5px] font-semibold uppercase text-[#4B5563] block">Comprobantes RCE/RVIE</span>
+              <p className="text-[15px] font-mono font-bold text-[#111827] mt-0.5 tabular-nums">
                 {(diagnostico?.resumen.totalCompras || 0) + (diagnostico?.resumen.totalVentas || 0)}
               </p>
-              <span className="text-[11px] font-bold text-slate-500 mt-0.5 block">
+              <span className="text-[10.5px] font-semibold text-[#4B5563] mt-0.5 block tabular-nums">
                 {diagnostico?.resumen.totalCompras || 0} Compras | {diagnostico?.resumen.totalVentas || 0} Ventas
               </span>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block">Padrón RUC Anexos</span>
-              <p className="text-lg font-black text-slate-900 mt-1">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5">
+              <span className="text-[10.5px] font-semibold uppercase text-[#4B5563] block">Padrón RUC Anexos</span>
+              <p className="text-[15px] font-mono font-bold text-[#111827] mt-0.5 tabular-nums">
                 {diagnostico?.resumen.totalAnexos || 0} Anexos
               </p>
-              <span className={`text-[11px] font-bold mt-0.5 flex items-center gap-1 ${
-                (diagnostico?.resumen.anexosNoHabidos || 0) > 0 ? 'text-amber-600' : 'text-emerald-600'
+              <span className={`text-[10.5px] font-semibold mt-0.5 flex items-center gap-1 tabular-nums ${
+                (diagnostico?.resumen.anexosNoHabidos || 0) > 0 ? 'text-[#B91C1C]' : 'text-[#111827]'
               }`}>
                 {(diagnostico?.resumen.anexosNoHabidos || 0) > 0 
                   ? `${diagnostico?.resumen.anexosNoHabidos} No Habidos` 
@@ -600,16 +598,16 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           </div>
 
           {/* Hallazgos y Observaciones */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Detalle de Hallazgos y Alertas de Auditoría</h3>
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-1.5">Detalle de Hallazgos y Alertas de Auditoría</h3>
             
             {diagnostico?.hallazgosCriticos && diagnostico.hallazgosCriticos.length > 0 && (
-              <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl space-y-2">
-                <span className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
-                  <XCircle className="w-4 h-4 text-rose-600" />
+              <div className="p-3 bg-[#FFFFFF] border border-[#B91C1C] rounded-none space-y-1.5">
+                <span className="text-[11px] font-bold text-[#B91C1C] flex items-center gap-1.5">
+                  <XCircle className="w-4 h-4 text-[#B91C1C]" strokeWidth={1.5} />
                   Hallazgos Críticos ({diagnostico.hallazgosCriticos.length})
                 </span>
-                <ul className="text-xs text-rose-700 space-y-1 list-disc pl-5">
+                <ul className="text-[11px] text-[#B91C1C] space-y-1 list-disc pl-5">
                   {diagnostico.hallazgosCriticos.map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
@@ -618,20 +616,20 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
             )}
 
             {diagnostico?.observaciones && diagnostico.observaciones.length > 0 ? (
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
-                <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <div className="p-3 bg-[#FFFFFF] border border-[#111827] rounded-none space-y-1.5">
+                <span className="text-[11px] font-bold text-[#111827] flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
                   Alertas Preventivas ({diagnostico.observaciones.length})
                 </span>
-                <ul className="text-xs text-amber-700 space-y-1 list-disc pl-5">
+                <ul className="text-[11px] text-[#4B5563] space-y-1 list-disc pl-5">
                   {diagnostico.observaciones.map((obs, i) => (
                     <li key={i}>{obs}</li>
                   ))}
                 </ul>
               </div>
             ) : (
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs text-emerald-800 font-semibold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3 bg-[#FFFFFF] border border-[#111827] rounded-none flex items-center gap-2 text-[11px] text-[#111827] font-semibold">
+                <CheckCircle2 className="w-4 h-4 text-[#111827] shrink-0" strokeWidth={1.5} />
                 <span>No se registraron observaciones normativas ni inconsistencias contables en la empresa.</span>
               </div>
             )}
@@ -641,26 +639,26 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
       {/* PESTAÑA 5: SEGURIDAD, RBAC & HASH CHAIN */}
       {activeTab === 'seguridad_rbac' && (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {/* Matriz RBAC */}
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-4 border-b border-slate-200 bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">Matriz de Roles y Permisos (RBAC)</h3>
-              <p className="text-xs text-slate-500">Control granular de operaciones por perfil en cada empresa cliente.</p>
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
+            <div className="p-3 border-b border-[#111827] bg-[#FFFFFF]">
+              <h3 className="text-[12px] font-bold text-[#111827]">Matriz de Roles y Permisos (RBAC)</h3>
+              <p className="text-[11px] text-[#4B5563]">Control granular de operaciones por perfil en cada empresa cliente.</p>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+              <table className="w-full text-left text-[11px] border-collapse bg-[#FFFFFF]">
+                <thead className="bg-[#FFFFFF] text-[#111827] font-bold text-[10.5px] border-b border-[#111827]">
                   <tr>
-                    <th className="py-2.5 px-4">Operación / Módulo</th>
-                    <th className="py-2.5 px-4 text-center">Superadmin Estudio</th>
-                    <th className="py-2.5 px-4 text-center">Contador General</th>
-                    <th className="py-2.5 px-4 text-center">Asistente Contable</th>
-                    <th className="py-2.5 px-4 text-center">Auditor Externo</th>
+                    <th className="py-1.5 px-3">Operación / Módulo</th>
+                    <th className="py-1.5 px-3 text-center">Superadmin Estudio</th>
+                    <th className="py-1.5 px-3 text-center">Contador General</th>
+                    <th className="py-1.5 px-3 text-center">Asistente Contable</th>
+                    <th className="py-1.5 px-3 text-center">Auditor Externo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E5E7EB]">
                   {[
                     { op: 'Crear / Anular Asientos Contables', sa: true, cg: true, ac: true, ae: false },
                     { op: 'Cierre Mensual de Periodos & Bloqueo', sa: true, cg: true, ac: false, ae: false },
@@ -671,12 +669,12 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
                     { op: 'Acceso al Libro de Auditoría Criptográfica', sa: true, cg: true, ac: false, ae: true },
                     { op: 'Descarga de Copia de Seguridad SQL', sa: true, cg: true, ac: false, ae: true }
                   ].map((row, i) => (
-                    <tr key={i} className="hover:bg-slate-50/80 transition">
-                      <td className="py-2.5 px-4 font-semibold text-slate-800">{row.op}</td>
-                      <td className="py-2.5 px-4 text-center">{row.sa ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <XCircle className="w-4 h-4 text-slate-300 mx-auto" />}</td>
-                      <td className="py-2.5 px-4 text-center">{row.cg ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <XCircle className="w-4 h-4 text-slate-300 mx-auto" />}</td>
-                      <td className="py-2.5 px-4 text-center">{row.ac ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : <XCircle className="w-4 h-4 text-slate-300 mx-auto" />}</td>
-                      <td className="py-2.5 px-4 text-center">{row.ae ? <Check className="w-4 h-4 text-blue-600 mx-auto" /> : <XCircle className="w-4 h-4 text-slate-300 mx-auto" />}</td>
+                    <tr key={i} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[11px]">
+                      <td className="py-1.5 px-3 font-semibold text-[#111827]">{row.op}</td>
+                      <td className="py-1.5 px-3 text-center">{row.sa ? <Check className="w-3.5 h-3.5 text-[#111827] mx-auto" strokeWidth={1.5} /> : <XCircle className="w-3.5 h-3.5 text-[#9CA3AF] mx-auto" strokeWidth={1.5} />}</td>
+                      <td className="py-1.5 px-3 text-center">{row.cg ? <Check className="w-3.5 h-3.5 text-[#111827] mx-auto" strokeWidth={1.5} /> : <XCircle className="w-3.5 h-3.5 text-[#9CA3AF] mx-auto" strokeWidth={1.5} />}</td>
+                      <td className="py-1.5 px-3 text-center">{row.ac ? <Check className="w-3.5 h-3.5 text-[#111827] mx-auto" strokeWidth={1.5} /> : <XCircle className="w-3.5 h-3.5 text-[#9CA3AF] mx-auto" strokeWidth={1.5} />}</td>
+                      <td className="py-1.5 px-3 text-center">{row.ae ? <Check className="w-3.5 h-3.5 text-[#111827] mx-auto" strokeWidth={1.5} /> : <XCircle className="w-3.5 h-3.5 text-[#9CA3AF] mx-auto" strokeWidth={1.5} />}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -685,21 +683,21 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           </div>
 
           {/* Criptografía Inmutable SHA-256 */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-              <Lock className="w-5 h-5 text-indigo-600" />
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-2.5">
+            <div className="flex items-center gap-2 border-b border-[#111827] pb-2">
+              <Lock className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Cadena de Auditoría Inmutable (SHA-256 Hash Chaining)</h3>
-                <p className="text-xs text-slate-500">Mecanismo de no repudio criptográfico para cumplimiento de la Ley 29733 y normas contables</p>
+                <h3 className="text-[12px] font-bold text-[#111827]">Cadena de Auditoría Inmutable (SHA-256 Hash Chaining)</h3>
+                <p className="text-[11px] text-[#4B5563]">Mecanismo de no repudio criptográfico para cumplimiento de la Ley 29733 y normas contables</p>
               </div>
             </div>
 
-            <div className="p-4 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs space-y-2">
-              <p className="text-emerald-400 font-bold">// Algoritmo de Encadenamiento Criptográfico (auditoriaChainService):</p>
-              <p className="text-slate-300">
+            <div className="p-3 bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none font-mono text-[11px] space-y-1.5">
+              <p className="font-bold text-[#111827]">// Algoritmo de Encadenamiento Criptográfico (auditoriaChainService):</p>
+              <p className="text-[#111827] break-all">
                 Hash Actual = SHA256( id + &quot;|&quot; + empresaId + &quot;|&quot; + usuarioId + &quot;|&quot; + tabla + &quot;|&quot; + registroId + &quot;|&quot; + accion + &quot;|&quot; + JSON(datos) + &quot;|&quot; + Hash Previo )
               </p>
-              <p className="text-slate-400 text-[11px] pt-1">
+              <p className="text-[#4B5563] text-[10.5px] pt-1">
                 Cualquier manipulación de un registro histórico en la base de datos invalida automáticamente la cadena posterior, evidenciando de inmediato la vulneración.
               </p>
             </div>
@@ -709,33 +707,33 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
 
       {/* PESTAÑA 6: DOSSIER DE AUDITORÍA & EXPORTACIÓN */}
       {activeTab === 'dossier_export' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#111827] pb-2.5">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Dossier Técnico Estructurado para Auditores</h3>
-              <p className="text-xs text-slate-500">Documento unificado listo para revisión técnica, auditoría contable y cumplimiento fiscal.</p>
+              <h3 className="text-[12px] font-bold text-[#111827]">Dossier Técnico Estructurado para Auditores</h3>
+              <p className="text-[11px] text-[#4B5563]">Documento unificado listo para revisión técnica, auditoría contable y cumplimiento fiscal.</p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={handleCopiarDossier}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+                className="px-2.5 py-1 rounded-none border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-slate-500" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />}
                 <span>{copied ? 'Copiado' : 'Copiar JSON'}</span>
               </button>
 
               <button
                 onClick={handleDescargarJson}
-                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-sm"
+                className="px-2.5 py-1 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Descargar Archivo</span>
               </button>
             </div>
           </div>
 
-          <div className="bg-slate-900 text-slate-100 rounded-2xl p-5 overflow-x-auto max-h-[500px] scrollbar-thin text-xs font-mono">
+          <div className="bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none p-3 overflow-x-auto max-h-[500px] text-[11px] font-mono">
             <pre>
               {JSON.stringify({
                 titulo: 'DOSSIER OFICIAL DE AUDITORIA TECNICA Y TRIBUTARIA',

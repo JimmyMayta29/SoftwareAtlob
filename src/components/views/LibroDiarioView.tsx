@@ -139,94 +139,94 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
   };
 
   if (persistente && libro.isPending) {
-    return <p role="status" className="p-4 text-sm text-slate-600">Cargando Libro Diario…</p>;
+    return <p role="status" className="p-4 text-[11px] text-[#4B5563]">Cargando Libro Diario…</p>;
   }
   if (persistente && libro.isError) {
     return (
-      <div role="alert" className="p-4 text-sm text-red-700">
+      <div role="alert" className="p-4 text-[11px] text-[#B91C1C] bg-[#FFFFFF] border border-[#B91C1C]">
         No se pudo cargar el Libro Diario.{' '}
-        <button type="button" className="underline" onClick={() => void libro.refetch()}>Reintentar</button>
+        <button type="button" className="underline font-bold cursor-pointer" onClick={() => void libro.refetch()}>Reintentar</button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* 1. Encabezado del reporte */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="bg-[#FFFFFF] border border-[#111827] p-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#111827] pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[10px] font-bold font-mono">
+              <span className="px-1.5 py-0.5 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[10px] font-bold">
                 Formato estándar (5.1)
               </span>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-[10.5px] text-[#4B5563] tabular-nums">
                 SUBDIARIO → N° VOUCHER → CUO → COMPROBANTE
               </span>
             </div>
-            <h1 className="text-xl font-bold text-slate-900 mt-1 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-blue-600" />
+            <h1 className="text-[14px] font-bold text-[#111827] mt-1 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               Libro Diario Oficial (Periodo {periodo})
             </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 mt-1 font-mono">
-              <span><strong>Empresa:</strong> {empresa.razonSocial}</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#4B5563] mt-1 tabular-nums">
+              <span><strong className="text-[#111827]">Empresa:</strong> {empresa.razonSocial}</span>
               <span>•</span>
-              <span><strong>RUC:</strong> {empresa.ruc}</span>
+              <span><strong className="text-[#111827]">RUC:</strong> {empresa.ruc}</span>
               <span>•</span>
-              <span><strong>Moneda:</strong> PEN (Soles)</span>
+              <span><strong className="text-[#111827]">Moneda:</strong> PEN (Soles)</span>
             </div>
           </div>
 
           {/* Botones de Acción Oficiales */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
               onClick={handleDescargarPle}
-              className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-2.5 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
               title="Descargar archivo oficial TXT para el PLE 5.1 (Libro Diario)"
             >
-              <Download className="w-4 h-4 text-indigo-600" />
+              <Download className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
               PLE 5.1 (TXT)
             </button>
             <button
               onClick={() => setModalEstandarOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="px-2.5 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
               title="Vista previa e impresión / exportación del Libro Diario"
             >
-              <FileText className="w-4 h-4" />
+              <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Reporte</span>
             </button>
             <button
               onClick={onGenerarAsientosMasivos}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-2.5 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
               title="Regenerar asientos automáticos de compras y ventas"
             >
-              <Sparkles className="w-4 h-4 text-slate-500" />
+              <Sparkles className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
               Regenerar
             </button>
           </div>
         </div>
 
         {/* 2. Barra de Filtros y Configuración de Presentación */}
-        <div className="pt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="pt-2.5 flex flex-wrap items-center justify-between gap-2.5 text-[11px]">
           {/* Búsqueda */}
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#4B5563]" strokeWidth={1.5} />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por glosa, CUO o voucher..."
-              className="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-lg pl-9 pr-3 py-1.5 text-slate-800 placeholder-slate-400 text-xs"
+              className="w-full bg-[#FFFFFF] border border-[#111827] focus:outline-none pl-8 pr-2.5 py-1 text-[#111827] placeholder-[#6B7280] text-[11px]"
             />
           </div>
 
           {/* Filtro Subdiario */}
-          <div className="flex items-center gap-2">
-            <span className="text-slate-500 font-medium">Subdiario:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#111827] font-semibold">Subdiario:</span>
             <select
               value={subdiarioFiltro}
               onChange={(e) => setSubdiarioFiltro(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 cursor-pointer font-mono text-xs"
+              className="bg-[#FFFFFF] border border-[#111827] px-2 py-1 text-[#111827] cursor-pointer text-[11px] focus:outline-none"
             >
               <option value="TODOS">Todos los Subdiarios</option>
               {reporte.subdiarios.map(s => (
@@ -238,32 +238,32 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
           </div>
 
           {/* Rango de Vouchers */}
-          <div className="flex items-center gap-2">
-            <span className="text-slate-500 font-medium">Vouchers:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#111827] font-semibold">Vouchers:</span>
             <input
               type="text"
               value={voucherDesde}
               onChange={(e) => setVoucherDesde(e.target.value)}
               placeholder="Desde"
-              className="w-20 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 font-mono text-xs"
+              className="w-20 bg-[#FFFFFF] border border-[#111827] px-2 py-1 text-[#111827] tabular-nums text-[11px] focus:outline-none"
             />
-            <span className="text-slate-400">-</span>
+            <span className="text-[#4B5563]">-</span>
             <input
               type="text"
               value={voucherHasta}
               onChange={(e) => setVoucherHasta(e.target.value)}
               placeholder="Hasta"
-              className="w-20 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 font-mono text-xs"
+              className="w-20 bg-[#FFFFFF] border border-[#111827] px-2 py-1 text-[#111827] tabular-nums text-[11px] focus:outline-none"
             />
           </div>
 
           {/* Formato de Fecha */}
-          <div className="flex items-center gap-2">
-            <span className="text-slate-500 font-medium">Fecha:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#111827] font-semibold">Fecha:</span>
             <select
               value={formatoFecha}
               onChange={(e) => setFormatoFecha(e.target.value as any)}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 font-mono text-xs"
+              className="bg-[#FFFFFF] border border-[#111827] px-2 py-1 text-[#111827] tabular-nums text-[11px] focus:outline-none"
             >
               <option value="DD/MM/AAAA">DD/MM/AAAA</option>
               <option value="AAAA-MM-DD">AAAA-MM-DD</option>
@@ -272,69 +272,69 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
 
           {/* Opciones booleanas */}
           <div className="flex items-center gap-3 flex-wrap">
-            <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 select-none">
+            <label className="flex items-center gap-1.5 cursor-pointer text-[#111827] select-none">
               <input
                 type="checkbox"
                 checked={incluirCierre}
                 onChange={(e) => setIncluirCierre(e.target.checked)}
-                className="rounded text-blue-600"
+                className="accent-[#111827]"
               />
               <span>Incluir ajustes/cierre (00/09)</span>
             </label>
 
             <button
               onClick={() => setOcultarGlosa(!ocultarGlosa)}
-              className="flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium"
+              className="flex items-center gap-1 px-2 py-0.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold cursor-pointer"
             >
-              {ocultarGlosa ? <Eye className="w-3.5 h-3.5 text-blue-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+              {ocultarGlosa ? <Eye className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} /> : <EyeOff className="w-3.5 h-3.5 text-[#4B5563]" strokeWidth={1.5} />}
               <span>{ocultarGlosa ? 'Mostrar glosa' : 'Ocultar glosa'}</span>
             </button>
           </div>
         </div>
 
         {/* Interruptores de Impresión */}
-        <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+        <div className="pt-2 mt-2 border-t border-[#E5E7EB] flex items-center justify-between gap-3 text-[11px] text-[#4B5563]">
           <div className="flex items-center gap-4 flex-wrap">
-            <span className="font-semibold text-slate-600">Opciones de Impresión / PDF:</span>
-            <label className="flex items-center gap-1.5 cursor-pointer">
+            <span className="font-semibold text-[#111827]">Opciones de Impresión / PDF:</span>
+            <label className="flex items-center gap-1.5 cursor-pointer text-[#111827]">
               <input
                 type="checkbox"
                 checked={incluirFechaImpresion}
                 onChange={(e) => setIncluirFechaImpresion(e.target.checked)}
-                className="rounded text-blue-600"
+                className="accent-[#111827]"
               />
               <span>Fecha y hora</span>
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
+            <label className="flex items-center gap-1.5 cursor-pointer text-[#111827]">
               <input
                 type="checkbox"
                 checked={incluirUsuario}
                 onChange={(e) => setIncluirUsuario(e.target.checked)}
-                className="rounded text-blue-600"
+                className="accent-[#111827]"
               />
               <span>Usuario</span>
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
+            <label className="flex items-center gap-1.5 cursor-pointer text-[#111827]">
               <input
                 type="checkbox"
                 checked={incluirNumeroPagina}
                 onChange={(e) => setIncluirNumeroPagina(e.target.checked)}
-                className="rounded text-blue-600"
+                className="accent-[#111827]"
               />
               <span>N° de página</span>
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
+            <label className="flex items-center gap-1.5 cursor-pointer text-[#111827]">
               <input
                 type="checkbox"
                 checked={saltoPaginaPorSubdiario}
                 onChange={(e) => setSaltoPaginaPorSubdiario(e.target.checked)}
-                className="rounded text-blue-600"
+                className="accent-[#111827]"
               />
               <span>Salto de pág. por subdiario</span>
             </label>
           </div>
 
-          <span className="font-mono text-slate-400">
+          <span className="tabular-nums text-[#111827] font-semibold">
             {reporte.totalVouchers} vouchers contabilizados
           </span>
         </div>
@@ -342,44 +342,44 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
 
       {/* 3. Banner de Cuadre General y Consistencia con Hoja de Trabajo */}
       {subdiariosVisibles.length === 0 || (reporte.totalGeneralDebito === 0 && reporte.totalGeneralCredito === 0) ? (
-        <div className="p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono shadow-xs bg-slate-50 border-slate-200 text-slate-700">
+        <div className="px-3 py-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-2">
-            <Info className="w-5 h-5 text-slate-500 shrink-0" />
-            <span className="font-bold text-sm font-sans">
+            <Info className="w-4 h-4 text-[#111827] shrink-0" strokeWidth={1.5} />
+            <span className="font-bold">
               Sin movimientos en este período
             </span>
           </div>
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap tabular-nums">
             <span>Total Débito: <strong>S/ 0.00</strong></span>
             <span>Total Crédito: <strong>S/ 0.00</strong></span>
-            <span className="font-semibold bg-white px-2.5 py-1 rounded-lg border border-slate-200 text-slate-500">
+            <span className="font-semibold bg-[#FFFFFF] px-2 py-0.5 border border-[#111827] text-[#111827]">
               Diferencia: S/ 0.00
             </span>
           </div>
         </div>
       ) : (
-        <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono shadow-xs ${
+        <div className={`px-3 py-2 border flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] bg-[#FFFFFF] ${
           reporte.estaCuadrado
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-            : 'bg-rose-50 border-rose-300 text-rose-900'
+            ? 'border-[#111827] text-[#111827]'
+            : 'border-[#B91C1C] text-[#B91C1C]'
         }`}>
           <div className="flex items-center gap-2">
             {reporte.estaCuadrado ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#111827] shrink-0" strokeWidth={1.5} />
             ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0" strokeWidth={1.5} />
             )}
-            <span className="font-bold text-sm font-sans">
+            <span className="font-bold">
               {reporte.estaCuadrado 
                 ? 'Libro Diario Cuadrado (Total Débito = Total Crédito) — Consistente con Hoja de Trabajo' 
                 : 'Advertencia: Descuadre en el Libro Diario'}
             </span>
           </div>
 
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap tabular-nums">
             <span>Total Débito: <strong>S/ {reporte.totalGeneralDebito.toFixed(2)}</strong></span>
             <span>Total Crédito: <strong>S/ {reporte.totalGeneralCredito.toFixed(2)}</strong></span>
-            <span className="font-bold bg-white px-2.5 py-1 rounded-lg border border-slate-200 text-slate-900">
+            <span className={`font-bold bg-[#FFFFFF] px-2 py-0.5 border ${reporte.estaCuadrado ? 'border-[#111827] text-[#111827]' : 'border-[#B91C1C] text-[#B91C1C]'}`}>
               Diferencia: S/ {reporte.diferenciaGeneral.toFixed(2)}
             </span>
           </div>
@@ -402,62 +402,62 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
         />
       )}
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {subdiariosVisibles.map((sub) => (
           <div 
             key={sub.codigo}
-            className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs"
+            className="bg-[#FFFFFF] border border-[#111827] overflow-hidden"
           >
             {/* Encabezado del Subdiario */}
-            <div className="bg-slate-800 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-3">
-                <span className="px-2 py-0.5 rounded-md bg-blue-500 font-mono font-bold text-white text-[11px]">
+            <div className="bg-[#FFFFFF] text-[#111827] px-3 py-2 border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2.5">
+                <span className="px-1.5 py-0.5 border border-[#111827] bg-[#FFFFFF] font-bold text-[#111827] text-[10.5px] tabular-nums">
                   SUBDIARIO {sub.codigo}
                 </span>
-                <span className="font-bold text-sm tracking-wide">
+                <span className="font-bold text-[11px] text-[#111827] tracking-wide">
                   {sub.descripcion}
                 </span>
-                <span className="text-slate-400 text-xs font-mono">
+                <span className="text-[#4B5563] text-[11px] tabular-nums">
                   ({sub.vouchers.length} vouchers)
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 font-mono text-xs">
-                <span>Débito: S/ {sub.totalDebitoSubdiario.toFixed(2)}</span>
-                <span>Crédito: S/ {sub.totalCreditoSubdiario.toFixed(2)}</span>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${sub.cuadrado ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
+              <div className="flex items-center gap-4 tabular-nums text-[11px]">
+                <span>Débito: <strong>S/ {sub.totalDebitoSubdiario.toFixed(2)}</strong></span>
+                <span>Crédito: <strong>S/ {sub.totalCreditoSubdiario.toFixed(2)}</strong></span>
+                <span className={`px-1.5 py-0.5 border text-[10px] font-bold bg-[#FFFFFF] ${sub.cuadrado ? 'border-[#111827] text-[#111827]' : 'border-[#B91C1C] text-[#B91C1C]'}`}>
                   {sub.cuadrado ? 'CUADRADO' : 'DESCUADRADO'}
                 </span>
               </div>
             </div>
 
             {/* Lista de Vouchers del Subdiario */}
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-[#E5E7EB]">
               {sub.vouchers.map((voucher) => (
                 <div 
                   key={voucher.numeroVoucher} 
-                  className="p-4 space-y-2 hover:bg-slate-50/50 transition cursor-default"
+                  className="p-3 space-y-2 bg-[#FFFFFF] cursor-default"
                   onDoubleClick={() => handleVoucherDoubleClick(voucher.numeroVoucher)}
                   title="Doble clic para ver/editar asiento"
                 >
                   {/* Encabezado del Voucher */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200 font-mono">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-[#FFFFFF] pb-1.5 border-b border-[#E5E7EB]">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#111827] bg-[#FFFFFF] px-1.5 py-0.5 border border-[#111827] tabular-nums">
                         VOUCHER: {voucher.numeroVoucher}
                       </span>
-                      <span className="text-slate-500 text-[11px]">
-                        CUO: <strong>{voucher.cuo}</strong> (PLE 5.1)
+                      <span className="text-[#4B5563] text-[11px] tabular-nums">
+                        CUO: <strong className="text-[#111827]">{voucher.cuo}</strong> (PLE 5.1)
                       </span>
-                      <span className="text-slate-300">|</span>
-                      <span className="text-slate-600 font-sans font-medium">
+                      <span className="text-[#D1D5DB]">|</span>
+                      <span className="text-[#111827] font-medium">
                         {voucher.glosa}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-slate-500">Fecha: {voucher.fecha}</span>
-                      <span className="text-slate-400 font-sans text-[10px]">
+                      <span className="text-[#4B5563] tabular-nums">Fecha: {voucher.fecha}</span>
+                      <span className="text-[#6B7280] text-[10px]">
                         (Doble clic para abrir)
                       </span>
                     </div>
@@ -465,53 +465,53 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
 
                   {/* Tabla de Líneas del Asiento */}
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs font-mono">
-                      <thead className="text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200 bg-white">
+                    <table className="w-full text-left border-collapse text-[11px] tabular-nums">
+                      <thead className="bg-[#FFFFFF] text-[#111827] uppercase text-[10.5px] font-bold border-b border-[#111827]">
                         <tr>
-                          <th className="py-1.5 px-3 w-24">Fecha</th>
-                          <th className="py-1.5 px-3 w-28">Código PCGE</th>
-                          <th className="py-1.5 px-3">Denominación de la Cuenta</th>
-                          {!ocultarGlosa && <th className="py-1.5 px-3">Concepto (Glosa)</th>}
-                          <th className="py-1.5 px-3 text-right w-28">Débito (S/)</th>
-                          <th className="py-1.5 px-3 text-right w-28">Crédito (S/)</th>
+                          <th className="py-1.5 px-2.5 w-24">Fecha</th>
+                          <th className="py-1.5 px-2.5 w-28">Código PCGE</th>
+                          <th className="py-1.5 px-2.5">Denominación de la Cuenta</th>
+                          {!ocultarGlosa && <th className="py-1.5 px-2.5">Concepto (Glosa)</th>}
+                          <th className="py-1.5 px-2.5 text-right w-28">Débito (S/)</th>
+                          <th className="py-1.5 px-2.5 text-right w-28">Crédito (S/)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                      <tbody className="text-[#111827]">
                         {voucher.lineas.map((linea) => (
-                          <tr key={linea.linea} className="hover:bg-blue-50/30">
-                            <td className="py-1.5 px-3 text-slate-500 text-[11px]">
+                          <tr key={linea.linea} className="bg-[#FFFFFF] hover:bg-[#F9FAFB] border-b border-[#E5E7EB]">
+                            <td className="py-1.5 px-2.5 text-[#4B5563] text-[11px]">
                               {linea.fechaEmision}
                             </td>
-                            <td className="py-1.5 px-3 font-bold text-blue-700">
+                            <td className="py-1.5 px-2.5 font-bold text-[#111827]">
                               {linea.codigoCuenta}
                             </td>
-                            <td className="py-1.5 px-3 font-sans text-slate-900 font-medium">
+                            <td className="py-1.5 px-2.5 text-[#111827] font-medium">
                               {linea.nombreCuenta}
                             </td>
                             {!ocultarGlosa && (
-                              <td className="py-1.5 px-3 text-slate-500 text-[11px] truncate max-w-xs">
+                              <td className="py-1.5 px-2.5 text-[#4B5563] text-[11px] truncate max-w-xs">
                                 {linea.concepto}
                               </td>
                             )}
-                            <td className="py-1.5 px-3 text-right font-medium text-slate-900">
+                            <td className="py-1.5 px-2.5 text-right font-medium text-[#111827]">
                               {linea.debito > 0 ? linea.debito.toFixed(2) : '-'}
                             </td>
-                            <td className="py-1.5 px-3 text-right font-medium text-slate-900">
+                            <td className="py-1.5 px-2.5 text-right font-medium text-[#111827]">
                               {linea.credito > 0 ? linea.credito.toFixed(2) : '-'}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                       {/* Fila TOTAL COMPROBANTE */}
-                      <tfoot className="bg-slate-50/80 border-t border-slate-200 font-bold text-slate-900">
+                      <tfoot className="bg-[#FFFFFF] border-t border-b border-[#111827] font-bold text-[#111827]">
                         <tr>
-                          <td colSpan={ocultarGlosa ? 3 : 4} className="py-1.5 px-3 text-right uppercase text-[10px] text-slate-500 font-sans">
+                          <td colSpan={ocultarGlosa ? 3 : 4} className="py-1.5 px-2.5 text-right uppercase text-[10.5px] text-[#111827]">
                             TOTAL COMPROBANTE ({voucher.numeroVoucher}):
                           </td>
-                          <td className="py-1.5 px-3 text-right text-emerald-800">
+                          <td className="py-1.5 px-2.5 text-right text-[#111827] tabular-nums">
                             S/ {voucher.totalDebito.toFixed(2)}
                           </td>
-                          <td className="py-1.5 px-3 text-right text-emerald-800">
+                          <td className="py-1.5 px-2.5 text-right text-[#111827] tabular-nums">
                             S/ {voucher.totalCredito.toFixed(2)}
                           </td>
                         </tr>
@@ -523,41 +523,41 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
             </div>
 
             {/* Fila TOTAL SUBDIARIO */}
-            <div className="bg-slate-100 px-5 py-3 border-t-2 border-slate-300 flex items-center justify-between text-xs font-mono font-bold text-slate-900">
-              <span className="uppercase font-sans">
+            <div className="bg-[#FFFFFF] px-3 py-2 border-t border-b border-[#111827] flex items-center justify-between text-[11px] tabular-nums font-bold text-[#111827]">
+              <span className="uppercase">
                 TOTAL SUBDIARIO {sub.codigo} — {sub.descripcion}:
               </span>
               <div className="flex items-center gap-6">
-                <span>Débito: <strong className="text-blue-900">S/ {sub.totalDebitoSubdiario.toFixed(2)}</strong></span>
-                <span>Crédito: <strong className="text-blue-900">S/ {sub.totalCreditoSubdiario.toFixed(2)}</strong></span>
+                <span>Débito: <strong>S/ {sub.totalDebitoSubdiario.toFixed(2)}</strong></span>
+                <span>Crédito: <strong>S/ {sub.totalCreditoSubdiario.toFixed(2)}</strong></span>
               </div>
             </div>
           </div>
         ))}
 
         {/* Fila TOTAL GENERAL DEL MES */}
-        <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
+        <div className="bg-[#FFFFFF] text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827] px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-4 tabular-nums">
           <div>
-            <span className="text-xs text-slate-400 font-sans uppercase font-bold tracking-wider block">
+            <span className="text-[10.5px] text-[#4B5563] uppercase font-bold tracking-wider block">
               Cierre de Movimientos del Período {periodo}
             </span>
-            <span className="text-base font-bold font-sans">
+            <span className="text-[13px] font-bold text-[#111827]">
               TOTAL GENERAL DEL LIBRO DIARIO
             </span>
           </div>
 
-          <div className="flex items-center gap-6 text-sm">
+          <div className="flex items-center gap-6 text-[11px]">
             <div>
-              <span className="text-xs text-slate-400 block font-sans">Total Débito:</span>
-              <span className="text-emerald-400 font-bold text-base">S/ {reporte.totalGeneralDebito.toFixed(2)}</span>
+              <span className="text-[10.5px] text-[#4B5563] block">Total Débito:</span>
+              <span className="text-[#111827] font-bold text-[12px]">S/ {reporte.totalGeneralDebito.toFixed(2)}</span>
             </div>
             <div>
-              <span className="text-xs text-slate-400 block font-sans">Total Crédito:</span>
-              <span className="text-emerald-400 font-bold text-base">S/ {reporte.totalGeneralCredito.toFixed(2)}</span>
+              <span className="text-[10.5px] text-[#4B5563] block">Total Crédito:</span>
+              <span className="text-[#111827] font-bold text-[12px]">S/ {reporte.totalGeneralCredito.toFixed(2)}</span>
             </div>
-            <div className="border-l border-slate-700 pl-4">
-              <span className="text-xs text-slate-400 block font-sans">Estado Cuadre:</span>
-              <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${reporte.estaCuadrado ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
+            <div className="border-l border-[#111827] pl-4">
+              <span className="text-[10.5px] text-[#4B5563] block">Estado Cuadre:</span>
+              <span className={`inline-block px-2 py-0.5 border text-[10.5px] font-bold bg-[#FFFFFF] ${reporte.estaCuadrado ? 'border-[#111827] text-[#111827]' : 'border-[#B91C1C] text-[#B91C1C]'}`}>
                 {reporte.estaCuadrado ? 'PARTIDA DOBLE EXACTA' : 'DESCUADRADO'}
               </span>
             </div>

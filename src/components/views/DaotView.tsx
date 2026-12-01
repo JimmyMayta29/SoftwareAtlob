@@ -152,7 +152,7 @@ export const DaotView: React.FC = () => {
       header: 'Tipo Operación',
       width: '120px',
       render: (r) => (
-        <span className="font-mono font-bold text-[11px] text-[#1E3A5F]">
+        <span className="font-mono font-bold text-[11px] text-[#111827]">
           {r.tipoOperacion === 'COSTO_GASTO' ? 'COSTO / GASTO' : 'INGRESO / VENTA'}
         </span>
       ),
@@ -165,20 +165,21 @@ export const DaotView: React.FC = () => {
         <div>
           <div>{r.razonSocial}</div>
           {r.excluidoManualmente && r.motivoExclusion && (
-            <div className="text-[10px] text-[#B45309] font-mono">Motivo depuración: {r.motivoExclusion}</div>
+            <div className="text-[10px] text-[#4B5563] font-mono">Motivo depuración: {r.motivoExclusion}</div>
           )}
         </div>
       ),
     },
-    { key: 'cantidadComprobantes', header: 'N° Comp.', width: '70px', align: 'right', render: (r) => r.cantidadComprobantes },
+    { key: 'cantidadComprobantes', header: 'N° Comp.', width: '70px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.cantidadComprobantes}</span> },
     {
       key: 'baseImponibleAcumulada',
       header: 'Base Neta (Sin IGV) S/',
       width: '145px',
       align: 'right',
-      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.baseImponibleAcumulada.toFixed(2)}</span>,
+      numeric: true,
+      render: (r) => <span className="font-mono font-bold text-[#111827] tabular-nums">{r.baseImponibleAcumulada.toFixed(2)}</span>,
     },
-    { key: 'igvExcluido', header: 'IGV Excluido S/', width: '110px', align: 'right', render: (r) => <span className="font-mono text-[#4B5563]">{r.igvExcluido.toFixed(2)}</span> },
+    { key: 'igvExcluido', header: 'IGV Excluido S/', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono text-[#4B5563] tabular-nums">{r.igvExcluido.toFixed(2)}</span> },
     {
       key: 'estado',
       header: `Umbral > S/ ${umbralDosUit.toLocaleString('es-PE')}`,
@@ -188,12 +189,12 @@ export const DaotView: React.FC = () => {
         const est = evaluarEstado(r);
         return (
           <span
-            className={`font-mono font-bold text-[11px] ${
+            className={`font-mono font-bold text-[10px] px-1.5 py-0.5 border bg-[#FFFFFF] rounded-none ${
               est === 'DECLARABLE'
-                ? 'text-[#1E6F42]'
+                ? 'border-[#111827] text-[#111827]'
                 : est === 'EXCLUIDO'
-                ? 'text-[#B45309]'
-                : 'text-[#4B5563]'
+                ? 'border-[#111827] text-[#B91C1C]'
+                : 'border-[#CBD5E1] text-[#4B5563]'
             }`}
           >
             {est}
@@ -211,7 +212,7 @@ export const DaotView: React.FC = () => {
           <button
             type="button"
             onClick={() => restaurarTercero(r.id)}
-            className="h-5 px-2 bg-[#ECFDF5] border border-[#1E6F42] text-[#1E6F42] text-[10px] font-bold"
+            className="h-5 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] rounded-none text-[10px] font-semibold cursor-pointer"
           >
             Reincorporar
           </button>
@@ -219,7 +220,7 @@ export const DaotView: React.FC = () => {
           <button
             type="button"
             onClick={() => setModalExclusionesItem(r)}
-            className="h-5 px-2 bg-[#FFFFFF] border border-[#D1D5DB] hover:bg-[#FEF3C7] text-[#111827] text-[10px]"
+            className="h-5 px-2 bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] rounded-none text-[10px] cursor-pointer"
           >
             Depurar
           </button>
@@ -230,7 +231,7 @@ export const DaotView: React.FC = () => {
   const totalBase = filasMostradas.reduce((s, r) => s + r.baseImponibleAcumulada, 0);
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         titulo="DAOT — Declaración Anual de Operaciones con Terceros (PDT 3500)"
         subtitulo="R.S. N° 024-2002/SUNAT: Acumulado anual por cliente/proveedor (Base neta sin IGV), umbral parametrizado en UIT y depuración auditada"
@@ -255,7 +256,7 @@ export const DaotView: React.FC = () => {
             <select
               value={anio}
               onChange={(e) => setAnio(e.target.value)}
-              className="h-6 px-2 text-[12px] font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+              className="h-6 px-2 text-[11px] font-mono bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] focus:outline-none"
             >
               <option value="2026">2026 (UIT S/ 5,500 — 2 UIT = S/ 11,000)</option>
               <option value="2025">2025 (UIT S/ 5,350 — 2 UIT = S/ 10,700)</option>
@@ -265,19 +266,19 @@ export const DaotView: React.FC = () => {
         }
       />
 
-      <div className="px-3 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] flex items-center justify-between text-[12px]">
-        <div className="flex items-center gap-1.5">
-          <Filter className="w-3.5 h-3.5 text-[#4B5563]" />
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2 flex items-center justify-between flex-wrap gap-2 text-[11px]">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <Filter className="w-3.5 h-3.5 text-[#4B5563]" strokeWidth={1.5} />
           <span className="text-[11px] text-[#4B5563]">Vista:</span>
           {(['DECLARABLES', 'TODOS', 'COSTO_GASTO', 'INGRESO'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setFiltroTipo(t)}
-              className={`h-6 px-2.5 text-[11px] border ${
+              className={`h-6 px-2.5 text-[11px] border rounded-none cursor-pointer ${
                 filtroTipo === t
-                  ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F] font-bold'
-                  : 'bg-[#FFFFFF] text-[#111827] border-[#D1D5DB]'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               {t === 'DECLARABLES'
@@ -290,12 +291,12 @@ export const DaotView: React.FC = () => {
             </button>
           ))}
         </div>
-        <div className="text-[11px] text-[#4B5563] font-mono">
-          <strong>UIT {anio}:</strong> S/ {uit.toFixed(2)} | <strong>Umbral (2 UIT):</strong> S/ {umbralDosUit.toFixed(2)}
+        <div className="text-[11px] text-[#4B5563] font-mono tabular-nums">
+          <strong className="text-[#111827]">UIT {anio}:</strong> S/ {uit.toFixed(2)} | <strong className="text-[#111827]">Umbral (2 UIT):</strong> S/ {umbralDosUit.toFixed(2)}
         </div>
       </div>
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 overflow-hidden flex flex-col">
         <TablaDensa
           columnas={columnas}
           datos={filasMostradas}
@@ -317,14 +318,14 @@ export const DaotView: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalExclusionesItem(null)}
-              className="h-6 px-3 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px]"
+              className="h-6 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] rounded-none text-[11px] cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={confirmarExclusion}
-              className="h-6 px-3 bg-[#1E3A5F] text-[#FFFFFF] text-[12px] font-bold"
+              className="h-6 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
             >
               Confirmar Depuración
             </button>
@@ -332,10 +333,10 @@ export const DaotView: React.FC = () => {
         }
       >
         {modalExclusionesItem && (
-          <div className="space-y-2 text-[12px]">
-            <div className="p-2 bg-[#F5F7FA] border border-[#D1D5DB]">
-              <div className="font-bold text-[#1E3A5F]">{modalExclusionesItem.razonSocial}</div>
-              <div className="font-mono text-[11px] text-[#4B5563]">
+          <div className="space-y-2 text-[11px]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
+              <div className="font-bold text-[#111827]">{modalExclusionesItem.razonSocial}</div>
+              <div className="font-mono text-[11px] text-[#4B5563] tabular-nums">
                 RUC: {modalExclusionesItem.numeroDoc} · Base acumulada: S/ {modalExclusionesItem.baseImponibleAcumulada.toFixed(2)}
               </div>
             </div>
@@ -347,7 +348,7 @@ export const DaotView: React.FC = () => {
                 type="text"
                 value={motivoInput}
                 onChange={(e) => setMotivoInput(e.target.value)}
-                className="w-full h-6 px-2 text-[12px] border border-[#1E3A5F] bg-[#FFFFFF]"
+                className="w-full h-6 px-2 text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
               />
             </div>
           </div>

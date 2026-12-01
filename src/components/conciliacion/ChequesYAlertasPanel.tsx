@@ -66,17 +66,15 @@ const UNIDAD_REDONDEO_ITF_DEC = new Decimal('0.05');
 
 function badgeEstadoChequeClase(estado: EstadoChequeBancarioV2): string {
   switch (estado) {
-    case 'COBRADO':
-      return 'bg-[#ECFDF5] text-[#1E6F42] border-[#1E6F42]';
-    case 'ENTREGADO':
-      return 'bg-[#EFF6FF] text-[#1E3A5F] border-[#1E3A5F]';
     case 'VENCIDO':
-      return 'bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C]';
     case 'ANULADO':
-      return 'bg-[#F3F4F6] text-[#4B5563] border-[#9CA3AF]';
+      return 'bg-[#FFFFFF] text-[#B91C1C] border-[#B91C1C]';
+    case 'COBRADO':
+    case 'ENTREGADO':
+      return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
     case 'GIRADO':
     default:
-      return 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]';
+      return 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]';
   }
 }
 
@@ -415,9 +413,9 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         width: '105px',
         render: (c) => (
           <div>
-            <div className="font-mono font-bold text-[#1E3A5F]">{c.numeroCheque}</div>
+            <div className="font-mono font-bold text-[#111827]">{c.numeroCheque}</div>
             {c.esNoNegociable && (
-              <span className="inline-block px-1 py-0 text-[9px] bg-[#ECFDF5] text-[#1E6F42] border border-[#1E6F42]">
+              <span className="inline-block px-1 py-0 text-[9px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
                 NO NEGOC.
               </span>
             )}
@@ -439,12 +437,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         header: 'Giro / Vencimiento',
         width: '130px',
         render: (c) => (
-          <div className="font-mono text-[10px] space-y-0.5">
+          <div className="font-mono text-[10px] space-y-0.5 text-[#111827]">
             <div>Giro: {c.fechaGiro}</div>
             {c.fechaVencimiento && (
               <div className="text-[#4B5563]">Venc: {c.fechaVencimiento}</div>
             )}
-            {c.fechaCobro && <div className="text-[#1E6F42]">Cobr: {c.fechaCobro}</div>}
+            {c.fechaCobro && <div className="text-[#111827] font-semibold">Cobr: {c.fechaCobro}</div>}
           </div>
         ),
       },
@@ -455,7 +453,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         align: 'right',
         numeric: true,
         render: (c) => (
-          <span className="font-mono font-bold text-[#111827]">
+          <span className="font-mono font-bold text-[#111827] tabular-nums">
             {formatearMonedaExacta(c.monto, c.moneda)}
           </span>
         ),
@@ -466,7 +464,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         width: '100px',
         render: (c) => (
           <span
-            className={`inline-block px-1.5 py-0.5 text-[10px] font-bold border ${badgeEstadoChequeClase(
+            className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold border rounded-none ${badgeEstadoChequeClase(
               c.estado
             )}`}
           >
@@ -482,7 +480,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         render: (c) => {
           if (c.estado === 'COBRADO' || c.estado === 'ANULADO') {
             return (
-              <span className="text-[10px] text-[#6B7280] font-mono">
+              <span className="text-[10px] text-[#4B5563] font-mono">
                 {c.extractoLineaId ? 'Vinculado a extracto' : 'Estado final'}
               </span>
             );
@@ -494,7 +492,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   type="button"
                   disabled={escrituraChequesBloqueada}
                   onClick={() => abrirTransicionCheque(c, 'ENTREGADO')}
-                  className="h-5 px-1.5 bg-[#FFFFFF] hover:bg-[#EFF6FF] disabled:opacity-50 text-[#1E3A5F] border border-[#1E3A5F] text-[10px] cursor-pointer disabled:cursor-not-allowed rounded-none"
+                  className="h-5 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#111827] border border-[#111827] text-[10px] cursor-pointer disabled:cursor-not-allowed rounded-none"
                 >
                   Entregar
                 </button>
@@ -504,7 +502,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   type="button"
                   disabled={escrituraChequesBloqueada}
                   onClick={() => abrirTransicionCheque(c, 'COBRADO')}
-                  className="h-5 px-1.5 bg-[#ECFDF5] hover:bg-[#D1FAE5] disabled:opacity-50 text-[#1E6F42] border border-[#1E6F42] text-[10px] font-bold cursor-pointer disabled:cursor-not-allowed rounded-none"
+                  className="h-5 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#111827] border border-[#111827] text-[10px] font-semibold cursor-pointer disabled:cursor-not-allowed rounded-none"
                 >
                   Cobrar
                 </button>
@@ -514,7 +512,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   type="button"
                   disabled={escrituraChequesBloqueada}
                   onClick={() => abrirTransicionCheque(c, 'VENCIDO')}
-                  className="h-5 px-1.5 bg-[#FEF3C7] hover:bg-[#FDE68A] disabled:opacity-50 text-[#B45309] border border-[#B45309] text-[10px] cursor-pointer disabled:cursor-not-allowed rounded-none"
+                  className="h-5 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#111827] border border-[#111827] text-[10px] cursor-pointer disabled:cursor-not-allowed rounded-none"
                 >
                   Marcar vencido
                 </button>
@@ -523,7 +521,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                 type="button"
                 disabled={escrituraChequesBloqueada}
                 onClick={() => abrirTransicionCheque(c, 'ANULADO')}
-                className="h-5 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:opacity-50 text-[#B91C1C] border border-[#D1D5DB] text-[10px] cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-5 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#B91C1C] border border-[#111827] text-[10px] cursor-pointer disabled:cursor-not-allowed rounded-none"
               >
                 Anular
               </button>
@@ -544,12 +542,10 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         width: '150px',
         render: (p) => (
           <div>
-            <div className="font-mono font-bold text-[#1E3A5F] text-[11px]">{p.codigo}</div>
+            <div className="font-mono font-bold text-[#111827] text-[11px]">{p.codigo}</div>
             <span
-              className={`inline-block px-1 py-0 text-[9px] border ${
-                p.esSistema
-                  ? 'bg-[#EFF6FF] text-[#1E3A5F] border-[#1E3A5F]'
-                  : 'bg-[#F5F7FA] text-[#374151] border-[#D1D5DB]'
+              className={`inline-block px-1 py-0 text-[9px] font-semibold border bg-[#FFFFFF] border-[#111827] rounded-none ${
+                p.esSistema ? 'text-[#4B5563]' : 'text-[#111827]'
               }`}
             >
               {p.esSistema ? 'Sistema' : 'Empresa'}
@@ -571,14 +567,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         key: 'tipoOperacion',
         header: 'Tipo Operación',
         width: '150px',
-        render: (p) => <span className="font-mono text-[10px]">{p.tipoOperacion}</span>,
+        render: (p) => <span className="font-mono text-[10px] text-[#111827]">{p.tipoOperacion}</span>,
       },
       {
         key: 'cuentaContrapartidaCodigo',
         header: 'PCGE / Subd.',
         width: '105px',
         render: (p) => (
-          <div className="font-mono text-[11px]">
+          <div className="font-mono text-[11px] text-[#111827]">
             <div>{p.cuentaContrapartidaCodigo || 'Config'}</div>
             <div className="text-[10px] text-[#4B5563]">Subd. {p.subdiarioCodigo}</div>
           </div>
@@ -591,10 +587,8 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         align: 'center',
         render: (p) => (
           <span
-            className={`px-1.5 py-0.5 text-[10px] font-bold border ${
-              p.activo
-                ? 'bg-[#ECFDF5] text-[#1E6F42] border-[#1E6F42]'
-                : 'bg-[#F3F4F6] text-[#4B5563] border-[#9CA3AF]'
+            className={`px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] border-[#111827] rounded-none ${
+              p.activo ? 'text-[#111827]' : 'text-[#4B5563]'
             }`}
           >
             {p.activo ? 'ACTIVA' : 'INACTIVA'}
@@ -608,7 +602,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         align: 'center',
         render: (p) =>
           p.esSistema || !puedeEditarPlantillas ? (
-            <span className="text-[10px] text-[#9CA3AF]">
+            <span className="text-[10px] text-[#4B5563]">
               {p.esSistema ? 'Predefinida' : 'Solo lectura'}
             </span>
           ) : confirmEliminarPlantillaId === p.id ? (
@@ -624,14 +618,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                     // Notificado por toast
                   }
                 }}
-                className="h-6 px-2 bg-[#B91C1C] text-[#FFFFFF] text-[10px] font-bold cursor-pointer rounded-none"
+                className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] border border-[#111827] text-[10px] font-semibold cursor-pointer rounded-none"
               >
                 Confirmar
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmEliminarPlantillaId(null)}
-                className="h-6 px-1.5 bg-[#FFFFFF] border border-[#D1D5DB] text-[10px] cursor-pointer rounded-none"
+                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] text-[10px] cursor-pointer rounded-none"
               >
                 No
               </button>
@@ -641,7 +635,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
               <button
                 type="button"
                 onClick={() => abrirEditarPlantilla(p)}
-                className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#E8ECF1] border border-[#D1D5DB] text-[10px] inline-flex items-center gap-1 cursor-pointer rounded-none"
+                className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] text-[10px] inline-flex items-center gap-1 cursor-pointer rounded-none"
               >
                 <Edit3 className="w-3 h-3" />
                 <span>Editar</span>
@@ -649,7 +643,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmEliminarPlantillaId(p.id)}
-                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#D1D5DB] cursor-pointer rounded-none"
+                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] border border-[#111827] cursor-pointer rounded-none"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -676,7 +670,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         <button
           type="button"
           onClick={onCerrar}
-          className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#E8ECF1] text-[#111827] border border-[#D1D5DB] text-[12px] cursor-pointer rounded-none"
+          className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
         >
           Cerrar
         </button>
@@ -684,24 +678,24 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
     >
       <div className="space-y-3">
         {/* Pestañas superiores */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D5DB] pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111827] pb-2">
           <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => setTab('ALERTAS')}
-              className={`h-7 px-3 text-[12px] border inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-[#111827] inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
                 tab === 'ALERTAS'
-                  ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F] font-bold'
-                  : 'bg-[#F5F7FA] text-[#111827] border-[#D1D5DB] hover:bg-[#E8ECF1]'
+                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Alertas Tributarias y Control</span>
               <span
-                className={`px-1.5 py-0 text-[10px] font-mono font-bold ${
+                className={`px-1.5 py-0 text-[10px] font-mono font-semibold border bg-[#FFFFFF] rounded-none ${
                   totalAlertas > 0
-                    ? 'bg-[#B91C1C] text-[#FFFFFF]'
-                    : 'bg-[#E5E7EB] text-[#4B5563]'
+                    ? 'text-[#B91C1C] border-[#B91C1C]'
+                    : 'text-[#4B5563] border-[#111827]'
                 }`}
               >
                 {totalAlertas}
@@ -711,10 +705,10 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             <button
               type="button"
               onClick={() => setTab('CHEQUES')}
-              className={`h-7 px-3 text-[12px] border inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-[#111827] inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
                 tab === 'CHEQUES'
-                  ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F] font-bold'
-                  : 'bg-[#F5F7FA] text-[#111827] border-[#D1D5DB] hover:bg-[#E8ECF1]'
+                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               <CreditCard className="w-3.5 h-3.5" />
@@ -724,10 +718,10 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             <button
               type="button"
               onClick={() => setTab('PLANTILLAS')}
-              className={`h-7 px-3 text-[12px] border inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-[#111827] inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
                 tab === 'PLANTILLAS'
-                  ? 'bg-[#1E3A5F] text-[#FFFFFF] border-[#1E3A5F] font-bold'
-                  : 'bg-[#F5F7FA] text-[#111827] border-[#D1D5DB] hover:bg-[#E8ECF1]'
+                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
               }`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -742,7 +736,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         {tab === 'ALERTAS' && (
           <div className="space-y-3">
             {errorAlertas ? (
-              <div className="p-2.5 bg-[#FEF2F2] border border-[#B91C1C] text-[#991B1B] text-[12px]">
+              <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
                 {extraerMensajeErrorConciliacion(
                   errorAlertas,
                   'No se pudieron cargar las alertas de control.'
@@ -751,21 +745,21 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             ) : null}
 
             {/* Badges resumen: ITF esperado vs cobrado, Bancarización, Cheques antiguos */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[12px]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px]">
               <div
-                className={`p-2.5 border ${
+                className={`p-2.5 bg-[#FFFFFF] border rounded-none ${
                   resumenItf.hayDesviacion || (alertasControl?.itfPendientes.length ?? 0) > 0
-                    ? 'bg-[#FEF3C7] border-[#B45309]'
-                    : 'bg-[#ECFDF5] border-[#1E6F42]'
+                    ? 'border-[#111827]'
+                    : 'border-[#111827]'
                 }`}
               >
                 <div className="text-[11px] font-bold text-[#111827] flex items-center justify-between">
                   <span>ITF Esperado (0.005%) vs Cobrado</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 bg-[#FFFFFF] border border-[#D1D5DB]">
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
                     {alertasControl?.itfPendientes.length ?? 0} alerta(s)
                   </span>
                 </div>
-                <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11px] font-mono">
+                <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11px] font-mono tabular-nums">
                   <div>
                     <div className="text-[10px] text-[#4B5563]">Esperado</div>
                     <div className="font-bold text-[#111827]">
@@ -774,13 +768,13 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   </div>
                   <div>
                     <div className="text-[10px] text-[#4B5563]">Cobrado</div>
-                    <div className="font-bold text-[#1E3A5F]">
+                    <div className="font-bold text-[#111827]">
                       {formatearMonedaExacta(resumenItf.cobrado, moneda)}
                     </div>
                   </div>
                   <div>
                     <div className="text-[10px] text-[#4B5563]">Pend. Contab.</div>
-                    <div className="font-bold text-[#B45309]">
+                    <div className="font-bold text-[#111827]">
                       {formatearMonedaExacta(
                         alertasControl?.totalItfPendiente ?? '0.00',
                         moneda
@@ -791,44 +785,56 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
               </div>
 
               <div
-                className={`p-2.5 border ${
+                className={`p-2.5 bg-[#FFFFFF] border rounded-none ${
                   (alertasControl?.alertasBancarizacion.length ?? 0) > 0
-                    ? 'bg-[#FEF2F2] border-[#B91C1C]'
-                    : 'bg-[#ECFDF5] border-[#1E6F42]'
+                    ? 'border-[#B91C1C]'
+                    : 'border-[#111827]'
                 }`}
               >
                 <div className="text-[11px] font-bold text-[#111827] flex items-center justify-between">
                   <span>Bancarización Ley 28194</span>
                   <span
-                    className={`font-mono text-[10px] px-1.5 py-0.5 border font-bold ${
+                    className={`font-mono text-[10px] px-1.5 py-0.5 border bg-[#FFFFFF] font-semibold rounded-none ${
                       (alertasControl?.alertasBancarizacion.length ?? 0) > 0
-                        ? 'bg-[#B91C1C] text-[#FFFFFF] border-[#B91C1C]'
-                        : 'bg-[#FFFFFF] text-[#1E6F42] border-[#1E6F42]'
+                        ? 'text-[#B91C1C] border-[#B91C1C]'
+                        : 'text-[#111827] border-[#111827]'
                     }`}
                   >
                     {alertasControl?.alertasBancarizacion.length ?? 0} alerta(s)
                   </span>
                 </div>
-                <div className="mt-1.5 text-[11px] text-[#374151]">
-                  Umbral legal vigente: <strong>S/ 2,000.00</strong> o{' '}
-                  <strong>US$ 500.00</strong> (medios bancarios / cheques No Negociables).
+                <div className="mt-1.5 text-[11px] text-[#4B5563]">
+                  Umbral legal vigente: <strong className="text-[#111827]">S/ 2,000.00</strong> o{' '}
+                  <strong className="text-[#111827]">US$ 500.00</strong> (medios bancarios / cheques No Negociables).
                 </div>
               </div>
 
               <div
-                className={`p-2.5 border ${
+                className={`p-2.5 bg-[#FFFFFF] border rounded-none ${
                   (alertasControl?.chequesAntiguedad.length ?? 0) > 0
-                    ? 'bg-[#FEF3C7] border-[#B45309]'
-                    : 'bg-[#ECFDF5] border-[#1E6F42]'
+                    ? 'border-[#B91C1C]'
+                    : 'border-[#111827]'
                 }`}
               >
                 <div className="text-[11px] font-bold text-[#111827] flex items-center justify-between">
                   <span>Cheques Antiguos / Vencidos</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 bg-[#FFFFFF] border border-[#D1D5DB] font-bold">
+                  <span
+                    className={`font-mono text-[10px] px-1.5 py-0.5 bg-[#FFFFFF] border font-semibold rounded-none ${
+                      (alertasControl?.chequesAntiguedad.length ?? 0) > 0
+                        ? 'text-[#B91C1C] border-[#B91C1C]'
+                        : 'text-[#111827] border-[#111827]'
+                    }`}
+                  >
                     {alertasControl?.chequesAntiguedad.length ?? 0} alerta(s)
                   </span>
                 </div>
-                <div className="mt-1.5 font-mono text-[12px] font-bold text-[#B45309]">
+                <div
+                  className={`mt-1.5 font-mono text-[11.5px] font-bold tabular-nums ${
+                    (alertasControl?.chequesAntiguedad.length ?? 0) > 0
+                      ? 'text-[#B91C1C]'
+                      : 'text-[#111827]'
+                  }`}
+                >
                   Total en alerta:{' '}
                   {formatearMonedaExacta(
                     alertasControl?.totalChequesNoCobradosAlerta ?? '0.00',
@@ -842,33 +848,33 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             </div>
 
             {cargandoAlertas ? (
-              <div className="p-4 text-center text-[12px] text-[#4B5563] border border-[#D1D5DB]">
+              <div className="p-4 text-center text-[11px] text-[#4B5563] bg-[#FFFFFF] border border-[#111827] rounded-none">
                 Evaluando controles tributarios y de antigüedad...
               </div>
             ) : (
               <div className="space-y-3">
                 {/* Detalle ITF pendiente */}
-                <div className="border border-[#D1D5DB]">
-                  <div className="px-2.5 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] font-bold text-[12px] text-[#1E3A5F] flex items-center justify-between">
+                <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
+                  <div className="px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#111827] font-bold text-[11px] text-[#111827] flex items-center justify-between">
                     <span>1. Control ITF (0.005%) — Líneas Pendientes y Desviaciones</span>
-                    <span className="font-mono text-[11px]">
+                    <span className="font-mono text-[11px] text-[#4B5563]">
                       {alertasControl?.itfPendientes.length ?? 0} registro(s)
                     </span>
                   </div>
                   {(alertasControl?.itfPendientes.length ?? 0) === 0 ? (
-                    <div className="p-2.5 text-[11px] text-[#1E6F42] flex items-center gap-1.5">
+                    <div className="p-2.5 text-[11px] text-[#111827] flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>No hay cargos ITF pendientes ni desviaciones significativas.</span>
                     </div>
                   ) : (
                     <table className="tabla-densa">
                       <thead>
-                        <tr>
-                          <th className="w-24 text-left">Fecha</th>
-                          <th className="text-left">Descripción</th>
-                          <th className="w-24 text-left">Cuenta PCGE</th>
-                          <th className="w-28 text-right tabular-nums">Monto</th>
-                          <th className="w-32 text-center">Acción</th>
+                        <tr className="bg-[#FFFFFF] border-b border-[#111827]">
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Fecha</th>
+                          <th className="text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Descripción</th>
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Cuenta PCGE</th>
+                          <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Monto</th>
+                          <th className="w-32 text-center text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Acción</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -880,12 +886,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                           return (
                             <tr
                               key={`${itf.extractoLineaId}-${i}`}
-                              className={i % 2 === 0 ? 'bg-[#FFFFFF]' : 'bg-[#F5F7FA]'}
+                              className="bg-[#FFFFFF] hover:bg-[#F8FAFC] border-b border-[#E5E7EB]"
                             >
-                              <td className="font-mono text-[11px]">{itf.fecha}</td>
-                              <td className="text-[11px]">{itf.descripcion}</td>
-                              <td className="font-mono text-[11px]">{itf.cuentaItfCodigo}</td>
-                              <td className="text-right font-mono font-bold text-[#B45309] tabular-nums">
+                              <td className="font-mono text-[11px] text-[#111827]">{itf.fecha}</td>
+                              <td className="text-[11px] text-[#111827]">{itf.descripcion}</td>
+                              <td className="font-mono text-[11px] text-[#111827]">{itf.cuentaItfCodigo}</td>
+                              <td className="text-right font-mono font-bold text-[11px] text-[#111827] tabular-nums">
                                 {formatearMonedaExacta(itf.monto, moneda)}
                               </td>
                               <td className="text-center">
@@ -896,12 +902,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                                       onCerrar();
                                       onAbrirAsientoLinea?.(lineaExtracto);
                                     }}
-                                    className="h-5 px-2 bg-[#1E3A5F] hover:bg-[#162C49] text-[#FFFFFF] text-[10px] font-bold cursor-pointer rounded-none"
+                                    className="h-5 px-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[10px] font-semibold cursor-pointer rounded-none"
                                   >
                                     Generar Asiento
                                   </button>
                                 ) : (
-                                  <span className="text-[10px] text-[#6B7280]">Revisar</span>
+                                  <span className="text-[10px] text-[#4B5563]">Revisar</span>
                                 )}
                               </td>
                             </tr>
@@ -913,15 +919,15 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                 </div>
 
                 {/* Detalle Bancarización Ley 28194 */}
-                <div className="border border-[#D1D5DB]">
-                  <div className="px-2.5 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] font-bold text-[12px] text-[#1E3A5F] flex items-center justify-between">
+                <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
+                  <div className="px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#111827] font-bold text-[11px] text-[#111827] flex items-center justify-between">
                     <span>2. Control de Bancarización Ley 28194 (S/ 2,000 / US$ 500)</span>
-                    <span className="font-mono text-[11px]">
+                    <span className="font-mono text-[11px] text-[#4B5563]">
                       {alertasControl?.alertasBancarizacion.length ?? 0} alerta(s)
                     </span>
                   </div>
                   {(alertasControl?.alertasBancarizacion.length ?? 0) === 0 ? (
-                    <div className="p-2.5 text-[11px] text-[#1E6F42] flex items-center gap-1.5">
+                    <div className="p-2.5 text-[11px] text-[#111827] flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>
                         Todas las operaciones por encima del umbral cuentan con medio bancario
@@ -931,26 +937,26 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   ) : (
                     <table className="tabla-densa">
                       <thead>
-                        <tr>
-                          <th className="w-24 text-left">Fecha</th>
-                          <th className="w-24 text-left">Severidad</th>
-                          <th className="text-left">Operación y Motivo Tributario</th>
-                          <th className="w-28 text-right tabular-nums">Monto / Umbral</th>
+                        <tr className="bg-[#FFFFFF] border-b border-[#111827]">
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Fecha</th>
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Severidad</th>
+                          <th className="text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Operación y Motivo Tributario</th>
+                          <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Monto / Umbral</th>
                         </tr>
                       </thead>
                       <tbody>
                         {alertasControl?.alertasBancarizacion.map((b, i) => (
                           <tr
                             key={`${b.referenciaId}-${i}`}
-                            className={i % 2 === 0 ? 'bg-[#FFFFFF]' : 'bg-[#F5F7FA]'}
+                            className="bg-[#FFFFFF] hover:bg-[#F8FAFC] border-b border-[#E5E7EB]"
                           >
-                            <td className="font-mono text-[11px]">{b.fecha}</td>
+                            <td className="font-mono text-[11px] text-[#111827]">{b.fecha}</td>
                             <td>
                               <span
-                                className={`px-1.5 py-0.5 text-[10px] font-bold border ${
+                                className={`px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] rounded-none ${
                                   b.severidad === 'CRITICA'
-                                    ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C]'
-                                    : 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]'
+                                    ? 'text-[#B91C1C] border-[#B91C1C]'
+                                    : 'text-[#111827] border-[#111827]'
                                 }`}
                               >
                                 {b.severidad}
@@ -983,50 +989,56 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                 </div>
 
                 {/* Detalle Cheques antiguos / vencidos */}
-                <div className="border border-[#D1D5DB]">
-                  <div className="px-2.5 py-1.5 bg-[#F5F7FA] border-b border-[#D1D5DB] font-bold text-[12px] text-[#1E3A5F] flex items-center justify-between">
+                <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
+                  <div className="px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#111827] font-bold text-[11px] text-[#111827] flex items-center justify-between">
                     <span>3. Cheques Girados por Vencer (≥ 20d) o Vencidos (&gt; 30d)</span>
-                    <span className="font-mono text-[11px]">
+                    <span className="font-mono text-[11px] text-[#4B5563]">
                       {alertasControl?.chequesAntiguedad.length ?? 0} alerta(s)
                     </span>
                   </div>
                   {(alertasControl?.chequesAntiguedad.length ?? 0) === 0 ? (
-                    <div className="p-2.5 text-[11px] text-[#1E6F42] flex items-center gap-1.5">
+                    <div className="p-2.5 text-[11px] text-[#111827] flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>No existen cheques pendientes con antigüedad crítica.</span>
                     </div>
                   ) : (
                     <table className="tabla-densa">
                       <thead>
-                        <tr>
-                          <th className="w-24 text-left">N° Cheque</th>
-                          <th className="text-left">Beneficiario / Motivo</th>
-                          <th className="w-24 text-left">Fecha Giro</th>
-                          <th className="w-20 text-right">Días</th>
-                          <th className="w-24 text-left">Estado</th>
-                          <th className="w-28 text-right tabular-nums">Monto</th>
+                        <tr className="bg-[#FFFFFF] border-b border-[#111827]">
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">N° Cheque</th>
+                          <th className="text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Beneficiario / Motivo</th>
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Fecha Giro</th>
+                          <th className="w-20 text-right text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Días</th>
+                          <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Estado</th>
+                          <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Monto</th>
                         </tr>
                       </thead>
                       <tbody>
                         {alertasControl?.chequesAntiguedad.map((ch, i) => (
                           <tr
                             key={`${ch.chequeId ?? ch.movimientoTesoreriaId ?? i}`}
-                            className={i % 2 === 0 ? 'bg-[#FFFFFF]' : 'bg-[#F5F7FA]'}
+                            className="bg-[#FFFFFF] hover:bg-[#F8FAFC] border-b border-[#E5E7EB]"
                           >
-                            <td className="font-mono font-bold text-[11px] text-[#1E3A5F]">
+                            <td className="font-mono font-bold text-[11px] text-[#111827]">
                               {ch.numeroCheque || 'Sin N°'}
                             </td>
                             <td>
                               <div className="text-[11px] font-medium text-[#111827]">
                                 {ch.beneficiario || 'Sin beneficiario'}
                               </div>
-                              <div className="text-[10px] text-[#B45309]">{ch.motivo}</div>
+                              <div
+                                className={`text-[10px] ${
+                                  ch.vencidoPlazoLegal ? 'text-[#B91C1C]' : 'text-[#4B5563]'
+                                }`}
+                              >
+                                {ch.motivo}
+                              </div>
                             </td>
-                            <td className="font-mono text-[11px]">{ch.fechaGiro}</td>
-                            <td className="text-right font-mono font-bold text-[11px]">
+                            <td className="font-mono text-[11px] text-[#111827]">{ch.fechaGiro}</td>
+                            <td className="text-right font-mono font-bold text-[11px] tabular-nums">
                               <span
                                 className={
-                                  ch.vencidoPlazoLegal ? 'text-[#B91C1C]' : 'text-[#B45309]'
+                                  ch.vencidoPlazoLegal ? 'text-[#B91C1C]' : 'text-[#111827]'
                                 }
                               >
                                 {ch.diasTranscurridos} d
@@ -1034,16 +1046,16 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                             </td>
                             <td>
                               <span
-                                className={`px-1 py-0.5 text-[9px] font-bold border ${
+                                className={`px-1 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] rounded-none ${
                                   ch.vencidoPlazoLegal
-                                    ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C]'
-                                    : 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]'
+                                    ? 'text-[#B91C1C] border-[#B91C1C]'
+                                    : 'text-[#111827] border-[#111827]'
                                 }`}
                               >
                                 {ch.estadoCheque}
                               </span>
                             </td>
-                            <td className="text-right font-mono font-bold text-[11px] tabular-nums">
+                            <td className="text-right font-mono font-bold text-[11px] text-[#111827] tabular-nums">
                               {formatearMonedaExacta(ch.monto, ch.moneda)}
                             </td>
                           </tr>
@@ -1063,14 +1075,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         {tab === 'CHEQUES' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px]">
-                <label className="font-bold text-[#374151]">Estado:</label>
+              <div className="flex items-center gap-2 text-[11px]">
+                <label className="font-bold text-[#111827]">Estado:</label>
                 <select
                   value={filtroEstadoCheque}
                   onChange={(e) =>
                     setFiltroEstadoCheque(e.target.value as EstadoChequeBancarioV2 | '')
                   }
-                  className="h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                  className="h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                 >
                   <option value="">Todos los estados</option>
                   {ESTADOS_CHEQUE_BANCARIO_V2.map((est) => (
@@ -1085,7 +1097,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                 <button
                   type="button"
                   onClick={abrirNuevoCheque}
-                  className="h-7 px-2.5 bg-[#1E3A5F] hover:bg-[#162C49] text-[#FFFFFF] border border-[#1E3A5F] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer rounded-none"
+                  className="h-7 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-none"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Registrar Cheque Girado</span>
@@ -1097,10 +1109,10 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             {mostrarFormCheque && (
               <form
                 onSubmit={handleRegistrarCheque}
-                className="p-3 bg-[#F5F7FA] border border-[#1E3A5F] space-y-2.5"
+                className="p-3 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[12px] text-[#1E3A5F]">
+                  <span className="font-bold text-[11.5px] text-[#111827]">
                     Nuevo Cheque Bancario Girado ({moneda})
                   </span>
                   <button
@@ -1113,14 +1125,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                 </div>
 
                 {errorFormCheque && (
-                  <div className="p-2 bg-[#FEF2F2] border border-[#B91C1C] text-[#B91C1C] text-[11px]">
+                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
                     {errorFormCheque}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       N° Cheque *
                     </label>
                     <input
@@ -1130,12 +1142,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={numeroCheque}
                       onChange={(e) => setNumeroCheque(e.target.value)}
                       placeholder="Ej. 0004512"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Beneficiario *
                     </label>
                     <input
@@ -1145,12 +1157,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={beneficiario}
                       onChange={(e) => setBeneficiario(e.target.value)}
                       placeholder="Razón social o nombre del beneficiario"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Monto ({moneda}) *
                     </label>
                     <input
@@ -1160,14 +1172,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={montoCheque}
                       onChange={(e) => setMontoCheque(e.target.value)}
                       placeholder="0.00"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-right text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-right tabular-nums text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-end">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Fecha de Giro *
                     </label>
                     <input
@@ -1175,41 +1187,41 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       required
                       value={fechaGiro}
                       onChange={(e) => setFechaGiro(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Fecha Entrega (Opc.)
                     </label>
                     <input
                       type="date"
                       value={fechaEntrega}
                       onChange={(e) => setFechaEntrega(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Vencimiento (Opc. +30d)
                     </label>
                     <input
                       type="date"
                       value={fechaVencimiento}
                       onChange={(e) => setFechaVencimiento(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div className="pb-1">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1E3A5F] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#111827] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={esNoNegociable}
                         onChange={(e) => setEsNoNegociable(e.target.checked)}
-                        className="w-3.5 h-3.5 accent-[#1E3A5F]"
+                        className="w-3.5 h-3.5 accent-[#111827]"
                       />
                       <span>Cláusula NO NEGOCIABLE</span>
                     </label>
@@ -1223,12 +1235,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                     value={observacionCheque}
                     onChange={(e) => setObservacionCheque(e.target.value)}
                     placeholder="Observación opcional..."
-                    className="flex-1 min-w-[220px] h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                    className="flex-1 min-w-[220px] h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                   />
                   <button
                     type="submit"
                     disabled={registrarChequeMutation.isPending}
-                    className="h-7 px-3 bg-[#1E3A5F] hover:bg-[#162C49] text-[#FFFFFF] border border-[#1E3A5F] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer rounded-none"
+                    className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>
@@ -1243,10 +1255,20 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             {transicionObjetivo && (
               <form
                 onSubmit={handleConfirmarTransicionCheque}
-                className="p-3 bg-[#EFF6FF] border-2 border-[#1E3A5F] space-y-2 text-[12px]"
+                className={`p-3 bg-[#FFFFFF] border space-y-2 text-[11px] rounded-none ${
+                  transicionObjetivo.estadoDestino === 'ANULADO'
+                    ? 'border-[#B91C1C]'
+                    : 'border-[#111827]'
+                }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="font-bold text-[#1E3A5F] flex items-center gap-1.5">
+                  <div
+                    className={`font-bold flex items-center gap-1.5 ${
+                      transicionObjetivo.estadoDestino === 'ANULADO'
+                        ? 'text-[#B91C1C]'
+                        : 'text-[#111827]'
+                    }`}
+                  >
                     {transicionObjetivo.estadoDestino === 'ANULADO' ? (
                       <Ban className="w-4 h-4 text-[#B91C1C]" />
                     ) : (
@@ -1270,7 +1292,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   {(transicionObjetivo.estadoDestino === 'ENTREGADO' ||
                     transicionObjetivo.estadoDestino === 'COBRADO') && (
                     <div>
-                      <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                      <label className="block text-[11px] font-bold text-[#111827] mb-1">
                         {transicionObjetivo.estadoDestino === 'ENTREGADO'
                           ? 'Fecha de Entrega'
                           : 'Fecha de Cobro'}
@@ -1279,20 +1301,20 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                         type="date"
                         value={fechaTransicion}
                         onChange={(e) => setFechaTransicion(e.target.value)}
-                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                       />
                     </div>
                   )}
 
                   {transicionObjetivo.estadoDestino === 'COBRADO' && (
                     <div className="md:col-span-2">
-                      <label className="block text-[11px] font-bold text-[#1E3A5F] mb-1">
+                      <label className="block text-[11px] font-bold text-[#111827] mb-1">
                         Vincular Línea de Extracto Bancario (Opcional)
                       </label>
                       <select
                         value={extractoLineaCobroId}
                         onChange={(e) => setExtractoLineaCobroId(e.target.value)}
-                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[11px] rounded-none"
+                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                       >
                         <option value="">-- Sin vincular línea de extracto --</option>
                         {lineasExtractoPendientesCargo.map((l) => (
@@ -1311,7 +1333,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       transicionObjetivo.estadoDestino === 'COBRADO' ? 'md:col-span-3' : 'md:col-span-2'
                     }
                   >
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Observación / Motivo (Opcional)
                     </label>
                     <input
@@ -1320,7 +1342,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={observacionTransicion}
                       onChange={(e) => setObservacionTransicion(e.target.value)}
                       placeholder="Detalle opcional de la transición..."
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
                 </div>
@@ -1329,17 +1351,17 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setTransicionObjetivo(null)}
-                    className="h-7 px-3 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] cursor-pointer rounded-none"
+                    className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={actualizarEstadoChequeMutation.isPending}
-                    className={`h-7 px-3 text-[#FFFFFF] border text-[12px] font-bold cursor-pointer rounded-none ${
+                    className={`h-7 px-3 border border-[#111827] text-[11px] font-semibold cursor-pointer disabled:opacity-50 rounded-none ${
                       transicionObjetivo.estadoDestino === 'ANULADO'
-                        ? 'bg-[#B91C1C] border-[#B91C1C]'
-                        : 'bg-[#1E3A5F] border-[#1E3A5F]'
+                        ? 'bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C]'
+                        : 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF]'
                     }`}
                   >
                     {actualizarEstadoChequeMutation.isPending
@@ -1373,17 +1395,17 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
         {/* ================================================================= */}
         {tab === 'PLANTILLAS' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="text-[#4B5563]">
                 Las plantillas predefinidas del sistema utilizan las cuentas configuradas en{' '}
-                <strong>Configuración V2</strong>. Puede agregar plantillas personalizadas por
+                <strong className="text-[#111827]">Configuración V2</strong>. Puede agregar plantillas personalizadas por
                 empresa.
               </div>
               {puedeEditarPlantillas && !mostrarFormPlantilla && (
                 <button
                   type="button"
                   onClick={abrirNuevaPlantilla}
-                  className="h-7 px-2.5 bg-[#1E3A5F] hover:bg-[#162C49] text-[#FFFFFF] border border-[#1E3A5F] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer rounded-none"
+                  className="h-7 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-none"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Nueva Plantilla</span>
@@ -1392,7 +1414,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             </div>
 
             {!puedeEditarPlantillas && (
-              <div className="p-2 bg-[#FEF3C7] border border-[#B45309] text-[#7C2D12] text-[11px] flex items-center gap-1.5">
+              <div className="p-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] flex items-center gap-1.5 rounded-none">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Solo usuarios con rol ADMINISTRADOR o CONTADOR pueden crear, modificar o eliminar
@@ -1404,10 +1426,10 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             {mostrarFormPlantilla && puedeEditarPlantillas && (
               <form
                 onSubmit={handleGuardarPlantilla}
-                className="p-3 bg-[#F5F7FA] border border-[#1E3A5F] space-y-2.5"
+                className="p-3 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[12px] text-[#1E3A5F]">
+                  <span className="font-bold text-[11.5px] text-[#111827]">
                     {plantillaEditandoId
                       ? 'Editar Plantilla de Asiento'
                       : 'Nueva Plantilla de Asiento'}
@@ -1425,14 +1447,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                 </div>
 
                 {errorFormPlantilla && (
-                  <div className="p-2 bg-[#FEF2F2] border border-[#B91C1C] text-[#B91C1C] text-[11px]">
+                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
                     {errorFormPlantilla}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Código *
                     </label>
                     <input
@@ -1443,12 +1465,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={codigoPlantilla}
                       onChange={(e) => setCodigoPlantilla(e.target.value)}
                       placeholder="Ej. COM_SWIFT"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] disabled:bg-[#F3F4F6] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] disabled:bg-[#F3F4F6] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Nombre *
                     </label>
                     <input
@@ -1458,12 +1480,12 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={nombrePlantilla}
                       onChange={(e) => setNombrePlantilla(e.target.value)}
                       placeholder="Ej. Comisión Transferencia SWIFT"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Tipo Operación *
                     </label>
                     <select
@@ -1471,7 +1493,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       onChange={(e) =>
                         setTipoOpPlantilla(e.target.value as TipoOperacionPlantillaV2)
                       }
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                     >
                       {TIPOS_OPERACION_PLANTILLA_V2.map((op) => (
                         <option key={op} value={op}>
@@ -1484,7 +1506,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-end">
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Cuenta Contrapartida PCGE (Opcional)
                     </label>
                     <div className="flex gap-1">
@@ -1494,14 +1516,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                         value={cuentaContraPlantilla}
                         onChange={(e) => setCuentaContraPlantilla(e.target.value)}
                         placeholder="Ej. 6391"
-                        className="w-28 h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                        className="w-28 h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                       />
                       <select
                         value=""
                         onChange={(e) => {
                           if (e.target.value) setCuentaContraPlantilla(e.target.value);
                         }}
-                        className="flex-1 h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[11px] rounded-none"
+                        className="flex-1 h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                       >
                         <option value="">
                           {cuentasContablesQuery.isLoading
@@ -1518,7 +1540,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#374151] mb-1">
+                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
                       Subdiario
                     </label>
                     <input
@@ -1527,17 +1549,17 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       value={subdiarioPlantilla}
                       onChange={(e) => setSubdiarioPlantilla(e.target.value)}
                       placeholder="05"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] font-mono text-[12px] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
                     />
                   </div>
 
                   <div className="pb-1">
-                    <label className="inline-flex items-center gap-1.5 text-[12px] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#111827] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={activoPlantilla}
                         onChange={(e) => setActivoPlantilla(e.target.checked)}
-                        className="w-3.5 h-3.5 accent-[#1E3A5F]"
+                        className="w-3.5 h-3.5 accent-[#111827]"
                       />
                       <span>Plantilla activa</span>
                     </label>
@@ -1552,14 +1574,14 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                     value={glosaPlantilla}
                     onChange={(e) => setGlosaPlantilla(e.target.value)}
                     placeholder="Glosa de plantilla (admite {descripcion}) *"
-                    className="flex-1 min-w-[240px] h-7 px-2 bg-[#FFFFFF] border border-[#D1D5DB] text-[12px] rounded-none"
+                    className="flex-1 min-w-[240px] h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
                   />
                   <button
                     type="submit"
                     disabled={
                       crearPlantillaMutation.isPending || actualizarPlantillaMutation.isPending
                     }
-                    className="h-7 px-3 bg-[#1E3A5F] hover:bg-[#162C49] text-[#FFFFFF] border border-[#1E3A5F] text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer rounded-none"
+                    className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>

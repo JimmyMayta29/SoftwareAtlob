@@ -85,7 +85,7 @@ export const CentrosCostoView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 bg-[#FFFFFF] text-[#111827] text-[11px]">
       <BarraHerramientasLocal
         tituloModulo="Centros de Costo y Destinos Analíticos (Elemento 9)"
         subtitulo="Transferencia automática desde gastos por naturaleza (Elemento 6) hacia cuentas analíticas (92/94/95/97 vs 79)"
@@ -101,7 +101,7 @@ export const CentrosCostoView: React.FC = () => {
             key: 'codigo',
             header: 'Código CC',
             width: '100px',
-            render: (c) => <span className="font-mono font-bold text-[#1D4ED8]">{c.codigo}</span>
+            render: (c) => <span className="font-mono font-bold text-[#111827]">{c.codigo}</span>
           },
           { key: 'nombre', header: 'Descripción del Centro de Costo' },
           {
@@ -109,14 +109,14 @@ export const CentrosCostoView: React.FC = () => {
             header: 'Cta. Destino Cargo (Debe)',
             width: '160px',
             align: 'center',
-            render: (c) => <span className="font-mono font-bold">{c.cuentaDestinoDebe}</span>
+            render: (c) => <span className="font-mono font-bold text-[#111827]">{c.cuentaDestinoDebe}</span>
           },
           {
             key: 'cuentaDestinoHaber',
             header: 'Cta. Transferencia (Haber)',
             width: '160px',
             align: 'center',
-            render: (c) => <span className="font-mono">{c.cuentaDestinoHaber}</span>
+            render: (c) => <span className="font-mono text-[#111827]">{c.cuentaDestinoHaber}</span>
           },
           {
             key: 'porcentajeDistribucion',
@@ -124,7 +124,7 @@ export const CentrosCostoView: React.FC = () => {
             width: '100px',
             align: 'right',
             numeric: true,
-            render: (c) => <span>{c.porcentajeDistribucion.toFixed(2)}%</span>
+            render: (c) => <span className="tabular-nums">{c.porcentajeDistribucion.toFixed(2)}%</span>
           },
           { key: 'responsable', header: 'Área Responsable', width: '180px' },
           {
@@ -133,7 +133,7 @@ export const CentrosCostoView: React.FC = () => {
             width: '90px',
             align: 'center',
             render: (c) => (
-              <span className="px-1.5 py-0.5 text-[11px] bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0]">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
                 {c.estado}
               </span>
             )
@@ -147,74 +147,74 @@ export const CentrosCostoView: React.FC = () => {
         titulo="Nuevo Centro de Costo Analítico"
         ancho="md"
       >
-        <form onSubmit={handleCrear} className="space-y-3">
+        <form onSubmit={handleCrear} className="space-y-3 text-[11px]">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-[#475569] mb-0.5">Código</label>
+              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Código</label>
               <input
                 type="text"
                 required
                 value={codigo}
                 onChange={(e) => setCodigo(e.target.value)}
                 placeholder="CC-500"
-                className="w-full px-2 py-1 border border-[#CBD5E1] font-mono text-[12px]"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[11px] text-[#111827] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#475569] mb-0.5">Área / Responsable</label>
+              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Área / Responsable</label>
               <input
                 type="text"
                 value={responsable}
                 onChange={(e) => setResponsable(e.target.value)}
                 placeholder="Logística / Planta"
-                className="w-full px-2 py-1 border border-[#CBD5E1] text-[12px]"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
               />
             </div>
           </div>
           <div>
-            <label className="block text-[11px] text-[#475569] mb-0.5">Nombre del Centro de Costo</label>
+            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Nombre del Centro de Costo</label>
             <input
               type="text"
               required
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Ej: Sucursal Arequipa - Operaciones"
-              className="w-full px-2 py-1 border border-[#CBD5E1] text-[12px]"
+              className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-[#475569] mb-0.5">Cuenta Destino Debe (El. 9)</label>
+              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Cuenta Destino Debe (El. 9)</label>
               <input
                 type="text"
                 required
                 value={ctaDebe}
                 onChange={(e) => setCtaDebe(e.target.value)}
-                className="w-full px-2 py-1 border border-[#CBD5E1] font-mono text-[12px]"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[11px] text-[#111827] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#475569] mb-0.5">Cuenta Cargas Imputables (79)</label>
+              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Cuenta Cargas Imputables (79)</label>
               <input
                 type="text"
                 required
                 value={ctaHaber}
                 onChange={(e) => setCtaHaber(e.target.value)}
-                className="w-full px-2 py-1 border border-[#CBD5E1] font-mono text-[12px]"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[11px] text-[#111827] focus:outline-none"
               />
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#CBD5E1]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-3 py-1 border border-[#CBD5E1] text-[12px]"
+              className="px-3 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-3 py-1 bg-[#1D4ED8] text-white text-[12px] font-bold"
+              className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
             >
               Guardar Centro
             </button>

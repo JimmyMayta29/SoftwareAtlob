@@ -31,13 +31,13 @@
   --font-desktop-condensed: "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", Arial, sans-serif;
   --color-bg-surface: #FFFFFF;
   --color-bg-workspace: #0F172A;
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-border: #CBD5E1;
-  --color-primary: #1D4ED8;
+  --color-text-primary: #111827;
+  --color-text-secondary: #4B5563;
+  --color-border: #111827;
+  --color-primary: #111827;
   --color-success: #16A34A;
   --color-warning: #D97706;
-  --color-danger: #DC2626;
+  --color-danger: #B91C1C;
 }
 
 @layer base {
@@ -46,7 +46,7 @@
     font-stretch: condensed;
     font-weight: 400;
     font-size: 12px;
-    color: #0F172A;
+    color: #111827;
     background-color: #FFFFFF;
     -webkit-font-smoothing: antialiased;
   }
@@ -63,39 +63,88 @@
   font-weight: 300;
 }
 
-/* Dense desktop table standard (22-24px rows, 1px borders, straight corners) */
+/* Opción A - Listados y Reportes: líneas horizontales limpias, cabecera 1px negro y totales doble subrayado */
 .tabla-densa {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 11px;
+  background-color: #FFFFFF;
 }
 
 .tabla-densa th {
-  height: 24px;
-  padding: 2px 8px;
-  font-size: 11px;
+  height: 23px;
+  padding: 3px 8px;
+  font-size: 10.5px;
   font-weight: 700;
-  background-color: #F1F5F9;
-  border: 1px solid #CBD5E1;
-  color: #0F172A;
+  background-color: #FFFFFF;
+  border: none;
+  border-bottom: 1px solid #111827;
+  color: #111827;
   white-space: nowrap;
 }
 
 .tabla-densa td {
-  height: 23px;
+  height: 22px;
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
-  border: 1px solid #E2E8F0;
-  color: #0F172A;
+  background-color: #FFFFFF;
+  border: none;
+  border-bottom: 1px solid #E5E7EB;
+  color: #111827;
 }
 
 .tabla-densa tfoot td {
   height: 24px;
-  padding: 2px 8px;
+  padding: 3px 8px;
+  font-size: 11px;
   font-weight: 700;
-  background-color: #F8FAFC;
+  background-color: #FFFFFF;
+  border: none;
+  border-top: 1px solid #111827;
+  border-bottom: 3px double #111827;
+  color: #111827;
+}
+
+/* Opción A - Grillas editables de captura (Asientos y Planilla): cuadrícula fina completa */
+.tabla-captura {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  background-color: #FFFFFF;
+}
+
+.tabla-captura th {
+  height: 23px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background-color: #FFFFFF;
+  border: 1px solid #111827;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.tabla-captura td {
+  height: 22px;
+  padding: 1px 4px;
+  font-size: 11px;
+  font-weight: 400;
+  background-color: #FFFFFF;
   border: 1px solid #CBD5E1;
+  color: #111827;
+}
+
+.tabla-captura tfoot td {
+  height: 24px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-top: 1px solid #111827;
+  border-bottom: 3px double #111827;
+  color: #111827;
 }
 
 /* Hide scrollbar for single-row desktop toolbar (BUG-04 fix) */

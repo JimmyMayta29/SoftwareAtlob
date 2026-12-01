@@ -134,24 +134,24 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
       case 'VENTAS':
         return {
           cat: 'OPERATIVOS' as CategoriaSubdiario,
-          badgeBg: 'bg-blue-100 text-blue-800 border-blue-200',
-          accentColor: '#2457D6',
+          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
+          accentColor: '#111827',
           icon: Building2
         };
       case 'CAJA':
       case 'BANCO':
         return {
           cat: 'TESORERIA' as CategoriaSubdiario,
-          badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-          accentColor: '#10B981',
+          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
+          accentColor: '#111827',
           icon: Coins
         };
       case 'HONORARIOS':
       case 'PLANILLA':
         return {
           cat: 'PERSONAL' as CategoriaSubdiario,
-          badgeBg: 'bg-purple-100 text-purple-800 border-purple-200',
-          accentColor: '#8B5CF6',
+          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
+          accentColor: '#111827',
           icon: FileText
         };
       case 'APERTURA':
@@ -162,8 +162,8 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
       default:
         return {
           cat: 'DIARIO_CIERRE' as CategoriaSubdiario,
-          badgeBg: 'bg-slate-100 text-slate-800 border-slate-300',
-          accentColor: '#475569',
+          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
+          accentColor: '#111827',
           icon: FolderTree
         };
     }
@@ -281,13 +281,13 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F4F6F9] font-sans text-xs">
+    <div className="flex flex-col h-full bg-[#FFFFFF] font-sans text-[11px] text-[#111827]">
       {/* 1. Panel Dinámico y Responsivo de Subdiarios */}
-      <div className="bg-white border-b border-[#E3E8EF] px-4 py-3 shadow-2xs">
+      <div className="bg-[#FFFFFF] border-b border-[#111827] px-3 py-2.5">
         {/* Fila 1: Filtro por categorías y buscador */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-2.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-2">
           {/* Pills de categorías */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
             {[
               { id: 'TODOS', label: 'Todos', icon: BookOpen, count: subdiarios.length },
               { id: 'OPERATIVOS', label: 'Compras y Ventas', icon: Building2 },
@@ -301,13 +301,13 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
                 <button
                   key={cat.id}
                   onClick={() => setCategoriaSeleccionada(cat.id as CategoriaSubdiario)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-1 rounded-none border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 ${
                     activa
-                      ? 'bg-[#2457D6] text-white shadow-xs'
-                      : 'bg-[#F1F4F9] text-slate-600 hover:bg-[#E8EDF6] hover:text-slate-900'
+                      ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                      : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{cat.label}</span>
                 </button>
               );
@@ -315,29 +315,29 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
           </div>
 
           {/* Buscador de subdiarios y botón de recarga */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="text"
                 value={busquedaSubdiario}
                 onChange={(e) => setBusquedaSubdiario(e.target.value)}
                 placeholder="Filtrar por código o nombre..."
-                className="pl-8 pr-3 py-1.5 border border-[#E3E8EF] rounded-lg text-xs bg-[#F7F9FC] focus:bg-white focus:border-[#2457D6] focus:outline-none w-56 transition"
+                className="pl-8 pr-2.5 py-1 border border-[#111827] rounded-none text-[11px] bg-[#FFFFFF] text-[#111827] placeholder-[#6B7280] focus:outline-none w-56"
               />
             </div>
             <button
               onClick={cargarSubdiarios}
-              className="p-1.5 hover:bg-[#F1F4F9] border border-[#E3E8EF] rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer transition"
+              className="p-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
               title="Actualizar catálogo de subdiarios"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
         {/* Fila 2: Carrusel / Grid Dinámico de Subdiarios */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-thin">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
           {subdiariosFiltrados.map((sub) => {
             const isSelected = sub.codigo === subdiarioSeleccionadoId;
             const info = getCategoriaInfo(sub);
@@ -347,33 +347,33 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
               <button
                 key={sub.id}
                 onClick={() => setSubdiarioSeleccionadoId(sub.codigo)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all cursor-pointer shrink-0 border ${
+                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-left cursor-pointer shrink-0 border ${
                   isSelected
-                    ? 'bg-[#E6EDFE] border-[#2457D6] shadow-xs ring-1 ring-[#2457D6]'
-                    : 'bg-white border-[#E3E8EF] hover:border-slate-300 hover:bg-[#F8FAFC]'
+                    ? 'bg-[#F3F4F6] border-[#111827]'
+                    : 'bg-[#FFFFFF] border-[#CBD5E1] hover:border-[#111827] hover:bg-[#F8FAFC]'
                 }`}
               >
                 {/* Badge Código */}
-                <span className={`px-2 py-0.5 rounded-md font-mono font-bold text-xs border ${info.badgeBg}`}>
+                <span className={`px-1.5 py-0.5 rounded-none font-mono font-bold text-[11px] border ${info.badgeBg}`}>
                   {sub.codigo}
                 </span>
 
                 {/* Nombre y metadatos */}
                 <div className="flex flex-col min-w-[130px] max-w-[190px]">
-                  <span className={`font-semibold text-xs truncate ${isSelected ? 'text-[#2457D6]' : 'text-slate-800'}`}>
+                  <span className={`font-semibold text-[11px] truncate ${isSelected ? 'text-[#111827] font-bold' : 'text-[#111827]'}`}>
                     {sub.nombre}
                   </span>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+                  <div className="flex items-center gap-2 text-[10px] text-[#4B5563] mt-0.5 tabular-nums">
                     <span>{sub.tipoOperacion}</span>
                     <span>•</span>
-                    <span className={numVouchers > 0 ? 'font-bold text-[#1B7F4B]' : 'text-slate-400'}>
+                    <span className={numVouchers > 0 ? 'font-bold text-[#111827]' : 'text-[#4B5563]'}>
                       {numVouchers} {numVouchers === 1 ? 'asiento' : 'asientos'}
                     </span>
                   </div>
                 </div>
 
                 {isSelected && (
-                  <CheckCircle2 className="w-4 h-4 text-[#2457D6] shrink-0 ml-1" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#111827] shrink-0 ml-1" strokeWidth={1.5} />
                 )}
               </button>
             );
@@ -383,21 +383,21 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
 
       {/* 2. Cabecera y Navegación del Subdiario Activo */}
       {subdiarioActual && (
-        <div className="bg-white border-b border-[#E3E8EF] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="bg-[#FFFFFF] border-b border-[#111827] px-3 py-2 flex flex-wrap items-center justify-between gap-2.5">
           {/* Datos del Subdiario Activo */}
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#2457D6] text-white flex items-center justify-center font-mono font-black text-sm shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-none bg-[#111827] text-[#FFFFFF] border border-[#111827] flex items-center justify-center font-mono font-bold text-[12px]">
               {subdiarioActual.codigo}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-bold text-slate-900 text-sm">{subdiarioActual.nombre}</h2>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
+                <h2 className="font-bold text-[#111827] text-[13px]">{subdiarioActual.nombre}</h2>
+                <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827] uppercase">
                   {subdiarioActual.tipoOperacion}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Registro Contable: <strong className={subdiarioActual.permiteAsientoManual ? 'text-emerald-700' : 'text-slate-700'}>
+              <p className="text-[10.5px] text-[#4B5563]">
+                Registro Contable: <strong className="text-[#111827]">
                   {subdiarioActual.permiteAsientoManual ? 'Permite Asiento Manual y Asistido' : 'Automático por Módulo'}
                 </strong>
               </p>
@@ -405,36 +405,36 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
           </div>
 
           {/* Selector de Modos de Trabajo (Pestañas) */}
-          <div className="flex items-center gap-1.5 bg-[#F1F4F9] p-1 rounded-xl border border-[#E3E8EF]">
+          <div className="flex items-center gap-1 bg-[#FFFFFF] p-0.5 rounded-none border border-[#111827]">
             <button
               onClick={() => setPestañaActiva('REGISTRAR')}
-              className={`px-3 py-1.5 font-bold text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 font-semibold text-[11px] rounded-none cursor-pointer flex items-center gap-1.5 border ${
                 pestañaActiva === 'REGISTRAR'
-                  ? 'bg-white text-[#2457D6] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                  : 'bg-[#FFFFFF] text-[#111827] border-transparent hover:bg-[#F3F4F6]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Asistente de Registro</span>
             </button>
 
             <button
               onClick={() => setPestañaActiva('ASIENTOS')}
-              className={`px-3 py-1.5 font-bold text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 font-semibold text-[11px] rounded-none cursor-pointer flex items-center gap-1.5 border ${
                 pestañaActiva === 'ASIENTOS'
-                  ? 'bg-white text-[#2457D6] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
+                  : 'bg-[#FFFFFF] text-[#111827] border-transparent hover:bg-[#F3F4F6]'
               }`}
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Lista de Asientos ({asientosDelSubdiario.length})</span>
             </button>
           </div>
 
           {/* Contexto de Período */}
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-            <span>Período: <strong className="text-slate-900 font-bold">{periodo}</strong></span>
+          <div className="flex items-center gap-1.5 text-[11px] text-[#4B5563] font-mono tabular-nums">
+            <Calendar className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
+            <span>Período: <strong className="text-[#111827] font-bold">{periodo}</strong></span>
           </div>
         </div>
       )}
@@ -446,16 +446,16 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
             {renderComponenteRegistro()}
           </div>
         ) : (
-          <div className="p-4 flex flex-col h-full gap-3">
+          <div className="p-3 flex flex-col h-full gap-2.5">
             {/* Barra de Filtros de Asientos del Subdiario */}
-            <div className="bg-white border border-[#E3E8EF] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-              <div className="flex items-center gap-3">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <div className="flex items-center gap-1.5">
-                  <label className="text-xs font-bold text-slate-700">Estado:</label>
+                  <label className="text-[11px] font-bold text-[#111827]">Estado:</label>
                   <select
                     value={filtroEstado}
                     onChange={(e) => setFiltroEstado(e.target.value as any)}
-                    className="border border-[#E3E8EF] rounded-lg px-2.5 py-1 text-xs bg-white text-slate-800 focus:outline-none focus:border-[#2457D6]"
+                    className="border border-[#111827] rounded-none px-2 py-1 text-[11px] bg-[#FFFFFF] text-[#111827] focus:outline-none"
                   >
                     <option value="TODOS">Todos los Estados</option>
                     <option value="CONTABILIZADO">Contabilizados</option>
@@ -465,64 +465,64 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
                 </div>
 
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                   <input
                     type="text"
                     value={busquedaAsiento}
                     onChange={(e) => setBusquedaAsiento(e.target.value)}
                     placeholder="Buscar por glosa, voucher, CUO..."
-                    className="pl-8 pr-3 py-1 border border-[#E3E8EF] rounded-lg text-xs w-64 focus:outline-none focus:border-[#2457D6]"
+                    className="pl-8 pr-2.5 py-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] placeholder-[#6B7280] text-[11px] w-64 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setPestañaActiva('REGISTRAR')}
-                  className="px-3 py-1 bg-[#2457D6] hover:bg-blue-700 text-white font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs transition"
+                  className="px-2.5 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
                   title="Abrir Asistente de Registro para este subdiario"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>Nuevo Asiento en este Subdiario</span>
                 </button>
                 <button
                   onClick={() => refetchAsientos()}
-                  className="px-3 py-1 bg-white border border-[#E3E8EF] hover:bg-[#F7F9FC] text-slate-700 font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition"
+                  className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+                  <RefreshCw className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
                   <span>Refrescar</span>
                 </button>
               </div>
             </div>
 
             {/* Listado de Asientos del Subdiario */}
-            <div className="flex-1 bg-white border border-[#E3E8EF] rounded-xl shadow-2xs overflow-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="flex-1 bg-[#FFFFFF] border border-[#111827] rounded-none overflow-auto">
+              <table className="w-full text-left border-collapse bg-[#FFFFFF]">
                 <thead>
-                  <tr className="bg-[#1B2430] text-white uppercase text-[10px] font-bold tracking-wider sticky top-0 z-10">
-                    <th className="p-2.5 border-r border-slate-700 w-24 text-center">Nº Voucher</th>
-                    <th className="p-2.5 border-r border-slate-700 w-36 font-mono">CUO SUNAT</th>
-                    <th className="p-2.5 border-r border-slate-700 w-24 text-center">Fecha</th>
-                    <th className="p-2.5 border-r border-slate-700">Glosa de Operación</th>
-                    <th className="p-2.5 border-r border-slate-700 w-28 text-right font-mono">Debe (S/)</th>
-                    <th className="p-2.5 border-r border-slate-700 w-28 text-right font-mono">Haber (S/)</th>
-                    <th className="p-2.5 border-r border-slate-700 w-28 text-center">Estado</th>
-                    <th className="p-2.5 w-28 text-center">Acciones</th>
+                  <tr className="bg-[#FFFFFF] text-[#111827] text-[10.5px] font-bold border-b border-[#111827] sticky top-0 z-10">
+                    <th className="py-1.5 px-2.5 w-24 text-center">Nº Voucher</th>
+                    <th className="py-1.5 px-2.5 w-36 font-mono">CUO SUNAT</th>
+                    <th className="py-1.5 px-2.5 w-24 text-center">Fecha</th>
+                    <th className="py-1.5 px-2.5">Glosa de Operación</th>
+                    <th className="py-1.5 px-2.5 w-28 text-right font-mono tabular-nums">Debe (S/)</th>
+                    <th className="py-1.5 px-2.5 w-28 text-right font-mono tabular-nums">Haber (S/)</th>
+                    <th className="py-1.5 px-2.5 w-28 text-center">Estado</th>
+                    <th className="py-1.5 px-2.5 w-28 text-center">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-[#E5E7EB] text-[11px]">
                   {loadingAsientos ? (
                     <tr>
-                      <td colSpan={8} className="text-center p-8 text-slate-500">
+                      <td colSpan={8} className="text-center p-6 text-[#4B5563]">
                         Cargando asientos del subdiario {subdiarioActual?.codigo}...
                       </td>
                     </tr>
                   ) : asientosDelSubdiario.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center p-12 text-slate-500">
-                        <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                        <p className="font-semibold text-slate-700">No se registran asientos en el subdiario {subdiarioActual?.codigo} - {subdiarioActual?.nombre} para este período.</p>
-                        <p className="text-[11px] text-slate-400 mt-1">Use la pestaña "Asistente de Registro" para generar el primer voucher.</p>
+                      <td colSpan={8} className="text-center p-8 text-[#4B5563]">
+                        <FileText className="w-7 h-7 text-[#4B5563] mx-auto mb-2" strokeWidth={1.5} />
+                        <p className="font-semibold text-[#111827]">No se registran asientos en el subdiario {subdiarioActual?.codigo} - {subdiarioActual?.nombre} para este período.</p>
+                        <p className="text-[10.5px] text-[#4B5563] mt-1">Use la pestaña "Asistente de Registro" para generar el primer voucher.</p>
                       </td>
                     </tr>
                   ) : (
@@ -531,73 +531,73 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
                       const esAnulado = a.estado === 'ANULADO';
 
                       return (
-                        <tr key={a.id} className="hover:bg-blue-50/40 transition">
-                          <td className="p-2.5 font-mono font-bold text-center text-slate-900 border-r border-slate-100">
+                        <tr key={a.id} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[11px]">
+                          <td className="py-1.5 px-2.5 font-mono font-bold text-center text-[#111827] tabular-nums">
                             {a.numero || a.numeroAsiento || '—'}
                           </td>
-                          <td className="p-2.5 font-mono text-[11px] text-slate-700 border-r border-slate-100">
+                          <td className="py-1.5 px-2.5 font-mono text-[11px] text-[#4B5563] tabular-nums">
                             {a.cuo || '—'}
                           </td>
-                          <td className="p-2.5 text-center text-slate-700 border-r border-slate-100">
+                          <td className="py-1.5 px-2.5 text-center text-[#4B5563] font-mono tabular-nums">
                             {a.fecha || a.fechaContable || '—'}
                           </td>
-                          <td className="p-2.5 text-slate-800 font-medium border-r border-slate-100 truncate max-w-xs">
+                          <td className="py-1.5 px-2.5 text-[#111827] font-medium truncate max-w-xs">
                             {a.glosa || a.glosaGeneral || '—'}
                           </td>
-                          <td className="p-2.5 text-right font-mono font-bold text-slate-900 border-r border-slate-100">
+                          <td className="py-1.5 px-2.5 text-right font-mono font-bold text-[#111827] tabular-nums">
                             {Number(a.totalDebe || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
-                          <td className="p-2.5 text-right font-mono font-bold text-slate-900 border-r border-slate-100">
+                          <td className="py-1.5 px-2.5 text-right font-mono font-bold text-[#111827] tabular-nums">
                             {Number(a.totalHaber || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
-                          <td className="p-2.5 text-center border-r border-slate-100">
+                          <td className="py-1.5 px-2.5 text-center">
                             {esContab ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                                 CONTABILIZADO
                               </span>
                             ) : esAnulado ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#B91C1C] border border-[#111827]">
                                 ANULADO
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#4B5563] border border-[#111827]">
                                 BORRADOR
                               </span>
                             )}
                           </td>
-                          <td className="p-2.5 text-center">
-                            <div className="flex items-center justify-center gap-1.5">
+                          <td className="py-1.5 px-2.5 text-center">
+                            <div className="flex items-center justify-center gap-1">
                               <button
                                 onClick={() => handleVerVoucher(a)}
-                                className="p-1 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 cursor-pointer transition"
+                                className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
                                 title="Ver voucher contable / reporte estándar"
                               >
-                                <Eye className="w-3.5 h-3.5" />
+                                <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
                               </button>
                               {!esContab && !esAnulado && !isPeriodoCerrado && (
                                 <button
                                   onClick={() => handleContabilizarAsiento(a.id)}
-                                  className="p-1 hover:bg-emerald-50 border border-emerald-300 rounded-lg text-emerald-700 cursor-pointer transition"
+                                  className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
                                   title="Contabilizar directamente borrador"
                                 >
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                                 </button>
                               )}
                               {esContab && !isPeriodoCerrado && (
                                 <button
                                   onClick={() => handleExtornar(a)}
-                                  className="p-1 hover:bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-700 cursor-pointer transition"
+                                  className="p-1 bg-[#FFFFFF] hover:bg-[#FEF2F2] border border-[#111827] rounded-none text-[#B91C1C] cursor-pointer"
                                   title="Extornar asiento contable"
                                 >
-                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
                                 </button>
                               )}
                               <button
                                 onClick={() => handleDuplicar(a.id)}
-                                className="p-1 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 cursor-pointer transition"
+                                className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
                                 title="Duplicar como nuevo borrador"
                               >
-                                <Copy className="w-3.5 h-3.5" />
+                                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                               </button>
                             </div>
                           </td>

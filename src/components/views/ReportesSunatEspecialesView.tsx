@@ -23,62 +23,62 @@ export const ReportesSunatEspecialesView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto p-4 text-xs">
+    <div className="space-y-3 max-w-7xl mx-auto p-3 text-[11px] bg-[#FFFFFF] text-[#111827]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-700 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-3">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="p-1.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
-              <FileCheck className="w-5 h-5" />
+            <span className="p-1 rounded-none bg-[#111827] text-[#FFFFFF] border border-[#111827]">
+              <FileCheck className="w-4 h-4" strokeWidth={1.5} />
             </span>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            <h1 className="text-[14px] font-bold text-[#111827]">
               Reportes & Declaraciones Informativas SUNAT
             </h1>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             PDB IGV-Renta / Renta Anual, Declaración Anual de Operaciones con Terceros (DAOT), Libros PLE y validaciones.
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-700 font-medium space-x-2">
+      <div className="flex border-b border-[#111827] font-semibold space-x-1">
         <button
           onClick={() => setTab('PDB')}
-          className={`px-3 py-2 border-b-2 transition-colors ${
+          className={`px-3 py-1.5 border rounded-none text-[11px] cursor-pointer ${
             tab === 'PDB'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
+              : 'bg-[#FFFFFF] border-transparent text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
           }`}
         >
           PDB (Renta & IGV-Renta)
         </button>
         <button
           onClick={() => setTab('DAOT')}
-          className={`px-3 py-2 border-b-2 transition-colors ${
+          className={`px-3 py-1.5 border rounded-none text-[11px] cursor-pointer ${
             tab === 'DAOT'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
+              : 'bg-[#FFFFFF] border-transparent text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
           }`}
         >
           DAOT (Operaciones con Terceros)
         </button>
         <button
           onClick={() => setTab('LIBROS_PLE')}
-          className={`px-3 py-2 border-b-2 transition-colors ${
+          className={`px-3 py-1.5 border rounded-none text-[11px] cursor-pointer ${
             tab === 'LIBROS_PLE'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
+              : 'bg-[#FFFFFF] border-transparent text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
           }`}
         >
           Libros Electrónicos PLE 5.2
         </button>
         <button
           onClick={() => setTab('TXT_VALIDA')}
-          className={`px-3 py-2 border-b-2 transition-colors ${
+          className={`px-3 py-1.5 border rounded-none text-[11px] cursor-pointer ${
             tab === 'TXT_VALIDA'
-              ? 'border-blue-600 text-blue-600 font-semibold'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
+              : 'bg-[#FFFFFF] border-transparent text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
           }`}
         >
           TXT Valida Compras SUNAT
@@ -87,43 +87,43 @@ export const ReportesSunatEspecialesView: React.FC = () => {
 
       {/* CONTENIDO 1: PDB */}
       {tab === 'PDB' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center space-x-2">
-              <FileText className="w-4 h-4 text-blue-600" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-2.5">
+            <h3 className="text-[12px] font-bold text-[#111827] flex items-center space-x-2">
+              <FileText className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               <span>PDB IGV-Renta Mensual</span>
             </h3>
-            <p className="text-slate-500">
+            <p className="text-[#4B5563] text-[11px]">
               Genera los archivos para el Programa de Declaración de Beneficios (PDB) exigido por SUNAT para exportadores y recupero de IGV.
             </p>
-            <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] font-mono text-[11px]">
               Estructura: RUC_PDB_IGVRENTA_202601.txt | 34 registros listos
             </div>
             <button
               onClick={() => handleGenerarPdb('IGV-Renta Mensual')}
-              className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium shadow-sm"
+              className="flex items-center space-x-1.5 px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none font-semibold text-[11px] cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Exportar TXT PDB Mensual</span>
             </button>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center space-x-2">
-              <FileText className="w-4 h-4 text-emerald-600" />
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-2.5">
+            <h3 className="text-[12px] font-bold text-[#111827] flex items-center space-x-2">
+              <FileText className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               <span>PDB Renta Anual</span>
             </h3>
-            <p className="text-slate-500">
+            <p className="text-[#4B5563] text-[11px]">
               Módulo de consolidación anual con detalle de compras, ventas y balance comprobatorio para la DJ Anual del Impuesto a la Renta.
             </p>
-            <div className="p-3 bg-slate-50 dark:bg-slate-700/50 rounded text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none text-[#111827] font-mono text-[11px]">
               Estructura: RUC_PDB_RENTA_ANUAL_2025.txt | Validado 100%
             </div>
             <button
               onClick={() => handleGenerarPdb('Renta Anual')}
-              className="flex items-center space-x-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium shadow-sm"
+              className="flex items-center space-x-1.5 px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none font-semibold text-[11px] cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Exportar TXT PDB Anual</span>
             </button>
           </div>
@@ -132,30 +132,30 @@ export const ReportesSunatEspecialesView: React.FC = () => {
 
       {/* CONTENIDO 2: DAOT */}
       {tab === 'DAOT' && (
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-5 space-y-4">
-          <div className="flex justify-between items-center border-b pb-3">
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <div className="flex justify-between items-center border-b border-[#111827] pb-2.5 flex-wrap gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-[12px] font-bold text-[#111827]">
                 Declaración Anual de Operaciones con Terceros (DAOT)
               </h3>
-              <p className="text-slate-500 mt-0.5">
+              <p className="text-[#4B5563] mt-0.5 text-[11px]">
                 Obligatorio para contribuyentes que superen 75 UIT de ventas o ingresos brutos. Umbral por tercero: 2 UIT (S/ 10,700).
               </p>
             </div>
             <button
               onClick={handleGenerarDaot}
-              className="flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium"
+              className="flex items-center space-x-1.5 px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none font-semibold text-[11px] cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Generar y Validar DAOT</span>
             </button>
           </div>
 
-          <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded flex items-center space-x-3 text-emerald-800 dark:text-emerald-200">
-            <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600" />
+          <div className="p-3 bg-[#FFFFFF] border border-[#111827] rounded-none flex items-center space-x-2.5 text-[#111827]">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#111827]" strokeWidth={1.5} />
             <div>
-              <div className="font-bold">Estructura validada contra el validador oficial SUNAT</div>
-              <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
+              <div className="font-bold text-[11px]">Estructura validada contra el validador oficial SUNAT</div>
+              <div className="text-[10.5px] text-[#4B5563]">
                 18 clientes y 24 proveedores superan las 2 UIT en el ejercicio fiscal analizado.
               </div>
             </div>
@@ -165,35 +165,35 @@ export const ReportesSunatEspecialesView: React.FC = () => {
 
       {/* CONTENIDO 3: LIBROS PLE */}
       {tab === 'LIBROS_PLE' && (
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <h3 className="text-[12px] font-bold text-[#111827]">
             Generador de Libros Electrónicos PLE (Versión 5.2.0.3)
           </h3>
-          <p className="text-slate-500">
+          <p className="text-[#4B5563] text-[11px]">
             Genera los archivos TXT oficiales con nomenclatura LE-RUC-AAAAMM00-LLMMCC-1-1-1-1.txt para validación directa en el aplicativo PLE SUNAT.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div className="p-3 border rounded flex justify-between items-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <div className="p-2.5 border border-[#111827] rounded-none flex justify-between items-center bg-[#FFFFFF]">
               <div>
-                <div className="font-semibold text-slate-800 dark:text-slate-200">Libro Diario (5.1)</div>
-                <div className="text-slate-400 text-[10.5px]">Asientos y subdiarios</div>
+                <div className="font-semibold text-[#111827]">Libro Diario (5.1)</div>
+                <div className="text-[#4B5563] text-[10.5px]">Asientos y subdiarios</div>
               </div>
               <button
                 onClick={() => success('Libro Diario PLE 5.1 exportado')}
-                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-medium"
+                className="px-2.5 py-1 rounded-none bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold cursor-pointer"
               >
                 Descargar TXT
               </button>
             </div>
 
-            <div className="p-3 border rounded flex justify-between items-center">
+            <div className="p-2.5 border border-[#111827] rounded-none flex justify-between items-center bg-[#FFFFFF]">
               <div>
-                <div className="font-semibold text-slate-800 dark:text-slate-200">Libro Mayor (6.1)</div>
-                <div className="text-slate-400 text-[10.5px]">Cuentas a 6 dígitos</div>
+                <div className="font-semibold text-[#111827]">Libro Mayor (6.1)</div>
+                <div className="text-[#4B5563] text-[10.5px]">Cuentas a 6 dígitos</div>
               </div>
               <button
                 onClick={() => success('Libro Mayor PLE 6.1 exportado')}
-                className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-medium"
+                className="px-2.5 py-1 rounded-none bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold cursor-pointer"
               >
                 Descargar TXT
               </button>
@@ -204,16 +204,16 @@ export const ReportesSunatEspecialesView: React.FC = () => {
 
       {/* CONTENIDO 4: TXT VALIDA */}
       {tab === 'TXT_VALIDA' && (
-        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-2.5">
+          <h3 className="text-[12px] font-bold text-[#111827]">
             Validador TXT de Compras SUNAT
           </h3>
-          <p className="text-slate-500">
+          <p className="text-[#4B5563] text-[11px]">
             Chequeo de consistencia de columnas: comprobantes anulados, detracciones, percepciones y tipo de cambio oficial SBS.
           </p>
           <button
             onClick={() => success('Archivo TXT de compras validado sin inconsistencias tributarias.', 'Validador')}
-            className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium"
+            className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
           >
             Ejecutar Validación de Estructura
           </button>

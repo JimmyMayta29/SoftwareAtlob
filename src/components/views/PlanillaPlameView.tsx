@@ -506,15 +506,57 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     };
   }, [modoEdicion, planillaActual, lineasBorrador]);
 
+  const totalesGrilla = useMemo(() => {
+    return lineasPlanilla.reduce(
+      (acc: any, l: any) => ({
+        sueldoBasico: redondear2(acc.sueldoBasico + Number(l.sueldoBasico || 0)),
+        asignacionFamiliar: redondear2(acc.asignacionFamiliar + Number(l.asignacionFamiliar || 0)),
+        horasExtras: redondear2(
+          acc.horasExtras + Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)))
+        ),
+        bonosOtros: redondear2(acc.bonosOtros + Number(l.bonificacionesGravadas || 0) + Number(l.conceptosNoGravados || 0)),
+        totalRemuneracion: redondear2(acc.totalRemuneracion + Number(l.totalRemuneracion || 0)),
+        pension: redondear2(
+          acc.pension +
+            Number(l.aporteObligatorioPension || 0) +
+            Number(l.comisionAfp || 0) +
+            Number(l.primaSeguroAfp || 0)
+        ),
+        retencionQuinta: redondear2(acc.retencionQuinta + Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0)),
+        otrosDescuentos: redondear2(
+          acc.otrosDescuentos + Number(l.descuentoFaltasTardanzas || 0) + Number(l.otrosDescuentos || l.adelantosPrestamos || 0)
+        ),
+        essalud: redondear2(acc.essalud + Number(l.aporteEssalud || 0)),
+        netoPagar: redondear2(acc.netoPagar + Number(l.netoPagar || 0))
+      }),
+      {
+        sueldoBasico: 0,
+        asignacionFamiliar: 0,
+        horasExtras: 0,
+        bonosOtros: 0,
+        totalRemuneracion: 0,
+        pension: 0,
+        retencionQuinta: 0,
+        otrosDescuentos: 0,
+        essalud: 0,
+        netoPagar: 0
+      }
+    );
+  }, [lineasPlanilla]);
+
   const estaContabilizada = planillaActual?.estado === 'CONTABILIZADA' || planillaActual?.estado === 'PAGADA';
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       {/* Aviso Normativo RMV */}
-      <div className="bg-[#FEF3C7] border-b border-[#FCD34D] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#92400E]">
+      <div className="bg-[#FFFFFF] border-b border-[#111827] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#111827]">
         <div className="flex items-center gap-2">
-          <span className="font-bold uppercase tracking-wider bg-[#F59E0B] text-white px-1.5 py-0.5 text-[10px]">Aviso Laboral</span>
-          <span><strong>RMV segundo tramo pendiente de decreto:</strong> La RMV vigente desde 01/10/2026 es S/ 1,230.00 (D.S. 015-2026-TR). El segundo tramo (+70, hasta S/ 1,300.00) no tiene fecha de vigencia y permanece sin vigencia en el sistema.</span>
+          <span className="font-bold uppercase tracking-wider border border-[#111827] bg-[#FFFFFF] text-[#111827] px-1.5 py-0.5 text-[10px] rounded-none">
+            Aviso Laboral
+          </span>
+          <span>
+            <strong>RMV segundo tramo pendiente de decreto:</strong> La RMV vigente desde 01/10/2026 es S/ 1,230.00 (D.S. 015-2026-TR). El segundo tramo (+70, hasta S/ 1,300.00) no tiene fecha de vigencia y permanece sin vigencia en el sistema.
+          </span>
         </div>
       </div>
 
@@ -523,12 +565,12 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         subtitulo="Remuneración proporcional por días, horas extras (25% / 35%), edición directa, ONP/AFP, EsSalud 9%, 5ta categoría y asiento editable por centro de costos"
         derecha={
           <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#374151]">Período:</label>
+            <label className="text-[11px] font-bold text-[#111827]">Período:</label>
             <input
               type="month"
               value={mesSeleccionado}
               onChange={(e) => setMesSeleccionado(e.target.value)}
-              className="h-6 px-2 font-mono text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
             />
           </div>
         }
@@ -607,29 +649,29 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
       {/* Resumen de totales de la planilla */}
       {planillaActual && (
-        <div className="px-3 py-2 bg-[#F8FAFC] border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-3 text-[12px]">
+        <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between gap-3 text-[11px]">
           <div className="flex flex-wrap items-center gap-5">
             <div>
-              <span className="text-[#4B5563] text-[11px]">Total Ingresos (Cta. 6211): </span>
-              <span className="font-mono font-bold text-[#111827]">
+              <span className="text-[#4B5563] text-[10.5px]">Total Ingresos (Cta. 6211): </span>
+              <span className="font-mono font-bold text-[#111827] tabular-nums">
                 S/ {resumenKpis.totalIngresos.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563] text-[11px]">Descuentos ONP/AFP/5ta (4032/407/40173): </span>
-              <span className="font-mono font-bold text-[#B91C1C]">
+              <span className="text-[#4B5563] text-[10.5px]">Descuentos ONP/AFP/5ta (4032/407/40173): </span>
+              <span className="font-mono font-bold text-[#111827] tabular-nums">
                 - S/ {resumenKpis.totalDescuentos.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563] text-[11px]">EsSalud Empleador 9% (6271 / 4031): </span>
-              <span className="font-mono font-bold text-[#B45309]">
+              <span className="text-[#4B5563] text-[10.5px]">EsSalud Empleador 9% (6271 / 4031): </span>
+              <span className="font-mono font-bold text-[#111827] tabular-nums">
                 S/ {resumenKpis.totalAportesEmpleador.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563] text-[11px]">Neto por Pagar (Cta. 4111): </span>
-              <span className="font-mono font-bold text-[#1E6F42]">
+              <span className="text-[#4B5563] text-[10.5px]">Neto por Pagar (Cta. 4111): </span>
+              <span className="font-mono font-bold text-[#111827] tabular-nums">
                 S/ {resumenKpis.totalNeto.toFixed(2)}
               </span>
             </div>
@@ -637,17 +679,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
           <div className="flex items-center gap-2">
             {modoEdicion && (
-              <span className="px-2 py-0.5 text-[10px] font-bold border bg-[#DBEAFE] text-[#1D4ED8] border-[#93C5FD]">
+              <span className="px-2 py-0.5 text-[10px] font-bold border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
                 MODO EDICIÓN ACTIVO
               </span>
             )}
-            <span
-              className={`px-2 py-0.5 text-[10px] font-bold border ${
-                estaContabilizada
-                  ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
-                  : 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
-              }`}
-            >
+            <span className="px-2 py-0.5 text-[10px] font-bold border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
               {planillaActual.estado}
             </span>
             {!estaContabilizada ? (
@@ -655,20 +691,20 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 type="button"
                 onClick={abrirEditorAsiento}
                 disabled={contabilizarPlanillaMutation.isPending || modoEdicion}
-                className="h-6 px-3 bg-[#1E6F42] hover:bg-[#165331] disabled:bg-[#9CA3AF] text-[#FFFFFF] text-[11px] font-bold inline-flex items-center gap-1"
+                className="h-6 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Contabilizar Asiento (Subdiario 07)
               </button>
             ) : (
               <>
-                <span className="font-mono text-[11px] font-bold text-[#1E6F42]">
+                <span className="font-mono text-[11px] font-bold text-[#111827]">
                   Voucher Subdiario 07 Registrado
                 </span>
                 <button
                   type="button"
                   onClick={() => setModalReabrirAbierto(true)}
-                  className="h-6 px-2.5 border border-[#B91C1C] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] text-[11px] font-bold inline-flex items-center gap-1"
+                  className="h-6 px-2.5 border border-[#111827] bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer"
                   title="Extorna el asiento contable actual y reabre la planilla para ajustar montos o cuentas"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -681,292 +717,337 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       )}
 
       {/* Grilla Densa de Planilla Mensual */}
-      <div className="flex-1 p-3 overflow-auto">
-        <table className="w-full text-left text-[11px] border border-[#D1D5DB] border-collapse">
-          <thead className="bg-[#E8ECF1] text-[#111827] font-bold border-b border-[#D1D5DB]">
-            <tr>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB]">Doc.</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB]">Trabajador / C. Costo</th>
-              <th className="py-1.5 px-1.5 border-r border-[#D1D5DB] text-center">Días</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">Básico</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">Asig. Fam.</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">H. Extras</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">Bonos / Otros</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right bg-[#EFF6FF]">Total Remun.</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">ONP / AFP</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">5ta Cat.</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">Faltas/Adel.</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right">EsSalud 9%</th>
-              <th className="py-1.5 px-2 border-r border-[#D1D5DB] text-right bg-[#F0FDF4]">Neto Pagar</th>
-              <th className="py-1.5 px-2 text-center">Boleta / 5ta</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E5E7EB]">
-            {lineasPlanilla.length === 0 ? (
+      <div className="flex-1 p-3 overflow-auto bg-[#FFFFFF]">
+        <div className="border border-[#111827] bg-[#FFFFFF] rounded-none overflow-x-auto">
+          <table className="tabla-captura text-left">
+            <thead>
               <tr>
-                <td colSpan={14} className="p-6 text-center text-[#6B7280] text-[12px]">
-                  Pulse <strong>"Calcular Planilla Mensual"</strong> para procesar las remuneraciones, horas extras, retenciones ONP/AFP/5ta y EsSalud del período {mesSeleccionado}.
-                </td>
+                <th className="text-left">Doc.</th>
+                <th className="text-left">Trabajador / C. Costo</th>
+                <th className="text-center">Días</th>
+                <th className="text-right">Básico</th>
+                <th className="text-right">Asig. Fam.</th>
+                <th className="text-right">H. Extras</th>
+                <th className="text-right">Bonos / Otros</th>
+                <th className="text-right">Total Remun.</th>
+                <th className="text-right">ONP / AFP</th>
+                <th className="text-right">5ta Cat.</th>
+                <th className="text-right">Faltas/Adel.</th>
+                <th className="text-right">EsSalud 9%</th>
+                <th className="text-right">Neto Pagar</th>
+                <th className="text-center">Boleta / 5ta</th>
               </tr>
-            ) : (
-              lineasPlanilla.map((l: any) => {
-                const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
-                const totalHe = Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)));
-                const totalBonos = Number(l.bonificacionesGravadas || 0) + Number(l.conceptosNoGravados || 0);
-                const totalPension =
-                  Number(l.aporteObligatorioPension || 0) +
-                  Number(l.comisionAfp || 0) +
-                  Number(l.primaSeguroAfp || 0);
-                const otrosDesc = Number(l.descuentoFaltasTardanzas || 0) + Number(l.otrosDescuentos || l.adelantosPrestamos || 0);
-                const retQuinta = Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0);
-                const ccLinea = l.centroCosto || trab?.centroCosto || 'ADMINISTRACION';
-                const esAfp = l.sistemaPensiones === 'AFP';
+            </thead>
+            <tbody>
+              {lineasPlanilla.length === 0 ? (
+                <tr>
+                  <td colSpan={14} className="p-6 text-center text-[#4B5563] text-[11px]">
+                    Pulse <strong>"Calcular Planilla Mensual"</strong> para procesar las remuneraciones, horas extras, retenciones ONP/AFP/5ta y EsSalud del período {mesSeleccionado}.
+                  </td>
+                </tr>
+              ) : (
+                lineasPlanilla.map((l: any) => {
+                  const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
+                  const totalHe = Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)));
+                  const totalBonos = Number(l.bonificacionesGravadas || 0) + Number(l.conceptosNoGravados || 0);
+                  const totalPension =
+                    Number(l.aporteObligatorioPension || 0) +
+                    Number(l.comisionAfp || 0) +
+                    Number(l.primaSeguroAfp || 0);
+                  const otrosDesc = Number(l.descuentoFaltasTardanzas || 0) + Number(l.otrosDescuentos || l.adelantosPrestamos || 0);
+                  const retQuinta = Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0);
+                  const ccLinea = l.centroCosto || trab?.centroCosto || 'ADMINISTRACION';
+                  const esAfp = l.sistemaPensiones === 'AFP';
 
-                return (
-                  <tr key={l.id} className={modoEdicion ? 'bg-[#F8FAFC]' : 'hover:bg-[#F9FAFB]'}>
-                    <td className="py-1 px-2 font-mono font-bold text-[#1E3A5F] border-r border-[#E5E7EB]">
-                      {l.trabajadorDocumento}
-                    </td>
-                    <td className="py-1 px-2 border-r border-[#E5E7EB]">
-                      <div className="font-bold text-[#111827]">{l.trabajadorNombre}</div>
-                      {modoEdicion ? (
-                        <div className="flex items-center gap-1 mt-0.5 text-[10px]">
-                          <span className="text-[#4B5563]">{l.sistemaPensiones} | C.C.:</span>
-                          <select
-                            value={ccLinea}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'centroCosto', e.target.value)}
-                            className="h-5 px-1 text-[10px] font-mono border border-[#D1D5DB] bg-white"
+                  return (
+                    <tr key={l.id} className="bg-[#FFFFFF]">
+                      <td className="font-mono font-bold text-[#111827] tabular-nums">
+                        {l.trabajadorDocumento}
+                      </td>
+                      <td>
+                        <div className="font-bold text-[#111827]">{l.trabajadorNombre}</div>
+                        {modoEdicion ? (
+                          <div className="flex items-center gap-1 mt-0.5 text-[10px]">
+                            <span className="text-[#4B5563]">{l.sistemaPensiones} | C.C.:</span>
+                            <select
+                              value={ccLinea}
+                              onChange={(e) => actualizarCampoBorrador(l.id, 'centroCosto', e.target.value)}
+                              className="h-5 px-1 text-[10px] font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            >
+                              <option value="ADMINISTRACION">ADMINISTRACION</option>
+                              <option value="VENTAS">VENTAS</option>
+                              <option value="PRODUCCION">PRODUCCION</option>
+                              <option value="OPERACIONES">OPERACIONES</option>
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="text-[10px] text-[#4B5563]">
+                            {l.sistemaPensiones} | C.C.: {ccLinea}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-center font-mono tabular-nums">
+                        {modoEdicion ? (
+                          <input
+                            type="number"
+                            min={0}
+                            max={30}
+                            value={l.diasLaborados ?? l.diasTrabajados ?? 30}
+                            onChange={(e) => actualizarCampoBorrador(l.id, 'diasLaborados', parseInt(e.target.value, 10) || 0)}
+                            className="w-12 h-5 px-1 font-mono text-[11px] text-center border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                          />
+                        ) : (
+                          `${l.diasTrabajados ?? l.diasLaborados ?? 30}d`
+                        )}
+                      </td>
+                      <td className="text-right font-mono tabular-nums">
+                        {modoEdicion ? (
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={l.sueldoBasico}
+                            onChange={(e) => actualizarCampoBorrador(l.id, 'sueldoBasico', parseFloat(e.target.value) || 0)}
+                            className="w-20 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                          />
+                        ) : (
+                          Number(l.sueldoBasico || 0).toFixed(2)
+                        )}
+                      </td>
+                      <td className="text-right font-mono tabular-nums">
+                        {modoEdicion ? (
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={l.asignacionFamiliar}
+                            onChange={(e) => actualizarCampoBorrador(l.id, 'asignacionFamiliar', parseFloat(e.target.value) || 0)}
+                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                          />
+                        ) : (
+                          Number(l.asignacionFamiliar || 0) > 0 ? Number(l.asignacionFamiliar).toFixed(2) : '-'
+                        )}
+                      </td>
+                      <td className="text-right font-mono tabular-nums">
+                        {modoEdicion ? (
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={l.horasExtras}
+                            onChange={(e) => actualizarCampoBorrador(l.id, 'horasExtras', parseFloat(e.target.value) || 0)}
+                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                          />
+                        ) : (
+                          totalHe > 0 ? totalHe.toFixed(2) : '-'
+                        )}
+                      </td>
+                      <td className="text-right font-mono tabular-nums">
+                        {modoEdicion ? (
+                          <div className="flex flex-col items-end gap-0.5">
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={l.bonificacionesGravadas || 0}
+                              onChange={(e) => actualizarCampoBorrador(l.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
+                              title="Bonificaciones gravadas"
+                              className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            />
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={l.conceptosNoGravados || 0}
+                              onChange={(e) => actualizarCampoBorrador(l.id, 'conceptosNoGravados', parseFloat(e.target.value) || 0)}
+                              title="Conceptos no gravados (movilidad, refrigerio, etc.)"
+                              className="w-16 h-4 px-1 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            />
+                          </div>
+                        ) : (
+                          totalBonos > 0 ? totalBonos.toFixed(2) : '-'
+                        )}
+                      </td>
+                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums">
+                        {Number(l.totalRemuneracion || 0).toFixed(2)}
+                      </td>
+                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                        {modoEdicion ? (
+                          <div className="flex flex-col items-end gap-0.5">
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={l.aporteObligatorioPension}
+                              onChange={(e) => actualizarCampoBorrador(l.id, 'aporteObligatorioPension', parseFloat(e.target.value) || 0)}
+                              title={esAfp ? 'Fondo AFP obligatorio' : 'Aporte ONP 13%'}
+                              className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            />
+                            {esAfp && (
+                              <div className="flex gap-0.5">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="0.01"
+                                  value={l.comisionAfp || 0}
+                                  onChange={(e) => actualizarCampoBorrador(l.id, 'comisionAfp', parseFloat(e.target.value) || 0)}
+                                  title="Comisión AFP"
+                                  className="w-12 h-4 px-0.5 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                                />
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="0.01"
+                                  value={l.primaSeguroAfp || 0}
+                                  onChange={(e) => actualizarCampoBorrador(l.id, 'primaSeguroAfp', parseFloat(e.target.value) || 0)}
+                                  title="Prima Seguro AFP"
+                                  className="w-12 h-4 px-0.5 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          totalPension.toFixed(2)
+                        )}
+                      </td>
+                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                        {modoEdicion ? (
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={retQuinta}
+                            onChange={(e) => actualizarCampoBorrador(l.id, 'retencionQuinta', parseFloat(e.target.value) || 0)}
+                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                          />
+                        ) : (
+                          retQuinta > 0 ? retQuinta.toFixed(2) : '0.00'
+                        )}
+                      </td>
+                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                        {modoEdicion ? (
+                          <div className="flex flex-col items-end gap-0.5">
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={l.descuentoFaltasTardanzas || 0}
+                              onChange={(e) => actualizarCampoBorrador(l.id, 'descuentoFaltasTardanzas', parseFloat(e.target.value) || 0)}
+                              title="Descuento faltas y tardanzas"
+                              className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            />
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={l.adelantosPrestamos || 0}
+                              onChange={(e) => actualizarCampoBorrador(l.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
+                              title="Adelantos y préstamos"
+                              className="w-16 h-4 px-1 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            />
+                          </div>
+                        ) : (
+                          otrosDesc > 0 ? otrosDesc.toFixed(2) : '-'
+                        )}
+                      </td>
+                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                        {modoEdicion ? (
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={l.aporteEssalud}
+                            onChange={(e) => actualizarCampoBorrador(l.id, 'aporteEssalud', parseFloat(e.target.value) || 0)}
+                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                          />
+                        ) : (
+                          Number(l.aporteEssalud || 0).toFixed(2)
+                        )}
+                      </td>
+                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums">
+                        {Number(l.netoPagar || 0).toFixed(2)}
+                      </td>
+                      <td className="text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setModalQuintaLinea(l)}
+                            className="h-5 px-1.5 text-[10.5px] border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] font-semibold inline-flex items-center gap-0.5 rounded-none cursor-pointer"
+                            title="Ver hoja de proyección anual de Renta de 5ta Categoría"
                           >
-                            <option value="ADMINISTRACION">ADMINISTRACION</option>
-                            <option value="VENTAS">VENTAS</option>
-                            <option value="PRODUCCION">PRODUCCION</option>
-                            <option value="OPERACIONES">OPERACIONES</option>
-                          </select>
+                            <Eye className="w-3 h-3 text-[#111827]" />
+                            5ta
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              exportarBoletaPagoEstandarPdf({
+                                empresa: {
+                                  ruc: empresaActiva?.ruc || '20601234567',
+                                  razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
+                                },
+                                periodo: mesSeleccionado,
+                                boleta: construirBoletaItem(l)
+                              });
+                            }}
+                            className="h-5 px-1.5 text-[10.5px] border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold inline-flex items-center gap-0.5 rounded-none cursor-pointer"
+                            title="Descargar Boleta de Pago PDF en Formato estándar Atlob"
+                          >
+                            <FileText className="w-3 h-3" />
+                            PDF
+                          </button>
                         </div>
-                      ) : (
-                        <div className="text-[10px] text-[#4B5563]">
-                          {l.sistemaPensiones} | C.C.: {ccLinea}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-1 px-1.5 text-center font-mono border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <input
-                          type="number"
-                          min={0}
-                          max={30}
-                          value={l.diasLaborados ?? l.diasTrabajados ?? 30}
-                          onChange={(e) => actualizarCampoBorrador(l.id, 'diasLaborados', parseInt(e.target.value, 10) || 0)}
-                          className="w-12 h-5 px-1 font-mono text-center border border-[#93C5FD] bg-white"
-                        />
-                      ) : (
-                        `${l.diasTrabajados ?? l.diasLaborados ?? 30}d`
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={l.sueldoBasico}
-                          onChange={(e) => actualizarCampoBorrador(l.id, 'sueldoBasico', parseFloat(e.target.value) || 0)}
-                          className="w-20 h-5 px-1 font-mono text-right border border-[#93C5FD] bg-white"
-                        />
-                      ) : (
-                        Number(l.sueldoBasico || 0).toFixed(2)
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={l.asignacionFamiliar}
-                          onChange={(e) => actualizarCampoBorrador(l.id, 'asignacionFamiliar', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#93C5FD] bg-white"
-                        />
-                      ) : (
-                        Number(l.asignacionFamiliar || 0) > 0 ? Number(l.asignacionFamiliar).toFixed(2) : '-'
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={l.horasExtras}
-                          onChange={(e) => actualizarCampoBorrador(l.id, 'horasExtras', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#93C5FD] bg-white"
-                        />
-                      ) : (
-                        totalHe > 0 ? totalHe.toFixed(2) : '-'
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <div className="flex flex-col items-end gap-0.5">
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.bonificacionesGravadas || 0}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
-                            title="Bonificaciones gravadas"
-                            className="w-16 h-5 px-1 font-mono text-right border border-[#93C5FD] bg-white"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.conceptosNoGravados || 0}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'conceptosNoGravados', parseFloat(e.target.value) || 0)}
-                            title="Conceptos no gravados (movilidad, refrigerio, etc.)"
-                            className="w-16 h-4 px-1 font-mono text-[10px] text-right border border-[#D1D5DB] bg-white"
-                          />
-                        </div>
-                      ) : (
-                        totalBonos > 0 ? totalBonos.toFixed(2) : '-'
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono font-bold text-[#1D4ED8] bg-[#EFF6FF]/50 border-r border-[#E5E7EB]">
-                      {Number(l.totalRemuneracion || 0).toFixed(2)}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono text-[#B91C1C] border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <div className="flex flex-col items-end gap-0.5">
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.aporteObligatorioPension}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'aporteObligatorioPension', parseFloat(e.target.value) || 0)}
-                            title={esAfp ? 'Fondo AFP obligatorio' : 'Aporte ONP 13%'}
-                            className="w-16 h-5 px-1 font-mono text-right border border-[#FCA5A5] bg-white"
-                          />
-                          {esAfp && (
-                            <div className="flex gap-0.5">
-                              <input
-                                type="number"
-                                min={0}
-                                step="0.01"
-                                value={l.comisionAfp || 0}
-                                onChange={(e) => actualizarCampoBorrador(l.id, 'comisionAfp', parseFloat(e.target.value) || 0)}
-                                title="Comisión AFP"
-                                className="w-12 h-4 px-0.5 font-mono text-[10px] text-right border border-[#D1D5DB] bg-white"
-                              />
-                              <input
-                                type="number"
-                                min={0}
-                                step="0.01"
-                                value={l.primaSeguroAfp || 0}
-                                onChange={(e) => actualizarCampoBorrador(l.id, 'primaSeguroAfp', parseFloat(e.target.value) || 0)}
-                                title="Prima Seguro AFP"
-                                className="w-12 h-4 px-0.5 font-mono text-[10px] text-right border border-[#D1D5DB] bg-white"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        totalPension.toFixed(2)
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono text-[#B91C1C] font-bold border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={retQuinta}
-                          onChange={(e) => actualizarCampoBorrador(l.id, 'retencionQuinta', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#FCA5A5] bg-white"
-                        />
-                      ) : (
-                        retQuinta > 0 ? retQuinta.toFixed(2) : '0.00'
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono text-[#B91C1C] border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <div className="flex flex-col items-end gap-0.5">
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.descuentoFaltasTardanzas || 0}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'descuentoFaltasTardanzas', parseFloat(e.target.value) || 0)}
-                            title="Descuento faltas y tardanzas"
-                            className="w-16 h-5 px-1 font-mono text-right border border-[#FCA5A5] bg-white"
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.adelantosPrestamos || 0}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
-                            title="Adelantos y préstamos"
-                            className="w-16 h-4 px-1 font-mono text-[10px] text-right border border-[#D1D5DB] bg-white"
-                          />
-                        </div>
-                      ) : (
-                        otrosDesc > 0 ? otrosDesc.toFixed(2) : '-'
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono text-[#B45309] border-r border-[#E5E7EB]">
-                      {modoEdicion ? (
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={l.aporteEssalud}
-                          onChange={(e) => actualizarCampoBorrador(l.id, 'aporteEssalud', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#FCD34D] bg-white"
-                        />
-                      ) : (
-                        Number(l.aporteEssalud || 0).toFixed(2)
-                      )}
-                    </td>
-                    <td className="py-1 px-2 text-right font-mono font-bold text-[#1E6F42] bg-[#F0FDF4]/60 border-r border-[#E5E7EB]">
-                      {Number(l.netoPagar || 0).toFixed(2)}
-                    </td>
-                    <td className="py-1 px-2 text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setModalQuintaLinea(l)}
-                          className="h-5 px-1.5 text-[10px] border border-[#D1D5DB] bg-[#FFFFFF] hover:bg-[#F3F4F6] inline-flex items-center gap-0.5"
-                          title="Ver hoja de proyección anual de Renta de 5ta Categoría"
-                        >
-                          <Eye className="w-3 h-3 text-[#1D4ED8]" />
-                          5ta
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            exportarBoletaPagoEstandarPdf({
-                              empresa: {
-                                ruc: empresaActiva?.ruc || '20601234567',
-                                razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
-                              },
-                              periodo: mesSeleccionado,
-                              boleta: construirBoletaItem(l)
-                            });
-                          }}
-                          className="h-5 px-1.5 text-[10px] border border-[#1E3A5F] bg-[#1E3A5F] text-[#FFFFFF] hover:bg-[#162C49] inline-flex items-center gap-0.5"
-                          title="Descargar Boleta de Pago PDF en Formato estándar Atlob"
-                        >
-                          <FileText className="w-3 h-3" />
-                          PDF
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+            {lineasPlanilla.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td
+                    colSpan={3}
+                    className="text-left font-bold text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827]"
+                  >
+                    TOTAL PLANILLA ({lineasPlanilla.length} trabaj.)
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.sueldoBasico.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.asignacionFamiliar.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.horasExtras.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.bonosOtros.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.totalRemuneracion.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.pension.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.retencionQuinta.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.otrosDescuentos.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.essalud.toFixed(2)}
+                  </td>
+                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                    {totalesGrilla.netoPagar.toFixed(2)}
+                  </td>
+                  <td className="border-t border-[#111827] border-b-[3px] border-double border-[#111827]" />
+                </tr>
+              </tfoot>
             )}
-          </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {/* MODAL DE NOVEDADES MENSUALES (HORAS EXTRAS 25% Y 35%, FALTAS, TARDANZAS, BONOS, ADELANTOS) */}
@@ -980,14 +1061,14 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <button
               type="button"
               onClick={() => setModalNovedadesAbierto(false)}
-              className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
             >
               Cerrar
             </button>
             <button
               type="button"
               onClick={handleCalcularPlanilla}
-              className="h-6 px-3 text-[12px] border border-[#1D4ED8] bg-[#1D4ED8] text-[#FFFFFF] font-bold"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] rounded-none cursor-pointer"
             >
               Aplicar y Recalcular Planilla
             </button>
@@ -998,88 +1079,88 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           <p className="text-[#4B5563]">
             Registre las horas extras (25% primeras 2 horas, 35% adicionales según D.S. 007-2002-TR), días de falta injustificada, minutos de tardanza, bonificaciones gravadas (recalculan la proyección de 5ta categoría en el mes) y adelantos de sueldo.
           </p>
-          <div className="max-h-80 overflow-auto border border-[#D1D5DB]">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-[#E8ECF1] text-[#111827] border-b border-[#D1D5DB]">
+          <div className="max-h-80 overflow-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
+            <table className="tabla-captura text-left">
+              <thead className="sticky top-0 z-10">
                 <tr>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB]">Trabajador</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-right">Básico S/</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">H. Extras 25%</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">H. Extras 35%</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">Días Falta</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">Min. Tardanza</th>
-                  <th className="py-1 px-2 border-r border-[#D1D5DB] text-center">Bonif. Gravada S/</th>
-                  <th className="py-1 px-2 text-center">Adelantos S/</th>
+                  <th className="text-left">Trabajador</th>
+                  <th className="text-right">Básico S/</th>
+                  <th className="text-center">H. Extras 25%</th>
+                  <th className="text-center">H. Extras 35%</th>
+                  <th className="text-center">Días Falta</th>
+                  <th className="text-center">Min. Tardanza</th>
+                  <th className="text-center">Bonif. Gravada S/</th>
+                  <th className="text-center">Adelantos S/</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
+              <tbody>
                 {trabajadores.map((t: any) => {
                   const nov = obtenerNovedad(t.id);
                   return (
                     <tr key={t.id}>
-                      <td className="py-1 px-2 font-bold border-r border-[#E5E7EB]">
+                      <td className="font-bold text-[#111827]">
                         {t.apellidos}, {t.nombres} ({t.numeroDocumento})
                       </td>
-                      <td className="py-1 px-2 text-right font-mono border-r border-[#E5E7EB]">
+                      <td className="text-right font-mono tabular-nums">
                         {Number(t.sueldoBase || 0).toFixed(2)}
                       </td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB]">
+                      <td className="text-center">
                         <input
                           type="number"
                           min={0}
                           step="0.5"
                           value={nov.horasExtras25}
                           onChange={(e) => actualizarNovedad(t.id, 'horasExtras25', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#D1D5DB]"
+                          className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
                         />
                       </td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB]">
+                      <td className="text-center">
                         <input
                           type="number"
                           min={0}
                           step="0.5"
                           value={nov.horasExtras35}
                           onChange={(e) => actualizarNovedad(t.id, 'horasExtras35', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#D1D5DB]"
+                          className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
                         />
                       </td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB]">
+                      <td className="text-center">
                         <input
                           type="number"
                           min={0}
                           max={30}
                           value={nov.diasFaltas}
                           onChange={(e) => actualizarNovedad(t.id, 'diasFaltas', parseInt(e.target.value, 10) || 0)}
-                          className="w-14 h-5 px-1 font-mono text-right border border-[#D1D5DB]"
+                          className="w-14 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
                         />
                       </td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB]">
+                      <td className="text-center">
                         <input
                           type="number"
                           min={0}
                           value={nov.minutosTardanza}
                           onChange={(e) => actualizarNovedad(t.id, 'minutosTardanza', parseInt(e.target.value, 10) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-right border border-[#D1D5DB]"
+                          className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
                         />
                       </td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB]">
+                      <td className="text-center">
                         <input
                           type="number"
                           min={0}
                           step="10"
                           value={nov.bonificacionesGravadas}
                           onChange={(e) => actualizarNovedad(t.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
-                          className="w-20 h-5 px-1 font-mono text-right border border-[#D1D5DB]"
+                          className="w-20 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
                         />
                       </td>
-                      <td className="py-1 px-2">
+                      <td className="text-center">
                         <input
                           type="number"
                           min={0}
                           step="10"
                           value={nov.adelantosPrestamos}
                           onChange={(e) => actualizarNovedad(t.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
-                          className="w-20 h-5 px-1 font-mono text-right border border-[#D1D5DB]"
+                          className="w-20 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
                         />
                       </td>
                     </tr>
@@ -1101,65 +1182,69 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           <button
             type="button"
             onClick={() => setModalQuintaLinea(null)}
-            className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+            className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
           >
             Cerrar
           </button>
         }
       >
         {modalQuintaLinea && (
-          <div className="space-y-2 text-[12px]">
-            <div className="p-2 bg-[#F8FAFC] border border-[#D1D5DB]">
+          <div className="space-y-2 text-[11px]">
+            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
               <strong>Trabajador:</strong> {modalQuintaLinea.trabajadorNombre} (DNI: {modalQuintaLinea.trabajadorDocumento})
-              <span className="block text-[11px] text-[#4B5563]">
+              <span className="block text-[10.5px] text-[#4B5563]">
                 Período: {mesSeleccionado} | Escala progresiva acumulativa: 8% (hasta 5 UIT), 14% (5–20 UIT), 17% (20–35 UIT), 20% (35–45 UIT), 30% (&gt;45 UIT) tras deducir 7 UIT.
               </span>
             </div>
             {modalQuintaLinea.proyeccionQuinta ? (
-              <table className="w-full text-[11px] border border-[#D1D5DB] border-collapse">
-                <tbody>
-                  <tr className="border-b border-[#E5E7EB]">
-                    <td className="py-1 px-2">1. Remuneración Bruta Anual Proyectada (Inc. Gratificaciones Jul/Dic + Variables)</td>
-                    <td className="py-1 px-2 text-right font-mono font-bold">
-                      S/ {Number(modalQuintaLinea.proyeccionQuinta.remuneracionBrutaAnualProyectada || 0).toFixed(2)}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-[#E5E7EB]">
-                    <td className="py-1 px-2">2. (-) Deducción Legal de 7 UIT (Inafecto Art. 46° LIR)</td>
-                    <td className="py-1 px-2 text-right font-mono text-[#1E6F42]">
-                      - S/ {Number(modalQuintaLinea.proyeccionQuinta.deduccion7Uit || 0).toFixed(2)}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-[#E5E7EB] bg-[#EFF6FF]">
-                    <td className="py-1 px-2 font-bold">3. Renta Neta Anual de Quinta Categoría Afecta</td>
-                    <td className="py-1 px-2 text-right font-mono font-bold text-[#1D4ED8]">
-                      S/ {Number(modalQuintaLinea.proyeccionQuinta.rentaNetaAnualQuinta || 0).toFixed(2)}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-[#E5E7EB]">
-                    <td className="py-1 px-2">4. Impuesto Anual Proyectado según Escala Progresiva (8% al 30%)</td>
-                    <td className="py-1 px-2 text-right font-mono font-bold">
-                      S/ {Number(modalQuintaLinea.proyeccionQuinta.impuestoAnualProyectado || 0).toFixed(2)}
-                    </td>
-                  </tr>
-                  <tr className="border-b border-[#E5E7EB]">
-                    <td className="py-1 px-2">5. Divisor Oficial del Mes (Art. 40° Rgto. LIR)</td>
-                    <td className="py-1 px-2 text-right font-mono">
-                      ÷ {modalQuintaLinea.proyeccionQuinta.divisorMes}
-                    </td>
-                  </tr>
-                  <tr className="bg-[#FEF2F2]">
-                    <td className="py-1.5 px-2 font-bold text-[#991B1B]">
-                      6. RETENCIÓN MENSUAL DE 5TA CATEGORÍA (CÓD. PLAME 0605)
-                    </td>
-                    <td className="py-1.5 px-2 text-right font-mono font-bold text-[#991B1B]">
-                      S/ {Number(modalQuintaLinea.retencionQuintaCategoria || 0).toFixed(2)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
+                <table className="tabla-densa">
+                  <tbody>
+                    <tr>
+                      <td>1. Remuneración Bruta Anual Proyectada (Inc. Gratificaciones Jul/Dic + Variables)</td>
+                      <td className="text-right font-mono font-bold tabular-nums">
+                        S/ {Number(modalQuintaLinea.proyeccionQuinta.remuneracionBrutaAnualProyectada || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>2. (-) Deducción Legal de 7 UIT (Inafecto Art. 46° LIR)</td>
+                      <td className="text-right font-mono tabular-nums text-[#111827]">
+                        - S/ {Number(modalQuintaLinea.proyeccionQuinta.deduccion7Uit || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="font-bold text-[#111827]">3. Renta Neta Anual de Quinta Categoría Afecta</td>
+                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums">
+                        S/ {Number(modalQuintaLinea.proyeccionQuinta.rentaNetaAnualQuinta || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>4. Impuesto Anual Proyectado según Escala Progresiva (8% al 30%)</td>
+                      <td className="text-right font-mono font-bold tabular-nums">
+                        S/ {Number(modalQuintaLinea.proyeccionQuinta.impuestoAnualProyectado || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>5. Divisor Oficial del Mes (Art. 40° Rgto. LIR)</td>
+                      <td className="text-right font-mono tabular-nums">
+                        ÷ {modalQuintaLinea.proyeccionQuinta.divisorMes}
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td className="font-bold text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                        6. RETENCIÓN MENSUAL DE 5TA CATEGORÍA (CÓD. PLAME 0605)
+                      </td>
+                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                        S/ {Number(modalQuintaLinea.retencionQuintaCategoria || 0).toFixed(2)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             ) : (
-              <div className="p-3 text-center text-[#6B7280]">
+              <div className="p-3 text-center text-[#4B5563] border border-[#111827] bg-[#FFFFFF] rounded-none">
                 Retención del período: S/ {Number(modalQuintaLinea.retencionQuintaCategoria || 0).toFixed(2)}
               </div>
             )}
@@ -1178,7 +1263,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <button
               type="button"
               onClick={() => setModalAsientoAbierto(false)}
-              className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
             >
               Cerrar
             </button>
@@ -1187,7 +1272,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 type="button"
                 disabled={!totalesAsientoEditor.cuadrado || contabilizarPlanillaMutation.isPending}
                 onClick={() => handleContabilizar(true)}
-                className="h-6 px-3 text-[12px] border border-[#1E6F42] bg-[#1E6F42] disabled:bg-[#9CA3AF] disabled:border-[#9CA3AF] text-[#FFFFFF] font-bold"
+                className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] text-[#FFFFFF] rounded-none cursor-pointer disabled:cursor-not-allowed"
               >
                 {contabilizarPlanillaMutation.isPending ? 'Contabilizando...' : 'Contabilizar Asiento en Libro Diario'}
               </button>
@@ -1196,7 +1281,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         }
       >
         <div className="space-y-3 text-[11px]">
-          <div className="p-2 bg-[#F8FAFC] border border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2">
+          <div className="p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 rounded-none">
             <span>
               <strong>PCGE 2019 Modificado:</strong> Edite cuentas, glosas, centros de costo o montos Debe/Haber antes de registrar en Libro Diario. La partida doble debe cuadrar al céntimo.
             </span>
@@ -1205,7 +1290,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setAsientoLineas(construirPropuestaLocalFallback(planillaActual?.lineas || []))}
-                  className="h-6 px-2 border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[11px] inline-flex items-center gap-1"
+                  className="h-6 px-2 border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Restablecer Automático
@@ -1226,7 +1311,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                       }
                     ])
                   }
-                  className="h-6 px-2 border border-[#1E3A5F] bg-[#1E3A5F] text-white text-[11px] font-bold inline-flex items-center gap-1"
+                  className="h-6 px-2 border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   Agregar Línea
@@ -1235,61 +1320,61 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-[#F9FAFB] p-2 border border-[#D1D5DB]">
+          <div className="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-[#FFFFFF] p-2 border border-[#111827] rounded-none">
             <div>
-              <label className="block text-[10px] font-bold text-[#374151]">Fecha Contable</label>
+              <label className="block text-[10.5px] font-bold text-[#4B5563]">Fecha Contable</label>
               <input
                 type="date"
                 value={asientoFecha}
                 disabled={estaContabilizada}
                 onChange={(e) => setAsientoFecha(e.target.value)}
-                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-[#374151]">Subdiario</label>
+              <label className="block text-[10.5px] font-bold text-[#4B5563]">Subdiario</label>
               <input
                 type="text"
                 value={asientoSubdiario}
                 disabled={estaContabilizada}
                 onChange={(e) => setAsientoSubdiario(e.target.value)}
-                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
               />
             </div>
             <div className="sm:col-span-4">
-              <label className="block text-[10px] font-bold text-[#374151]">Glosa General del Voucher</label>
+              <label className="block text-[10.5px] font-bold text-[#4B5563]">Glosa General del Voucher</label>
               <input
                 type="text"
                 value={asientoGlosa}
                 disabled={estaContabilizada}
                 onChange={(e) => setAsientoGlosa(e.target.value)}
-                className="w-full h-6 px-2 text-[11px] border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                className="w-full h-6 px-2 text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
               />
             </div>
           </div>
 
           {cargandoPropuesta ? (
-            <div className="p-4 text-center text-[#6B7280]">Cargando propuesta contable...</div>
+            <div className="p-4 text-center text-[#4B5563]">Cargando propuesta contable...</div>
           ) : (
-            <div className="max-h-80 overflow-auto border border-[#D1D5DB]">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-[#E8ECF1] font-bold border-b border-[#D1D5DB] sticky top-0 z-10">
+            <div className="max-h-80 overflow-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
+              <table className="tabla-captura text-left">
+                <thead className="sticky top-0 z-10">
                   <tr>
-                    <th className="py-1 px-2 border-r border-[#D1D5DB] w-44">Cuenta PCGE</th>
-                    <th className="py-1 px-2 border-r border-[#D1D5DB]">Denominación</th>
-                    <th className="py-1 px-2 border-r border-[#D1D5DB] w-28">C. Costo</th>
-                    <th className="py-1 px-2 border-r border-[#D1D5DB]">Glosa de Línea</th>
-                    <th className="py-1 px-2 border-r border-[#D1D5DB] text-right w-28">Debe (S/)</th>
-                    <th className="py-1 px-2 border-r border-[#D1D5DB] text-right w-28">Haber (S/)</th>
-                    {!estaContabilizada && <th className="py-1 px-1.5 text-center w-10"></th>}
+                    <th className="text-left w-44">Cuenta PCGE</th>
+                    <th className="text-left">Denominación</th>
+                    <th className="text-left w-28">C. Costo</th>
+                    <th className="text-left">Glosa de Línea</th>
+                    <th className="text-right w-28">Debe (S/)</th>
+                    <th className="text-right w-28">Haber (S/)</th>
+                    {!estaContabilizada && <th className="text-center w-10"></th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
+                <tbody>
                   {asientoLineas.map((lin) => (
-                    <tr key={lin.id} className="hover:bg-[#F9FAFB]">
-                      <td className="py-1 px-1.5 border-r border-[#E5E7EB]">
+                    <tr key={lin.id}>
+                      <td>
                         {estaContabilizada ? (
-                          <span className="font-mono font-bold text-[#1E3A5F]">{lin.codigoCuenta}</span>
+                          <span className="font-mono font-bold text-[#111827]">{lin.codigoCuenta}</span>
                         ) : (
                           <SelectorCuentaContable
                             value={lin.codigoCuenta}
@@ -1311,10 +1396,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           />
                         )}
                       </td>
-                      <td className="py-1 px-2 border-r border-[#E5E7EB] text-[#374151] truncate max-w-[180px]" title={lin.denominacionCuenta}>
+                      <td className="text-[#4B5563] truncate max-w-[180px]" title={lin.denominacionCuenta}>
                         {lin.denominacionCuenta || buscarCuentaPCGE(lin.codigoCuenta)?.nombre || '—'}
                       </td>
-                      <td className="py-1 px-1.5 border-r border-[#E5E7EB]">
+                      <td>
                         <input
                           type="text"
                           value={lin.centroCostoId || ''}
@@ -1325,10 +1410,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             )
                           }
                           placeholder="-"
-                          className="w-full h-5 px-1 font-mono text-[10px] border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                          className="w-full h-5 px-1 font-mono text-[10.5px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
                         />
                       </td>
-                      <td className="py-1 px-1.5 border-r border-[#E5E7EB]">
+                      <td>
                         <input
                           type="text"
                           value={lin.glosa}
@@ -1338,10 +1423,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               prev.map((x) => (x.id === lin.id ? { ...x, glosa: e.target.value } : x))
                             )
                           }
-                          className="w-full h-5 px-1 text-[11px] border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                          className="w-full h-5 px-1 text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
                         />
                       </td>
-                      <td className="py-1 px-1.5 border-r border-[#E5E7EB]">
+                      <td>
                         <input
                           type="number"
                           min={0}
@@ -1354,10 +1439,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               prev.map((x) => (x.id === lin.id ? { ...x, debe: val, haber: val > 0 ? 0 : x.haber } : x))
                             );
                           }}
-                          className="w-full h-5 px-1 font-mono text-right border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                          className="w-full h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none tabular-nums"
                         />
                       </td>
-                      <td className="py-1 px-1.5 border-r border-[#E5E7EB]">
+                      <td>
                         <input
                           type="number"
                           min={0}
@@ -1370,15 +1455,15 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               prev.map((x) => (x.id === lin.id ? { ...x, haber: val, debe: val > 0 ? 0 : x.debe } : x))
                             );
                           }}
-                          className="w-full h-5 px-1 font-mono text-right border border-[#D1D5DB] bg-white disabled:bg-[#F3F4F6]"
+                          className="w-full h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none tabular-nums"
                         />
                       </td>
                       {!estaContabilizada && (
-                        <td className="py-1 px-1 text-center">
+                        <td className="text-center">
                           <button
                             type="button"
                             onClick={() => setAsientoLineas((prev) => prev.filter((x) => x.id !== lin.id))}
-                            className="p-0.5 text-[#B91C1C] hover:bg-[#FEF2F2]"
+                            className="p-0.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-none cursor-pointer"
                             title="Eliminar línea"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1393,13 +1478,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           )}
 
           <div
-            className={`p-2 border flex flex-wrap items-center justify-between font-mono text-[11px] ${
-              totalesAsientoEditor.cuadrado
-                ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#166534]'
-                : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#991B1B]'
+            className={`p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between font-mono text-[11px] rounded-none ${
+              totalesAsientoEditor.cuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'
             }`}
           >
-            <div className="flex items-center gap-4 font-bold">
+            <div className="flex items-center gap-4 font-bold tabular-nums">
               <span>TOTAL DEBE: S/ {totalesAsientoEditor.totalDebe.toFixed(2)}</span>
               <span>TOTAL HABER: S/ {totalesAsientoEditor.totalHaber.toFixed(2)}</span>
               <span>DIFERENCIA: S/ {totalesAsientoEditor.diferencia.toFixed(2)}</span>
@@ -1430,7 +1513,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <button
               type="button"
               onClick={() => setModalReabrirAbierto(false)}
-              className="h-6 px-3 text-[12px] border border-[#D1D5DB] bg-[#FFFFFF]"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
             >
               Cancelar
             </button>
@@ -1438,24 +1521,24 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
               type="button"
               disabled={anularPlanillaMutation.isPending}
               onClick={handleAnularYReabrir}
-              className="h-6 px-3 text-[12px] border border-[#B91C1C] bg-[#B91C1C] text-[#FFFFFF] font-bold"
+              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] rounded-none cursor-pointer disabled:opacity-50"
             >
               {anularPlanillaMutation.isPending ? 'Procesando...' : 'Extornar Asiento y Reabrir'}
             </button>
           </>
         }
       >
-        <div className="space-y-3 text-[12px]">
-          <p className="text-[#374151]">
+        <div className="space-y-3 text-[11px]">
+          <p className="text-[#111827]">
             Al reabrir una planilla contabilizada se generará un <strong>contra-asiento de extorno</strong> en el Libro Diario y la planilla regresará a estado editable (<strong>BORRADOR</strong>) para que pueda corregir los montos o volver a contabilizarla.
           </p>
           <div>
-            <label className="block text-[11px] font-bold text-[#374151] mb-1">Motivo de reapertura / ajuste:</label>
+            <label className="block text-[10.5px] font-bold text-[#4B5563] mb-1">Motivo de reapertura / ajuste:</label>
             <input
               type="text"
               value={motivoReapertura}
               onChange={(e) => setMotivoReapertura(e.target.value)}
-              className="w-full h-7 px-2 border border-[#D1D5DB] text-[12px]"
+              className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] rounded-none"
             />
           </div>
         </div>

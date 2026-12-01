@@ -121,25 +121,25 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-100 font-sans text-xs">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Cabecera */}
-      <div className="bg-white border-b border-slate-300 p-3 flex items-center justify-between shadow-2xs">
+      <div className="bg-[#FFFFFF] border-b border-[#111827] p-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Settings2 className="w-5 h-5 text-slate-800" />
+          <Settings2 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           <div>
-            <h1 className="font-bold text-slate-900 text-sm tracking-tight">Administración de Subdiarios Contables</h1>
-            <p className="text-[11px] text-slate-500">
+            <h1 className="font-bold text-[#111827] text-[14px] tracking-tight">Administración de Subdiarios Contables</h1>
+            <p className="text-[11px] text-[#4B5563]">
               Catálogo oficial de libros auxiliares y subdiarios de la empresa conforme a normativa
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={cargarSubdiarios}
-            className="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+            <RefreshCw className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
             <span>Actualizar</span>
           </button>
 
@@ -153,9 +153,9 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                 setNuevoCodigo(String(sug).padStart(2, '0'));
                 setModalCrearOpen(true);
               }}
-              className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
             >
-              <FolderPlus className="w-4 h-4" />
+              <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Nuevo Subdiario</span>
             </button>
           )}
@@ -163,81 +163,81 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
       </div>
 
       {/* Tabla de Subdiarios */}
-      <div className="flex-1 overflow-auto p-4">
-        <div className="bg-white border border-slate-300 rounded shadow-2xs overflow-hidden">
-          <table className="w-full text-left border-collapse">
+      <div className="flex-1 overflow-auto p-3">
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
+          <table className="w-full text-left border-collapse bg-[#FFFFFF]">
             <thead>
-              <tr className="bg-slate-800 text-white uppercase text-[10.5px] font-bold tracking-wider">
-                <th className="p-2 border-r border-slate-700 w-16 text-center">Código</th>
-                <th className="p-2 border-r border-slate-700">Nombre del Subdiario</th>
-                <th className="p-2 border-r border-slate-700 w-36">Tipo Operación</th>
-                <th className="p-2 border-r border-slate-700 w-28 text-center">Asiento Manual</th>
-                <th className="p-2 border-r border-slate-700 w-24 text-center">Origen</th>
-                <th className="p-2 border-r border-slate-700 w-24 text-center">Estado</th>
-                <th className="p-2 w-28 text-center">Acciones</th>
+              <tr className="bg-[#FFFFFF] text-[#111827] text-[10.5px] font-bold border-b border-[#111827]">
+                <th className="py-1.5 px-2.5 w-16 text-center">Código</th>
+                <th className="py-1.5 px-2.5">Nombre del Subdiario</th>
+                <th className="py-1.5 px-2.5 w-36">Tipo Operación</th>
+                <th className="py-1.5 px-2.5 w-28 text-center">Asiento Manual</th>
+                <th className="py-1.5 px-2.5 w-24 text-center">Origen</th>
+                <th className="py-1.5 px-2.5 w-24 text-center">Estado</th>
+                <th className="py-1.5 px-2.5 w-28 text-center">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 font-sans">
+            <tbody className="divide-y divide-[#E5E7EB] text-[11px]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="text-center p-8 text-slate-500">
+                  <td colSpan={7} className="text-center p-6 text-[#4B5563]">
                     Cargando subdiarios contables...
                   </td>
                 </tr>
               ) : subdiarios.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center p-8 text-slate-500">
+                  <td colSpan={7} className="text-center p-6 text-[#4B5563]">
                     No se encontraron subdiarios configurados.
                   </td>
                 </tr>
               ) : (
                 subdiarios.map((sub) => (
-                  <tr key={sub.id} className="hover:bg-blue-50/50">
-                    <td className="p-2 font-mono font-bold text-center text-slate-900 border-r border-slate-200">
+                  <tr key={sub.id} className="bg-[#FFFFFF] hover:bg-[#F8FAFC]">
+                    <td className="py-1.5 px-2.5 font-mono font-bold text-center text-[#111827] tabular-nums">
                       {sub.codigo}
                     </td>
-                    <td className="p-2 font-bold text-slate-800 border-r border-slate-200">
+                    <td className="py-1.5 px-2.5 font-bold text-[#111827]">
                       {sub.nombre}
                     </td>
-                    <td className="p-2 border-r border-slate-200">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
+                    <td className="py-1.5 px-2.5">
+                      <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                         {sub.tipoOperacion}
                       </span>
                     </td>
-                    <td className="p-2 text-center border-r border-slate-200">
+                    <td className="py-1.5 px-2.5 text-center">
                       {sub.permiteAsientoManual ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Sí
+                        <span className="inline-flex items-center gap-1 text-[#111827] font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Sí
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-slate-400">
-                          <XCircle className="w-3.5 h-3.5" /> No (Auto)
+                        <span className="inline-flex items-center gap-1 text-[#4B5563]">
+                          <XCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> No (Auto)
                         </span>
                       )}
                     </td>
-                    <td className="p-2 text-center border-r border-slate-200">
+                    <td className="py-1.5 px-2.5 text-center">
                       {sub.esSistema ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          <Lock className="w-3 h-3" /> Sistema
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                          <Lock className="w-3 h-3" strokeWidth={1.5} /> Sistema
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                           Personalizado
                         </span>
                       )}
                     </td>
-                    <td className="p-2 text-center border-r border-slate-200">
+                    <td className="py-1.5 px-2.5 text-center">
                       {sub.activo ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                           Activo
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">
+                        <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#4B5563] border border-[#111827]">
                           Inactivo
                         </span>
                       )}
                     </td>
-                    <td className="p-2 text-center">
+                    <td className="py-1.5 px-2.5 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         {esAdmin && (
                           <button
@@ -246,19 +246,19 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                               setEditNombre(sub.nombre);
                               setEditActivo(sub.activo);
                             }}
-                            className="p-1 hover:bg-slate-100 border border-slate-300 rounded text-slate-700 cursor-pointer"
+                            className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
                             title="Editar subdiario"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                         )}
                         {esAdmin && !sub.esSistema && (
                           <button
                             onClick={() => handleEliminar(sub)}
-                            className="p-1 hover:bg-rose-50 border border-rose-300 rounded text-rose-700 cursor-pointer"
+                            className="p-1 bg-[#FFFFFF] hover:bg-[#FEF2F2] border border-[#111827] rounded-none text-[#B91C1C] cursor-pointer"
                             title="Eliminar (solo si no tiene asientos)"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>
                         )}
                       </div>
@@ -273,24 +273,24 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
 
       {/* Modal Crear Subdiario */}
       {modalCrearOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-2xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md border border-slate-300 overflow-hidden">
-            <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div className="fixed inset-0 bg-[#111827]/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none w-full max-w-md border border-[#111827] overflow-hidden">
+            <div className="bg-[#FFFFFF] text-[#111827] border-b border-[#111827] px-3 py-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FolderPlus className="w-4 h-4 text-blue-400" />
-                <h3 className="font-bold text-sm">Nuevo Subdiario Personalizado</h3>
+                <FolderPlus className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+                <h3 className="font-bold text-[12px]">Nuevo Subdiario Personalizado</h3>
               </div>
               <button
                 onClick={() => setModalCrearOpen(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCrear} className="p-4 space-y-3">
+            <form onSubmit={handleCrear} className="p-3 space-y-3 text-[11px]">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Código de Subdiario (2 dígitos, 10 a 99) *
                 </label>
                 <input
@@ -299,13 +299,13 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                   required
                   value={nuevoCodigo}
                   onChange={(e) => setNuevoCodigo(e.target.value.replace(/\D/g, ''))}
-                  className="w-full font-mono text-sm font-bold border border-slate-300 rounded px-2.5 py-1.5 focus:border-blue-600 focus:outline-none"
+                  className="w-full font-mono text-[12px] font-bold bg-[#FFFFFF] border border-[#111827] rounded-none px-2.5 py-1 text-[#111827] focus:outline-none"
                   placeholder="12"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Nombre descriptivo del Subdiario *
                 </label>
                 <input
@@ -313,13 +313,13 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                   required
                   value={nuevoNombre}
                   onChange={(e) => setNuevoNombre(e.target.value)}
-                  className="w-full text-xs border border-slate-300 rounded px-2.5 py-1.5 focus:border-blue-600 focus:outline-none"
+                  className="w-full text-[11px] bg-[#FFFFFF] border border-[#111827] rounded-none px-2.5 py-1 text-[#111827] focus:outline-none"
                   placeholder="Ej: Banco BCP Cuenta Corriente MN"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Tipo de Operación *
                 </label>
                 <select
@@ -331,7 +331,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                       setPermiteManual(true);
                     }
                   }}
-                  className="w-full text-xs border border-slate-300 rounded px-2.5 py-1.5 focus:border-blue-600 focus:outline-none bg-white"
+                  className="w-full text-[11px] border border-[#111827] rounded-none px-2.5 py-1 text-[#111827] focus:outline-none bg-[#FFFFFF]"
                 >
                   <option value="BANCO">BANCO (Cuentas corrientes / transferencias)</option>
                   <option value="CAJA">CAJA (Caja chica / ingresos / egresos)</option>
@@ -347,24 +347,24 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                   id="chkManual"
                   checked={permiteManual}
                   onChange={(e) => setPermiteManual(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="accent-[#111827]"
                 />
-                <label htmlFor="chkManual" className="text-xs text-slate-700 font-medium cursor-pointer">
+                <label htmlFor="chkManual" className="text-[11px] text-[#111827] font-medium cursor-pointer">
                   Permite registro manual / voucher libre
                 </label>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
+              <div className="pt-2.5 border-t border-[#111827] flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setModalCrearOpen(false)}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium cursor-pointer"
+                  className="px-3 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded font-bold cursor-pointer"
+                  className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
                 >
                   Crear Subdiario
                 </button>
@@ -376,38 +376,38 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
 
       {/* Modal Editar Subdiario */}
       {subdiarioEditando && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-2xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md border border-slate-300 overflow-hidden">
-            <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div className="fixed inset-0 bg-[#111827]/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none w-full max-w-md border border-[#111827] overflow-hidden">
+            <div className="bg-[#FFFFFF] text-[#111827] border-b border-[#111827] px-3 py-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-blue-400" />
-                <h3 className="font-bold text-sm">
+                <Edit3 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+                <h3 className="font-bold text-[12px]">
                   Editar Subdiario {subdiarioEditando.codigo}
                 </h3>
               </div>
               <button
                 onClick={() => setSubdiarioEditando(null)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleActualizar} className="p-4 space-y-3">
+            <form onSubmit={handleActualizar} className="p-3 space-y-3 text-[11px]">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Código (Inmutable)
                 </label>
                 <input
                   type="text"
                   disabled
                   value={subdiarioEditando.codigo}
-                  className="w-full font-mono text-sm font-bold bg-slate-100 border border-slate-300 rounded px-2.5 py-1.5 text-slate-500 cursor-not-allowed"
+                  className="w-full font-mono text-[12px] font-bold bg-[#FFFFFF] border border-[#CBD5E1] rounded-none px-2.5 py-1 text-[#4B5563] cursor-not-allowed"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label className="block text-[11px] font-bold text-[#111827] mb-1">
                   Nombre descriptivo *
                 </label>
                 <input
@@ -415,7 +415,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                   required
                   value={editNombre}
                   onChange={(e) => setEditNombre(e.target.value)}
-                  className="w-full text-xs border border-slate-300 rounded px-2.5 py-1.5 focus:border-blue-600 focus:outline-none"
+                  className="w-full text-[11px] bg-[#FFFFFF] border border-[#111827] rounded-none px-2.5 py-1 text-[#111827] focus:outline-none"
                 />
               </div>
 
@@ -425,24 +425,24 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                   id="chkActivo"
                   checked={editActivo}
                   onChange={(e) => setEditActivo(e.target.checked)}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="accent-[#111827]"
                 />
-                <label htmlFor="chkActivo" className="text-xs text-slate-700 font-medium cursor-pointer">
+                <label htmlFor="chkActivo" className="text-[11px] text-[#111827] font-medium cursor-pointer">
                   Subdiario activo (permite operaciones en este período)
                 </label>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
+              <div className="pt-2.5 border-t border-[#111827] flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setSubdiarioEditando(null)}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium cursor-pointer"
+                  className="px-3 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded font-bold cursor-pointer"
+                  className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
                 >
                   Guardar Cambios
                 </button>

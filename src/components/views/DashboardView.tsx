@@ -82,49 +82,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     : comprasConDetraccion.reduce((acc, c) => acc + (c.montoDetraccion || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Top Banner: Status & Quick Actions */}
-      <div className="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 rounded-2xl p-6 text-white shadow-md">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-bold shadow-xs">
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[10px] font-bold tabular-nums">
                 Periodo Activo: {periodoActivo}
               </span>
-              <span className="text-xs text-blue-200">
-                Régimen: <strong className="text-white">{empresa.regimenTributario.replace('_', ' ')}</strong>
+              <span className="text-[11px] text-[#4B5563]">
+                Régimen: <strong className="text-[#111827]">{empresa.regimenTributario.replace('_', ' ')}</strong>
               </span>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight">
+            <h1 className="text-[14px] font-bold tracking-tight text-[#111827]">
               {empresa.razonSocial}
             </h1>
-            <p className="text-xs text-blue-200 flex items-center gap-3">
-              <span>RUC: <strong className="text-white font-mono">{empresa.ruc}</strong></span>
+            <p className="text-[11px] text-[#4B5563] flex items-center gap-2 flex-wrap">
+              <span>RUC: <strong className="text-[#111827] font-mono tabular-nums">{empresa.ruc}</strong></span>
               <span>•</span>
               <span>Domicilio: {empresa.direccionFiscal || 'LIMA, PERÚ'}</span>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => onNavigate('cartera_saldos')}
-              className="px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+              className="px-2.5 py-1 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <CreditCard className="w-4 h-4 text-purple-200" />
+              <CreditCard className="w-3.5 h-3.5" strokeWidth={1.5} />
               Cartera CxC / CxP
             </button>
             <button
               onClick={onDownloadSireTxt}
-              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border border-white/20 flex items-center gap-1.5 transition cursor-pointer"
+              className="px-2.5 py-1 rounded-none bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold border border-[#111827] flex items-center gap-1.5 cursor-pointer"
             >
-              <FileCode2 className="w-4 h-4 text-emerald-300" />
+              <FileCode2 className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
               Descargar TXT SIRE
             </button>
             <button
               onClick={onDownloadSqlDump}
-              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border border-white/20 flex items-center gap-1.5 transition cursor-pointer"
+              className="px-2.5 py-1 rounded-none bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold border border-[#111827] flex items-center gap-1.5 cursor-pointer"
             >
-              <Database className="w-4 h-4 text-sky-300" />
+              <Database className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
               Respaldo SQL
             </button>
           </div>
@@ -132,33 +132,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Preliquidación Preventiva Alert Box */}
-      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300 flex items-center justify-center text-amber-700 shrink-0">
-            <Coins className="w-5 h-5 text-amber-700" />
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 flex flex-col md:flex-row items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <div className="w-8 h-8 rounded-none bg-[#FFFFFF] border border-[#111827] flex items-center justify-center text-[#111827] shrink-0">
+            <Coins className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-extrabold text-amber-950 text-sm">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-bold text-[#111827] text-[12px]">
                 Preliquidación Preventiva de Impuestos (PDT 621)
               </h3>
               <button
                 onClick={() => setModalDetalleOpen(true)}
-                className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900 hover:bg-amber-300 transition cursor-pointer flex items-center gap-1"
+                className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] cursor-pointer flex items-center gap-1"
               >
-                <Info className="w-3 h-3" /> Ver detalle del cálculo
+                <Info className="w-3 h-3" strokeWidth={1.5} /> Ver detalle del cálculo
               </button>
             </div>
-            <p className="text-xs text-amber-900/80 mt-0.5">
+            <p className="text-[11px] text-[#4B5563] mt-0.5">
               Proyección calculada dinámicamente con las tasas tributarias vigentes de la empresa.
             </p>
-            <div className="flex flex-wrap items-center gap-3 mt-2 font-mono text-xs">
-              <span className="text-slate-600">IGV estimado: <strong className="text-slate-900">S/ {liq.igvPorPagar.toFixed(2)}</strong></span>
-              <span className="text-slate-600">
-                {liq.etiquetaRenta}: <strong className="text-slate-900">S/ {liq.pagoCuentaRenta.toFixed(2)}</strong>
-                <span className="text-[10px] text-slate-400 font-sans ml-1">(Base S/ {liq.baseImponibleRenta.toFixed(2)})</span>
+            <div className="flex flex-wrap items-center gap-3 mt-1.5 font-mono text-[11px] tabular-nums">
+              <span className="text-[#4B5563]">IGV estimado: <strong className="text-[#111827]">S/ {liq.igvPorPagar.toFixed(2)}</strong></span>
+              <span className="text-[#4B5563]">
+                {liq.etiquetaRenta}: <strong className="text-[#111827]">S/ {liq.pagoCuentaRenta.toFixed(2)}</strong>
+                <span className="text-[10px] text-[#4B5563] font-sans ml-1">(Base S/ {liq.baseImponibleRenta.toFixed(2)})</span>
               </span>
-              <span className="text-amber-900 font-bold bg-amber-100 px-2 py-0.5 rounded">
+              <span className="text-[#111827] font-bold bg-[#FFFFFF] border border-[#111827] px-2 py-0.5 rounded-none">
                 Total estimado: S/ {liq.totalTributosPorPagar.toFixed(2)}
               </span>
             </div>
@@ -167,144 +167,134 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         <button
           onClick={() => onNavigate('cartera')}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition shrink-0 cursor-pointer"
+          className="px-3 py-1 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
-          <MessageSquare className="w-4 h-4" />
+          <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} />
           Notificar al Cliente por WhatsApp
         </button>
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {/* Compras Totales */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:border-slate-300 transition">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-            <span className="font-semibold">Registro de Compras (RCE)</span>
-            <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
-              <TrendingDown className="w-4 h-4" />
-            </div>
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
+            <span>Registro de Compras (RCE)</span>
+            <TrendingDown className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums">
             S/ {compras.reduce((acc, c) => acc + c.total, 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
           </div>
-          <div className="mt-3 text-xs text-slate-500 flex items-center justify-between border-t border-slate-100 pt-2.5">
+          <div className="mt-2 text-[10.5px] text-[#4B5563] flex items-center justify-between border-t border-[#E5E7EB] pt-1.5 tabular-nums">
             <span>{compras.length} facturas recibidas</span>
-            <span className="text-emerald-700 font-bold">Crédito IGV: S/ {liq.creditoFiscalIgv.toFixed(2)}</span>
+            <span className="text-[#111827] font-bold">Crédito IGV: S/ {liq.creditoFiscalIgv.toFixed(2)}</span>
           </div>
         </div>
 
         {/* Ventas Totales */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:border-slate-300 transition">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-            <span className="font-semibold">Registro de Ventas (RVIE)</span>
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-              <TrendingUp className="w-4 h-4" />
-            </div>
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
+            <span>Registro de Ventas (RVIE)</span>
+            <TrendingUp className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums">
             S/ {ventas.reduce((acc, v) => acc + v.total, 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
           </div>
-          <div className="mt-3 text-xs text-slate-500 flex items-center justify-between border-t border-slate-100 pt-2.5">
+          <div className="mt-2 text-[10.5px] text-[#4B5563] flex items-center justify-between border-t border-[#E5E7EB] pt-1.5 tabular-nums">
             <span>{ventas.length} emitidos</span>
-            <span className="text-blue-700 font-bold">Débito Fiscal: S/ {liq.debitoFiscalIgv.toFixed(2)}</span>
+            <span className="text-[#111827] font-bold">Débito Fiscal: S/ {liq.debitoFiscalIgv.toFixed(2)}</span>
           </div>
         </div>
 
         {/* Liquidación PDT 621 */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:border-slate-300 transition">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-            <span className="font-semibold">Impuestos por Pagar PDT 621</span>
-            <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-              <Calculator className="w-4 h-4" />
-            </div>
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
+            <span>Impuestos por Pagar PDT 621</span>
+            <Calculator className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums">
             S/ {liq.totalTributosPorPagar.toFixed(2)}
           </div>
-          <div className="mt-3 text-xs text-slate-500 flex items-center justify-between border-t border-slate-100 pt-2.5">
+          <div className="mt-2 text-[10.5px] text-[#4B5563] flex items-center justify-between border-t border-[#E5E7EB] pt-1.5 tabular-nums">
             <span>IGV: S/ {liq.igvPorPagar.toFixed(2)}</span>
-            <span className="text-amber-700 font-bold">Renta: S/ {liq.pagoCuentaRenta.toFixed(2)}</span>
+            <span className="text-[#111827] font-bold">Renta: S/ {liq.pagoCuentaRenta.toFixed(2)}</span>
           </div>
         </div>
 
         {/* Asientos Contables PCGE */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:border-slate-300 transition">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-            <span className="font-semibold">Contabilidad Interna</span>
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-              <Receipt className="w-4 h-4" />
-            </div>
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
+            <span>Contabilidad Interna</span>
+            <Receipt className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           </div>
-          <div className="text-2xl font-black text-slate-900 font-mono">
-            {asientos.length} <span className="text-xs font-normal text-slate-500">Asientos Diario</span>
+          <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums">
+            {asientos.length} <span className="text-[11px] font-normal text-[#4B5563]">Asientos Diario</span>
           </div>
-          <div className="mt-3 text-xs text-slate-500 flex items-center justify-between border-t border-slate-100 pt-2.5">
-            <span className="text-emerald-700 font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Balance Cuadrado
+          <div className="mt-2 text-[10.5px] text-[#4B5563] flex items-center justify-between border-t border-[#E5E7EB] pt-1.5">
+            <span className="text-[#111827] font-bold flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} /> Balance Cuadrado
             </span>
             <span>PCGE 2026</span>
           </div>
         </div>
 
         {/* Disponibilidad Caja y Bancos (Fase 4) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:border-slate-300 transition">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-            <span className="font-semibold">Tesorería (Caja y Bancos)</span>
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
-              <Landmark className="w-4 h-4" />
-            </div>
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold text-[#4B5563] uppercase tracking-wider mb-1.5">
+            <span>Tesorería (Caja y Bancos)</span>
+            <Landmark className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
           </div>
-          <div className="text-2xl font-black text-purple-950 font-mono">
+          <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums">
             S/ {saldoTotalCajaBancos.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-3 text-xs text-slate-500 flex items-center justify-between border-t border-slate-100 pt-2.5">
+          <div className="mt-2 text-[10.5px] text-[#4B5563] flex items-center justify-between border-t border-[#E5E7EB] pt-1.5 tabular-nums">
             <span>{apiCuentas.length} cuentas activas</span>
-            <span className="text-purple-700 font-bold">Saldo disponible</span>
+            <span className="text-[#111827] font-bold">Saldo disponible</span>
           </div>
         </div>
       </div>
 
       {/* Cronograma SUNAT & SPOT Detracciones */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {/* Cronograma SUNAT */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <CalendarDays className="w-4 h-4 text-blue-600" />
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#111827] pb-2">
+            <h3 className="font-bold text-[#111827] text-[12px] flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               Calendario de Vencimientos SUNAT
             </h3>
-            <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+            <span className="text-[10.5px] font-mono font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] px-2 py-0.5 rounded-none">
               Dígito {empresa.ultimoDigitoRuc}
             </span>
           </div>
 
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl">
+          <div className="p-3 bg-[#FFFFFF] border border-[#111827] rounded-none">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs text-blue-900 font-semibold">
+              <span className="text-[11px] text-[#111827] font-semibold">
                 Fecha límite oficial declaración mensual:
               </span>
-              <span className="text-[11px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5">
+              <span className="text-[10.5px] font-mono font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] px-2 py-0.5 rounded-none">
                 Alerta: Faltan 7 días
               </span>
             </div>
-            <div className="text-lg font-extrabold text-blue-900 font-mono">
+            <div className="text-[15px] font-bold text-[#111827] font-mono tabular-nums">
               {empresa.vencimientoPdt621}
             </div>
-            <p className="text-[11px] text-blue-700 mt-1">
+            <p className="text-[10.5px] text-[#4B5563] mt-1">
               Aplica para PDT 621 IGV-Renta, SIRE RCE y RVIE, y PLAME (Dígito RUC {empresa.ultimoDigitoRuc}).
             </p>
           </div>
 
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between items-center py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">SIRE Registro de Compras:</span>
-              <span className="text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+          <div className="space-y-1.5 text-[11px]">
+            <div className="flex justify-between items-center py-1 border-b border-[#E5E7EB]">
+              <span className="text-[#4B5563]">SIRE Registro de Compras:</span>
+              <span className="text-[#111827] font-bold bg-[#FFFFFF] px-2 py-0.5 rounded-none border border-[#111827] text-[10px]">
                 Por Declarar
               </span>
             </div>
-            <div className="flex justify-between items-center py-1.5 border-b border-slate-100">
-              <span className="text-slate-500">SIRE Registro de Ventas:</span>
-              <span className="text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+            <div className="flex justify-between items-center py-1 border-b border-[#E5E7EB]">
+              <span className="text-[#4B5563]">SIRE Registro de Ventas:</span>
+              <span className="text-[#111827] font-bold bg-[#FFFFFF] px-2 py-0.5 rounded-none border border-[#111827] text-[10px]">
                 Por Declarar
               </span>
             </div>
@@ -312,37 +302,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Detracciones SPOT */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
+        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#111827] pb-2">
+            <h3 className="font-bold text-[#111827] text-[12px] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
               Detracciones SPOT (Banco de la Nación)
             </h3>
-            <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+            <span className="text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF] px-2 py-0.5 rounded-none border border-[#111827] tabular-nums">
               {apiDetracciones.length || comprasConDetraccion.length} comprobantes
             </span>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-            <div className="text-xs text-slate-500 mb-1">Monto pendiente por depositar Banco de la Nación:</div>
-            <div className="text-2xl font-black text-slate-900 font-mono">
+          <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827]">
+            <div className="text-[11px] text-[#4B5563] mb-0.5">Monto pendiente por depositar Banco de la Nación:</div>
+            <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums">
               S/ {totalDetraccionesSpot.toFixed(2)}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-[10.5px] text-[#4B5563] mt-1">
               Debe depositarse para tener derecho a utilizar el crédito fiscal del IGV en el período.
             </p>
           </div>
 
-          <div className="space-y-2 max-h-36 overflow-y-auto">
+          <div className="space-y-1.5 max-h-36 overflow-y-auto">
             {comprasConDetraccion.map(c => (
-              <div key={c.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+              <div key={c.id} className="p-2 rounded-none bg-[#FFFFFF] border border-[#E5E7EB] flex items-center justify-between text-[11px]">
                 <div>
-                  <div className="font-bold text-slate-800">{c.serie}-{c.numero}</div>
-                  <div className="text-[10px] text-slate-500 truncate max-w-[170px]">{c.razonSocialEmisor}</div>
+                  <div className="font-bold text-[#111827] font-mono">{c.serie}-{c.numero}</div>
+                  <div className="text-[10px] text-[#4B5563] truncate max-w-[170px]">{c.razonSocialEmisor}</div>
                 </div>
-                <div className="text-right">
-                  <div className="font-mono font-bold text-amber-800">S/ {c.montoDetraccion?.toFixed(2)}</div>
-                  <div className="text-[10px] text-slate-400">SPOT 12%</div>
+                <div className="text-right tabular-nums">
+                  <div className="font-mono font-bold text-[#111827]">S/ {c.montoDetraccion?.toFixed(2)}</div>
+                  <div className="text-[10px] text-[#4B5563]">SPOT 12%</div>
                 </div>
               </div>
             ))}
@@ -352,78 +342,80 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* MODAL / DRAWER: DETALLE DE CÁLCULO DE LIQUIDACIÓN */}
       {modalDetalleOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 max-w-xl w-full shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                <Calculator className="w-5 h-5 text-blue-600" />
+        <div className="fixed inset-0 z-50 bg-[#111827]/50 flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] rounded-none p-4 border border-[#111827] max-w-xl w-full space-y-3 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#111827] pb-2">
+              <h3 className="font-bold text-[#111827] text-[12px] flex items-center gap-2">
+                <Calculator className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
                 Detalle y Trazabilidad del Cálculo Tributario
               </h3>
               <button
                 onClick={() => setModalDetalleOpen(false)}
-                className="text-slate-400 hover:text-slate-700 font-bold"
+                className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 border border-transparent hover:border-[#111827] font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="space-y-4 text-xs">
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-1">
-                <div className="font-bold text-blue-900">Régimen y Parámetros Oficiales</div>
-                <div className="text-blue-800">
-                  Régimen: <strong>{empresa.regimenTributario.replace('_', ' ')}</strong> | Tasa Renta: <strong>{liq.tasaRentaAplicada}%</strong> | Tasa IGV: <strong>18%</strong>
+            <div className="space-y-3 text-[11px]">
+              <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] rounded-none space-y-0.5">
+                <div className="font-bold text-[#111827]">Régimen y Parámetros Oficiales</div>
+                <div className="text-[#4B5563] tabular-nums">
+                  Régimen: <strong className="text-[#111827]">{empresa.regimenTributario.replace('_', ' ')}</strong> | Tasa Renta: <strong className="text-[#111827]">{liq.tasaRentaAplicada}%</strong> | Tasa IGV: <strong className="text-[#111827]">18%</strong>
                 </div>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-100 text-slate-600 font-bold">
+              <div className="border border-[#111827] rounded-none overflow-hidden">
+                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
+                  <thead className="bg-[#FFFFFF] text-[#111827] font-bold text-[10.5px] border-b border-[#111827]">
                     <tr>
-                      <th className="p-2.5 text-left">Paso / Concepto</th>
-                      <th className="p-2.5 text-left">Fórmula Aplicada</th>
-                      <th className="p-2.5 text-right">Resultado</th>
+                      <th className="py-1.5 px-2.5 text-left">Paso / Concepto</th>
+                      <th className="py-1.5 px-2.5 text-left">Fórmula Aplicada</th>
+                      <th className="py-1.5 px-2.5 text-right tabular-nums">Resultado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
-                    <tr>
-                      <td className="p-2.5 font-bold">1. Débito Fiscal IGV</td>
-                      <td className="p-2.5 text-slate-600">S/ {liq.ventasGravadas.toFixed(2)} × 18%</td>
-                      <td className="p-2.5 text-right font-bold text-blue-900">S/ {liq.debitoFiscalIgv.toFixed(2)}</td>
+                  <tbody className="font-mono text-[11px]">
+                    <tr className="bg-[#FFFFFF] border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                      <td className="py-1.5 px-2.5 font-bold font-sans text-[#111827]">1. Débito Fiscal IGV</td>
+                      <td className="py-1.5 px-2.5 text-[#4B5563] tabular-nums">S/ {liq.ventasGravadas.toFixed(2)} × 18%</td>
+                      <td className="py-1.5 px-2.5 text-right font-bold text-[#111827] tabular-nums">S/ {liq.debitoFiscalIgv.toFixed(2)}</td>
                     </tr>
-                    <tr>
-                      <td className="p-2.5 font-bold">2. Crédito Fiscal IGV</td>
-                      <td className="p-2.5 text-slate-600">Compras gravadas total</td>
-                      <td className="p-2.5 text-right font-bold text-emerald-800">S/ {liq.creditoFiscalIgv.toFixed(2)}</td>
+                    <tr className="bg-[#FFFFFF] border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                      <td className="py-1.5 px-2.5 font-bold font-sans text-[#111827]">2. Crédito Fiscal IGV</td>
+                      <td className="py-1.5 px-2.5 text-[#4B5563]">Compras gravadas total</td>
+                      <td className="py-1.5 px-2.5 text-right font-bold text-[#111827] tabular-nums">S/ {liq.creditoFiscalIgv.toFixed(2)}</td>
                     </tr>
-                    <tr>
-                      <td className="p-2.5 font-bold">3. Saldo a Favor Mes Anterior</td>
-                      <td className="p-2.5 text-slate-600">Arrastre del período previo</td>
-                      <td className="p-2.5 text-right font-bold text-purple-700">S/ {liq.saldoAnteriorAFavor.toFixed(2)}</td>
+                    <tr className="bg-[#FFFFFF] border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                      <td className="py-1.5 px-2.5 font-bold font-sans text-[#111827]">3. Saldo a Favor Mes Anterior</td>
+                      <td className="py-1.5 px-2.5 text-[#4B5563]">Arrastre del período previo</td>
+                      <td className="py-1.5 px-2.5 text-right font-bold text-[#111827] tabular-nums">S/ {liq.saldoAnteriorAFavor.toFixed(2)}</td>
                     </tr>
-                    <tr className="bg-slate-50 font-bold">
-                      <td className="p-2.5">IGV Determinado por Pagar</td>
-                      <td className="p-2.5 text-slate-600">Max(0, Débito - Crédito - Saldo)</td>
-                      <td className="p-2.5 text-right text-slate-900">S/ {liq.igvPorPagar.toFixed(2)}</td>
+                    <tr className="bg-[#FFFFFF] border-b border-[#E5E7EB] font-bold hover:bg-[#F8FAFC]">
+                      <td className="py-1.5 px-2.5 font-sans text-[#111827]">IGV Determinado por Pagar</td>
+                      <td className="py-1.5 px-2.5 text-[#4B5563]">Max(0, Débito - Crédito - Saldo)</td>
+                      <td className="py-1.5 px-2.5 text-right text-[#111827] tabular-nums">S/ {liq.igvPorPagar.toFixed(2)}</td>
                     </tr>
-                    <tr>
-                      <td className="p-2.5 font-bold">4. Pago a Cuenta Renta</td>
-                      <td className="p-2.5 text-slate-600">S/ {liq.baseImponibleRenta.toFixed(2)} × {liq.tasaRentaAplicada}%</td>
-                      <td className="p-2.5 text-right font-bold text-amber-800">S/ {liq.pagoCuentaRenta.toFixed(2)}</td>
-                    </tr>
-                    <tr className="bg-blue-100/60 font-black text-xs">
-                      <td className="p-3">Total Tributos por Pagar</td>
-                      <td className="p-3 text-slate-600">IGV + Renta</td>
-                      <td className="p-3 text-right text-blue-950">S/ {liq.totalTributosPorPagar.toFixed(2)}</td>
+                    <tr className="bg-[#FFFFFF] border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                      <td className="py-1.5 px-2.5 font-bold font-sans text-[#111827]">4. Pago a Cuenta Renta</td>
+                      <td className="py-1.5 px-2.5 text-[#4B5563] tabular-nums">S/ {liq.baseImponibleRenta.toFixed(2)} × {liq.tasaRentaAplicada}%</td>
+                      <td className="py-1.5 px-2.5 text-right font-bold text-[#111827] tabular-nums">S/ {liq.pagoCuentaRenta.toFixed(2)}</td>
                     </tr>
                   </tbody>
+                  <tfoot>
+                    <tr className="bg-[#FFFFFF] font-bold text-[11px] border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                      <td className="py-2 px-2.5 font-sans text-[#111827]">Total Tributos por Pagar</td>
+                      <td className="py-2 px-2.5 font-mono text-[#4B5563]">IGV + Renta</td>
+                      <td className="py-2 px-2.5 text-right font-mono text-[#111827] tabular-nums">S/ {liq.totalTributosPorPagar.toFixed(2)}</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t">
+            <div className="flex justify-end pt-2 border-t border-[#111827]">
               <button
                 onClick={() => setModalDetalleOpen(false)}
-                className="px-4 py-2 text-xs font-bold bg-slate-800 text-white rounded-xl hover:bg-slate-900"
+                className="px-3 py-1 text-[11px] font-semibold bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none cursor-pointer"
               >
                 Cerrar
               </button>

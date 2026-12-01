@@ -35,7 +35,7 @@ export function TablaDensa<T>({
   filaSeleccionadaKey,
 }: TablaDensaProps<T>) {
   return (
-    <div className="w-full overflow-x-auto border border-[#D1D5DB] bg-[#FFFFFF] rounded-none">
+    <div className="w-full overflow-x-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
       <table className="tabla-densa">
         <thead>
           <tr>
@@ -47,8 +47,8 @@ export function TablaDensa<T>({
                   col.align === 'right' || col.numeric
                     ? 'text-right tabular-nums'
                     : col.align === 'center'
-                    ? 'text-center'
-                    : 'text-left'
+                      ? 'text-center'
+                      : 'text-left'
                 }
               >
                 {col.header}
@@ -59,19 +59,19 @@ export function TablaDensa<T>({
         <tbody>
           {cargando ? (
             <tr>
-              <td colSpan={columnas.length} className="text-center py-4 text-[#4B5563]">
+              <td colSpan={columnas.length} className="text-center py-4 text-[11px] text-[#4B5563]">
                 Cargando registros contables...
               </td>
             </tr>
           ) : mensajeError ? (
             <tr>
-              <td colSpan={columnas.length} className="text-center py-4 text-[#B91C1C] font-bold">
+              <td colSpan={columnas.length} className="text-center py-4 text-[11px] text-[#B91C1C] font-bold">
                 Error: {mensajeError}
               </td>
             </tr>
           ) : datos.length === 0 ? (
             <tr>
-              <td colSpan={columnas.length} className="text-center py-4 text-[#4B5563]">
+              <td colSpan={columnas.length} className="text-center py-4 text-[11px] text-[#4B5563]">
                 {mensajeVacio}
               </td>
             </tr>
@@ -83,13 +83,10 @@ export function TablaDensa<T>({
                 <tr
                   key={key}
                   onClick={() => onRowClick?.(fila)}
-                  className={`${
-                    seleccionada
-                      ? 'bg-[#E8ECF1] text-[#1E3A5F]'
-                      : idx % 2 === 0
-                      ? 'bg-[#FFFFFF] hover:bg-[#E8ECF1]'
-                      : 'bg-[#F5F7FA] hover:bg-[#E8ECF1]'
-                  } ${onRowClick ? 'cursor-pointer' : ''} transition-colors`}
+                  className={`${seleccionada
+                      ? 'bg-[#F3F4F6] text-[#111827] font-semibold'
+                      : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'
+                    } ${onRowClick ? 'cursor-pointer' : ''} transition-colors`}
                 >
                   {columnas.map((col) => (
                     <td
@@ -98,8 +95,8 @@ export function TablaDensa<T>({
                         col.align === 'right' || col.numeric
                           ? 'text-right tabular-nums'
                           : col.align === 'center'
-                          ? 'text-center'
-                          : 'text-left'
+                            ? 'text-center'
+                            : 'text-left'
                       }
                     >
                       {col.render ? col.render(fila, idx) : String((fila as any)[col.key] ?? '')}
@@ -122,8 +119,8 @@ export function TablaDensa<T>({
                       col.align === 'right' || col.numeric
                         ? 'text-right tabular-nums'
                         : col.align === 'center'
-                        ? 'text-center'
-                        : 'text-left'
+                          ? 'text-center'
+                          : 'text-left'
                     }
                   >
                     {totales[col.key] ?? ''}

@@ -285,26 +285,28 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 bg-[#FFFFFF] text-[#111827]">
       {/* Top Header & Sub-tabs Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#111827] pb-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <FileText className="w-5 h-5 text-blue-600" />
+          <h2 className="text-base font-bold text-[#111827] flex items-center gap-2">
+            <FileText className="w-4 h-4 text-[#111827]" />
             Subdiario 06: Recibos por Honorarios Electrónicos (4ta Categoría)
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             Registro de honorarios con cálculo automático de retención 8%, destinos PCGE y comprobantes electrónicos SUNAT.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Sub-tabs switch */}
-          <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200">
+          <div className="bg-[#FFFFFF] flex items-center border-b border-[#E5E7EB]">
             <button
               onClick={() => setActiveSubTab('digitacion')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                activeSubTab === 'digitacion' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-none text-[11px] transition flex items-center gap-1.5 cursor-pointer border-b-2 ${
+                activeSubTab === 'digitacion'
+                  ? 'border-[#111827] font-bold text-[#111827] bg-[#FFFFFF]'
+                  : 'border-transparent text-[#4B5563] hover:text-[#111827] bg-[#FFFFFF]'
               }`}
             >
               <FileCheck className="w-3.5 h-3.5" />
@@ -312,8 +314,10 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             </button>
             <button
               onClick={() => setActiveSubTab('lista')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                activeSubTab === 'lista' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-none text-[11px] transition flex items-center gap-1.5 cursor-pointer border-b-2 ${
+                activeSubTab === 'lista'
+                  ? 'border-[#111827] font-bold text-[#111827] bg-[#FFFFFF]'
+                  : 'border-transparent text-[#4B5563] hover:text-[#111827] bg-[#FFFFFF]'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -321,8 +325,8 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             </button>
           </div>
 
-          <div className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl text-xs font-semibold text-amber-900 flex items-center gap-1.5">
-            <Calculator className="w-3.5 h-3.5 text-amber-600" />
+          <div className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[10px] font-semibold text-[#111827] flex items-center gap-1.5">
+            <Calculator className="w-3.5 h-3.5 text-[#111827]" />
             Parámetro: <strong>8% (Tope S/ 1,500.00)</strong>
           </div>
         </div>
@@ -330,60 +334,60 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
       {/* MODO 1: DIGITACIÓN RÁPIDA (DUAL PANEL CON PREVISUALIZACIÓN PCGE) */}
       {activeSubTab === 'digitacion' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Columna Izquierda: Formulario de RH */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="lg:col-span-7 bg-[#FFFFFF] rounded-none border border-[#111827] p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#111827] pb-2">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-5 h-5 text-blue-600" />
+                <SlidersHorizontal className="w-4 h-4 text-[#111827]" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800">
+                  <h3 className="text-[10px] font-bold uppercase tracking-wide text-[#111827]">
                     Digitación de Recibo por Honorarios Electrónico (Tipo 02)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[11px] text-[#4B5563]">
                     ESC-HON-6.01 y 6.02: Provisión del servicio, retención 8% y asiento automático de destino
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                 SD: 06
               </span>
             </div>
 
             {/* Serie y Número Correlativo */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Serie</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Serie</label>
                 <input
                   type="text"
                   value={serie}
                   onChange={(e) => setSerie(e.target.value.toUpperCase())}
                   placeholder="E001"
-                  className="w-full text-xs font-mono font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900 uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-6 px-2 text-[11px] font-mono font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] uppercase outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">Número Correlativo</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Número Correlativo</label>
                 <input
                   type="text"
                   value={numero}
                   onChange={(e) => setNumero(e.target.value)}
                   placeholder="Ej. 145"
-                  className="w-full text-xs font-mono font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-6 px-2 text-[11px] font-mono font-bold border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
             </div>
 
             {/* Prestador del Servicio */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">
                 Prestador del Servicio (Profesional Independiente)
               </label>
               <select
                 value={proveedorId}
                 onChange={(e) => setProveedorId(e.target.value)}
-                className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full h-6 px-2 text-[11px] font-medium border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
               >
                 <option value="">-- Seleccione al profesional del catálogo de anexos --</option>
                 {anexos.map((a: any) => (
@@ -395,24 +399,24 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             </div>
 
             {/* Fechas */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Fecha de Emisión</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Fecha de Emisión</label>
                 <input
                   type="date"
                   value={fechaEmision}
                   onChange={(e) => setFechaEmision(e.target.value)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-6 px-2 text-[11px] font-medium border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Fecha Contable / Pago Prevista</label>
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Fecha Contable / Pago Prevista</label>
                 <input
                   type="date"
                   value={fechaPago}
                   onChange={(e) => setFechaPago(e.target.value)}
-                  className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full h-6 px-2 text-[11px] font-medium border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
             </div>
@@ -425,13 +429,14 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 filtroPrefijo="6"
                 label="Cuenta Contable de Gasto (PCGE)"
                 placeholder="Ej. 63211 o Asesoría..."
+                tamano="compacto"
               />
             </div>
 
             {/* Importe y Suspensión */}
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <div className="bg-[#FFFFFF] p-3.5 rounded-none border border-[#111827] space-y-2.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wide text-[#111827] border-b border-[#111827] pb-0.5 mb-2">
                   Importe Total Bruto (S/)
                 </label>
                 <input
@@ -441,58 +446,58 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   value={montoTotal || ''}
                   onChange={(e) => setMontoTotal(parseFloat(e.target.value) || 0)}
                   placeholder="0.00"
-                  className="w-full text-sm font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono"
+                  className="w-full h-6 px-2 text-[11px] font-bold font-mono tabular-nums text-right border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
 
               {/* Checkbox Suspensión Form. 1609 */}
-              <div className="pt-2 border-t border-slate-200">
+              <div className="pt-2 border-t border-[#E5E7EB]">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={suspensionCuarta}
                     onChange={(e) => setSuspensionCuarta(e.target.checked)}
-                    className="rounded text-blue-600 focus:ring-blue-500"
+                    className="accent-[#111827] rounded-none"
                   />
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-[11px] font-bold text-[#111827]">
                     Acredita Constancia de Suspensión de Retenciones SUNAT (Formulario 1609)
                   </span>
                 </label>
                 {suspensionCuarta && (
                   <div className="mt-2 pl-6">
-                    <label className="text-[11px] text-slate-600 block mb-1">N° Formulario / Constancia</label>
+                    <label className="text-[10.5px] text-[#4B5563] block mb-1">N° Formulario / Constancia</label>
                     <input
                       type="text"
                       value={numResolucion}
                       onChange={(e) => setNumResolucion(e.target.value)}
                       placeholder="Ej. 1609-00918231"
-                      className="w-full text-xs border border-slate-300 rounded-xl p-2 bg-white font-mono text-slate-800"
+                      className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] font-mono text-[#111827] outline-none"
                     />
                   </div>
                 )}
               </div>
 
               {/* Desglose de Liquidación */}
-              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs font-mono">
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">Total Bruto</span>
-                  <span className="font-bold text-slate-900">S/ {montoTotal.toFixed(2)}</span>
+              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-[11px] font-mono">
+                <div className="p-2 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                  <span className="text-[10px] text-[#4B5563] font-sans block">Total Bruto</span>
+                  <span className="font-bold text-[#111827] tabular-nums">S/ {montoTotal.toFixed(2)}</span>
                 </div>
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">Retención 8%</span>
-                  <span className="font-bold text-rose-600">- S/ {retencionCalculada.toFixed(2)}</span>
+                <div className="p-2 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                  <span className="text-[10px] text-[#4B5563] font-sans block">Retención 8%</span>
+                  <span className="font-bold text-[#111827] tabular-nums">- S/ {retencionCalculada.toFixed(2)}</span>
                 </div>
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">Neto a Pagar</span>
-                  <span className="font-bold text-emerald-700">S/ {netoPagar.toFixed(2)}</span>
+                <div className="p-2 bg-[#FFFFFF] rounded-none border border-[#111827]">
+                  <span className="text-[10px] text-[#4B5563] font-sans block">Neto a Pagar</span>
+                  <span className="font-bold text-[#111827] tabular-nums">S/ {netoPagar.toFixed(2)}</span>
                 </div>
               </div>
             </div>
 
             {/* Distribución de Destinos (Centro de Costos) */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">
                   % Destino Administración (9411)
                 </label>
                 <input
@@ -505,12 +510,12 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                     setPctAdmin(v);
                     setPctVentas(Math.max(0, 100 - v));
                   }}
-                  className="w-full text-xs font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900"
+                  className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums text-right border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">
                   % Destino Ventas (9511)
                 </label>
                 <input
@@ -523,75 +528,75 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                     setPctVentas(v);
                     setPctAdmin(Math.max(0, 100 - v));
                   }}
-                  className="w-full text-xs font-bold border border-slate-300 rounded-xl p-2.5 bg-white text-slate-900"
+                  className="w-full h-6 px-2 text-[11px] font-mono font-bold tabular-nums text-right border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
                 />
               </div>
             </div>
 
             {/* Glosa */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Glosa Contable</label>
+              <label className="block text-[10.5px] font-semibold text-[#4B5563] mb-1">Glosa Contable</label>
               <input
                 type="text"
                 placeholder="Descripción concisa de los servicios prestados"
                 value={glosa}
                 onChange={(e) => setGlosa(e.target.value)}
-                className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white text-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full h-6 px-2 text-[11px] font-medium border border-[#CBD5E1] focus:border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] outline-none"
               />
             </div>
           </div>
 
           {/* Columna Derecha: Panel de Previsualización Contable PCGE */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Coins className="w-4 h-4 text-amber-600" />
+          <div className="lg:col-span-5 bg-[#FFFFFF] rounded-none border border-[#111827] p-4 flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between border-b border-[#111827] pb-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-[#111827] flex items-center gap-1.5">
+                  <Coins className="w-3.5 h-3.5 text-[#111827]" />
                   Previsualización de Asiento PCGE
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] uppercase">
                   Partida Doble
                 </span>
               </div>
 
               {/* Glosa Automática */}
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Glosa Automática</div>
-                <div className="text-xs text-slate-800 font-medium truncate mt-0.5">
+              <div className="bg-[#FFFFFF] p-2.5 rounded-none border border-[#CBD5E1]">
+                <div className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider">Glosa Automática</div>
+                <div className="text-[11px] text-[#111827] font-medium truncate mt-0.5">
                   {glosa || `Honorarios profesionales ${serie}-${numero || '00000'} - 4ta Categoría`}
                 </div>
               </div>
 
               {/* Grilla de Cuentas */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[10px] uppercase">
+              <div className="overflow-x-auto border border-[#111827] rounded-none">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] text-[10.5px] uppercase">
                     <tr>
-                      <th className="p-2.5">Cuenta</th>
-                      <th className="p-2.5 text-right">Debe</th>
-                      <th className="p-2.5 text-right">Haber</th>
+                      <th className="p-2 border-b border-[#111827]">Cuenta</th>
+                      <th className="p-2 border-b border-[#111827] text-right">Debe</th>
+                      <th className="p-2 border-b border-[#111827] text-right">Haber</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                  <tbody className="font-medium text-[#111827] text-[11px]">
                     {previsualizacion.lineas.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="p-4 text-center text-slate-400 text-xs">
+                        <td colSpan={3} className="p-4 text-center text-[#4B5563] text-[11px]">
                           Ingrese el importe del honorario para previsualizar el asiento contable.
                         </td>
                       </tr>
                     ) : (
                       previsualizacion.lineas.map((l) => (
-                        <tr key={l.linea} className="hover:bg-slate-50/60">
-                          <td className="p-2.5">
-                            <span className="font-mono font-bold text-blue-700">{l.codigoCuenta}</span>
-                            <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                        <tr key={l.linea} className="border-b border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F8FAFC]">
+                          <td className="p-2">
+                            <span className="font-mono font-bold text-[#111827]">{l.codigoCuenta}</span>
+                            <div className="text-[10px] text-[#4B5563] truncate max-w-[200px]">
                               {l.denominacionCuenta}
                             </div>
                           </td>
-                          <td className="p-2.5 text-right font-mono font-bold">
+                          <td className="p-2 text-right font-mono font-bold tabular-nums text-[#111827]">
                             {l.debe > 0 ? l.debe.toFixed(2) : '-'}
                           </td>
-                          <td className="p-2.5 text-right font-mono font-bold">
+                          <td className="p-2 text-right font-mono font-bold tabular-nums text-[#111827]">
                             {l.haber > 0 ? l.haber.toFixed(2) : '-'}
                           </td>
                         </tr>
@@ -599,13 +604,13 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                     )}
                   </tbody>
                   {previsualizacion.lineas.length > 0 && (
-                    <tfoot className="bg-slate-50 border-t border-slate-200 font-bold text-slate-900">
-                      <tr>
-                        <td className="p-2.5 text-[11px] uppercase">Totales</td>
-                        <td className="p-2.5 text-right font-mono text-xs">
+                    <tfoot className="bg-[#FFFFFF] font-bold text-[#111827] text-[11px]">
+                      <tr className="border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                        <td className="p-2 uppercase">Totales</td>
+                        <td className="p-2 text-right font-mono tabular-nums">
                           {previsualizacion.totalDebe.toFixed(2)}
                         </td>
-                        <td className="p-2.5 text-right font-mono text-xs">
+                        <td className="p-2 text-right font-mono tabular-nums">
                           {previsualizacion.totalHaber.toFixed(2)}
                         </td>
                       </tr>
@@ -615,16 +620,18 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               </div>
 
               {/* Estado de Partida Doble */}
-              <div className="flex items-center justify-between p-3 rounded-xl border bg-slate-50 border-slate-200">
-                <span className="text-xs font-bold text-slate-700">Partida Doble:</span>
+              <div className={`flex items-center justify-between p-2.5 rounded-none border bg-[#FFFFFF] ${
+                previsualizacion.cuadrado ? 'border-[#111827]' : 'border-[#B91C1C]'
+              }`}>
+                <span className="text-[11px] font-bold text-[#111827]">Partida Doble:</span>
                 {previsualizacion.cuadrado ? (
-                  <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span className="text-[11px] font-bold text-[#111827] flex items-center gap-1.5 font-mono tabular-nums">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#111827]" />
                     CUADRADO (Dif: S/ 0.00)
                   </span>
                 ) : (
-                  <span className="text-xs font-bold text-rose-600 flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 text-rose-500" />
+                  <span className="text-[11px] font-bold text-[#B91C1C] flex items-center gap-1.5 font-mono tabular-nums">
+                    <AlertCircle className="w-3.5 h-3.5 text-[#B91C1C]" />
                     DESCUADRADO (Dif: S/ {Math.abs(previsualizacion.diferencia).toFixed(2)})
                   </span>
                 )}
@@ -632,14 +639,14 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             </div>
 
             {/* Acciones de Registro */}
-            <div className="pt-4 border-t border-slate-100 flex flex-col gap-2 mt-4">
+            <div className="pt-3 border-t border-[#E5E7EB] flex flex-col gap-2 mt-4">
               <button
                 type="button"
                 onClick={() => handleCrear()}
                 disabled={!previsualizacion.cuadrado || previsualizacion.lineas.length === 0}
-                className="w-full py-2.5 px-4 bg-[#2457D6] hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-7 px-4 bg-[#111827] hover:bg-[#1F2937] disabled:opacity-40 disabled:cursor-not-allowed text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <FileCheck className="w-4 h-4" />
+                <FileCheck className="w-3.5 h-3.5" />
                 Registrar y Contabilizar (Ctrl+Enter)
               </button>
               <button
@@ -651,7 +658,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   setSuspensionCuarta(false);
                   setNumResolucion('');
                 }}
-                className="w-full py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition text-center"
+                className="w-full h-7 text-[11px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none transition text-center cursor-pointer"
               >
                 Limpiar Formulario (Ctrl+N)
               </button>
@@ -662,173 +669,197 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
       {/* MODO 2: LISTA DE HONORARIOS Y REPORTES */}
       {activeSubTab === 'lista' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold">Total Honorarios Brutos</span>
-          <div className="text-xl font-black text-slate-900 font-mono mt-1">
-            S/ {totalBruto.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
-          </div>
-          <span className="text-[10px] text-slate-400">{filtered.length} comprobantes</span>
-        </div>
+            <div className="p-3.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+              <span className="text-[10.5px] text-[#4B5563] font-semibold uppercase tracking-wide">Total Honorarios Brutos</span>
+              <div className="text-lg font-bold text-[#111827] font-mono tabular-nums mt-1">
+                S/ {totalBruto.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+              </div>
+              <span className="text-[10px] text-[#4B5563]">{filtered.length} comprobantes</span>
+            </div>
 
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold">Retención 4ta Categoría (8%)</span>
-          <div className="text-xl font-black text-rose-600 font-mono mt-1">
-            S/ {totalRetenciones.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
-          </div>
-          <span className="text-[10px] text-slate-400">Cuenta contable 40172</span>
-        </div>
+            <div className="p-3.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+              <span className="text-[10.5px] text-[#4B5563] font-semibold uppercase tracking-wide">Retención 4ta Categoría (8%)</span>
+              <div className="text-lg font-bold text-[#111827] font-mono tabular-nums mt-1">
+                S/ {totalRetenciones.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+              </div>
+              <span className="text-[10px] text-[#4B5563]">Cuenta contable 40172</span>
+            </div>
 
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold">Total Neto por Pagar</span>
-          <div className="text-xl font-black text-emerald-700 font-mono mt-1">
-            S/ {totalNeto.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+            <div className="p-3.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
+              <span className="text-[10.5px] text-[#4B5563] font-semibold uppercase tracking-wide">Total Neto por Pagar</span>
+              <div className="text-lg font-bold text-[#111827] font-mono tabular-nums mt-1">
+                S/ {totalNeto.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+              </div>
+              <span className="text-[10px] text-[#4B5563]">Genera CxP en cartera</span>
+            </div>
           </div>
-          <span className="text-[10px] text-slate-400">Genera CxP en cartera</span>
-        </div>
-      </div>
 
-      {/* Main Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
-          <div className="relative max-w-sm w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              placeholder="Buscar por RUC, prestador o serie-número..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full text-xs pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div className="text-xs text-slate-500 font-medium">
-            Período: <strong className="text-slate-800">{periodo}</strong>
-          </div>
-        </div>
+          {/* Main Table */}
+          <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
+            <div className="p-3 border-b border-[#111827] flex flex-wrap items-center justify-between gap-3 bg-[#FFFFFF]">
+              <div className="relative max-w-sm w-full">
+                <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Buscar por RUC, prestador o serie-número..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full h-6 text-[11px] pl-8 pr-3 bg-[#FFFFFF] border border-[#CBD5E1] focus:border-[#111827] rounded-none text-[#111827] outline-none"
+                />
+              </div>
+              <div className="text-[11px] text-[#4B5563] font-medium">
+                Período: <strong className="text-[#111827] font-mono">{periodo}</strong>
+              </div>
+            </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
-              <tr>
-                <th className="p-3">Recibo</th>
-                <th className="p-3">Emisión</th>
-                <th className="p-3">RUC</th>
-                <th className="p-3">Prestador / Glosa</th>
-                <th className="p-3">Suspensión</th>
-                <th className="p-3 text-right">Total Bruto</th>
-                <th className="p-3 text-right">Retención (8%)</th>
-                <th className="p-3 text-right">Neto a Pagar</th>
-                <th className="p-3">Estado</th>
-                <th className="p-3 text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-800 font-medium">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="p-8 text-center text-slate-400">
-                    No hay recibos por honorarios registrados para este período.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map(h => {
-                  const isAnulado = h.estado === 'ANULADO';
-                  return (
-                    <tr key={h.id} className={isAnulado ? 'bg-rose-50/40 text-slate-400 line-through' : 'hover:bg-slate-50'}>
-                      <td className="p-3 font-mono font-bold text-blue-900">{h.serie}-{h.numero}</td>
-                      <td className="p-3 font-mono">{h.fechaEmision}</td>
-                      <td className="p-3 font-mono">{h.proveedorRuc || '-'}</td>
-                      <td className="p-3 max-w-xs">
-                        <div className="font-bold text-slate-900 truncate">{h.proveedorNombre}</div>
-                        <div className="text-[11px] text-slate-500 truncate">{h.glosa}</div>
-                      </td>
-                      <td className="p-3">
-                        {h.suspensionCuarta ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1 w-max">
-                            <ShieldCheck className="w-3 h-3" /> Acreditada
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 text-[11px]">-</span>
-                        )}
-                      </td>
-                      <td className="p-3 text-right font-mono font-bold">
-                        S/ {h.importeBruto.toFixed(2)}
-                      </td>
-                      <td className="p-3 text-right font-mono text-rose-600 font-bold">
-                        {h.retencion > 0 ? `S/ ${h.retencion.toFixed(2)}` : 'S/ 0.00'}
-                      </td>
-                      <td className="p-3 text-right font-mono text-emerald-700 font-black">
-                        S/ {h.netoPagar.toFixed(2)}
-                      </td>
-                      <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          h.estado === 'REGISTRADO' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-600'
-                        }`}>
-                          {h.estado}
-                        </span>
-                      </td>
-                      <td className="p-3 text-center">
-                        {!isAnulado && (
-                          <button
-                            onClick={() => handleSolicitarAnular(h.id)}
-                            className="text-rose-600 hover:text-rose-800 font-semibold text-[11px] underline cursor-pointer"
-                          >
-                            Anular
-                          </button>
-                        )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] uppercase tracking-wider text-[10.5px]">
+                  <tr>
+                    <th className="p-2.5 border-b border-[#111827]">Recibo</th>
+                    <th className="p-2.5 border-b border-[#111827]">Emisión</th>
+                    <th className="p-2.5 border-b border-[#111827]">RUC</th>
+                    <th className="p-2.5 border-b border-[#111827]">Prestador / Glosa</th>
+                    <th className="p-2.5 border-b border-[#111827]">Suspensión</th>
+                    <th className="p-2.5 border-b border-[#111827] text-right">Total Bruto</th>
+                    <th className="p-2.5 border-b border-[#111827] text-right">Retención (8%)</th>
+                    <th className="p-2.5 border-b border-[#111827] text-right">Neto a Pagar</th>
+                    <th className="p-2.5 border-b border-[#111827]">Estado</th>
+                    <th className="p-2.5 border-b border-[#111827] text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#111827] font-medium text-[11px]">
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="p-8 text-center text-[#4B5563] text-[11px]">
+                        No hay recibos por honorarios registrados para este período.
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                  ) : (
+                    filtered.map(h => {
+                      const isAnulado = h.estado === 'ANULADO';
+                      return (
+                        <tr
+                          key={h.id}
+                          className={`border-b border-[#E5E7EB] bg-[#FFFFFF] hover:bg-[#F8FAFC] ${
+                            isAnulado ? 'text-[#6B7280] line-through' : ''
+                          }`}
+                        >
+                          <td className="p-2.5 font-mono font-bold text-[#111827] whitespace-nowrap">{h.serie}-{h.numero}</td>
+                          <td className="p-2.5 font-mono whitespace-nowrap">{h.fechaEmision}</td>
+                          <td className="p-2.5 font-mono text-[#4B5563]">{h.proveedorRuc || '-'}</td>
+                          <td className="p-2.5 max-w-xs">
+                            <div className="font-bold text-[#111827] truncate">{h.proveedorNombre}</div>
+                            <div className="text-[10.5px] text-[#4B5563] truncate">{h.glosa}</div>
+                          </td>
+                          <td className="p-2.5">
+                            {h.suspensionCuarta ? (
+                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] flex items-center gap-1 w-max">
+                                <ShieldCheck className="w-3 h-3" /> Acreditada
+                              </span>
+                            ) : (
+                              <span className="text-[#4B5563] text-[11px]">-</span>
+                            )}
+                          </td>
+                          <td className="p-2.5 text-right font-mono font-semibold tabular-nums">
+                            S/ {h.importeBruto.toFixed(2)}
+                          </td>
+                          <td className="p-2.5 text-right font-mono font-semibold tabular-nums text-[#111827]">
+                            {h.retencion > 0 ? `S/ ${h.retencion.toFixed(2)}` : 'S/ 0.00'}
+                          </td>
+                          <td className="p-2.5 text-right font-mono font-bold tabular-nums text-[#111827]">
+                            S/ {h.netoPagar.toFixed(2)}
+                          </td>
+                          <td className="p-2.5">
+                            <span className={`px-1.5 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border ${
+                              h.estado === 'ANULADO'
+                                ? 'border-[#B91C1C] text-[#B91C1C]'
+                                : 'border-[#111827] text-[#111827]'
+                            }`}>
+                              {h.estado}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-center">
+                            {!isAnulado && (
+                              <button
+                                onClick={() => handleSolicitarAnular(h.id)}
+                                className="h-6 px-2 bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] font-semibold text-[11px] rounded-none cursor-pointer"
+                              >
+                                Anular
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+                {filtered.length > 0 && (
+                  <tfoot className="bg-[#FFFFFF] font-bold text-[11px] text-[#111827]">
+                    <tr className="border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                      <td colSpan={5} className="p-2.5">Totales ({filtered.length} recibos)</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">
+                        S/ {totalBruto.toFixed(2)}
+                      </td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">
+                        S/ {totalRetenciones.toFixed(2)}
+                      </td>
+                      <td className="p-2.5 text-right font-mono font-black tabular-nums">
+                        S/ {totalNeto.toFixed(2)}
+                      </td>
+                      <td colSpan={2}></td>
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
-      </div>
-    )}
+      )}
 
       {/* MODAL REGISTRAR RECIBO */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-blue-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-[#FFFFFF] rounded-none border border-[#111827] max-w-lg w-full p-5 space-y-4">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-[#111827] flex items-center gap-2 border-b border-[#111827] pb-1.5">
+              <FileText className="w-4 h-4 text-[#111827]" />
               Nuevo Recibo por Honorarios (4ta Categoría)
             </h3>
 
             <form onSubmit={handleCrear} className="space-y-3">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Serie</label>
+                  <label className="text-[10.5px] font-semibold text-[#4B5563]">Serie</label>
                   <input
                     type="text"
                     value={serie}
                     onChange={(e) => setSerie(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 font-mono uppercase text-slate-800"
+                    className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-1 font-mono uppercase text-[#111827] bg-[#FFFFFF] outline-none"
                     required
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className="text-xs font-semibold text-slate-700">Número Correlativo</label>
+                  <label className="text-[10.5px] font-semibold text-[#4B5563]">Número Correlativo</label>
                   <input
                     type="text"
                     value={numero}
                     onChange={(e) => setNumero(e.target.value)}
                     placeholder="Ej: 145"
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 font-mono text-slate-800"
+                    className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-1 font-mono text-[#111827] bg-[#FFFFFF] outline-none"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700">Prestador del Servicio (Anexo)</label>
+                <label className="text-[10.5px] font-semibold text-[#4B5563]">Prestador del Servicio (Anexo)</label>
                 <select
                   value={proveedorId}
                   onChange={(e) => setProveedorId(e.target.value)}
-                  className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 bg-white text-slate-800"
+                  className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-1 bg-[#FFFFFF] text-[#111827] outline-none"
                   required
                 >
                   <option value="">Seleccione al profesional...</option>
@@ -840,28 +871,28 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Fecha Emisión</label>
+                  <label className="text-[10.5px] font-semibold text-[#4B5563]">Fecha Emisión</label>
                   <input
                     type="date"
                     value={fechaEmision}
                     onChange={(e) => setFechaEmision(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 bg-white text-slate-800"
+                    className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-1 bg-[#FFFFFF] text-[#111827] outline-none"
                     required
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Fecha Pago Prevista</label>
+                  <label className="text-[10.5px] font-semibold text-[#4B5563]">Fecha Pago Prevista</label>
                   <input
                     type="date"
                     value={fechaPago}
                     onChange={(e) => setFechaPago(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 bg-white text-slate-800"
+                    className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-1 bg-[#FFFFFF] text-[#111827] outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700">Importe Total Bruto (S/)</label>
+                <label className="text-[10.5px] font-semibold text-[#4B5563]">Importe Total Bruto (S/)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -869,79 +900,79 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   value={montoTotal || ''}
                   onChange={(e) => setMontoTotal(parseFloat(e.target.value) || 0)}
                   placeholder="0.00"
-                  className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 font-mono font-bold text-slate-800 text-base"
+                  className="w-full h-6 px-2 text-[11px] border border-[#111827] rounded-none mt-1 font-mono font-bold tabular-nums text-right text-[#111827] bg-[#FFFFFF] outline-none"
                   required
                 />
               </div>
 
               {/* Toggle Suspensión de 4ta */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={suspensionCuarta}
                     onChange={(e) => setSuspensionCuarta(e.target.checked)}
-                    className="rounded text-blue-600 focus:ring-blue-500"
+                    className="accent-[#111827] rounded-none"
                   />
-                  <span className="text-xs font-bold text-slate-800">
+                  <span className="text-[11px] font-bold text-[#111827]">
                     Acredita Resolución de Suspensión de Retenciones SUNAT
                   </span>
                 </label>
 
                 {suspensionCuarta && (
                   <div>
-                    <label className="text-[11px] text-slate-600 block">N° Resolución de Intendencia / Autorización</label>
+                    <label className="text-[10.5px] text-[#4B5563] block">N° Resolución de Intendencia / Autorización</label>
                     <input
                       type="text"
                       value={numResolucion}
                       onChange={(e) => setNumResolucion(e.target.value)}
                       placeholder="Ej: 0091827361"
-                      className="w-full text-xs border border-slate-300 rounded-lg p-1.5 mt-0.5 font-mono text-slate-800"
+                      className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-0.5 font-mono text-[#111827] bg-[#FFFFFF] outline-none"
                     />
                   </div>
                 )}
               </div>
 
               {/* Panel de Liquidación en Vivo */}
-              <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-200 space-y-1 text-xs font-mono">
-                <div className="flex justify-between text-slate-700">
+              <div className="p-3 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-1 text-[11px] font-mono">
+                <div className="flex justify-between text-[#111827]">
                   <span>Importe Bruto:</span>
-                  <span className="font-bold">S/ {montoTotal.toFixed(2)}</span>
+                  <span className="font-bold tabular-nums">S/ {montoTotal.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-rose-700">
+                <div className="flex justify-between text-[#4B5563]">
                   <span>Retención 4ta (8% si &gt; S/ 1,500):</span>
-                  <span className="font-bold">- S/ {retencionCalculada.toFixed(2)}</span>
+                  <span className="font-bold tabular-nums text-[#111827]">- S/ {retencionCalculada.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-emerald-800 font-black border-t border-blue-200 pt-1">
+                <div className="flex justify-between text-[#111827] font-black border-t border-[#111827] pt-1">
                   <span>Neto por Pagar:</span>
-                  <span>S/ {netoPagar.toFixed(2)}</span>
+                  <span className="tabular-nums">S/ {netoPagar.toFixed(2)}</span>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700">Glosa / Descripción del Servicio</label>
+                <label className="text-[10.5px] font-semibold text-[#4B5563]">Glosa / Descripción del Servicio</label>
                 <input
                   type="text"
                   value={glosa}
                   onChange={(e) => setGlosa(e.target.value)}
                   placeholder="Ej: Asesoría contable y tributaria del mes"
-                  className="w-full text-xs border border-slate-300 rounded-lg p-2 mt-1 text-slate-800"
+                  className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none mt-1 text-[#111827] bg-[#FFFFFF] outline-none"
                   required
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="h-7 px-3 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={regHonorarioMutation.isPending}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                  className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer disabled:opacity-40"
                 >
                   {regHonorarioMutation.isPending ? 'Contabilizando...' : 'Registrar y Contabilizar'}
                 </button>
@@ -953,10 +984,12 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
       {/* Modal Anular Honorario */}
       {modalAnular.open && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-slate-200">
-            <h3 className="text-sm font-bold text-slate-900">Anular Recibo por Honorarios</h3>
-            <p className="text-xs text-slate-500">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full p-5 space-y-4 border border-[#111827]">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-[#111827] border-b border-[#111827] pb-1.5">
+              Anular Recibo por Honorarios
+            </h3>
+            <p className="text-[11px] text-[#4B5563]">
               Indique el motivo que quedará registrado en la pista de auditoría contable:
             </p>
             <input
@@ -964,13 +997,13 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               value={modalAnular.motivo}
               onChange={(e) => setModalAnular({ ...modalAnular, motivo: e.target.value })}
               placeholder="Ej: Recibo emitido con error en RUC o monto..."
-              className="w-full text-xs border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:border-blue-500"
+              className="w-full h-6 px-2 text-[11px] border border-[#CBD5E1] focus:border-[#111827] rounded-none text-[#111827] bg-[#FFFFFF] outline-none"
             />
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
               <button
                 type="button"
                 onClick={() => setModalAnular({ open: false, id: '', motivo: '' })}
-                className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none transition cursor-pointer"
               >
                 Cancelar
               </button>
@@ -978,7 +1011,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 type="button"
                 onClick={handleConfirmarAnular}
                 disabled={anularMutation.isPending}
-                className="px-3.5 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition cursor-pointer"
+                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] border border-[#111827] text-[#B91C1C] hover:bg-[#F3F4F6] rounded-none transition cursor-pointer disabled:opacity-40"
               >
                 {anularMutation.isPending ? 'Anulando...' : 'Confirmar Anulación'}
               </button>

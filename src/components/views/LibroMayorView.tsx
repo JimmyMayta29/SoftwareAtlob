@@ -124,61 +124,61 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
   }, [mayorPorCuenta, cuentaSeleccionada, filtroTexto]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-blue-600" />
+          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
             Libro Mayor (PCGE SUNAT)
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[#4B5563] mt-0.5">
             Movimientos centralizados por cuenta contable oficial del período {periodo}.
           </p>
         </div>
 
         {cruceNavegacion && (
-          <div className="flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl text-xs text-blue-900 font-medium">
+          <div className="flex items-center gap-2 bg-[#FFFFFF] border border-[#111827] px-2.5 py-1 text-[11px] text-[#111827] font-medium">
             <span>Filtro de Navegación Cruzada: <strong>{cruceNavegacion.filtroOReferencia}</strong></span>
             <button 
               onClick={() => {
                 limpiarCruceNavegacion();
                 setFiltroTexto('');
               }}
-              className="text-blue-700 hover:text-blue-900 font-bold p-0.5 cursor-pointer"
+              className="text-[#111827] hover:bg-[#F3F4F6] font-bold p-0.5 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </div>
         )}
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div className="bg-[#FFFFFF] p-2.5 border border-[#111827] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px]">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#4B5563]" strokeWidth={1.5} />
           <input
             type="text"
             value={filtroTexto}
             onChange={(e) => setFiltroTexto(e.target.value)}
             placeholder="Buscar por cuenta, denominación o glosa..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 placeholder-slate-400 text-xs font-medium"
+            className="w-full bg-[#FFFFFF] border border-[#111827] pl-8 pr-2.5 py-1 text-[#111827] placeholder-[#6B7280] text-[11px] focus:outline-none"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
             <button
               type="button"
               onClick={() => setAcumuladoAlMes(false)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${!acumuladoAlMes ? 'bg-blue-600 text-white' : 'text-slate-600'}`}
+              className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${!acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
             >
               Solo el mes
             </button>
             <button
               type="button"
               onClick={() => setAcumuladoAlMes(true)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${acumuladoAlMes ? 'bg-blue-600 text-white' : 'text-slate-600'}`}
+              className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
             >
               Acumulado Ene–Mes
             </button>
@@ -188,24 +188,24 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
               type="button"
               onClick={() => void mayorQuery.refetch()}
               disabled={mayorQuery.isFetching}
-              className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${mayorQuery.isFetching ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#111827] ${mayorQuery.isFetching ? 'animate-spin' : ''}`} strokeWidth={1.5} />
               <span>Actualizar</span>
             </button>
           )}
           <button
             onClick={() => setModalEstandarOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             title="Vista previa e impresión / exportación del Libro Mayor"
           >
-            <FileText className="w-4 h-4" />
+            <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Reporte</span>
           </button>
           <select
             value={cuentaSeleccionada}
             onChange={(e) => setCuentaSeleccionada(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium cursor-pointer"
+            className="bg-[#FFFFFF] border border-[#111827] px-2.5 py-1 text-[11px] text-[#111827] font-medium cursor-pointer focus:outline-none"
           >
             <option value="TODAS">Todas las cuentas con movimientos ({mayorPorCuenta.length})</option>
             {mayorPorCuenta.map(([codigo, data]) => (
@@ -218,17 +218,17 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
       </div>
 
       {usarServidor && mayorQuery.isPending && (
-        <div role="status" className="p-4 rounded-2xl border bg-blue-50 border-blue-200 text-blue-800 text-xs font-medium">
+        <div role="status" className="p-3 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-medium">
           Cargando Libro Mayor desde PostgreSQL…
         </div>
       )}
       {usarServidor && mayorQuery.isError && (
-        <div role="alert" className="p-4 rounded-2xl border bg-rose-50 border-rose-300 text-rose-800 text-xs flex items-center justify-between gap-2">
+        <div role="alert" className="p-3 border border-[#B91C1C] bg-[#FFFFFF] text-[#B91C1C] text-[11px] flex items-center justify-between gap-2">
           <span>Error al cargar el Libro Mayor: {(mayorQuery.error as any)?.message || 'Error de conexión'}</span>
           <button
             type="button"
             onClick={() => void mayorQuery.refetch()}
-            className="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs cursor-pointer"
+            className="px-2.5 py-1 border border-[#B91C1C] bg-[#FFFFFF] text-[#B91C1C] font-semibold text-[11px] cursor-pointer"
           >
             Reintentar
           </button>
@@ -236,9 +236,9 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
       )}
 
       {/* List of Accounts */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {cuentasFiltradas.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400 text-xs">
+          <div className="bg-[#FFFFFF] border border-[#111827] p-6 text-center text-[#4B5563] text-[11px]">
             No se encontraron movimientos de mayor para el filtro especificado.
           </div>
         ) : (
@@ -248,57 +248,57 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
             const saldo = totalDebe - totalHaber;
 
             return (
-              <div key={codigo} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+              <div key={codigo} className="bg-[#FFFFFF] border border-[#111827] overflow-hidden">
                 {/* Account Header */}
-                <div className="bg-slate-50 px-5 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono font-extrabold text-blue-700 text-sm bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                <div className="bg-[#FFFFFF] px-3 py-2 border-b border-[#111827] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="tabular-nums font-bold text-[#111827] text-[11px] bg-[#FFFFFF] px-1.5 py-0.5 border border-[#111827]">
                       {codigo}
                     </span>
-                    <span className="font-extrabold text-slate-900 text-xs">
+                    <span className="font-bold text-[#111827] text-[11px]">
                       {denominacion}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs font-mono font-bold">
-                    <span className="text-slate-600">Debe: S/ {totalDebe.toFixed(2)}</span>
-                    <span className="text-slate-600">Haber: S/ {totalHaber.toFixed(2)}</span>
-                    <span className={saldo >= 0 ? 'text-emerald-700' : 'text-red-700'}>
+                  <div className="flex items-center gap-4 text-[11px] tabular-nums font-bold text-[#111827]">
+                    <span className="text-[#4B5563]">Debe: <span className="text-[#111827]">S/ {totalDebe.toFixed(2)}</span></span>
+                    <span className="text-[#4B5563]">Haber: <span className="text-[#111827]">S/ {totalHaber.toFixed(2)}</span></span>
+                    <span className="text-[#111827]">
                       Saldo: S/ {Math.abs(saldo).toFixed(2)} {saldo >= 0 ? '(Deudor)' : '(Acreedor)'}
                     </span>
                   </div>
                 </div>
 
                 {/* Table of Movements */}
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-white text-slate-400 font-semibold border-b border-slate-100 text-[10px] uppercase">
+                <table className="w-full text-[11px] text-left border-collapse tabular-nums">
+                  <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] text-[10.5px] uppercase">
                     <tr>
-                      <th className="px-4 py-2">Fecha</th>
-                      <th className="px-4 py-2">Asiento</th>
-                      <th className="px-4 py-2">Glosa de Operación</th>
-                      <th className="px-4 py-2">Comprobante Ref.</th>
-                      <th className="px-4 py-2 text-right">Debe</th>
-                      <th className="px-4 py-2 text-right">Haber</th>
-                      <th className="px-4 py-2 text-center">Acción</th>
+                      <th className="px-3 py-1.5">Fecha</th>
+                      <th className="px-3 py-1.5">Asiento</th>
+                      <th className="px-3 py-1.5">Glosa de Operación</th>
+                      <th className="px-3 py-1.5">Comprobante Ref.</th>
+                      <th className="px-3 py-1.5 text-right">Debe</th>
+                      <th className="px-3 py-1.5 text-right">Haber</th>
+                      <th className="px-3 py-1.5 text-center">Acción</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {movimientos.map((m, idx) => (
-                      <tr key={`${codigo}-${idx}`} className="hover:bg-slate-50/50">
-                        <td className="px-4 py-2 font-mono text-slate-500">{m.fecha}</td>
-                        <td className="px-4 py-2 font-mono font-bold text-slate-800">{m.numeroAsiento}</td>
-                        <td className="px-4 py-2 text-slate-700">{m.glosa}</td>
-                        <td className="px-4 py-2 font-mono text-slate-500">{m.referencia || '—'}</td>
-                        <td className="px-4 py-2 text-right font-mono font-bold text-slate-800">
+                      <tr key={`${codigo}-${idx}`} className="bg-[#FFFFFF] hover:bg-[#F9FAFB] border-b border-[#E5E7EB] text-[#111827]">
+                        <td className="px-3 py-1.5 text-[#4B5563]">{m.fecha}</td>
+                        <td className="px-3 py-1.5 font-bold text-[#111827]">{m.numeroAsiento}</td>
+                        <td className="px-3 py-1.5 text-[#111827]">{m.glosa}</td>
+                        <td className="px-3 py-1.5 text-[#4B5563]">{m.referencia || '—'}</td>
+                        <td className="px-3 py-1.5 text-right font-semibold text-[#111827]">
                           {m.debe > 0 ? m.debe.toFixed(2) : '-'}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono font-bold text-slate-800">
+                        <td className="px-3 py-1.5 text-right font-semibold text-[#111827]">
                           {m.haber > 0 ? m.haber.toFixed(2) : '-'}
                         </td>
-                        <td className="px-4 py-2 text-center">
+                        <td className="px-3 py-1.5 text-center">
                           <button
                             onClick={() => navegarCruzado('diario', m.numeroAsiento)}
-                            className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 text-[10px] font-bold transition cursor-pointer"
+                            className="px-2 py-0.5 border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[10.5px] font-semibold cursor-pointer"
                             title="Ver en Libro Diario"
                           >
                             Ver Asiento →
@@ -307,6 +307,20 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
                       </tr>
                     ))}
                   </tbody>
+                  <tfoot className="bg-[#FFFFFF] border-t border-b border-[#111827] font-bold text-[#111827]">
+                    <tr>
+                      <td colSpan={4} className="px-3 py-1.5 text-right uppercase text-[10.5px]">
+                        TOTAL CUENTA {codigo}:
+                      </td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">
+                        {totalDebe.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">
+                        {totalHaber.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-1.5" />
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             );

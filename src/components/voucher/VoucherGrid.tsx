@@ -218,16 +218,16 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-slate-300 border border-slate-400 select-none">
-      <table className="w-full border-collapse font-mono text-[11px] bg-white">
+    <div className="flex-1 overflow-auto bg-[#FFFFFF] border border-[#111827] rounded-none select-none">
+      <table className="tabla-captura font-mono text-[11px] bg-[#FFFFFF]">
         {/* Cabecera de Cuadrícula de Escritorio */}
-        <thead className="bg-slate-200 sticky top-0 z-10 border-b border-slate-400 font-bold text-slate-800 shadow-2xs">
-          <tr className="h-6">
+        <thead className="bg-[#FFFFFF] sticky top-0 z-10 font-bold text-[#111827]">
+          <tr className="h-[23px]">
             {columnasOrdenadas.map((col) => (
               <th
                 key={col.key}
                 style={{ width: col.width, minWidth: col.width }}
-                className={`px-1 py-0.5 border-r border-slate-300 text-[10px] font-sans uppercase font-bold truncate ${
+                className={`px-1.5 py-0.5 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[10.5px] font-sans uppercase font-bold truncate ${
                   col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                 }`}
               >
@@ -235,14 +235,14 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
               </th>
             ))}
             {!readOnly && (
-              <th style={{ width: '28px', minWidth: '28px' }} className="px-1 py-0.5 text-center text-[10px] font-sans">
+              <th style={{ width: '28px', minWidth: '28px' }} className="px-1 py-0.5 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-center text-[10.5px] font-sans font-bold">
                 Acc
               </th>
             )}
           </tr>
         </thead>
 
-        {/* Cuerpo de Filas de Cuadrícula (Alta Densidad: 22-24px) */}
+        {/* Cuerpo de Filas de Cuadrícula (Alta Densidad: 22px) */}
         <tbody>
           {filas.map((fila, rIdx) => {
             const erroresFila = erroresValidacionPorFila[rIdx] || {};
@@ -254,17 +254,15 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
             return (
               <tr
                 key={fila.linea || rIdx}
-                className={`h-[23px] hover:bg-blue-50/50 border-b border-slate-200 ${
-                  rIdx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'
-                }`}
+                className="h-[22px] bg-[#FFFFFF] hover:bg-[#F8FAFC]"
               >
                 {/* 1. Nº Línea */}
-                <td className="text-center font-bold text-slate-500 border-r border-slate-200 bg-slate-100/80 px-1 py-0">
+                <td className="text-center font-bold text-[#4B5563] border border-[#CBD5E1] bg-[#FFFFFF] px-1 py-0">
                   {fila.linea}
                 </td>
 
                 {/* 2. Cuenta PCGE (F2 abre catálogo) */}
-                <td className={`border-r border-slate-200 p-0 relative ${tieneErrorCuenta ? 'bg-red-50' : ''}`}>
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0 relative">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_codigoCuenta`, el)}
                     type="text"
@@ -276,19 +274,19 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     disabled={readOnly}
                     title={tieneErrorCuenta ? erroresFila.codigoCuenta : 'Presione [F2] para abrir el catálogo PCGE'}
                     placeholder="F2: PCGE"
-                    className={`w-full h-[22px] px-1 text-slate-900 font-bold tracking-wider text-[11px] focus:outline-none focus:bg-amber-50 ${
-                      tieneErrorCuenta ? 'border border-red-600 bg-red-100 text-red-900 font-extrabold' : 'border-0'
+                    className={`w-full h-[22px] px-1 bg-[#FFFFFF] font-bold tracking-wider text-[11px] rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827] ${
+                      tieneErrorCuenta ? 'border border-[#B91C1C] text-[#B91C1C] font-extrabold' : 'border-0 text-[#111827]'
                     }`}
                   />
                 </td>
 
                 {/* 3. Denominación (Solo lectura) */}
-                <td className="px-1.5 py-0 border-r border-slate-200 text-slate-700 font-sans text-[11px] truncate select-text">
-                  {fila.denominacion || <span className="text-slate-300 italic">Nombre cuenta</span>}
+                <td className="px-1.5 py-0 border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] font-sans text-[11px] truncate select-text">
+                  {fila.denominacion || <span className="text-[#9CA3AF] italic">Nombre cuenta</span>}
                 </td>
 
                 {/* 4. Centro de Costo */}
-                <td className={`border-r border-slate-200 p-0 ${tieneErrorCosto ? 'bg-red-50' : ''}`}>
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_centroCosto`, el)}
                     type="text"
@@ -298,14 +296,14 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'centroCosto' })}
                     disabled={readOnly || !fila.requiereCentroCosto}
                     placeholder={fila.requiereCentroCosto ? 'REQ' : '-'}
-                    className={`w-full h-[22px] px-1 text-center text-slate-800 text-[10px] focus:outline-none focus:bg-amber-50 ${
-                      tieneErrorCosto ? 'border border-red-600 bg-red-100 text-red-900' : 'border-0'
-                    } ${!fila.requiereCentroCosto ? 'bg-slate-100/50 text-slate-400' : ''}`}
+                    className={`w-full h-[22px] px-1 text-center bg-[#FFFFFF] text-[10px] rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827] ${
+                      tieneErrorCosto ? 'border border-[#B91C1C] text-[#B91C1C]' : 'border-0 text-[#111827]'
+                    } ${!fila.requiereCentroCosto ? 'text-[#9CA3AF]' : ''}`}
                   />
                 </td>
 
                 {/* 5. Anexo / Auxiliar */}
-                <td className={`border-r border-slate-200 p-0 ${tieneErrorAnexo ? 'bg-red-50' : ''}`}>
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_anexoNumDoc`, el)}
                     type="text"
@@ -316,14 +314,14 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     disabled={readOnly}
                     placeholder={fila.requiereAnexo ? 'RUC/DNI *' : ''}
                     title={tieneErrorAnexo ? erroresFila.anexoNumDoc : (fila.anexoNombre || 'RUC o DNI')}
-                    className={`w-full h-[22px] px-1 text-slate-800 text-[10px] focus:outline-none focus:bg-amber-50 ${
-                      tieneErrorAnexo ? 'border border-red-600 bg-red-100 text-red-900 font-bold' : 'border-0'
+                    className={`w-full h-[22px] px-1 bg-[#FFFFFF] text-[10px] rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827] ${
+                      tieneErrorAnexo ? 'border border-[#B91C1C] text-[#B91C1C] font-bold' : 'border-0 text-[#111827]'
                     }`}
                   />
                 </td>
 
                 {/* 6. Tipo Comprobante (Catálogo 10) */}
-                <td className={`border-r border-slate-200 p-0 ${tieneErrorDoc ? 'bg-red-50' : ''}`}>
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <select
                     ref={(el) => setInputRef(`${rIdx}_tipoComprobante`, el)}
                     value={fila.tipoComprobante || '01'}
@@ -331,7 +329,9 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onKeyDown={(e) => handleKeyDown(e, rIdx, 'tipoComprobante')}
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'tipoComprobante' })}
                     disabled={readOnly}
-                    className="w-full h-[22px] text-center text-slate-800 text-[10px] font-mono border-0 focus:outline-none focus:bg-amber-50 bg-transparent"
+                    className={`w-full h-[22px] text-center bg-[#FFFFFF] text-[10px] font-mono rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827] ${
+                      tieneErrorDoc ? 'border border-[#B91C1C] text-[#B91C1C]' : 'border-0 text-[#111827]'
+                    }`}
                   >
                     <option value="">--</option>
                     {TABLA_10_TIPO_COMPROBANTE.slice(0, 15).map((t) => (
@@ -343,7 +343,7 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                 </td>
 
                 {/* 7. Serie */}
-                <td className="border-r border-slate-200 p-0">
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_serieComprobante`, el)}
                     type="text"
@@ -353,12 +353,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'serieComprobante' })}
                     disabled={readOnly}
                     placeholder="F001"
-                    className="w-full h-[22px] px-1 text-center text-slate-800 text-[10px] border-0 focus:outline-none focus:bg-amber-50"
+                    className="w-full h-[22px] px-1 text-center bg-[#FFFFFF] text-[#111827] text-[10px] border-0 rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827]"
                   />
                 </td>
 
                 {/* 8. Número */}
-                <td className={`border-r border-slate-200 p-0 ${tieneErrorDoc ? 'bg-red-50' : ''}`}>
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_numeroComprobante`, el)}
                     type="text"
@@ -368,14 +368,14 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'numeroComprobante' })}
                     disabled={readOnly}
                     placeholder="0001234"
-                    className={`w-full h-[22px] px-1 text-slate-800 text-[10px] focus:outline-none focus:bg-amber-50 ${
-                      tieneErrorDoc ? 'border border-red-600 bg-red-100 text-red-900' : 'border-0'
+                    className={`w-full h-[22px] px-1 bg-[#FFFFFF] text-[10px] rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827] ${
+                      tieneErrorDoc ? 'border border-[#B91C1C] text-[#B91C1C]' : 'border-0 text-[#111827]'
                     }`}
                   />
                 </td>
 
                 {/* 9. Fecha Emisión */}
-                <td className="border-r border-slate-200 p-0">
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_fechaEmisionDoc`, el)}
                     type="date"
@@ -384,12 +384,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onKeyDown={(e) => handleKeyDown(e, rIdx, 'fechaEmisionDoc')}
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'fechaEmisionDoc' })}
                     disabled={readOnly}
-                    className="w-full h-[22px] px-0.5 text-center text-slate-800 text-[10px] border-0 focus:outline-none focus:bg-amber-50"
+                    className="w-full h-[22px] px-0.5 text-center bg-[#FFFFFF] text-[#111827] text-[10px] border-0 rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827]"
                   />
                 </td>
 
                 {/* 10. Fecha Vencimiento */}
-                <td className="border-r border-slate-200 p-0">
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_fechaVencimientoDoc`, el)}
                     type="date"
@@ -398,12 +398,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onKeyDown={(e) => handleKeyDown(e, rIdx, 'fechaVencimientoDoc')}
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'fechaVencimientoDoc' })}
                     disabled={readOnly}
-                    className="w-full h-[22px] px-0.5 text-center text-slate-800 text-[10px] border-0 focus:outline-none focus:bg-amber-50"
+                    className="w-full h-[22px] px-0.5 text-center bg-[#FFFFFF] text-[#111827] text-[10px] border-0 rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827]"
                   />
                 </td>
 
                 {/* 11. Glosa Línea */}
-                <td className="border-r border-slate-200 p-0">
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_glosaLinea`, el)}
                     type="text"
@@ -412,12 +412,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onKeyDown={(e) => handleKeyDown(e, rIdx, 'glosaLinea')}
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'glosaLinea' })}
                     disabled={readOnly}
-                    className="w-full h-[22px] px-1 text-slate-800 font-sans text-[10px] border-0 focus:outline-none focus:bg-amber-50"
+                    className="w-full h-[22px] px-1 bg-[#FFFFFF] text-[#111827] font-sans text-[10px] border-0 rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827]"
                   />
                 </td>
 
                 {/* 12. Debe S/ */}
-                <td className="border-r border-slate-200 p-0">
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_debe`, el)}
                     type="number"
@@ -428,12 +428,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'debe' })}
                     disabled={readOnly}
                     placeholder="0.00"
-                    className="w-full h-[22px] px-1 text-right text-slate-900 font-bold font-mono text-[11px] border-0 focus:outline-none focus:bg-amber-50"
+                    className="w-full h-[22px] px-1 text-right bg-[#FFFFFF] text-[#111827] font-bold font-mono text-[11px] border-0 rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827]"
                   />
                 </td>
 
                 {/* 13. Haber S/ */}
-                <td className="border-r border-slate-200 p-0">
+                <td className="border border-[#CBD5E1] bg-[#FFFFFF] !p-0">
                   <input
                     ref={(el) => setInputRef(`${rIdx}_haber`, el)}
                     type="number"
@@ -444,32 +444,32 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'haber' })}
                     disabled={readOnly}
                     placeholder="0.00"
-                    className="w-full h-[22px] px-1 text-right text-slate-900 font-bold font-mono text-[11px] border-0 focus:outline-none focus:bg-amber-50"
+                    className="w-full h-[22px] px-1 text-right bg-[#FFFFFF] text-[#111827] font-bold font-mono text-[11px] border-0 rounded-none focus:outline-none focus:bg-[#F8FAFC] focus:ring-1 focus:ring-inset focus:ring-[#111827]"
                   />
                 </td>
 
                 {/* 14. Debe USD (solo lectura) */}
-                <td className="px-1 py-0 border-r border-slate-200 text-right text-slate-500 font-mono text-[10px] select-text">
+                <td className="px-1 py-0 border border-[#CBD5E1] bg-[#FFFFFF] text-right text-[#4B5563] font-mono text-[10px] select-text">
                   {fila.debeUsd > 0 ? fila.debeUsd.toFixed(2) : '-'}
                 </td>
 
                 {/* 15. Haber USD (solo lectura) */}
-                <td className="px-1 py-0 border-r border-slate-200 text-right text-slate-500 font-mono text-[10px] select-text">
+                <td className="px-1 py-0 border border-[#CBD5E1] bg-[#FFFFFF] text-right text-[#4B5563] font-mono text-[10px] select-text">
                   {fila.haberUsd > 0 ? fila.haberUsd.toFixed(2) : '-'}
                 </td>
 
                 {/* 16. CUO */}
-                <td className="px-1 py-0 text-center text-slate-400 font-mono text-[10px] select-text truncate">
+                <td className="px-1 py-0 border border-[#CBD5E1] bg-[#FFFFFF] text-center text-[#4B5563] font-mono text-[10px] select-text truncate">
                   {fila.cuo || '-'}
                 </td>
 
                 {/* Acción eliminar fila */}
                 {!readOnly && (
-                  <td className="p-0 text-center">
+                  <td className="p-0 border border-[#CBD5E1] bg-[#FFFFFF] text-center">
                     <button
                       onClick={() => onEliminarFila(rIdx)}
                       disabled={filas.length <= 2}
-                      className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-20 cursor-pointer"
+                      className="p-1 text-[#4B5563] hover:text-[#B91C1C] disabled:opacity-20 cursor-pointer rounded-none"
                       title="Eliminar línea del voucher"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -481,12 +481,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
           })}
           {filas.length === 0 && (
             <tr>
-              <td colSpan={17} className="text-center py-6 bg-slate-50 text-slate-500 font-sans">
-                <p className="font-semibold text-xs mb-2">No hay líneas en la cuadrícula contable.</p>
+              <td colSpan={17} className="text-center py-6 bg-[#FFFFFF] text-[#4B5563] font-sans border border-[#CBD5E1]">
+                <p className="font-semibold text-xs mb-2 text-[#111827]">No hay líneas en la cuadrícula contable.</p>
                 <button
                   type="button"
                   onClick={onAgregarFila}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-none shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-bold text-xs rounded-none cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Insertar líneas de asiento (Ctrl+Enter)</span>
@@ -499,23 +499,23 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
 
       {/* Barra de Productividad al pie de la Cuadrícula */}
       {!readOnly && (
-        <div className="sticky bottom-0 bg-slate-100 border-t border-slate-300 px-3 py-1 flex items-center justify-between z-10 shadow-xs">
+        <div className="sticky bottom-0 bg-[#FFFFFF] border-t border-[#111827] px-3 py-1 flex items-center justify-between z-10">
           <button
             type="button"
             onClick={onAgregarFila}
-            className="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-400 hover:border-blue-500 text-blue-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs transition"
+            className="px-2.5 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] font-bold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
             title="Agregar una nueva línea al voucher (Ctrl+Enter)"
           >
-            <Plus className="w-3.5 h-3.5 text-blue-600" />
+            <Plus className="w-3.5 h-3.5 text-[#111827]" />
             <span>+ Agregar nueva línea</span>
-            <kbd className="text-[9px] bg-slate-100 px-1 border border-slate-300 text-slate-500">Ctrl+Enter</kbd>
+            <kbd className="text-[9px] bg-[#FFFFFF] px-1 border border-[#111827] text-[#4B5563] rounded-none">Ctrl+Enter</kbd>
           </button>
-          <div className="flex items-center gap-2 text-[10px] text-slate-600 font-sans">
-            <span><kbd className="bg-white border border-slate-300 px-1 font-mono">F2</kbd> Catálogo PCGE</span>
+          <div className="flex items-center gap-2 text-[10px] text-[#4B5563] font-sans">
+            <span><kbd className="bg-[#FFFFFF] border border-[#111827] px-1 font-mono text-[#111827] rounded-none">F2</kbd> Catálogo PCGE</span>
             <span>•</span>
-            <span><kbd className="bg-white border border-slate-300 px-1 font-mono">Tab / Enter</kbd> Siguiente celda</span>
+            <span><kbd className="bg-[#FFFFFF] border border-[#111827] px-1 font-mono text-[#111827] rounded-none">Tab / Enter</kbd> Siguiente celda</span>
             <span>•</span>
-            <span><kbd className="bg-white border border-slate-300 px-1 font-mono">Ctrl+S</kbd> Guardar asiento</span>
+            <span><kbd className="bg-[#FFFFFF] border border-[#111827] px-1 font-mono text-[#111827] rounded-none">Ctrl+S</kbd> Guardar asiento</span>
           </div>
         </div>
       )}

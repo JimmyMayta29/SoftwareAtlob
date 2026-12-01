@@ -330,22 +330,22 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 bg-[#FFFFFF] text-[#111827]">
       {/* ========================================================================= */}
       {/* 1. CABECERA E INSTRUCTIVO                                                 */}
       {/* ========================================================================= */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-2 bg-blue-50 text-blue-700 rounded-xl">
+              <span className="p-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none">
                 <FileSpreadsheet className="w-5 h-5" />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-[#111827]">
                   Importación Asistida SIRE — {tipo === 'COMPRAS' ? 'RCE (Compras)' : 'RVIE (Ventas)'}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-[#4B5563]">
                   Carga el archivo ZIP oficial descargado desde SUNAT SIRE. Los registros serán analizados
                   aritméticamente, validados contra el Plan Contable y preparados para su contabilización.
                 </p>
@@ -356,10 +356,10 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setMostrarReglas(!mostrarReglas)}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] rounded-none transition flex items-center gap-1.5 cursor-pointer"
               title="Configuración de cuentas contables predeterminadas"
             >
-              <Settings className="w-4 h-4 text-slate-600" />
+              <Settings className="w-3.5 h-3.5 text-[#111827]" />
               <span>Reglas de Cuentas</span>
               {mostrarReglas ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
@@ -368,7 +368,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
               <button
                 onClick={reanalizar}
                 disabled={analizando}
-                className="px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] rounded-none transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${analizando ? 'animate-spin' : ''}`} />
                 <span>Reanalizar</span>
@@ -379,18 +379,18 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
 
         {/* Panel Colapsable de Reglas de Cuentas Contables */}
         {mostrarReglas && reglas && (
-          <div className="mt-4 pt-4 border-t border-slate-100 bg-slate-50/70 p-4 rounded-xl">
+          <div className="mt-4 pt-4 border-t border-[#111827] bg-[#FFFFFF] p-4 rounded-none">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-600" />
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                <BookOpen className="w-4 h-4 text-[#111827]" />
+                <h4 className="text-[11px] font-bold text-[#111827] uppercase tracking-wider">
                   Cuentas Contables Predeterminadas para {tipo === 'COMPRAS' ? 'Compras (RCE)' : 'Ventas (RVIE)'}
                 </h4>
               </div>
               <button
                 onClick={handleGuardarReglas}
                 disabled={guardandoReglas}
-                className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {guardandoReglas ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                 Guardar y Aplicar
@@ -398,9 +398,9 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             </div>
 
             {tipo === 'COMPRAS' ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Mercaderías (Clasif. 1):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Mercaderías (Clasif. 1):</label>
                   <input
                     type="text"
                     value={reglas.compras.clasif1_mercaderias}
@@ -410,12 +410,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         compras: { ...reglas.compras, clasif1_mercaderias: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 6011"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Servicios (Clasif. 4):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Servicios (Clasif. 4):</label>
                   <input
                     type="text"
                     value={reglas.compras.clasif4_servicios}
@@ -425,12 +425,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         compras: { ...reglas.compras, clasif4_servicios: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 63111"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Activo Fijo (Clasif. 2):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Activo Fijo (Clasif. 2):</label>
                   <input
                     type="text"
                     value={reglas.compras.clasif2_activoFijo}
@@ -440,12 +440,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         compras: { ...reglas.compras, clasif2_activoFijo: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 33011"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">IGV Crédito Fiscal:</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">IGV Crédito Fiscal:</label>
                   <input
                     type="text"
                     value={reglas.compras.igvCreditoFiscal}
@@ -455,12 +455,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         compras: { ...reglas.compras, igvCreditoFiscal: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 40111"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Proveedores (Cuenta Pasivo):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Proveedores (Cuenta Pasivo):</label>
                   <input
                     type="text"
                     value={reglas.compras.proveedorRuc}
@@ -470,12 +470,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         compras: { ...reglas.compras, proveedorRuc: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 4212"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Cuenta Detracción:</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Cuenta Detracción:</label>
                   <input
                     type="text"
                     value={reglas.compras.cuentaDetraccion}
@@ -485,15 +485,15 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         compras: { ...reglas.compras, cuentaDetraccion: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 422"
                   />
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Operación Interna (0101):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Operación Interna (0101):</label>
                   <input
                     type="text"
                     value={reglas.ventas.operacion0101_interna}
@@ -503,12 +503,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         ventas: { ...reglas.ventas, operacion0101_interna: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 70121"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Exportaciones (0200):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Exportaciones (0200):</label>
                   <input
                     type="text"
                     value={reglas.ventas.operacion0200_exportacion}
@@ -518,12 +518,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         ventas: { ...reglas.ventas, operacion0200_exportacion: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 70111"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">IGV Débito Fiscal:</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">IGV Débito Fiscal:</label>
                   <input
                     type="text"
                     value={reglas.ventas.igvDebitoFiscal}
@@ -533,12 +533,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         ventas: { ...reglas.ventas, igvDebitoFiscal: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 40111"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 font-medium mb-1">Clientes (Cuenta Activo):</label>
+                  <label className="block text-[#4B5563] font-semibold mb-1">Clientes (Cuenta Activo):</label>
                   <input
                     type="text"
                     value={reglas.ventas.clienteRuc}
@@ -548,7 +548,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         ventas: { ...reglas.ventas, clienteRuc: e.target.value }
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-mono text-slate-800"
+                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[#111827]"
                     placeholder="Ej. 1212"
                   />
                 </div>
@@ -570,12 +570,10 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
               handleSeleccionarArchivo(e.dataTransfer.files[0]);
             }
           }}
-          className={`border-2 border-dashed rounded-2xl p-8 text-center transition ${
-            analizando
-              ? 'border-blue-400 bg-blue-50/40'
-              : errorCarga
-              ? 'border-rose-300 bg-rose-50/30'
-              : 'border-slate-300 hover:border-blue-500 bg-white'
+          className={`border border-dashed rounded-none p-8 text-center transition bg-[#FFFFFF] ${
+            errorCarga
+              ? 'border-[#B91C1C]'
+              : 'border-[#111827]'
           }`}
         >
           <input
@@ -593,24 +591,24 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
           <div className="flex flex-col items-center max-w-md mx-auto">
             {analizando ? (
               <div className="space-y-3">
-                <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto" />
-                <h3 className="text-base font-bold text-slate-800">
+                <Loader2 className="w-12 h-12 text-[#111827] animate-spin mx-auto" />
+                <h3 className="text-base font-bold text-[#111827]">
                   Descomprimiendo y analizando comprobantes SIRE...
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-[#4B5563]">
                   Extrayendo layout oficial, validando integridad aritmética y verificando cuentas contra el Plan PCGE.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto shadow-xs">
+                <div className="w-14 h-14 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none flex items-center justify-center mx-auto">
                   <UploadCloud className="w-7 h-7" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">
+                  <h3 className="text-base font-bold text-[#111827]">
                     Arrastra o selecciona el archivo ZIP de SUNAT SIRE
                   </h3>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-[11px] text-[#4B5563] mt-1">
                     {tipo === 'COMPRAS'
                       ? 'Archivo ZIP de Propuesta RCE (ej. 20615425436-20261106-102409-propuesta.zip)'
                       : 'Archivo ZIP Exp2 RVIE (ej. LE2061542543620261100014040001EXP2.zip)'}
@@ -620,7 +618,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition cursor-pointer shadow-xs inline-flex items-center gap-2"
+                  className="px-4 py-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold transition cursor-pointer inline-flex items-center gap-2"
                 >
                   <Download className="w-4 h-4" />
                   Examinar archivo ZIP
@@ -629,8 +627,8 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             )}
 
             {errorCarga && (
-              <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2 text-left">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <div className="mt-4 p-3 bg-[#FFFFFF] border border-[#B91C1C] rounded-none text-[#B91C1C] text-[11px] flex items-center gap-2 text-left">
+                <AlertCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
                 <span>{errorCarga}</span>
               </div>
             )}
@@ -644,56 +642,56 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
       {resultado && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white p-4 border border-slate-200 rounded-2xl shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Comprobantes</span>
-              <p className="text-xl font-extrabold text-slate-900 mt-1">{resultado.totalRegistros}</p>
-              <span className="text-[11px] text-slate-500 truncate block mt-0.5" title={resultado.nombreArchivo}>
+            <div className="bg-[#FFFFFF] p-4 border border-[#111827] rounded-none">
+              <span className="text-[10.5px] font-bold text-[#4B5563] uppercase tracking-wider">Comprobantes</span>
+              <p className="text-xl font-bold font-mono tabular-nums text-[#111827] mt-1">{resultado.totalRegistros}</p>
+              <span className="text-[11px] text-[#4B5563] truncate block mt-0.5" title={resultado.nombreArchivo}>
                 {resultado.nombreArchivo}
               </span>
             </div>
 
-            <div className="bg-white p-4 border border-slate-200 rounded-2xl shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Base Imponible</span>
-              <p className="text-xl font-extrabold text-blue-700 mt-1">S/ {formatearMonto(resultado.totalBaseImponible)}</p>
-              <span className="text-[11px] text-slate-500 block mt-0.5">Operaciones gravadas</span>
+            <div className="bg-[#FFFFFF] p-4 border border-[#111827] rounded-none">
+              <span className="text-[10.5px] font-bold text-[#4B5563] uppercase tracking-wider">Base Imponible</span>
+              <p className="text-xl font-bold font-mono tabular-nums text-[#111827] mt-1">S/ {formatearMonto(resultado.totalBaseImponible)}</p>
+              <span className="text-[11px] text-[#4B5563] block mt-0.5">Operaciones gravadas</span>
             </div>
 
-            <div className="bg-white p-4 border border-slate-200 rounded-2xl shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">IGV Total</span>
-              <p className="text-xl font-extrabold text-indigo-700 mt-1">S/ {formatearMonto(resultado.totalIgv)}</p>
-              <span className="text-[11px] text-slate-500 block mt-0.5">Crédito / Débito Fiscal</span>
+            <div className="bg-[#FFFFFF] p-4 border border-[#111827] rounded-none">
+              <span className="text-[10.5px] font-bold text-[#4B5563] uppercase tracking-wider">IGV Total</span>
+              <p className="text-xl font-bold font-mono tabular-nums text-[#111827] mt-1">S/ {formatearMonto(resultado.totalIgv)}</p>
+              <span className="text-[11px] text-[#4B5563] block mt-0.5">Crédito / Débito Fiscal</span>
             </div>
 
-            <div className="bg-white p-4 border border-slate-200 rounded-2xl shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Importe Total</span>
-              <p className="text-xl font-extrabold text-slate-900 mt-1">S/ {formatearMonto(resultado.totalImporte)}</p>
-              <span className="text-[11px] text-slate-500 block mt-0.5">Total Comprobantes</span>
+            <div className="bg-[#FFFFFF] p-4 border border-[#111827] rounded-none">
+              <span className="text-[10.5px] font-bold text-[#4B5563] uppercase tracking-wider">Importe Total</span>
+              <p className="text-xl font-bold font-mono tabular-nums text-[#111827] mt-1">S/ {formatearMonto(resultado.totalImporte)}</p>
+              <span className="text-[11px] text-[#4B5563] block mt-0.5">Total Comprobantes</span>
             </div>
           </div>
 
           {/* Banner de estados */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-slate-600 font-medium">Estado del archivo:</span>
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="text-[#4B5563] font-semibold">Estado del archivo:</span>
+              <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#111827] border border-[#111827] text-[10px] font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" />
                 {resultado.resumenEstados.pendientes} listos
               </span>
               {resultado.resumenEstados.conAdvertencia > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" />
+                <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#111827] border border-[#111827] text-[10px] font-semibold flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
                   {resultado.resumenEstados.conAdvertencia} con advertencia menor
                 </span>
               )}
               {resultado.resumenEstados.requierenRevision > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" />
+                <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#B91C1C] border border-[#B91C1C] text-[10px] font-semibold flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
                   {resultado.resumenEstados.requierenRevision} requieren asignar cuenta
                 </span>
               )}
               {resultado.resumenEstados.yaImportados > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 font-semibold flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                <span className="px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#4B5563] border border-[#111827] text-[10px] font-semibold flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3" />
                   {resultado.resumenEstados.yaImportados} ya registrados previamente
                 </span>
               )}
@@ -706,7 +704,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                   setFilas([]);
                   setArchivoSeleccionado(null);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                className="px-3 py-1.5 text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] rounded-none transition cursor-pointer"
               >
                 Cargar otro archivo
               </button>
@@ -717,17 +715,17 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
           {/* 4. RESULTADO DE CONTABILIZACIÓN FINAL (SI APLICA)                         */}
           {/* ========================================================================= */}
           {resultadoContabilizacion && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
-                    <CheckCircle2 className="w-6 h-6" />
+                  <span className="p-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none">
+                    <CheckCircle2 className="w-5 h-5" />
                   </span>
                   <div>
-                    <h3 className="text-sm font-bold text-emerald-900">
+                    <h3 className="text-sm font-bold text-[#111827]">
                       Proceso de Contabilización Completado
                     </h3>
-                    <p className="text-xs text-emerald-700">
+                    <p className="text-[11px] text-[#4B5563]">
                       {resultadoContabilizacion.exitosos} comprobante(s) contabilizado(s) en subdiario y libro oficial.
                       {resultadoContabilizacion.fallidos > 0 &&
                         ` (${resultadoContabilizacion.fallidos} con fallas).`}
@@ -738,7 +736,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                 {onFinalizado && (
                   <button
                     onClick={onFinalizado}
-                    className="px-3 py-1.5 bg-emerald-700 text-white text-xs font-bold rounded-lg hover:bg-emerald-800 transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    className="px-3 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Ver en Consulta de Libro</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -751,25 +749,25 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
           {/* ========================================================================= */}
           {/* 5. BARRA DE HERRAMIENTAS Y FILTROS DE TABLA                               */}
           {/* ========================================================================= */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 border border-slate-200 rounded-2xl shadow-xs">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 border border-[#111827] rounded-none">
             <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#4B5563]" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por RUC, Razón Social, Serie-Número o Glosa..."
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                className="w-full pl-9 pr-4 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] placeholder-[#4B5563] focus:outline-none transition"
               />
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex items-center gap-1.5 bg-[#FFFFFF] border border-[#111827] px-2.5 py-1.5 rounded-none">
+                <Filter className="w-3.5 h-3.5 text-[#111827]" />
                 <select
                   value={filtroEstado}
                   onChange={(e) => setFiltroEstado(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-hidden cursor-pointer"
+                  className="bg-[#FFFFFF] text-[11px] font-semibold text-[#111827] focus:outline-none cursor-pointer"
                 >
                   <option value="TODOS">Todos ({filas.length})</option>
                   <option value="APTOS">Listos para Contabilizar</option>
@@ -782,7 +780,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
               <button
                 type="button"
                 onClick={toggleSeleccionarTodos}
-                className="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer shrink-0"
+                className="px-3 py-1.5 text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] rounded-none transition cursor-pointer shrink-0"
               >
                 Invertir Selección
               </button>
@@ -791,12 +789,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                 type="button"
                 onClick={handleContabilizar}
                 disabled={contabilizando || cantidadSeleccionadas === 0 || seleccionadasConError.length > 0}
-                className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl hover:bg-emerald-700 transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                className="px-4 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold transition flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
               >
                 {contabilizando ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                 )}
                 <span>Aprobar y Contabilizar ({cantidadSeleccionadas})</span>
               </button>
@@ -806,12 +804,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
           {/* ========================================================================= */}
           {/* 6. TABLA INTERACTIVA DE COMPROBANTES                                     */}
           {/* ========================================================================= */}
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
             <div className="overflow-x-auto max-h-[550px]">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+              <table className="w-full text-left border-collapse bg-[#FFFFFF]">
+                <thead className="bg-[#FFFFFF] border-b border-[#111827] text-[10.5px] font-bold text-[#111827] sticky top-0 z-10">
                   <tr>
-                    <th className="p-3 w-10 text-center">
+                    <th className="p-2.5 w-10 text-center">
                       <input
                         type="checkbox"
                         checked={
@@ -820,25 +818,25 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                             .every((f) => f.incluir)
                         }
                         onChange={toggleSeleccionarTodos}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="rounded-none border-[#111827] cursor-pointer"
                       />
                     </th>
-                    <th className="p-3 font-bold text-slate-600 w-12">#</th>
-                    <th className="p-3 font-bold text-slate-600 w-24">Emisión</th>
-                    <th className="p-3 font-bold text-slate-600 w-32">Comprobante</th>
-                    <th className="p-3 font-bold text-slate-600">Proveedor / Cliente</th>
-                    <th className="p-3 font-bold text-slate-600 text-right w-24">Base Imp.</th>
-                    <th className="p-3 font-bold text-slate-600 text-right w-20">IGV</th>
-                    <th className="p-3 font-bold text-slate-600 text-right w-24">Total</th>
-                    <th className="p-3 font-bold text-slate-600 w-56">Cuenta Propuesta PCGE</th>
-                    <th className="p-3 font-bold text-slate-600 w-64">Glosa del Asiento</th>
-                    <th className="p-3 font-bold text-slate-600 w-36">Estado / Obs.</th>
+                    <th className="p-2.5 font-bold text-[#111827] w-12">#</th>
+                    <th className="p-2.5 font-bold text-[#111827] w-24">Emisión</th>
+                    <th className="p-2.5 font-bold text-[#111827] w-32">Comprobante</th>
+                    <th className="p-2.5 font-bold text-[#111827]">Proveedor / Cliente</th>
+                    <th className="p-2.5 font-bold text-[#111827] text-right w-24">Base Imp.</th>
+                    <th className="p-2.5 font-bold text-[#111827] text-right w-20">IGV</th>
+                    <th className="p-2.5 font-bold text-[#111827] text-right w-24">Total</th>
+                    <th className="p-2.5 font-bold text-[#111827] w-56">Cuenta Propuesta PCGE</th>
+                    <th className="p-2.5 font-bold text-[#111827] w-64">Glosa del Asiento</th>
+                    <th className="p-2.5 font-bold text-[#111827] w-36">Estado / Obs.</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filasFiltradas.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="p-8 text-center text-slate-400">
+                      <td colSpan={11} className="p-8 text-center text-[#4B5563] text-[11px]">
                         No se encontraron comprobantes con el filtro aplicado.
                       </td>
                     </tr>
@@ -850,61 +848,55 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                       return (
                         <tr
                           key={fila.indice}
-                          className={`hover:bg-slate-50/80 transition ${
-                            esYaImportado
-                              ? 'bg-slate-50/40 opacity-70'
-                              : tieneError
-                              ? 'bg-rose-50/30'
-                              : fila.incluir
-                              ? 'bg-blue-50/10'
-                              : ''
+                          className={`text-[11px] border-b border-[#E5E7EB] hover:bg-[#F8FAFC] bg-[#FFFFFF] transition ${
+                            esYaImportado ? 'opacity-60' : ''
                           }`}
                         >
                           {/* Checkbox */}
-                          <td className="p-3 text-center">
+                          <td className="p-2.5 text-center">
                             <input
                               type="checkbox"
                               checked={fila.incluir}
                               disabled={esYaImportado || tieneError}
                               onChange={() => toggleFilaInclusion(fila.indice)}
-                              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="rounded-none border-[#111827] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             />
                           </td>
 
                           {/* Índice */}
-                          <td className="p-3 font-mono text-slate-400">{fila.indice}</td>
+                          <td className="p-2.5 font-mono text-[#4B5563]">{fila.indice}</td>
 
                           {/* Fecha */}
-                          <td className="p-3 font-mono text-slate-700 whitespace-nowrap">
+                          <td className="p-2.5 font-mono text-[#111827] whitespace-nowrap">
                             {fila.fechaEmision}
                           </td>
 
                           {/* Comprobante */}
-                          <td className="p-3 whitespace-nowrap">
+                          <td className="p-2.5 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[10px] bg-slate-100 text-slate-700">
+                              <span className="px-1.5 py-0.5 rounded-none font-mono font-semibold text-[10px] bg-[#FFFFFF] text-[#111827] border border-[#111827]">
                                 {fila.tipoComprobante}
                               </span>
-                              <span className="font-semibold text-slate-800">
+                              <span className="font-semibold text-[#111827] font-mono">
                                 {fila.serie}-{fila.numero}
                               </span>
                             </div>
                             {fila.esNotaAjuste && (
-                              <span className="text-[10px] text-amber-700 font-medium block mt-0.5">
+                              <span className="text-[10px] text-[#4B5563] font-medium block mt-0.5">
                                 Modifica: {fila.docModificadoSerie}-{fila.docModificadoNumero}
                               </span>
                             )}
                           </td>
 
                           {/* Tercero */}
-                          <td className="p-3">
-                            <div className="font-semibold text-slate-800 truncate max-w-[200px]" title={fila.razonSocial}>
+                          <td className="p-2.5">
+                            <div className="font-semibold text-[#111827] truncate max-w-[200px]" title={fila.razonSocial}>
                               {fila.razonSocial}
                             </div>
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono">
+                            <div className="flex items-center gap-1.5 text-[10.5px] text-[#4B5563] font-mono">
                               <span>{fila.numDocIdentidad}</span>
                               {!fila.auxiliarExiste && (
-                                <span className="px-1 py-0.2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[9px] font-sans font-bold">
+                                <span className="px-1 py-0.5 bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none text-[9px] font-sans font-semibold">
                                   Nuevo Anexo
                                 </span>
                               )}
@@ -912,42 +904,42 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                           </td>
 
                           {/* Base */}
-                          <td className="p-3 text-right font-mono text-slate-700">
+                          <td className="p-2.5 text-right font-mono tabular-nums text-[#111827]">
                             {formatearMonto(fila.baseImponible)}
                           </td>
 
                           {/* IGV */}
-                          <td className="p-3 text-right font-mono text-slate-700">
+                          <td className="p-2.5 text-right font-mono tabular-nums text-[#111827]">
                             {formatearMonto(fila.igv)}
                           </td>
 
                           {/* Total */}
-                          <td className="p-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          <td className="p-2.5 text-right font-mono tabular-nums font-bold text-[#111827] whitespace-nowrap">
                             {fila.moneda === 'USD' ? '$' : 'S/'} {formatearMonto(fila.total)}
                           </td>
 
                           {/* Cuenta Propuesta (PCGE) */}
-                          <td className="p-3">
+                          <td className="p-2.5">
                             {fila.cuentaPropuestaCodigo ? (
                               <div
                                 onClick={() => setFilaEdicionCuenta(fila)}
-                                className="group p-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-lg cursor-pointer transition flex items-center justify-between gap-1"
+                                className="group p-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none cursor-pointer transition flex items-center justify-between gap-1"
                                 title="Haga clic para cambiar de cuenta contable"
                               >
                                 <div className="truncate">
-                                  <span className="font-mono font-bold text-blue-700 mr-1.5">
+                                  <span className="font-mono font-bold text-[#111827] mr-1.5">
                                     {fila.cuentaPropuestaCodigo}
                                   </span>
-                                  <span className="text-[11px] text-slate-600 group-hover:text-blue-900 truncate">
+                                  <span className="text-[11px] text-[#4B5563] group-hover:text-[#111827] truncate">
                                     {fila.cuentaPropuestaNombre}
                                   </span>
                                 </div>
-                                <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 shrink-0" />
+                                <BookOpen className="w-3.5 h-3.5 text-[#111827] shrink-0" />
                               </div>
                             ) : (
                               <button
                                 onClick={() => setFilaEdicionCuenta(fila)}
-                                className="w-full p-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 rounded-lg text-left text-[11px] font-bold flex items-center justify-between cursor-pointer transition"
+                                className="w-full p-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#B91C1C] text-[#B91C1C] rounded-none text-left text-[11px] font-semibold flex items-center justify-between cursor-pointer transition"
                               >
                                 <span>Asignar cuenta PCGE</span>
                                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -956,42 +948,42 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                           </td>
 
                           {/* Glosa */}
-                          <td className="p-3">
+                          <td className="p-2.5">
                             <input
                               type="text"
                               value={fila.glosaPropuesta}
                               onChange={(e) => handleGlosaChange(fila.indice, e.target.value)}
-                              className="w-full px-2 py-1 bg-white border border-slate-200 rounded text-xs text-slate-800 focus:ring-1 focus:ring-blue-500 focus:outline-hidden truncate"
+                              className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none truncate"
                               title={fila.glosaPropuesta}
                             />
                           </td>
 
                           {/* Estado / Observaciones */}
-                          <td className="p-3">
+                          <td className="p-2.5">
                             {esYaImportado ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 inline-flex items-center gap-1">
-                                <ShieldCheck className="w-3 h-3 text-slate-500" />
+                              <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#4B5563] border border-[#111827] inline-flex items-center gap-1">
+                                <ShieldCheck className="w-3 h-3 text-[#4B5563]" />
                                 Registrado
                               </span>
                             ) : tieneError ? (
                               <span
-                                className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 inline-flex items-center gap-1 cursor-help"
+                                className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#B91C1C] border border-[#B91C1C] inline-flex items-center gap-1 cursor-help"
                                 title={fila.advertencias.join(', ') || 'Requiere asignar cuenta'}
                               >
-                                <AlertCircle className="w-3 h-3 text-rose-600" />
+                                <AlertCircle className="w-3 h-3 text-[#B91C1C]" />
                                 Revisar cuenta
                               </span>
                             ) : fila.advertencias.length > 0 ? (
                               <span
-                                className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1 cursor-help"
+                                className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] inline-flex items-center gap-1 cursor-help"
                                 title={fila.advertencias.join('; ')}
                               >
-                                <AlertTriangle className="w-3 h-3 text-amber-600" />
+                                <AlertTriangle className="w-3 h-3 text-[#111827]" />
                                 Advertencia
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-[#111827]" />
                                 Listo
                               </span>
                             )}
@@ -1005,19 +997,19 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             </div>
 
             {/* Pie de tabla con totales seleccionados */}
-            <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-              <div className="text-slate-600 font-medium">
-                Mostrando <strong className="text-slate-800">{filasFiltradas.length}</strong> de{' '}
-                <strong className="text-slate-800">{filas.length}</strong> comprobantes.{' '}
-                <span className="text-blue-700 font-bold ml-1">
+            <div className="p-3 bg-[#FFFFFF] border-t border-[#111827] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px]">
+              <div className="text-[#4B5563] font-medium">
+                Mostrando <strong className="text-[#111827]">{filasFiltradas.length}</strong> de{' '}
+                <strong className="text-[#111827]">{filas.length}</strong> comprobantes.{' '}
+                <span className="text-[#111827] font-bold ml-1">
                   ({cantidadSeleccionadas} seleccionados para contabilizar)
                 </span>
               </div>
 
               <div className="flex items-center gap-4 font-mono">
                 <div>
-                  <span className="text-slate-400 mr-1">Total Seleccionado:</span>
-                  <strong className="text-sm font-extrabold text-slate-900">
+                  <span className="text-[#4B5563] mr-1">Total Seleccionado:</span>
+                  <strong className="text-sm font-bold tabular-nums text-[#111827]">
                     S/ {formatearMonto(totalImporteSeleccionado)}
                   </strong>
                 </div>
@@ -1026,12 +1018,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                   type="button"
                   onClick={handleContabilizar}
                   disabled={contabilizando || cantidadSeleccionadas === 0 || seleccionadasConError.length > 0}
-                  className="px-4 py-2 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold transition flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {contabilizando ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <CheckCircle2 className="w-4 h-4" />
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                   )}
                   <span>Contabilizar Seleccionados ({cantidadSeleccionadas})</span>
                 </button>
