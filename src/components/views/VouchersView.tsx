@@ -50,6 +50,7 @@ interface VouchersViewProps {
   usuarioNombre?: string;
   usuarioRol?: string;
   subdiarioFijo?: string;
+  soloRegistro?: boolean;
 }
 
 export const VouchersView: React.FC<VouchersViewProps> = ({
@@ -59,7 +60,8 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
   empresa,
   usuarioNombre,
   usuarioRol,
-  subdiarioFijo
+  subdiarioFijo,
+  soloRegistro = false
 }) => {
   const { success, error, warning, info } = useToast();
   const { usuario, rolEnEmpresa } = useEmpresaPeriodo();
@@ -72,7 +74,8 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
   };
 
   // Modo de vista: 'CAPTURA' (ventana de escritorio de alta densidad) o 'HISTORIAL' (lista de asientos)
-  const [vistaModo, setVistaModo] = useState<'CAPTURA' | 'HISTORIAL'>(subdiarioFijo ? 'CAPTURA' : 'HISTORIAL');
+  const [vistaModo, setVistaModo] = useState<'CAPTURA' | 'HISTORIAL'>(soloRegistro || subdiarioFijo ? 'CAPTURA' : 'HISTORIAL');
+  const modoEfectivo: 'CAPTURA' | 'HISTORIAL' = soloRegistro ? 'CAPTURA' : vistaModo;
 
   // Queries del Backend
   const { data: asientosResponse, isLoading: loadingAsientos, refetch } = useAsientosList(empresaId, { limit: 1000 });
@@ -675,27 +678,29 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
   }, [listaAsientosFiltrados]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-125px)] min-h-[600px] bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
-      {/* Selector de Modo: Asistente de Registro vs Lista de Asientos */}
-      <PestanasTexto
-        ariaLabel="Modos del módulo de Asientos Contables"
-        activa={vistaModo}
-        onChange={setVistaModo}
-        items={[
-          { id: 'CAPTURA', label: '[F10] Asistente de Registro' },
-          { id: 'HISTORIAL', label: '[F3] Lista de Asientos', contador: listaAsientos.length },
-        ]}
-        derecha={
-          <div className="flex items-center gap-2.5 text-[11.5px] font-mono">
-            <span className="font-medium text-[#1D1D1F]">ATLOB ERP CONTABLE</span>
-            <span className="text-black/[0.15]">|</span>
-            <span className="text-[#6E6E73]">ASISTENTE DE REGISTRO UNIFICADO</span>
-          </div>
-        }
-      />
+    <div className="flex flex-col h-full min-h-[460px] bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+      {/* Selector de Modo: oculto cuando está en modo soloRegistro (Registro por Subdiario) */}
+      {!soloRegistro && (
+        <PestanasTexto
+          ariaLabel="Modos del módulo de Asientos Contables"
+          activa={modoEfectivo}
+          onChange={setVistaModo}
+          items={[
+            { id: 'CAPTURA', label: '[F10] Asistente de Registro' },
+            { id: 'HISTORIAL', label: '[F3] Lista de Asientos', contador: listaAsientos.length },
+          ]}
+          derecha={
+            <div className="flex items-center gap-2.5 text-[11.5px] font-mono">
+              <span className="font-medium text-[#1D1D1F]">ATLOB ERP CONTABLE</span>
+              <span className="text-black/[0.15]">|</span>
+              <span className="text-[#6E6E73]">ASISTENTE DE REGISTRO UNIFICADO</span>
+            </div>
+          }
+        />
+      )}
 
       {/* Vista de Captura de Voucher (Ventana de Escritorio de Alta Densidad) */}
-      {vistaModo === 'CAPTURA' ? (
+      {modoEfectivo === 'CAPTURA' ? (
         <div className="flex flex-col flex-1 overflow-hidden">
           {/* 1. Header con Toolbar */}
           <VoucherHeader
@@ -895,7 +900,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
               ) : (
                 listaAsientosFiltrados.map((a: any) => {
                   const subCod = (a.subdiario || a.subdiarioCodigo || a.subdiarioId || '').replace(/^sub-/, '').padStart(2, '0');
-                  const fechaStr = a.fechaContable || a.fecha || '';
+                  const fechaStr = String(a.fechaContable || a.fecha || '').slice(0, 10);
                   const glosaStr = a.glosaGeneral || a.glosa || '';
                   const esBorrador = a.estado === 'BORRADOR';
                   const esContabilizado = a.estado === 'CONTABILIZADO';

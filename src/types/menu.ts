@@ -91,18 +91,31 @@ export const MENU_DATA: MenuGroup[] = [
     label: 'Contabilidad',
     items: [
       {
+        id: 'subdiarios-registro',
+        label: 'Registro por subdiario',
+        estado: 'activo',
+        vista: 'SubdiariosView'
+      },
+      {
+        id: 'reg-compras',
+        label: 'Registro de compras',
+        estado: 'activo',
+        vista: 'RegistroComprasView'
+      },
+      {
+        id: 'reg-ventas',
+        label: 'Registro de ventas',
+        estado: 'activo',
+        vista: 'RegistroVentasView'
+      },
+      {
         id: 'asientos',
         label: 'Consulta de asientos',
         shortcut: 'F2',
         estado: 'activo',
         vista: 'VouchersView'
       },
-      {
-        id: 'subdiarios-registro',
-        label: 'Registro por subdiario',
-        estado: 'activo',
-        vista: 'SubdiariosView'
-      },
+      { id: 'sep-contab-1', label: '—', separator: true },
       {
         id: 'administrar-subdiarios',
         label: 'Administrar subdiarios',
@@ -121,31 +134,6 @@ export const MENU_DATA: MenuGroup[] = [
         label: 'Centros de costo',
         estado: 'activo',
         vista: 'CentrosCostoView'
-      },
-      { id: 'sep-contab-1', label: '—', separator: true },
-      {
-        id: 'libros-contables',
-        label: 'Libros',
-        children: [
-          {
-            id: 'libro-diario',
-            label: 'Diario',
-            estado: 'activo',
-            vista: 'LibroDiarioView'
-          },
-          {
-            id: 'libro-mayor',
-            label: 'Mayor',
-            estado: 'activo',
-            vista: 'LibroMayorView'
-          },
-          {
-            id: 'caja-bancos',
-            label: 'Caja y bancos',
-            estado: 'activo',
-            vista: 'CajaBancosView'
-          }
-        ]
       },
       { id: 'sep-contab-2', label: '—', separator: true },
       {
@@ -185,27 +173,33 @@ export const MENU_DATA: MenuGroup[] = [
     ]
   },
   {
-    id: 'compras-ventas',
-    label: 'Compras y Ventas',
+    id: 'reportes',
+    label: 'Reportes',
     items: [
       {
-        id: 'reg-compras',
-        label: 'Registro de compras',
+        id: 'centro-reportes',
+        label: 'Verificación de registros y reportes',
         estado: 'activo',
-        vista: 'RegistroComprasView'
+        vista: 'CentroReportesView'
+      },
+      { id: 'sep-rep-1', label: '—', separator: true },
+      {
+        id: 'libro-diario',
+        label: 'Libro Diario',
+        estado: 'activo',
+        vista: 'LibroDiarioView'
       },
       {
-        id: 'reg-ventas',
-        label: 'Registro de ventas',
+        id: 'libro-mayor',
+        label: 'Libro Mayor',
         estado: 'activo',
-        vista: 'RegistroVentasView'
+        vista: 'LibroMayorView'
       },
-      { id: 'sep-cv-1', label: '—', separator: true },
       {
-        id: 'detracciones-retenciones',
-        label: 'Detracciones y retenciones',
+        id: 'caja-bancos',
+        label: 'Libro Caja y Bancos',
         estado: 'activo',
-        vista: 'DetraccionesRetencionesView'
+        vista: 'CajaBancosView'
       }
     ]
   },
@@ -277,6 +271,12 @@ export const MENU_DATA: MenuGroup[] = [
         label: 'Prorrata del IGV',
         estado: 'activo',
         vista: 'ProrrataIgvView'
+      },
+      {
+        id: 'detracciones-retenciones',
+        label: 'Detracciones y retenciones',
+        estado: 'activo',
+        vista: 'DetraccionesRetencionesView'
       },
       { id: 'sep-trib-1', label: '—', separator: true },
       {

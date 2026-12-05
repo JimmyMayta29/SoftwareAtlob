@@ -1,31 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  BookOpen, 
-  FolderTree, 
-  Plus, 
-  FileText, 
-  Search, 
-  Eye, 
-  RotateCcw, 
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  BookOpen,
+  FolderTree,
+  FileText,
+  Search,
   RefreshCw,
   Coins,
   Building2,
   Calendar,
-  Layers,
-  Sparkles,
-  CheckCircle2,
-  ArrowRight,
-  Copy
+  Check,
+  X,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { subdiariosApi, SubdiarioItem } from '../../api/subdiariosApi';
-import { useAsientosList, useAnularAsiento, useContabilizarAsiento, useDuplicarAsiento } from '../../hooks/useAsientos';
 import { EmpresaCliente } from '../../types';
 import { useToast } from '../../context/ToastContext';
-import { VisorReporteModal } from '../modals/VisorReporteModal';
-import { PestanasTexto } from '../ui/PestanasTexto';
-import { construirDefinicionVoucherContableEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 
-// Vistas operativas integradas según tipo de subdiario
+// Vistas operativas de registro exclusivas por tipo de subdiario
 import { RegistroComprasView } from './RegistroComprasView';
 import { RegistroVentasView } from './RegistroVentasView';
 import { HonorariosView } from './HonorariosView';
@@ -44,64 +36,55 @@ interface SubdiariosViewProps {
 
 type CategoriaSubdiario = 'TODOS' | 'OPERATIVOS' | 'TESORERIA' | 'PERSONAL' | 'DIARIO_CIERRE';
 
+function obtenerCategoria(sub: SubdiarioItem): {
+  cat: CategoriaSubdiario;
+  etiqueta: string;
+  icon: React.ComponentType<any>;
+} {
+  switch (sub.tipoOperacion) {
+    case 'COMPRAS':
+    case 'VENTAS':
+      return { cat: 'OPERATIVOS', etiqueta: 'Compras y Ventas', icon: Building2 };
+    case 'CAJA':
+    case 'BANCO':
+      return { cat: 'TESORERIA', etiqueta: 'Tesorería y Caja', icon: Coins };
+    case 'HONORARIOS':
+    case 'PLANILLA':
+      return { cat: 'PERSONAL', etiqueta: 'Personal y Honorarios', icon: FileText };
+    case 'APERTURA':
+    case 'AJUSTES':
+    case 'CIERRE':
+    case 'DIARIO':
+    case 'PROVISIONES':
+    default:
+      return { cat: 'DIARIO_CIERRE', etiqueta: 'Diario y Cierres', icon: FolderTree };
+  }
+}
+
 export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
   empresaId,
   periodo,
   empresa,
   usuarioRol = 'ADMIN_ESTUDIO',
   usuarioNombre = 'ADMINISTRADOR',
-  isPeriodoCerrado = false
+  isPeriodoCerrado = false,
 }) => {
-  const { success, error, warning } = useToast();
+  const { error } = useToast();
   const [subdiarios, setSubdiarios] = useState<SubdiarioItem[]>([]);
-  const [subdiarioSeleccionadoId, setSubdiarioSeleccionadoId] = useState<string>('01');
-  const [pestañaActiva, setPestañaActiva] = useState<'REGISTRAR' | 'ASIENTOS'>('REGISTRAR');
+  const [subdiarioSeleccionadoId, setSubdiarioSeleccionadoId] = useState<string | null>(null);
+  const [selectorAbierto, setSelectorAbierto] = useState<boolean>(true);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<CategoriaSubdiario>('TODOS');
   const [busquedaSubdiario, setBusquedaSubdiario] = useState('');
+  const [indiceFoco, setIndiceFoco] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  // Filtros de pestaña "Asientos del subdiario"
-  const [filtroEstado, setFiltroEstado] = useState<'TODOS' | 'BORRADOR' | 'CONTABILIZADO' | 'ANULADO'>('TODOS');
-  const [busquedaAsiento, setBusquedaAsiento] = useState('');
-
-  // Modal Visor de Voucher
-  const [voucherParaVer, setVoucherParaVer] = useState<any | null>(null);
-  const [visorModalOpen, setVisorModalOpen] = useState(false);
-
-  // Queries del backend
-  const { data: asientosResponse, refetch: refetchAsientos, isLoading: loadingAsientos } = useAsientosList(empresaId, { limit: 1000 });
-  const anularMutation = useAnularAsiento(empresaId);
-  const contabilizarMutation = useContabilizarAsiento(empresaId);
-  const duplicarMutation = useDuplicarAsiento(empresaId);
-
-  const handleContabilizarAsiento = async (asientoId: string) => {
-    try {
-      const res = await contabilizarMutation.mutateAsync(asientoId);
-      success(`Asiento contabilizado exitosamente con N° ${res.numero}`);
-      refetchAsientos();
-    } catch (err: any) {
-      error(err.message || 'Error al contabilizar asiento.');
-    }
-  };
-
-  const handleDuplicar = async (asientoId: string) => {
-    try {
-      await duplicarMutation.mutateAsync(asientoId);
-      success('Asiento duplicado como nuevo borrador.');
-      refetchAsientos();
-    } catch (err: any) {
-      error(err.message || 'Error al duplicar asiento.');
-    }
-  };
+  const inputFiltroRef = useRef<HTMLInputElement>(null);
 
   const cargarSubdiarios = async () => {
     try {
       setLoading(true);
       const data = await subdiariosApi.listar(empresaId, { soloActivos: true });
       setSubdiarios(data);
-      if (data.length > 0 && !data.some(s => s.codigo === subdiarioSeleccionadoId)) {
-        setSubdiarioSeleccionadoId(data[0].codigo);
-      }
     } catch (err: any) {
       error(err.message || 'Error al cargar subdiarios');
     } finally {
@@ -110,137 +93,68 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
   };
 
   useEffect(() => {
-    cargarSubdiarios();
+    void cargarSubdiarios();
   }, [empresaId]);
 
-  const subdiarioActual = useMemo(() => {
-    return subdiarios.find(s => s.codigo === subdiarioSeleccionadoId) || subdiarios[0] || null;
-  }, [subdiarios, subdiarioSeleccionadoId]);
-
-  // Conteo de vouchers por subdiario en el periodo actual
-  const todosAsientos = asientosResponse?.data || [];
-  const conteoPorSubdiario = useMemo(() => {
-    const mapa: Record<string, number> = {};
-    for (const a of todosAsientos) {
-      const cod = ((a as any).subdiarioCodigo || (a as any).subdiario || a.subdiarioId || '').replace(/^sub-/, '').padStart(2, '0');
-      mapa[cod] = (mapa[cod] || 0) + 1;
+  useEffect(() => {
+    if (selectorAbierto) {
+      setIndiceFoco(0);
+      setTimeout(() => inputFiltroRef.current?.focus(), 40);
     }
-    return mapa;
-  }, [todosAsientos]);
+  }, [selectorAbierto]);
 
-  // Helper de categorías y estilos
-  const getCategoriaInfo = (sub: SubdiarioItem) => {
-    switch (sub.tipoOperacion) {
-      case 'COMPRAS':
-      case 'VENTAS':
-        return {
-          cat: 'OPERATIVOS' as CategoriaSubdiario,
-          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
-          accentColor: '#111827',
-          icon: Building2
-        };
-      case 'CAJA':
-      case 'BANCO':
-        return {
-          cat: 'TESORERIA' as CategoriaSubdiario,
-          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
-          accentColor: '#111827',
-          icon: Coins
-        };
-      case 'HONORARIOS':
-      case 'PLANILLA':
-        return {
-          cat: 'PERSONAL' as CategoriaSubdiario,
-          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
-          accentColor: '#111827',
-          icon: FileText
-        };
-      case 'APERTURA':
-      case 'AJUSTES':
-      case 'CIERRE':
-      case 'DIARIO':
-      case 'PROVISIONES':
-      default:
-        return {
-          cat: 'DIARIO_CIERRE' as CategoriaSubdiario,
-          badgeBg: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
-          accentColor: '#111827',
-          icon: FolderTree
-        };
-    }
-  };
-
-  // Filtrado de subdiarios por categoría y texto
   const subdiariosFiltrados = useMemo(() => {
     return subdiarios.filter((s) => {
-      const info = getCategoriaInfo(s);
+      const info = obtenerCategoria(s);
       if (categoriaSeleccionada !== 'TODOS' && info.cat !== categoriaSeleccionada) {
         return false;
       }
       if (busquedaSubdiario.trim()) {
         const q = busquedaSubdiario.toLowerCase().trim();
-        const coincide =
+        return (
           s.codigo.toLowerCase().includes(q) ||
           s.nombre.toLowerCase().includes(q) ||
-          s.tipoOperacion.toLowerCase().includes(q);
-        if (!coincide) return false;
+          s.tipoOperacion.toLowerCase().includes(q)
+        );
       }
       return true;
     });
   }, [subdiarios, categoriaSeleccionada, busquedaSubdiario]);
 
-  // Asientos pertenecientes a este subdiario y periodo
-  const asientosDelSubdiario = useMemo(() => {
-    if (!subdiarioActual) return [];
-    const cod = subdiarioActual.codigo;
+  useEffect(() => {
+    setIndiceFoco(0);
+  }, [busquedaSubdiario, categoriaSeleccionada]);
 
-    return todosAsientos.filter((a: any) => {
-      const aSub = ((a as any).subdiarioCodigo || (a as any).subdiario || a.subdiarioId || '').replace(/^sub-/, '').padStart(2, '0');
-      if (aSub !== cod && a.subdiarioId !== subdiarioActual.id) return false;
+  const subdiarioActual = useMemo(() => {
+    if (!subdiarioSeleccionadoId) return null;
+    return subdiarios.find((s) => s.codigo === subdiarioSeleccionadoId) || null;
+  }, [subdiarios, subdiarioSeleccionadoId]);
 
-      // Filtro de estado
-      if (filtroEstado !== 'TODOS' && a.estado !== filtroEstado) return false;
+  const seleccionarSubdiario = (sub: SubdiarioItem) => {
+    setSubdiarioSeleccionadoId(sub.codigo);
+    setSelectorAbierto(false);
+    setBusquedaSubdiario('');
+  };
 
-      // Búsqueda
-      if (busquedaAsiento.trim()) {
-        const q = busquedaAsiento.toLowerCase();
-        const coincide =
-          (a.glosa || a.glosaGeneral || '').toLowerCase().includes(q) ||
-          (a.numero || a.numeroAsiento || '').toLowerCase().includes(q) ||
-          (a.cuo || '').toLowerCase().includes(q);
-        if (!coincide) return false;
+  const handleKeyDownModal = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (subdiarioActual) {
+        e.preventDefault();
+        setSelectorAbierto(false);
       }
-
-      return true;
-    });
-  }, [todosAsientos, subdiarioActual, filtroEstado, busquedaAsiento]);
-
-  const handleVerVoucher = (asiento: any) => {
-    setVoucherParaVer(asiento);
-    setVisorModalOpen(true);
-  };
-
-  const handleExtornar = async (asiento: any) => {
-    if (isPeriodoCerrado) {
-      warning('No se puede extornar asientos en un período contable cerrado.');
-      return;
-    }
-    const motivo = window.prompt(`Ingrese el motivo de extorno para el voucher ${asiento.numero || asiento.id}:`);
-    if (!motivo || motivo.trim().length < 5) {
-      warning('Debe ingresar un motivo de extorno válido (mínimo 5 caracteres).');
-      return;
-    }
-
-    try {
-      await anularMutation.mutateAsync({ id: asiento.id, motivo: motivo.trim() });
-      success(`Asiento ${asiento.numero || asiento.id} extornado exitosamente.`);
-      refetchAsientos();
-    } catch (err: any) {
-      error(err.message || 'Error al extornar el asiento contable.');
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setIndiceFoco((prev) => Math.min(prev + 1, Math.max(subdiariosFiltrados.length - 1, 0)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIndiceFoco((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === 'Enter' && subdiariosFiltrados[indiceFoco]) {
+      e.preventDefault();
+      seleccionarSubdiario(subdiariosFiltrados[indiceFoco]);
     }
   };
 
-  const renderComponenteRegistro = () => {
+  const renderPanelRegistroExclusivo = () => {
     if (!subdiarioActual) return null;
 
     switch (subdiarioActual.tipoOperacion) {
@@ -249,7 +163,7 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
       case 'VENTAS':
         return <RegistroVentasView ventas={[]} empresa={empresa as any} periodo={periodo} />;
       case 'HONORARIOS':
-        return <HonorariosView empresa={empresa as any} periodo={periodo} />;
+        return <HonorariosView empresa={empresa as any} periodo={periodo} soloRegistro />;
       case 'PLANILLA':
         return <PlanillaPlameView empresaId={empresaId} periodo={periodo} />;
       case 'CAJA':
@@ -259,6 +173,7 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
             empresaId={empresaId}
             periodo={periodo}
             subdiarioCodigo={subdiarioActual.codigo}
+            soloRegistro
           />
         );
       case 'APERTURA':
@@ -269,6 +184,7 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
       default:
         return (
           <VouchersView
+            key={subdiarioActual.codigo}
             empresaId={empresaId}
             periodo={periodo}
             isPeriodoCerrado={isPeriodoCerrado}
@@ -276,313 +192,239 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
             usuarioNombre={usuarioNombre}
             usuarioRol={usuarioRol}
             subdiarioFijo={subdiarioActual.codigo}
+            soloRegistro
           />
         );
     }
   };
 
-  return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] font-sans text-[12px] text-[#1D1D1F]">
-      {/* 1. Panel Dinámico y Responsivo de Subdiarios */}
-      <div className="bg-[#FFFFFF] border-b border-black/[0.08] px-3 py-2.5">
-        {/* Fila 1: Filtro por categorías y buscador */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-2">
-          {/* Pills suaves de categorías */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+  const modalSelector = selectorAbierto ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Seleccionar libro o subdiario para registro"
+      className="fixed inset-0 z-[110] bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && subdiarioActual) {
+          setSelectorAbierto(false);
+        }
+      }}
+    >
+      <div
+        onKeyDown={handleKeyDownModal}
+        className="w-full max-w-xl bg-[#FFFFFF] border border-black/[0.08] rounded-xl shadow-2xl max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden text-[#1D1D1F] font-sans"
+      >
+        {/* Cabecera limpia del modal emergente */}
+        <div className="shrink-0 px-4 py-3 border-b border-black/[0.08] bg-white/95 backdrop-blur-md flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <BookOpen className="w-4 h-4 text-[#6E6E73] shrink-0" strokeWidth={1.6} />
+            <div className="min-w-0">
+              <h3 className="text-[13.5px] font-semibold text-[#1D1D1F] truncate">
+                Seleccionar Libro o Subdiario de Registro
+              </h3>
+              <p className="text-[11px] text-[#6E6E73] truncate">
+                Elija el módulo donde registrará operaciones — Período {periodo}
+              </p>
+            </div>
+          </div>
+          {subdiarioActual && (
+            <button
+              type="button"
+              onClick={() => setSelectorAbierto(false)}
+              aria-label="Cerrar selector"
+              className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" strokeWidth={1.6} />
+            </button>
+          )}
+        </div>
+
+        {/* Buscador y categorías discretas */}
+        <div className="shrink-0 p-3 border-b border-black/[0.08] space-y-2.5 bg-white">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[#6E6E73] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
+              <input
+                ref={inputFiltroRef}
+                type="text"
+                value={busquedaSubdiario}
+                onChange={(e) => setBusquedaSubdiario(e.target.value)}
+                placeholder="Buscar por código o libro (ej. 00 Apertura, 01 Compras, 04 Pagos)..."
+                className="w-full h-9 pl-9 pr-3 text-[12.5px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void cargarSubdiarios()}
+              title="Actualizar subdiarios"
+              className="h-9 px-2.5 rounded-md border border-black/[0.10] hover:bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.6} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {[
-              { id: 'TODOS', label: 'Todos', icon: BookOpen, count: subdiarios.length },
-              { id: 'OPERATIVOS', label: 'Compras y Ventas', icon: Building2 },
-              { id: 'TESORERIA', label: 'Tesorería y Caja', icon: Coins },
-              { id: 'PERSONAL', label: 'Personal y Honorarios', icon: FileText },
-              { id: 'DIARIO_CIERRE', label: 'Diario y Cierres', icon: FolderTree }
+              { id: 'TODOS', label: 'Todos' },
+              { id: 'OPERATIVOS', label: 'Compras y Ventas' },
+              { id: 'TESORERIA', label: 'Tesorería y Caja' },
+              { id: 'PERSONAL', label: 'Personal y Honorarios' },
+              { id: 'DIARIO_CIERRE', label: 'Apertura, Diario y Cierre' },
             ].map((cat) => {
               const activa = categoriaSeleccionada === cat.id;
-              const Icon = cat.icon;
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => setCategoriaSeleccionada(cat.id as CategoriaSubdiario)}
-                  className={`px-2.5 py-1.5 rounded-md text-[12px] flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors border-0 ${
+                  className={`px-2.5 py-1 rounded-md text-[11.5px] whitespace-nowrap transition-colors cursor-pointer border-0 ${
                     activa
-                      ? 'bg-black/[0.06] text-[#1D1D1F] font-medium'
+                      ? 'bg-black/[0.07] text-[#1D1D1F] font-medium'
                       : 'bg-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F] hover:bg-black/[0.03]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 opacity-75" strokeWidth={1.6} />
-                  <span>{cat.label}</span>
+                  {cat.label}
                 </button>
               );
             })}
           </div>
-
-          {/* Buscador de subdiarios y botón de recarga */}
-          <div className="flex items-center gap-1.5">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
-              <input
-                type="text"
-                value={busquedaSubdiario}
-                onChange={(e) => setBusquedaSubdiario(e.target.value)}
-                placeholder="Filtrar por código o nombre..."
-                className="pl-8 pr-2.5 py-1.5 border border-black/[0.10] focus:border-[#1D1D1F] rounded-md text-[12px] bg-[#FFFFFF] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-56"
-              />
-            </div>
-            <button
-              onClick={cargarSubdiarios}
-              className="p-2 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] rounded-md text-[#1D1D1F] transition-colors cursor-pointer"
-              title="Actualizar catálogo de subdiarios"
-            >
-              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
-            </button>
-          </div>
         </div>
 
-        {/* Fila 2: Carrusel Dinámico de Subdiarios */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1">
-          {subdiariosFiltrados.map((sub) => {
-            const isSelected = sub.codigo === subdiarioSeleccionadoId;
-            const numVouchers = conteoPorSubdiario[sub.codigo] || 0;
-
-            return (
-              <button
-                key={sub.id}
-                onClick={() => setSubdiarioSeleccionadoId(sub.codigo)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-left cursor-pointer shrink-0 border transition-colors ${
-                  isSelected
-                    ? 'bg-black/[0.04] border-[#1D1D1F]'
-                    : 'bg-[#FFFFFF] border-black/[0.08] hover:border-black/20 hover:bg-black/[0.02]'
-                }`}
-              >
-                <span className="px-1.5 py-0.5 rounded font-mono font-medium text-[11px] bg-black/[0.05] text-[#1D1D1F]">
-                  {sub.codigo}
-                </span>
-
-                <div className="flex flex-col min-w-[130px] max-w-[190px]">
-                  <span className={`text-[12px] truncate ${isSelected ? 'text-[#1D1D1F] font-medium' : 'text-[#1D1D1F] font-normal'}`}>
-                    {sub.nombre}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-[10.5px] text-[#6E6E73] mt-0.5 tabular-nums">
-                    <span>{sub.tipoOperacion}</span>
-                    <span>·</span>
-                    <span className={numVouchers > 0 ? 'font-medium text-[#1D1D1F]' : 'text-[#6E6E73]'}>
-                      {numVouchers} {numVouchers === 1 ? 'asiento' : 'asientos'}
+        {/* Lista limpia de subdiarios */}
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-black/[0.06] bg-white">
+          {loading ? (
+            <div className="py-10 text-center text-[12px] text-[#6E6E73]">
+              Cargando catálogo de subdiarios...
+            </div>
+          ) : subdiariosFiltrados.length === 0 ? (
+            <div className="py-10 text-center text-[12px] text-[#6E6E73]">
+              No se encontraron subdiarios que coincidan con &quot;{busquedaSubdiario}&quot;.
+            </div>
+          ) : (
+            subdiariosFiltrados.map((sub, idx) => {
+              const info = obtenerCategoria(sub);
+              const Icon = info.icon;
+              const esActual = sub.codigo === subdiarioSeleccionadoId;
+              const esFoco = idx === indiceFoco;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => seleccionarSubdiario(sub)}
+                  onMouseEnter={() => setIndiceFoco(idx)}
+                  className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors cursor-pointer border-0 ${
+                    esActual
+                      ? 'bg-black/[0.06]'
+                      : esFoco
+                        ? 'bg-black/[0.03]'
+                        : 'bg-white hover:bg-black/[0.025]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-8 h-7 rounded-md bg-black/[0.05] font-mono text-[12px] font-semibold text-[#1D1D1F] flex items-center justify-center shrink-0">
+                      {sub.codigo}
                     </span>
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-medium text-[#1D1D1F] truncate">
+                        {sub.nombre}
+                      </div>
+                      <div className="text-[11px] text-[#6E6E73] flex items-center gap-1.5">
+                        <Icon className="w-3 h-3 opacity-70" strokeWidth={1.6} />
+                        <span>{info.etiqueta}</span>
+                        <span>·</span>
+                        <span className="uppercase">{sub.tipoOperacion}</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                  <div className="shrink-0 flex items-center gap-2">
+                    {esActual && <Check className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.8} />}
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
 
-                {isSelected && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0 ml-0.5" strokeWidth={1.7} />
-                )}
-              </button>
-            );
-          })}
+        {/* Pie de atajos */}
+        <div className="shrink-0 px-4 py-2 border-t border-black/[0.08] bg-[#FBFBFD] flex items-center justify-between text-[11px] text-[#6E6E73]">
+          <span className="font-mono">[▲/▼] Navegar · [Enter] Abrir registro</span>
+          <span className="text-[#6E6E73]">Para verificación o consulta use Reportes</span>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <div className="flex flex-col h-full min-h-0 bg-[#FFFFFF] font-sans text-[12px] text-[#1D1D1F]">
+      {/* Barra contextual mínima del subdiario activo (solo registro, sin casillas ni lista duplicada) */}
+      <div className="shrink-0 bg-[#FFFFFF] border-b border-black/[0.08] px-3 py-2 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {subdiarioActual ? (
+            <>
+              <span className="px-2 py-1 rounded-md bg-[#1D1D1F] text-white font-mono font-medium text-[11.5px] shrink-0">
+                {subdiarioActual.codigo}
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[13.5px] font-semibold text-[#1D1D1F] truncate leading-tight">
+                  {subdiarioActual.nombre}
+                </h2>
+                <p className="text-[11px] text-[#6E6E73] truncate">
+                  Modo registro exclusivo · {subdiarioActual.tipoOperacion}
+                </p>
+              </div>
+            </>
+          ) : (
+            <span className="text-[12.5px] text-[#6E6E73]">
+              Seleccione un libro o subdiario para iniciar el registro contable
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11.5px] text-[#6E6E73] font-mono tabular-nums">
+            <Calendar className="w-3.5 h-3.5" strokeWidth={1.6} />
+            Período {periodo}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setSelectorAbierto(true)}
+            className="px-3 py-2 rounded-md border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] text-[12px] font-normal inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
+            <span>{subdiarioActual ? 'Cambiar subdiario' : 'Seleccionar subdiario'}</span>
+          </button>
         </div>
       </div>
 
-      {/* 2. Cabecera y Navegación del Subdiario Activo */}
-      {subdiarioActual && (
-        <PestanasTexto
-          ariaLabel="Modo del subdiario"
-          activa={pestañaActiva}
-          onChange={(id) => setPestañaActiva(id as typeof pestañaActiva)}
-          className="px-3"
-          items={[
-            { id: 'REGISTRAR', label: `${subdiarioActual.codigo} · ${subdiarioActual.nombre} — Registro` },
-            { id: 'ASIENTOS', label: 'Lista de Asientos', contador: asientosDelSubdiario.length },
-          ]}
-          derecha={
-            <div className="flex items-center gap-1.5 text-[11.5px] text-[#6E6E73] font-mono tabular-nums">
-              <Calendar className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              <span>Período {periodo}</span>
-            </div>
-          }
-        />
-      )}
-
-      {/* 3. Contenido Principal según el Modo de Trabajo */}
-      <div className="flex-1 overflow-auto">
-        {pestañaActiva === 'REGISTRAR' ? (
-          <div className="h-full">
-            {renderComponenteRegistro()}
-          </div>
+      {/* Área exclusiva de registro del subdiario seleccionado */}
+      <div className="flex-1 min-h-0 overflow-auto pt-3">
+        {subdiarioActual ? (
+          renderPanelRegistroExclusivo()
         ) : (
-          <div className="p-3 flex flex-col h-full gap-2.5">
-            {/* Barra de Filtros de Asientos del Subdiario */}
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <label className="text-[11px] font-bold text-[#111827]">Estado:</label>
-                  <select
-                    value={filtroEstado}
-                    onChange={(e) => setFiltroEstado(e.target.value as any)}
-                    className="border border-[#111827] rounded-none px-2 py-1 text-[11px] bg-[#FFFFFF] text-[#111827] focus:outline-none"
-                  >
-                    <option value="TODOS">Todos los Estados</option>
-                    <option value="CONTABILIZADO">Contabilizados</option>
-                    <option value="BORRADOR">Borradores</option>
-                    <option value="ANULADO">Anulados / Extornados</option>
-                  </select>
-                </div>
-
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
-                  <input
-                    type="text"
-                    value={busquedaAsiento}
-                    onChange={(e) => setBusquedaAsiento(e.target.value)}
-                    placeholder="Buscar por glosa, voucher, CUO..."
-                    className="pl-8 pr-2.5 py-1 border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] placeholder-[#6B7280] text-[11px] w-64 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setPestañaActiva('REGISTRAR')}
-                  className="px-2.5 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
-                  title="Abrir Asistente de Registro para este subdiario"
-                >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>Nuevo Asiento en este Subdiario</span>
-                </button>
-                <button
-                  onClick={() => refetchAsientos()}
-                  className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] font-semibold text-[11px] rounded-none flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
-                  <span>Refrescar</span>
-                </button>
-              </div>
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
+            <BookOpen className="w-8 h-8 text-[#6E6E73] opacity-60" strokeWidth={1.5} />
+            <div className="space-y-1">
+              <p className="text-[14px] font-medium text-[#1D1D1F]">
+                Elija el subdiario donde registrará operaciones
+              </p>
+              <p className="text-[12px] text-[#6E6E73] max-w-md">
+                Cada subdiario abre exclusivamente su formulario de captura (Apertura, Compras, Ventas, Cobranzas, Pagos, Honorarios, Planilla o Diario).
+              </p>
             </div>
-
-            {/* Listado de Asientos del Subdiario */}
-            <div className="flex-1 bg-[#FFFFFF] border border-[#111827] rounded-none overflow-auto">
-              <table className="w-full text-left border-collapse bg-[#FFFFFF]">
-                <thead>
-                  <tr className="bg-[#FFFFFF] text-[#111827] text-[10.5px] font-bold border-b border-[#111827] sticky top-0 z-10">
-                    <th className="py-1.5 px-2.5 w-24 text-center">Nº Voucher</th>
-                    <th className="py-1.5 px-2.5 w-36 font-mono">CUO SUNAT</th>
-                    <th className="py-1.5 px-2.5 w-24 text-center">Fecha</th>
-                    <th className="py-1.5 px-2.5">Glosa de Operación</th>
-                    <th className="py-1.5 px-2.5 w-28 text-right font-mono tabular-nums">Debe (S/)</th>
-                    <th className="py-1.5 px-2.5 w-28 text-right font-mono tabular-nums">Haber (S/)</th>
-                    <th className="py-1.5 px-2.5 w-28 text-center">Estado</th>
-                    <th className="py-1.5 px-2.5 w-28 text-center">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7EB] text-[11px]">
-                  {loadingAsientos ? (
-                    <tr>
-                      <td colSpan={8} className="text-center p-6 text-[#4B5563]">
-                        Cargando asientos del subdiario {subdiarioActual?.codigo}...
-                      </td>
-                    </tr>
-                  ) : asientosDelSubdiario.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="text-center p-8 text-[#4B5563]">
-                        <FileText className="w-7 h-7 text-[#4B5563] mx-auto mb-2" strokeWidth={1.5} />
-                        <p className="font-semibold text-[#111827]">No se registran asientos en el subdiario {subdiarioActual?.codigo} - {subdiarioActual?.nombre} para este período.</p>
-                        <p className="text-[10.5px] text-[#4B5563] mt-1">Use la pestaña "Asistente de Registro" para generar el primer voucher.</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    asientosDelSubdiario.map((a: any) => {
-                      const esContab = a.estado === 'CONTABILIZADO';
-                      const esAnulado = a.estado === 'ANULADO';
-
-                      return (
-                        <tr key={a.id} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[11px]">
-                          <td className="py-1.5 px-2.5 font-mono font-bold text-center text-[#111827] tabular-nums">
-                            {a.numero || a.numeroAsiento || '—'}
-                          </td>
-                          <td className="py-1.5 px-2.5 font-mono text-[11px] text-[#4B5563] tabular-nums">
-                            {a.cuo || '—'}
-                          </td>
-                          <td className="py-1.5 px-2.5 text-center text-[#4B5563] font-mono tabular-nums">
-                            {a.fecha || a.fechaContable || '—'}
-                          </td>
-                          <td className="py-1.5 px-2.5 text-[#111827] font-medium truncate max-w-xs">
-                            {a.glosa || a.glosaGeneral || '—'}
-                          </td>
-                          <td className="py-1.5 px-2.5 text-right font-mono font-bold text-[#111827] tabular-nums">
-                            {Number(a.totalDebe || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-1.5 px-2.5 text-right font-mono font-bold text-[#111827] tabular-nums">
-                            {Number(a.totalHaber || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-1.5 px-2.5 text-center">
-                            {esContab ? (
-                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
-                                CONTABILIZADO
-                              </span>
-                            ) : esAnulado ? (
-                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#B91C1C] border border-[#111827]">
-                                ANULADO
-                              </span>
-                            ) : (
-                              <span className="px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#FFFFFF] text-[#4B5563] border border-[#111827]">
-                                BORRADOR
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-1.5 px-2.5 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                onClick={() => handleVerVoucher(a)}
-                                className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
-                                title="Ver voucher contable / reporte estándar"
-                              >
-                                <Eye className="w-3.5 h-3.5" strokeWidth={1.5} />
-                              </button>
-                              {!esContab && !esAnulado && !isPeriodoCerrado && (
-                                <button
-                                  onClick={() => handleContabilizarAsiento(a.id)}
-                                  className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
-                                  title="Contabilizar directamente borrador"
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                                </button>
-                              )}
-                              {esContab && !isPeriodoCerrado && (
-                                <button
-                                  onClick={() => handleExtornar(a)}
-                                  className="p-1 bg-[#FFFFFF] hover:bg-[#FEF2F2] border border-[#111827] rounded-none text-[#B91C1C] cursor-pointer"
-                                  title="Extornar asiento contable"
-                                >
-                                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
-                                </button>
-                              )}
-                              <button
-                                onClick={() => handleDuplicar(a.id)}
-                                className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
-                                title="Duplicar como nuevo borrador"
-                              >
-                                <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSelectorAbierto(true)}
+              className="px-4 py-2 rounded-md bg-[#1D1D1F] hover:bg-[#323236] text-white text-[12px] font-medium transition-colors cursor-pointer"
+            >
+              Seleccionar subdiario
+            </button>
           </div>
         )}
       </div>
 
-      {/* Modal Visor de Reporte Estándar de Voucher */}
-      {visorModalOpen && voucherParaVer && (
-        <VisorReporteModal
-          isOpen={visorModalOpen}
-          onClose={() => setVisorModalOpen(false)}
-          definicion={construirDefinicionVoucherContableEstandar(
-            empresa || ({ razonSocial: 'EMPRESA DEMO S.A.C.', ruc: '20100035392' } as EmpresaCliente),
-            voucherParaVer
-          )}
-        />
-      )}
+      {modalSelector &&
+        (typeof document !== 'undefined' ? createPortal(modalSelector, document.body) : modalSelector)}
     </div>
   );
 };

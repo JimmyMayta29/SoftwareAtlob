@@ -9,7 +9,7 @@ console.log('--- Ejecutando pruebas de Taxonomía de Menú y Separación de Vist
 const gruposEsperados = [
   'Archivo',
   'Contabilidad',
-  'Compras y Ventas',
+  'Reportes',
   'Facturación',
   'Tributos',
   'Planillas',

@@ -48,6 +48,7 @@ import { CierreAnualView } from './components/views/CierreAnualView';
 import { ConsolidarMesView } from './components/views/ConsolidarMesView';
 import { RegistroComprasView } from './components/views/RegistroComprasView';
 import { RegistroVentasView } from './components/views/RegistroVentasView';
+import { CentroReportesView } from './components/views/CentroReportesView';
 import { DetraccionesRetencionesView } from './components/views/DetraccionesRetencionesView';
 import { EmitirComprobanteView } from './components/views/EmitirComprobanteView';
 import { NotasCreditoDebitoView } from './components/views/NotasCreditoDebitoView';
@@ -676,7 +677,16 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'cierre-mensual' && <CierreMensualView />}
               {activeModuleId === 'cierre-anual' && <CierreAnualView />}
 
-              {/* Compras y Ventas */}
+              {/* Reportes y Verificación */}
+              {activeModuleId === 'centro-reportes' && (
+                <CentroReportesView
+                  empresa={empresaActual}
+                  periodo={periodo}
+                  isPeriodoCerrado={isPeriodoCerrado}
+                />
+              )}
+
+              {/* Compras y Ventas (Solo Registro e Importación) */}
               {(activeModuleId === 'reg-compras' || activeModuleId === 'registro-compras') && (
                 <RegistroComprasView
                   compras={compras}

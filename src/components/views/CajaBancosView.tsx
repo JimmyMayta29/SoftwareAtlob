@@ -47,6 +47,7 @@ interface CajaBancosViewProps {
   empresaId?: string;
   periodo?: string;
   subdiarioCodigo?: string;
+  soloRegistro?: boolean;
   movimientos?: MovimientoCajaBanco[];
   onAddMovimiento?: (mov: MovimientoCajaBanco) => void;
 }
@@ -55,13 +56,15 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
   empresaId = '00000000-0000-0000-0000-000000000001',
   periodo = '2026-09',
   subdiarioCodigo,
+  soloRegistro = false,
   movimientos = [],
   onAddMovimiento
 }) => {
   const { success, error } = useToast();
   const [activeSubTab, setActiveSubTab] = useState<'digitacion' | 'movimientos' | 'conciliacion'>(
-    subdiarioCodigo ? 'digitacion' : 'movimientos'
+    soloRegistro || subdiarioCodigo ? 'digitacion' : 'movimientos'
   );
+  const subTabEfectivo = soloRegistro ? 'digitacion' : activeSubTab;
   const [cuentaSeleccionadaId, setCuentaSeleccionadaId] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<string>('TODOS');
@@ -489,7 +492,8 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
   return (
     <div className="space-y-3.5 bg-[#FFFFFF] text-[#1D1D1F] p-2 sm:p-3">
-      {/* Cabecera y navegación en texto plano */}
+      {/* Cabecera y navegación en texto plano (ocultas cuando se abre en modo soloRegistro desde Registro por Subdiario) */}
+      {!soloRegistro && (
       <div className="space-y-2">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           <div>
@@ -505,7 +509,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
         <PestanasTexto
           ariaLabel="Secciones de Tesorería"
-          activa={activeSubTab}
+          activa={subTabEfectivo}
           onChange={(id) => setActiveSubTab(id as typeof activeSubTab)}
           className="px-0"
           items={[
@@ -515,7 +519,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
           ]}
           derecha={
             <>
-              {activeSubTab === 'movimientos' && (
+              {subTabEfectivo === 'movimientos' && (
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(true)}
@@ -525,7 +529,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                   Nuevo Movimiento
                 </button>
               )}
-              {activeSubTab === 'conciliacion' && (
+              {subTabEfectivo === 'conciliacion' && (
                 <button
                   type="button"
                   onClick={() => setIsModalExtractoOpen(true)}
@@ -539,6 +543,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
           }
         />
       </div>
+      )}
 
       {/* Selector único de cuenta financiera / caja (sin duplicar dropdown debajo) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -576,7 +581,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
       </div>
 
       {/* SUB-TAB 0: DIGITACIÓN RÁPIDA DE TESORERÍA (SUBDIARIOS 03, 04, 05) */}
-      {activeSubTab === 'digitacion' && (
+      {subTabEfectivo === 'digitacion' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
           {/* Columna Izquierda: Formulario de Digitación Estructurado */}
           <div className="lg:col-span-7 bg-[#FFFFFF] rounded-lg border border-black/[0.08] p-4 space-y-3.5">

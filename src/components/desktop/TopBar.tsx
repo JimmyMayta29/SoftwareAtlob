@@ -68,10 +68,10 @@ function obtenerGrupoActivoId(activeModuleId?: string | null): string | null {
     }
   }
   // Mapeos rápidos para IDs comunes
-  if (['asientos', 'plan-cuentas', 'libro-diario', 'libro-mayor', 'caja-bancos', 'dif-cambio', 'consolidar-mes', 'cierre-mensual', 'cierre-anual', 'subdiarios-registro', 'administrar-subdiarios', 'centros-costo'].includes(activeModuleId)) return 'contabilidad';
-  if (['reg-compras', 'reg-ventas', 'registro-compras', 'registro-ventas', 'detracciones-retenciones'].includes(activeModuleId)) return 'compras-ventas';
+  if (['asientos', 'reg-compras', 'reg-ventas', 'registro-compras', 'registro-ventas', 'plan-cuentas', 'dif-cambio', 'consolidar-mes', 'cierre-mensual', 'cierre-anual', 'subdiarios-registro', 'administrar-subdiarios', 'centros-costo'].includes(activeModuleId)) return 'contabilidad';
+  if (['centro-reportes', 'libro-diario', 'libro-mayor', 'caja-bancos'].includes(activeModuleId)) return 'reportes';
   if (['emitir-cp', 'notas-cd', 'consulta-cp', 'lector-xml-cdr'].includes(activeModuleId)) return 'facturacion';
-  if (['declaracion-igv-renta', 'prorrata-igv', 'daot', 'declaracion-renta-anual', 'cronograma-vencimientos', 'parametros-tributarios', 'simulador-fiscalizacion'].includes(activeModuleId)) return 'tributos';
+  if (['declaracion-igv-renta', 'prorrata-igv', 'detracciones-retenciones', 'daot', 'declaracion-renta-anual', 'cronograma-vencimientos', 'parametros-tributarios', 'simulador-fiscalizacion'].includes(activeModuleId)) return 'tributos';
   if (['trabajadores', 'planilla-mensual', 'recibos-honorarios', 'boletas-pago', 'gratificaciones-cts', 'exportar-plame', 't-registro'].includes(activeModuleId)) return 'planillas';
   if (['sire-prop-compras', 'sire-prop-ventas', 'sire-conciliador', 'sire-txt-ajustes', 'libros-electronicos', 'validar-libros-electronicos'].includes(activeModuleId)) return 'registros-electronicos';
   if (['cuentas-bancarias', 'conciliacion-bancaria', 'mov-bancarios', 'flujo-caja-proyectado', 'cxc', 'cxp', 'antiguedad-saldos', 'caja-apertura-cierre', 'caja-gastos', 'caja-reposicion'].includes(activeModuleId)) return 'tesoreria';
@@ -857,7 +857,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           title={esAuditor ? 'Rol Auditor: solo lectura' : 'Registrar compra'}
           onClick={() => {
             closeAllMenus();
-            onAction('Compras y Ventas › Registro de compras', 'reg-compras');
+            onAction('Contabilidad › Registro de compras', 'reg-compras');
           }}
           className={`h-8 px-3 rounded-lg text-[13px] font-medium inline-flex items-center gap-2 transition-colors border-0 ${
             esAuditor
@@ -876,7 +876,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           title={esAuditor ? 'Rol Auditor: solo lectura' : 'Registrar venta'}
           onClick={() => {
             closeAllMenus();
-            onAction('Compras y Ventas › Registro de ventas', 'reg-ventas');
+            onAction('Contabilidad › Registro de ventas', 'reg-ventas');
           }}
           className={`h-8 px-3 rounded-lg text-[13px] font-medium inline-flex items-center gap-2 transition-colors border-0 ${
             esAuditor

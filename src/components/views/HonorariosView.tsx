@@ -34,6 +34,7 @@ interface HonorariosViewProps {
   honorarios?: ReciboHonorario[];
   empresa?: EmpresaCliente;
   periodo?: string;
+  soloRegistro?: boolean;
   onAddHonorario?: (honorario: ReciboHonorario) => void;
   onGenerarAsientoHonorario?: (honorario: ReciboHonorario) => void;
 }
@@ -41,6 +42,7 @@ interface HonorariosViewProps {
 export const HonorariosView: React.FC<HonorariosViewProps> = ({
   empresa = { id: '00000000-0000-0000-0000-000000000001', razonSocial: 'Empresa Principal' } as any,
   periodo = '2026-09',
+  soloRegistro = false,
   honorarios: legacyHonorarios = [],
   onAddHonorario,
   onGenerarAsientoHonorario
@@ -303,6 +305,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
           </div>
         </div>
 
+      {!soloRegistro && (
         <PestanasTexto
           ariaLabel="Secciones de Recibos por Honorarios"
           activa={activeSubTab}
@@ -319,10 +322,11 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             </div>
           }
         />
+      )}
       </div>
 
       {/* MODO 1: DIGITACIÓN RÁPIDA (DUAL PANEL CON PREVISUALIZACIÓN PCGE) */}
-      {activeSubTab === 'digitacion' && (
+      {(soloRegistro || activeSubTab === 'digitacion') && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Columna Izquierda: Formulario de RH */}
           <div className="lg:col-span-7 bg-[#FFFFFF] rounded-lg border border-black/[0.08] p-4 space-y-4">
@@ -647,7 +651,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       )}
 
       {/* MODO 2: LISTA DE HONORARIOS Y REPORTES */}
-      {activeSubTab === 'lista' && (
+      {!soloRegistro && activeSubTab === 'lista' && (
         <div className="space-y-4">
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
