@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Save, Plus, History } from 'lucide-react';
+import { ShieldAlert, Save, History } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
 import { VentanaModal } from '../ui/VentanaModal';
+import { AvisoBanner } from '../ui/AvisoBanner';
 
 interface ParametroTributarioItem {
   id: string;
@@ -171,7 +172,7 @@ export const ParametrosTributariosView: React.FC = () => {
         <button
           type="button"
           onClick={() => abrirEdicion(r)}
-          className="h-5 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
+          className="py-1 px-2.5 bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] rounded-md text-[11.5px] font-normal cursor-pointer transition-colors"
         >
           Modificar
         </button>
@@ -182,14 +183,14 @@ export const ParametrosTributariosView: React.FC = () => {
   const columnasAuditoria: ColumnaTablaDensa<RegistroAuditoriaParametro>[] = [
     { key: 'fechaHora', header: 'Fecha y Hora', width: '145px', render: (r) => <span className="font-mono tabular-nums">{r.fechaHora}</span> },
     { key: 'usuarioEmail', header: 'Administrador', width: '180px', render: (r) => r.usuarioEmail },
-    { key: 'codigoParametro', header: 'Parámetro Modificado', width: '200px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigoParametro}</span> },
-    { key: 'valorAnterior', header: 'Valor Anterior', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono text-[#4B5563] tabular-nums">{r.valorAnterior ?? '-'}</span> },
-    { key: 'valorNuevo', header: 'Valor Nuevo', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-bold text-[#111827] tabular-nums">{r.valorNuevo}</span> },
+    { key: 'codigoParametro', header: 'Parámetro Modificado', width: '200px', render: (r) => <span className="font-mono font-medium text-[#1D1D1F]">{r.codigoParametro}</span> },
+    { key: 'valorAnterior', header: 'Valor Anterior', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono text-[#6E6E73] tabular-nums">{r.valorAnterior ?? '-'}</span> },
+    { key: 'valorNuevo', header: 'Valor Nuevo', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-medium text-[#1D1D1F] tabular-nums">{r.valorNuevo}</span> },
     { key: 'vigenteDesde', header: 'Vigencia Desde', width: '110px', align: 'center', render: (r) => <span className="font-mono tabular-nums">{r.vigenteDesde}</span> },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         titulo="Parámetros Tributarios Editables (UIT, Tasas IGV, Renta, DAOT y Tramos Legales)"
         subtitulo="Tabla maestra de parámetros con vigencia temporal; consumida por PDT 621, Prorrata, Renta Anual y DAOT"
@@ -198,24 +199,21 @@ export const ParametrosTributariosView: React.FC = () => {
             id: 'ver-auditoria',
             label: mostrarAuditoria ? 'Ver Tabla de Parámetros' : `Bitácora de Cambios (${auditoria.length})`,
             icono: History,
-            primario: mostrarAuditoria,
+            primario: true,
             onClick: () => setMostrarAuditoria(!mostrarAuditoria),
           },
         ]}
         derecha={
-          <div className="flex items-center gap-1.5 text-[11px] text-[#111827] font-bold bg-[#FFFFFF] border border-[#111827] rounded-none px-2 py-0.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
+          <div className="flex items-center gap-1.5 text-[11.5px] text-[#6E6E73] font-normal bg-black/[0.025] border border-black/[0.08] rounded-md px-2.5 py-1.5">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
             <span>Edición exclusiva: ADMINISTRADOR (con registro en cadena de auditoría)</span>
           </div>
         }
       />
 
-      <div className="bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5 mb-2 flex items-center justify-between text-[11px] text-[#111827]">
-        <div className="flex items-center gap-2">
-          <span className="font-bold uppercase tracking-wider bg-[#111827] text-[#FFFFFF] px-1.5 py-0.5 text-[10px]">Aviso Normativo</span>
-          <span><strong>RMV segundo tramo pendiente de decreto:</strong> El incremento a S/ 1,300.00 no tiene fecha de vigencia publicada y se mantiene inactivo. La RMV vigente es S/ 1,230.00 (desde 01/10/2026, D.S. 015-2026-TR).</span>
-        </div>
-      </div>
+      <AvisoBanner variante="aviso" titulo="RMV segundo tramo pendiente de decreto" className="mb-3 rounded-lg">
+        El incremento a S/ 1,300.00 no tiene fecha de vigencia publicada y se mantiene inactivo. La RMV vigente es S/ 1,230.00 (desde 01/10/2026, D.S. 015-2026-TR).
+      </AvisoBanner>
 
       <div className="flex-1 overflow-hidden flex flex-col">
         {!mostrarAuditoria ? (
@@ -226,7 +224,7 @@ export const ParametrosTributariosView: React.FC = () => {
           />
         ) : (
           <div className="flex flex-col h-full">
-            <div className="text-[11px] font-bold text-[#111827] mb-1.5">
+            <div className="text-[12px] font-medium text-[#1D1D1F] mb-2">
               Historial de Cambios de Parámetros Tributarios (Auditoría Inmutable)
             </div>
             <TablaDensa
@@ -248,57 +246,57 @@ export const ParametrosTributariosView: React.FC = () => {
             <button
               type="button"
               onClick={() => setEditItem(null)}
-              className="h-6 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] rounded-none text-[11px] cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={guardarCambio}
-              className="h-6 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <Save className="w-3.5 h-3.5" strokeWidth={1.6} />
               Guardar y Auditar
             </button>
           </div>
         }
       >
         {editItem && (
-          <div className="space-y-2.5 text-[11px]">
-            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-              <div className="font-mono font-bold text-[#111827]">{editItem.codigoParametro}</div>
-              <div className="text-[11px] text-[#4B5563]">{editItem.descripcion}</div>
+          <div className="space-y-3 text-[12px]">
+            <div className="p-3 bg-black/[0.025] border border-black/[0.08] rounded-md">
+              <div className="font-mono font-medium text-[#1D1D1F]">{editItem.codigoParametro}</div>
+              <div className="text-[11.5px] text-[#6E6E73] mt-0.5">{editItem.descripcion}</div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Nuevo Valor Numérico</label>
+                <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Nuevo Valor Numérico</label>
                 <input
                   type="number"
                   step="0.0001"
                   value={nuevoValor}
                   onChange={(e) => setNuevoValor(e.target.value)}
-                  className="w-full h-6 px-2 font-mono text-right border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
+                  className="w-full py-1.5 px-2.5 font-mono text-right border border-black/[0.10] focus:border-black/[0.25] rounded-md bg-[#FFFFFF] text-[#1D1D1F] tabular-nums focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Vigente Desde</label>
+                <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Vigente Desde</label>
                 <input
                   type="text"
                   value={nuevaVigenciaDesde}
                   onChange={(e) => setNuevaVigenciaDesde(e.target.value)}
                   placeholder="YYYY-MM-DD"
-                  className="w-full h-6 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] focus:border-black/[0.25] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Vigente Hasta (Opcional)</label>
+                <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Vigente Hasta (Opcional)</label>
                 <input
                   type="text"
                   value={nuevaVigenciaHasta}
                   onChange={(e) => setNuevaVigenciaHasta(e.target.value)}
                   placeholder="YYYY-MM-DD"
-                  className="w-full h-6 px-2 font-mono border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] focus:border-black/[0.25] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 />
               </div>
             </div>

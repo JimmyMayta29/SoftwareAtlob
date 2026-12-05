@@ -54,20 +54,17 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
-      className="fixed inset-0 z-50 bg-[#111827]/50 flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
     >
       <div
-        className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-[#111827] flex flex-col max-h-[90vh] rounded-none`}
+        className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-black/[0.08] shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto rounded-xl`}
       >
-        {/* Barra de título de ventana (12px negrita monocroma) */}
-        <div className="flex items-center justify-between px-3 py-1.5 bg-[#FFFFFF] text-[#111827] border-b border-[#111827]">
-          <div className="flex items-center gap-2 truncate">
-            <div className="w-4 h-4 bg-[#111827] text-[#FFFFFF] font-bold text-[10px] flex items-center justify-center shrink-0">
-              A
-            </div>
-            <h2 className="text-[12px] font-bold tracking-tight truncate">{titulo}</h2>
+        {/* Barra de título sticky: siempre visible durante el scroll */}
+        <div className="sticky top-0 z-20 shrink-0 flex items-center justify-between px-5 py-3.5 bg-white/95 backdrop-blur-md text-[#1D1D1F] border-b border-black/[0.08]">
+          <div className="flex items-center gap-2.5 truncate">
+            <h2 className="text-[14px] font-medium tracking-[-0.01em] truncate">{titulo}</h2>
             {subtitulo && (
-              <span className="text-[10.5px] text-[#4B5563] font-normal truncate">
+              <span className="text-[12px] text-[#6E6E73] font-normal truncate">
                 — {subtitulo}
               </span>
             )}
@@ -77,20 +74,20 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
             onClick={handleClose}
             aria-label="Cerrar ventana"
             title="Cerrar [Esc]"
-            className="w-5 h-5 flex items-center justify-center text-[#111827] hover:bg-[#F3F4F6] transition-colors cursor-pointer"
+            className="p-1.5 rounded-md flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
 
-        {/* Cuerpo de la ventana (11px) */}
-        <div className="p-3 overflow-y-auto flex-1 text-[11px] text-[#111827] select-text bg-[#FFFFFF]">
+        {/* Cuerpo de la ventana con respiro */}
+        <div className="p-5 flex-1 text-[12.5px] text-[#1D1D1F] select-text bg-[#FFFFFF]">
           {children}
         </div>
 
-        {/* Pie de ventana opcional */}
+        {/* Pie de ventana sticky opcional */}
         {footer && (
-          <div className="px-3 py-2 bg-[#FFFFFF] border-t border-[#111827] flex items-center justify-end gap-2">
+          <div className="sticky bottom-0 z-10 shrink-0 px-5 py-3 bg-white/95 backdrop-blur-md border-t border-black/[0.08] flex items-center justify-end gap-2">
             {footer}
           </div>
         )}

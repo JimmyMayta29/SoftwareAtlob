@@ -6,6 +6,7 @@ import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { EmpresaCliente } from '../../types';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { AvisoBanner } from '../ui/AvisoBanner';
 import { construirDefinicionEstadoResultadosEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import {
   construirEstructuraEstadoResultados,
@@ -96,35 +97,52 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
           },
         ]}
         derecha={
-          <div className="flex items-center gap-2">
-            <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="inline-flex items-center gap-4 text-[12px]">
               <button
                 type="button"
                 onClick={() => setModoPresentacion('funcion')}
-                className={`px-2 py-0.5 font-semibold cursor-pointer ${modoPresentacion === 'funcion' ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                  modoPresentacion === 'funcion'
+                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+                }`}
               >
                 Por Función (NIC 1)
               </button>
               <button
                 type="button"
                 onClick={() => setModoPresentacion('naturaleza')}
-                className={`px-2 py-0.5 font-semibold cursor-pointer ${modoPresentacion === 'naturaleza' ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                  modoPresentacion === 'naturaleza'
+                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+                }`}
               >
                 Por Naturaleza
               </button>
             </div>
-            <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
+            <span className="text-black/[0.12]">|</span>
+            <div className="inline-flex items-center gap-4 text-[12px]">
               <button
                 type="button"
                 onClick={() => setAcumuladoAlMes(true)}
-                className={`px-2 py-0.5 font-semibold cursor-pointer ${acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                  acumuladoAlMes
+                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+                }`}
               >
                 Acumulado Ene–Mes
               </button>
               <button
                 type="button"
                 onClick={() => setAcumuladoAlMes(false)}
-                className={`px-2 py-0.5 font-semibold cursor-pointer ${!acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                  !acumuladoAlMes
+                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+                }`}
               >
                 Solo el mes
               </button>
@@ -134,52 +152,61 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
         }
       />
 
-      <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between text-[11px] text-[#111827] gap-2">
+      <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between text-[12px] text-[#1D1D1F] gap-2">
         <div className="flex flex-wrap items-center gap-5">
-          <span><strong>VENTAS NETAS:</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(Number(funcResumen.ventasNetas || 0), { esTotal: true })}</span></span>
-          <span><strong>UTILIDAD OPERATIVA:</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(Number(funcResumen.utilidadOperativa || 0), { esTotal: true })}</span></span>
-          <span><strong>RESULTADO NETO (FUNCIÓN / NAT.):</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(Number(funcResumen.utilidadNeta ?? natResumen.utilidadNeta ?? 0), { esTotal: true })}</span></span>
+          <span><strong className="font-medium text-[#6E6E73]">VENTAS NETAS:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(funcResumen.ventasNetas || 0), { esTotal: true })}</span></span>
+          <span><strong className="font-medium text-[#6E6E73]">UTILIDAD OPERATIVA:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(funcResumen.utilidadOperativa || 0), { esTotal: true })}</span></span>
+          <span><strong className="font-medium text-[#6E6E73]">RESULTADO NETO (FUNCIÓN / NAT.):</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(funcResumen.utilidadNeta ?? natResumen.utilidadNeta ?? 0), { esTotal: true })}</span></span>
         </div>
         {erQuery.data && (
-          <span className={`font-bold text-[11px] ${erQuery.data.coincidenciaExacta ? 'text-[#111827]' : 'text-[#B91C1C]'}`}>
+          <span className={`font-medium text-[11.5px] ${erQuery.data.coincidenciaExacta ? 'text-emerald-800' : 'text-red-700'}`}>
             {erQuery.data.coincidenciaExacta ? 'NATURALEZA = FUNCIÓN CUADRADOS' : 'REVISAR DESTINOS / NATURALEZA VS FUNCIÓN'}
           </span>
         )}
       </div>
 
       {erQuery.isError && (
-        <div role="alert" className="mx-3 mt-2 p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center justify-between">
-          <span>Error cargando Estado de Resultados: {(erQuery.error as any)?.message || 'Error de conexión'}</span>
-          <button type="button" onClick={() => void erQuery.refetch()} className="underline font-bold cursor-pointer">
-            Reintentar
-          </button>
-        </div>
+        <AvisoBanner
+          variante="error"
+          role="alert"
+          accion={
+            <button
+              type="button"
+              onClick={() => void erQuery.refetch()}
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-1.5 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
+            >
+              Reintentar
+            </button>
+          }
+        >
+          Error cargando Estado de Resultados: {(erQuery.error as any)?.message || 'Error de conexión'}
+        </AvisoBanner>
       )}
 
-      <div className="flex-1 overflow-auto bg-[#F4F6F9] p-4 sm:p-6">
-        <div className="bg-[#FFFFFF] max-w-[920px] mx-auto px-7 py-6 sm:px-10 sm:py-8 border border-[#111827] text-[#111827]">
+      <div className="flex-1 overflow-auto bg-[#F5F5F7] p-4 sm:p-6">
+        <div className="bg-[#FFFFFF] max-w-[920px] mx-auto px-7 py-6 sm:px-10 sm:py-8 border border-black/[0.08] rounded-lg shadow-xs text-[#1D1D1F]">
           <div className="mb-5">
-            <div className="text-[11px] text-[#4B5563] uppercase tracking-wide">
+            <div className="text-[11px] text-[#6E6E73] uppercase tracking-wide">
               {empresa.razonSocial || 'EMPRESA CONTABLE'} · R.U.C.: <span className="tabular-nums">{empresa.ruc || '—'}</span>
             </div>
-            <h2 className="text-[15px] font-bold tracking-tight text-[#111827] mt-1">
+            <h2 className="text-[15px] font-semibold tracking-tight text-[#1D1D1F] mt-1">
               ESTADO DE RESULTADOS INTEGRALES
             </h2>
-            <p className="text-[12px] text-[#111827]">{subtituloCorte}</p>
-            <p className="text-[12px] font-bold text-[#111827]">(En Soles)</p>
+            <p className="text-[12px] text-[#1D1D1F]">{subtituloCorte}</p>
+            <p className="text-[12px] font-medium text-[#6E6E73]">(En Soles)</p>
           </div>
 
           {erQuery.isLoading ? (
-            <div className="py-12 text-center text-[11px] text-[#4B5563]">Calculando Estado de Resultados desde PostgreSQL…</div>
+            <div className="py-12 text-center text-[12px] text-[#6E6E73]">Calculando Estado de Resultados desde PostgreSQL…</div>
           ) : (
-            <table className="w-full border-collapse text-[12px]">
+            <table className="hoja-financiera w-full border-collapse text-[12px]">
               <thead>
                 <tr>
-                  <th className="text-left font-normal py-1.5" />
-                  <th className="text-right font-bold py-1.5 w-36 border-t border-b border-[#111827] text-[#111827]">
+                  <th className="text-left font-normal py-2" />
+                  <th className="text-right font-semibold py-2 w-36 border-t border-b border-black/[0.22] text-[#1D1D1F]">
                     {er.anioActual}
                   </th>
-                  <th className="text-right font-bold py-1.5 w-36 border-t border-b border-[#111827] text-[#4B5563]">
+                  <th className="text-right font-semibold py-2 w-36 border-t border-b border-black/[0.22] text-[#6E6E73]">
                     {er.anioAnterior}
                   </th>
                 </tr>
@@ -189,24 +216,24 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
                   const esBold = l.tipo === 'seccion' || l.tipo === 'subtotal' || l.tipo === 'total';
                   const esTotalOStd = l.tipo === 'subtotal' || l.tipo === 'total';
                   const borderCell = l.tipo === 'total'
-                    ? 'border-t border-b-[3px] border-double border-[#111827]'
+                    ? 'border-t border-b-[3px] border-double border-black/[0.22]'
                     : l.tipo === 'subtotal' && l.lineaSuperior && l.lineaInferior
-                    ? 'border-t border-b border-[#111827]'
+                    ? 'border-t border-b border-black/[0.22]'
                     : l.tipo === 'subtotal' && l.lineaSuperior
-                    ? 'border-t border-[#111827]'
+                    ? 'border-t border-black/[0.22]'
                     : l.lineaInferior
-                    ? 'border-b border-[#111827]'
+                    ? 'border-b border-black/[0.22]'
                     : '';
 
                   return (
-                    <tr key={l.id} className={esBold ? 'font-bold text-[#111827]' : 'text-[#111827]'}>
-                      <td className={`py-1 pr-6 ${l.tipo === 'seccion' ? 'pt-4 pb-1' : ''}`}>
+                    <tr key={l.id} className={esBold ? 'font-semibold text-[#1D1D1F]' : 'text-[#1D1D1F]'}>
+                      <td className={`py-1.5 pr-6 ${l.tipo === 'seccion' ? 'pt-4 pb-1' : ''}`}>
                         {l.concepto}
                       </td>
-                      <td className={`py-1 text-right tabular-nums w-36 ${borderCell}`}>
+                      <td className={`py-1.5 text-right tabular-nums w-36 ${borderCell}`}>
                         {l.tipo === 'seccion' ? '' : formatearMontoFinanciero(l.actual, { esTotal: esTotalOStd })}
                       </td>
-                      <td className={`py-1 text-right tabular-nums w-36 text-[#4B5563] ${borderCell}`}>
+                      <td className={`py-1.5 text-right tabular-nums w-36 text-[#6E6E73] ${borderCell}`}>
                         {l.tipo === 'seccion' ? '' : formatearMontoFinanciero(l.anterior, { esTotal: esTotalOStd })}
                       </td>
                     </tr>

@@ -11,8 +11,7 @@ import {
   Save,
   RotateCcw,
   Plus,
-  Trash2,
-  AlertTriangle
+  Trash2
 } from 'lucide-react';
 import { TrabajadorPlanilla } from '../../types';
 import {
@@ -28,6 +27,7 @@ import { useToast } from '../../context/ToastContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { VentanaModal } from '../ui/VentanaModal';
+import { AvisoBanner } from '../ui/AvisoBanner';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { buscarCuentaPCGE } from '../../data/pcgeAccounts';
 import {
@@ -549,28 +549,21 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       {/* Aviso Normativo RMV */}
-      <div className="bg-[#FFFFFF] border-b border-[#111827] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#111827]">
-        <div className="flex items-center gap-2">
-          <span className="font-bold uppercase tracking-wider border border-[#111827] bg-[#FFFFFF] text-[#111827] px-1.5 py-0.5 text-[10px] rounded-none">
-            Aviso Laboral
-          </span>
-          <span>
-            <strong>RMV segundo tramo pendiente de decreto:</strong> La RMV vigente desde 01/10/2026 es S/ 1,230.00 (D.S. 015-2026-TR). El segundo tramo (+70, hasta S/ 1,300.00) no tiene fecha de vigencia y permanece sin vigencia en el sistema.
-          </span>
-        </div>
-      </div>
+      <AvisoBanner variante="aviso" titulo="RMV segundo tramo pendiente de decreto">
+        La RMV vigente desde 01/10/2026 es S/ 1,230.00 (D.S. 015-2026-TR). El segundo tramo (+70, hasta S/ 1,300.00) no tiene fecha de vigencia y permanece sin vigencia en el sistema.
+      </AvisoBanner>
 
       <BarraHerramientasLocal
         titulo="Planilla Mensual de Remuneraciones"
         subtitulo="Remuneración proporcional por días, horas extras (25% / 35%), edición directa, ONP/AFP, EsSalud 9%, 5ta categoría y asiento editable por centro de costos"
         derecha={
           <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#111827]">Período:</label>
+            <label className="text-[11.5px] font-medium text-[#6E6E73]">Período:</label>
             <input
               type="month"
               value={mesSeleccionado}
               onChange={(e) => setMesSeleccionado(e.target.value)}
-              className="h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="py-1.5 px-2.5 font-mono text-[11.5px] border border-black/[0.10] focus:border-black/[0.25] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none"
             />
           </div>
         }
@@ -649,29 +642,29 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
       {/* Resumen de totales de la planilla */}
       {planillaActual && (
-        <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between gap-3 text-[11px]">
+        <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-3 text-[12px]">
           <div className="flex flex-wrap items-center gap-5">
             <div>
-              <span className="text-[#4B5563] text-[10.5px]">Total Ingresos (Cta. 6211): </span>
-              <span className="font-mono font-bold text-[#111827] tabular-nums">
+              <span className="text-[#6E6E73] text-[11.5px]">Total Ingresos (Cta. 6211): </span>
+              <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalIngresos.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563] text-[10.5px]">Descuentos ONP/AFP/5ta (4032/407/40173): </span>
-              <span className="font-mono font-bold text-[#111827] tabular-nums">
+              <span className="text-[#6E6E73] text-[11.5px]">Descuentos ONP/AFP/5ta (4032/407/40173): </span>
+              <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 - S/ {resumenKpis.totalDescuentos.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563] text-[10.5px]">EsSalud Empleador 9% (6271 / 4031): </span>
-              <span className="font-mono font-bold text-[#111827] tabular-nums">
+              <span className="text-[#6E6E73] text-[11.5px]">EsSalud Empleador 9% (6271 / 4031): </span>
+              <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalAportesEmpleador.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563] text-[10.5px]">Neto por Pagar (Cta. 4111): </span>
-              <span className="font-mono font-bold text-[#111827] tabular-nums">
+              <span className="text-[#6E6E73] text-[11.5px]">Neto por Pagar (Cta. 4111): </span>
+              <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalNeto.toFixed(2)}
               </span>
             </div>
@@ -679,11 +672,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
           <div className="flex items-center gap-2">
             {modoEdicion && (
-              <span className="px-2 py-0.5 text-[10px] font-bold border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
+              <span className="px-2 py-0.5 text-[10.5px] font-medium border border-amber-500/30 bg-amber-500/[0.09] text-amber-950 rounded-md">
                 MODO EDICIÓN ACTIVO
               </span>
             )}
-            <span className="px-2 py-0.5 text-[10px] font-bold border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
+            <span className="px-2 py-0.5 text-[10.5px] font-medium border border-black/[0.08] bg-black/[0.03] text-[#1D1D1F] rounded-md">
               {planillaActual.estado}
             </span>
             {!estaContabilizada ? (
@@ -691,23 +684,23 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 type="button"
                 onClick={abrirEditorAsiento}
                 disabled={contabilizarPlanillaMutation.isPending || modoEdicion}
-                className="h-6 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer disabled:cursor-not-allowed"
+                className="py-1.5 px-3 bg-transparent hover:bg-black/[0.04] disabled:opacity-40 text-[#1D1D1F] border border-black/[0.10] text-[12px] font-normal inline-flex items-center gap-1.5 rounded-md cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
                 Contabilizar Asiento (Subdiario 07)
               </button>
             ) : (
               <>
-                <span className="font-mono text-[11px] font-bold text-[#111827]">
+                <span className="font-mono text-[11.5px] font-medium text-emerald-800">
                   Voucher Subdiario 07 Registrado
                 </span>
                 <button
                   type="button"
                   onClick={() => setModalReabrirAbierto(true)}
-                  className="h-6 px-2.5 border border-[#111827] bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer"
+                  className="py-1.5 px-3 border border-black/[0.10] bg-transparent hover:bg-red-500/[0.06] text-red-700 text-[12px] font-normal inline-flex items-center gap-1.5 rounded-md cursor-pointer transition-colors"
                   title="Extorna el asiento contable actual y reabre la planilla para ajustar montos o cuentas"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
                   Anular / Reabrir
                 </button>
               </>
@@ -717,8 +710,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       )}
 
       {/* Grilla Densa de Planilla Mensual */}
-      <div className="flex-1 p-3 overflow-auto bg-[#FFFFFF]">
-        <div className="border border-[#111827] bg-[#FFFFFF] rounded-none overflow-x-auto">
+      <div className="flex-1 p-4 overflow-auto bg-[#FFFFFF]">
+        <div className="border border-black/[0.08] bg-[#FFFFFF] rounded-lg overflow-x-auto">
           <table className="tabla-captura text-left">
             <thead>
               <tr>
@@ -741,8 +734,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <tbody>
               {lineasPlanilla.length === 0 ? (
                 <tr>
-                  <td colSpan={14} className="p-6 text-center text-[#4B5563] text-[11px]">
-                    Pulse <strong>"Calcular Planilla Mensual"</strong> para procesar las remuneraciones, horas extras, retenciones ONP/AFP/5ta y EsSalud del período {mesSeleccionado}.
+                  <td colSpan={14} className="p-6 text-center text-[#6E6E73] text-[12px]">
+                    Pulse <strong className="font-medium text-[#1D1D1F]">"Calcular Planilla Mensual"</strong> para procesar las remuneraciones, horas extras, retenciones ONP/AFP/5ta y EsSalud del período {mesSeleccionado}.
                   </td>
                 </tr>
               ) : (
@@ -761,18 +754,18 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
                   return (
                     <tr key={l.id} className="bg-[#FFFFFF]">
-                      <td className="font-mono font-bold text-[#111827] tabular-nums">
+                      <td className="font-mono font-medium text-[#1D1D1F] tabular-nums">
                         {l.trabajadorDocumento}
                       </td>
                       <td>
-                        <div className="font-bold text-[#111827]">{l.trabajadorNombre}</div>
+                        <div className="font-medium text-[#1D1D1F]">{l.trabajadorNombre}</div>
                         {modoEdicion ? (
-                          <div className="flex items-center gap-1 mt-0.5 text-[10px]">
-                            <span className="text-[#4B5563]">{l.sistemaPensiones} | C.C.:</span>
+                          <div className="flex items-center gap-1 mt-0.5 text-[10.5px]">
+                            <span className="text-[#6E6E73]">{l.sistemaPensiones} | C.C.:</span>
                             <select
                               value={ccLinea}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'centroCosto', e.target.value)}
-                              className="h-5 px-1 text-[10px] font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                              className="py-0.5 px-1.5 text-[10.5px] font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                             >
                               <option value="ADMINISTRACION">ADMINISTRACION</option>
                               <option value="VENTAS">VENTAS</option>
@@ -781,7 +774,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             </select>
                           </div>
                         ) : (
-                          <div className="text-[10px] text-[#4B5563]">
+                          <div className="text-[10.5px] text-[#6E6E73]">
                             {l.sistemaPensiones} | C.C.: {ccLinea}
                           </div>
                         )}
@@ -794,7 +787,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             max={30}
                             value={l.diasLaborados ?? l.diasTrabajados ?? 30}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'diasLaborados', parseInt(e.target.value, 10) || 0)}
-                            className="w-12 h-5 px-1 font-mono text-[11px] text-center border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            className="w-12 py-0.5 px-1.5 font-mono text-[11.5px] text-center border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
                         ) : (
                           `${l.diasTrabajados ?? l.diasLaborados ?? 30}d`
@@ -808,7 +801,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             step="0.01"
                             value={l.sueldoBasico}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'sueldoBasico', parseFloat(e.target.value) || 0)}
-                            className="w-20 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            className="w-20 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
                         ) : (
                           Number(l.sueldoBasico || 0).toFixed(2)
@@ -822,7 +815,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             step="0.01"
                             value={l.asignacionFamiliar}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'asignacionFamiliar', parseFloat(e.target.value) || 0)}
-                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
                         ) : (
                           Number(l.asignacionFamiliar || 0) > 0 ? Number(l.asignacionFamiliar).toFixed(2) : '-'
@@ -836,7 +829,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             step="0.01"
                             value={l.horasExtras}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'horasExtras', parseFloat(e.target.value) || 0)}
-                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
                         ) : (
                           totalHe > 0 ? totalHe.toFixed(2) : '-'
@@ -844,7 +837,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                       </td>
                       <td className="text-right font-mono tabular-nums">
                         {modoEdicion ? (
-                          <div className="flex flex-col items-end gap-0.5">
+                          <div className="flex flex-col items-end gap-1">
                             <input
                               type="number"
                               min={0}
@@ -852,7 +845,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               value={l.bonificacionesGravadas || 0}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
                               title="Bonificaciones gravadas"
-                              className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                              className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                             />
                             <input
                               type="number"
@@ -861,19 +854,19 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               value={l.conceptosNoGravados || 0}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'conceptosNoGravados', parseFloat(e.target.value) || 0)}
                               title="Conceptos no gravados (movilidad, refrigerio, etc.)"
-                              className="w-16 h-4 px-1 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                              className="w-16 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                             />
                           </div>
                         ) : (
                           totalBonos > 0 ? totalBonos.toFixed(2) : '-'
                         )}
                       </td>
-                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums">
+                      <td className="text-right font-mono font-medium text-[#1D1D1F] tabular-nums">
                         {Number(l.totalRemuneracion || 0).toFixed(2)}
                       </td>
-                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
                         {modoEdicion ? (
-                          <div className="flex flex-col items-end gap-0.5">
+                          <div className="flex flex-col items-end gap-1">
                             <input
                               type="number"
                               min={0}
@@ -881,10 +874,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               value={l.aporteObligatorioPension}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'aporteObligatorioPension', parseFloat(e.target.value) || 0)}
                               title={esAfp ? 'Fondo AFP obligatorio' : 'Aporte ONP 13%'}
-                              className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                              className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                             />
                             {esAfp && (
-                              <div className="flex gap-0.5">
+                              <div className="flex gap-1">
                                 <input
                                   type="number"
                                   min={0}
@@ -892,7 +885,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                                   value={l.comisionAfp || 0}
                                   onChange={(e) => actualizarCampoBorrador(l.id, 'comisionAfp', parseFloat(e.target.value) || 0)}
                                   title="Comisión AFP"
-                                  className="w-12 h-4 px-0.5 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                                  className="w-12 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                                 />
                                 <input
                                   type="number"
@@ -901,7 +894,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                                   value={l.primaSeguroAfp || 0}
                                   onChange={(e) => actualizarCampoBorrador(l.id, 'primaSeguroAfp', parseFloat(e.target.value) || 0)}
                                   title="Prima Seguro AFP"
-                                  className="w-12 h-4 px-0.5 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                                  className="w-12 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                                 />
                               </div>
                             )}
@@ -910,7 +903,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           totalPension.toFixed(2)
                         )}
                       </td>
-                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
                         {modoEdicion ? (
                           <input
                             type="number"
@@ -918,15 +911,15 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             step="0.01"
                             value={retQuinta}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'retencionQuinta', parseFloat(e.target.value) || 0)}
-                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
                         ) : (
                           retQuinta > 0 ? retQuinta.toFixed(2) : '0.00'
                         )}
                       </td>
-                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
                         {modoEdicion ? (
-                          <div className="flex flex-col items-end gap-0.5">
+                          <div className="flex flex-col items-end gap-1">
                             <input
                               type="number"
                               min={0}
@@ -934,7 +927,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               value={l.descuentoFaltasTardanzas || 0}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'descuentoFaltasTardanzas', parseFloat(e.target.value) || 0)}
                               title="Descuento faltas y tardanzas"
-                              className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                              className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                             />
                             <input
                               type="number"
@@ -943,14 +936,14 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               value={l.adelantosPrestamos || 0}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
                               title="Adelantos y préstamos"
-                              className="w-16 h-4 px-1 font-mono text-[10px] text-right border border-[#CBD5E1] bg-[#FFFFFF] text-[#111827] rounded-none"
+                              className="w-16 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                             />
                           </div>
                         ) : (
                           otrosDesc > 0 ? otrosDesc.toFixed(2) : '-'
                         )}
                       </td>
-                      <td className="text-right font-mono text-[#111827] tabular-nums">
+                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
                         {modoEdicion ? (
                           <input
                             type="number"
@@ -958,24 +951,24 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             step="0.01"
                             value={l.aporteEssalud}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'aporteEssalud', parseFloat(e.target.value) || 0)}
-                            className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
                         ) : (
                           Number(l.aporteEssalud || 0).toFixed(2)
                         )}
                       </td>
-                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums">
+                      <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                         {Number(l.netoPagar || 0).toFixed(2)}
                       </td>
                       <td className="text-center">
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setModalQuintaLinea(l)}
-                            className="h-5 px-1.5 text-[10.5px] border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] font-semibold inline-flex items-center gap-0.5 rounded-none cursor-pointer"
+                            className="py-1 px-2 text-[11px] border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal inline-flex items-center gap-1 rounded-md cursor-pointer transition-colors"
                             title="Ver hoja de proyección anual de Renta de 5ta Categoría"
                           >
-                            <Eye className="w-3 h-3 text-[#111827]" />
+                            <Eye className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
                             5ta
                           </button>
                           <button
@@ -990,10 +983,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                                 boleta: construirBoletaItem(l)
                               });
                             }}
-                            className="h-5 px-1.5 text-[10.5px] border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold inline-flex items-center gap-0.5 rounded-none cursor-pointer"
+                            className="py-1 px-2 text-[11px] border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal inline-flex items-center gap-1 rounded-md cursor-pointer transition-colors"
                             title="Descargar Boleta de Pago PDF en Formato estándar Atlob"
                           >
-                            <FileText className="w-3 h-3" />
+                            <FileText className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
                             PDF
                           </button>
                         </div>
@@ -1008,41 +1001,41 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 <tr>
                   <td
                     colSpan={3}
-                    className="text-left font-bold text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827]"
+                    className="text-left font-semibold text-[#1D1D1F]"
                   >
                     TOTAL PLANILLA ({lineasPlanilla.length} trabaj.)
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.sueldoBasico.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.asignacionFamiliar.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.horasExtras.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.bonosOtros.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.totalRemuneracion.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.pension.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.retencionQuinta.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.otrosDescuentos.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.essalud.toFixed(2)}
                   </td>
-                  <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                     {totalesGrilla.netoPagar.toFixed(2)}
                   </td>
-                  <td className="border-t border-[#111827] border-b-[3px] border-double border-[#111827]" />
+                  <td />
                 </tr>
               </tfoot>
             )}
@@ -1061,25 +1054,25 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <button
               type="button"
               onClick={() => setModalNovedadesAbierto(false)}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
             >
               Cerrar
             </button>
             <button
               type="button"
               onClick={handleCalcularPlanilla}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] rounded-none cursor-pointer"
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer transition-colors"
             >
               Aplicar y Recalcular Planilla
             </button>
           </>
         }
       >
-        <div className="space-y-2 text-[11px]">
-          <p className="text-[#4B5563]">
+        <div className="space-y-3 text-[12px]">
+          <p className="text-[#6E6E73]">
             Registre las horas extras (25% primeras 2 horas, 35% adicionales según D.S. 007-2002-TR), días de falta injustificada, minutos de tardanza, bonificaciones gravadas (recalculan la proyección de 5ta categoría en el mes) y adelantos de sueldo.
           </p>
-          <div className="max-h-80 overflow-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
+          <div className="max-h-80 overflow-auto border border-black/[0.08] bg-[#FFFFFF] rounded-lg">
             <table className="tabla-captura text-left">
               <thead className="sticky top-0 z-10">
                 <tr>
@@ -1098,7 +1091,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                   const nov = obtenerNovedad(t.id);
                   return (
                     <tr key={t.id}>
-                      <td className="font-bold text-[#111827]">
+                      <td className="font-medium text-[#1D1D1F]">
                         {t.apellidos}, {t.nombres} ({t.numeroDocumento})
                       </td>
                       <td className="text-right font-mono tabular-nums">
@@ -1111,7 +1104,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           step="0.5"
                           value={nov.horasExtras25}
                           onChange={(e) => actualizarNovedad(t.id, 'horasExtras25', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
+                          className="w-16 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
                         />
                       </td>
                       <td className="text-center">
@@ -1121,7 +1114,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           step="0.5"
                           value={nov.horasExtras35}
                           onChange={(e) => actualizarNovedad(t.id, 'horasExtras35', parseFloat(e.target.value) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
+                          className="w-16 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
                         />
                       </td>
                       <td className="text-center">
@@ -1131,7 +1124,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           max={30}
                           value={nov.diasFaltas}
                           onChange={(e) => actualizarNovedad(t.id, 'diasFaltas', parseInt(e.target.value, 10) || 0)}
-                          className="w-14 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
+                          className="w-14 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
                         />
                       </td>
                       <td className="text-center">
@@ -1140,7 +1133,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           min={0}
                           value={nov.minutosTardanza}
                           onChange={(e) => actualizarNovedad(t.id, 'minutosTardanza', parseInt(e.target.value, 10) || 0)}
-                          className="w-16 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
+                          className="w-16 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
                         />
                       </td>
                       <td className="text-center">
@@ -1150,7 +1143,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           step="10"
                           value={nov.bonificacionesGravadas}
                           onChange={(e) => actualizarNovedad(t.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
-                          className="w-20 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
+                          className="w-20 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
                         />
                       </td>
                       <td className="text-center">
@@ -1160,7 +1153,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           step="10"
                           value={nov.adelantosPrestamos}
                           onChange={(e) => actualizarNovedad(t.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
-                          className="w-20 h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none tabular-nums"
+                          className="w-20 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
                         />
                       </td>
                     </tr>
@@ -1182,45 +1175,45 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           <button
             type="button"
             onClick={() => setModalQuintaLinea(null)}
-            className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
+            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
           >
             Cerrar
           </button>
         }
       >
         {modalQuintaLinea && (
-          <div className="space-y-2 text-[11px]">
-            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-              <strong>Trabajador:</strong> {modalQuintaLinea.trabajadorNombre} (DNI: {modalQuintaLinea.trabajadorDocumento})
-              <span className="block text-[10.5px] text-[#4B5563]">
+          <div className="space-y-3 text-[12px]">
+            <div className="p-3 bg-black/[0.025] border border-black/[0.08] rounded-md">
+              <strong className="font-medium text-[#1D1D1F]">Trabajador:</strong> {modalQuintaLinea.trabajadorNombre} (DNI: {modalQuintaLinea.trabajadorDocumento})
+              <span className="block text-[11px] text-[#6E6E73] mt-0.5">
                 Período: {mesSeleccionado} | Escala progresiva acumulativa: 8% (hasta 5 UIT), 14% (5–20 UIT), 17% (20–35 UIT), 20% (35–45 UIT), 30% (&gt;45 UIT) tras deducir 7 UIT.
               </span>
             </div>
             {modalQuintaLinea.proyeccionQuinta ? (
-              <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
+              <div className="border border-black/[0.08] bg-[#FFFFFF] rounded-lg overflow-hidden">
                 <table className="tabla-densa">
                   <tbody>
                     <tr>
                       <td>1. Remuneración Bruta Anual Proyectada (Inc. Gratificaciones Jul/Dic + Variables)</td>
-                      <td className="text-right font-mono font-bold tabular-nums">
+                      <td className="text-right font-mono font-medium tabular-nums">
                         S/ {Number(modalQuintaLinea.proyeccionQuinta.remuneracionBrutaAnualProyectada || 0).toFixed(2)}
                       </td>
                     </tr>
                     <tr>
                       <td>2. (-) Deducción Legal de 7 UIT (Inafecto Art. 46° LIR)</td>
-                      <td className="text-right font-mono tabular-nums text-[#111827]">
+                      <td className="text-right font-mono tabular-nums text-[#1D1D1F]">
                         - S/ {Number(modalQuintaLinea.proyeccionQuinta.deduccion7Uit || 0).toFixed(2)}
                       </td>
                     </tr>
                     <tr>
-                      <td className="font-bold text-[#111827]">3. Renta Neta Anual de Quinta Categoría Afecta</td>
-                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums">
+                      <td className="font-medium text-[#1D1D1F]">3. Renta Neta Anual de Quinta Categoría Afecta</td>
+                      <td className="text-right font-mono font-medium text-[#1D1D1F] tabular-nums">
                         S/ {Number(modalQuintaLinea.proyeccionQuinta.rentaNetaAnualQuinta || 0).toFixed(2)}
                       </td>
                     </tr>
                     <tr>
                       <td>4. Impuesto Anual Proyectado según Escala Progresiva (8% al 30%)</td>
-                      <td className="text-right font-mono font-bold tabular-nums">
+                      <td className="text-right font-mono font-medium tabular-nums">
                         S/ {Number(modalQuintaLinea.proyeccionQuinta.impuestoAnualProyectado || 0).toFixed(2)}
                       </td>
                     </tr>
@@ -1233,10 +1226,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td className="font-bold text-[#111827] border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                      <td className="font-semibold text-[#1D1D1F]">
                         6. RETENCIÓN MENSUAL DE 5TA CATEGORÍA (CÓD. PLAME 0605)
                       </td>
-                      <td className="text-right font-mono font-bold text-[#111827] tabular-nums border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
+                      <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
                         S/ {Number(modalQuintaLinea.retencionQuintaCategoria || 0).toFixed(2)}
                       </td>
                     </tr>
@@ -1244,7 +1237,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 </table>
               </div>
             ) : (
-              <div className="p-3 text-center text-[#4B5563] border border-[#111827] bg-[#FFFFFF] rounded-none">
+              <div className="p-3 text-center text-[#6E6E73] border border-black/[0.08] bg-[#FFFFFF] rounded-md">
                 Retención del período: S/ {Number(modalQuintaLinea.retencionQuintaCategoria || 0).toFixed(2)}
               </div>
             )}
@@ -1263,7 +1256,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <button
               type="button"
               onClick={() => setModalAsientoAbierto(false)}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
             >
               Cerrar
             </button>
@@ -1272,7 +1265,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 type="button"
                 disabled={!totalesAsientoEditor.cuadrado || contabilizarPlanillaMutation.isPending}
                 onClick={() => handleContabilizar(true)}
-                className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] text-[#FFFFFF] rounded-none cursor-pointer disabled:cursor-not-allowed"
+                className="bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 {contabilizarPlanillaMutation.isPending ? 'Contabilizando...' : 'Contabilizar Asiento en Libro Diario'}
               </button>
@@ -1280,83 +1273,87 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           </>
         }
       >
-        <div className="space-y-3 text-[11px]">
-          <div className="p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 rounded-none">
-            <span>
-              <strong>PCGE 2019 Modificado:</strong> Edite cuentas, glosas, centros de costo o montos Debe/Haber antes de registrar en Libro Diario. La partida doble debe cuadrar al céntimo.
-            </span>
-            {!estaContabilizada && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setAsientoLineas(construirPropuestaLocalFallback(planillaActual?.lineas || []))}
-                  className="h-6 px-2 border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Restablecer Automático
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setAsientoLineas((prev) => [
-                      ...prev,
-                      {
-                        id: `manual-${Date.now()}`,
-                        codigoCuenta: '',
-                        denominacionCuenta: '',
-                        centroCostoId: '',
-                        glosa: asientoGlosa,
-                        debe: 0,
-                        haber: 0
-                      }
-                    ])
-                  }
-                  className="h-6 px-2 border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] text-[11px] font-semibold inline-flex items-center gap-1 rounded-none cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  Agregar Línea
-                </button>
-              </div>
-            )}
-          </div>
+        <div className="space-y-3 text-[12px]">
+          <AvisoBanner
+            variante="info"
+            titulo="PCGE 2019 Modificado"
+            className="rounded-md"
+            accion={
+              !estaContabilizada ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAsientoLineas(construirPropuestaLocalFallback(planillaActual?.lineas || []))}
+                    className="py-1.5 px-2.5 border border-black/[0.10] bg-white hover:bg-black/[0.04] text-[#1D1D1F] text-[11.5px] font-normal inline-flex items-center gap-1 rounded-md cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
+                    Restablecer Automático
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAsientoLineas((prev) => [
+                        ...prev,
+                        {
+                          id: `manual-${Date.now()}`,
+                          codigoCuenta: '',
+                          denominacionCuenta: '',
+                          centroCostoId: '',
+                          glosa: asientoGlosa,
+                          debe: 0,
+                          haber: 0
+                        }
+                      ])
+                    }
+                    className="py-1.5 px-2.5 border border-black/[0.10] bg-white hover:bg-black/[0.04] text-[#1D1D1F] text-[11.5px] font-normal inline-flex items-center gap-1 rounded-md cursor-pointer transition-colors"
+                  >
+                    <Plus className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
+                    Agregar Línea
+                  </button>
+                </div>
+              ) : undefined
+            }
+          >
+            Edite cuentas, glosas, centros de costo o montos Debe/Haber antes de registrar en Libro Diario. La partida doble debe cuadrar al céntimo.
+          </AvisoBanner>
 
-          <div className="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-[#FFFFFF] p-2 border border-[#111827] rounded-none">
+          <div className="grid grid-cols-1 sm:grid-cols-6 gap-3 bg-[#FFFFFF] p-3 border border-black/[0.08] rounded-lg">
             <div>
-              <label className="block text-[10.5px] font-bold text-[#4B5563]">Fecha Contable</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fecha Contable</label>
               <input
                 type="date"
                 value={asientoFecha}
                 disabled={estaContabilizada}
                 onChange={(e) => setAsientoFecha(e.target.value)}
-                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full py-1.5 px-2 font-mono text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md"
               />
             </div>
             <div>
-              <label className="block text-[10.5px] font-bold text-[#4B5563]">Subdiario</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Subdiario</label>
               <input
                 type="text"
                 value={asientoSubdiario}
                 disabled={estaContabilizada}
                 onChange={(e) => setAsientoSubdiario(e.target.value)}
-                className="w-full h-6 px-1.5 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full py-1.5 px-2 font-mono text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md"
               />
             </div>
             <div className="sm:col-span-4">
-              <label className="block text-[10.5px] font-bold text-[#4B5563]">Glosa General del Voucher</label>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Glosa General del Voucher</label>
               <input
                 type="text"
                 value={asientoGlosa}
                 disabled={estaContabilizada}
                 onChange={(e) => setAsientoGlosa(e.target.value)}
-                className="w-full h-6 px-2 text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
+                className="w-full py-1.5 px-2.5 text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md"
               />
             </div>
           </div>
 
           {cargandoPropuesta ? (
-            <div className="p-4 text-center text-[#4B5563]">Cargando propuesta contable...</div>
+            <div className="p-4 text-center text-[#6E6E73]">Cargando propuesta contable...</div>
           ) : (
-            <div className="max-h-80 overflow-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
+            <div className="max-h-80 overflow-auto border border-black/[0.08] bg-[#FFFFFF] rounded-lg">
               <table className="tabla-captura text-left">
                 <thead className="sticky top-0 z-10">
                   <tr>
@@ -1374,7 +1371,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                     <tr key={lin.id}>
                       <td>
                         {estaContabilizada ? (
-                          <span className="font-mono font-bold text-[#111827]">{lin.codigoCuenta}</span>
+                          <span className="font-mono font-medium text-[#1D1D1F]">{lin.codigoCuenta}</span>
                         ) : (
                           <SelectorCuentaContable
                             value={lin.codigoCuenta}
@@ -1396,7 +1393,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           />
                         )}
                       </td>
-                      <td className="text-[#4B5563] truncate max-w-[180px]" title={lin.denominacionCuenta}>
+                      <td className="text-[#6E6E73] truncate max-w-[180px]" title={lin.denominacionCuenta}>
                         {lin.denominacionCuenta || buscarCuentaPCGE(lin.codigoCuenta)?.nombre || '—'}
                       </td>
                       <td>
@@ -1410,7 +1407,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             )
                           }
                           placeholder="-"
-                          className="w-full h-5 px-1 font-mono text-[10.5px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
+                          className="w-full py-1 px-1.5 font-mono text-[11px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md"
                         />
                       </td>
                       <td>
@@ -1423,7 +1420,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               prev.map((x) => (x.id === lin.id ? { ...x, glosa: e.target.value } : x))
                             )
                           }
-                          className="w-full h-5 px-1 text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none"
+                          className="w-full py-1 px-1.5 text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md"
                         />
                       </td>
                       <td>
@@ -1439,7 +1436,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               prev.map((x) => (x.id === lin.id ? { ...x, debe: val, haber: val > 0 ? 0 : x.haber } : x))
                             );
                           }}
-                          className="w-full h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none tabular-nums"
+                          className="w-full py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md tabular-nums"
                         />
                       </td>
                       <td>
@@ -1455,7 +1452,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               prev.map((x) => (x.id === lin.id ? { ...x, haber: val, debe: val > 0 ? 0 : x.debe } : x))
                             );
                           }}
-                          className="w-full h-5 px-1 font-mono text-[11px] text-right border border-[#111827] bg-[#FFFFFF] text-[#111827] disabled:bg-[#F3F4F6] rounded-none tabular-nums"
+                          className="w-full py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] disabled:bg-black/[0.03] rounded-md tabular-nums"
                         />
                       </td>
                       {!estaContabilizada && (
@@ -1463,7 +1460,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setAsientoLineas((prev) => prev.filter((x) => x.id !== lin.id))}
-                            className="p-0.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded-none cursor-pointer"
+                            className="p-1 text-red-700 hover:bg-red-500/[0.08] rounded-md cursor-pointer transition-colors"
                             title="Eliminar línea"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1477,28 +1474,17 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             </div>
           )}
 
-          <div
-            className={`p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between font-mono text-[11px] rounded-none ${
-              totalesAsientoEditor.cuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'
-            }`}
+          <AvisoBanner
+            variante={totalesAsientoEditor.cuadrado ? 'exito' : 'error'}
+            titulo={totalesAsientoEditor.cuadrado ? 'PARTIDA DOBLE CUADRADA' : 'ASIENTO DESCUADRADO O INCOMPLETO'}
+            className="rounded-md"
           >
-            <div className="flex items-center gap-4 font-bold tabular-nums">
-              <span>TOTAL DEBE: S/ {totalesAsientoEditor.totalDebe.toFixed(2)}</span>
-              <span>TOTAL HABER: S/ {totalesAsientoEditor.totalHaber.toFixed(2)}</span>
-              <span>DIFERENCIA: S/ {totalesAsientoEditor.diferencia.toFixed(2)}</span>
-            </div>
-            <span className="font-bold flex items-center gap-1">
-              {totalesAsientoEditor.cuadrado ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5" /> PARTIDA DOBLE CUADRADA
-                </>
-              ) : (
-                <>
-                  <AlertTriangle className="w-3.5 h-3.5" /> ASIENTO DESCUADRADO O INCOMPLETO
-                </>
-              )}
+            <span className="inline-flex flex-wrap items-center gap-4 font-mono tabular-nums">
+              <span>TOTAL DEBE: <strong>S/ {totalesAsientoEditor.totalDebe.toFixed(2)}</strong></span>
+              <span>TOTAL HABER: <strong>S/ {totalesAsientoEditor.totalHaber.toFixed(2)}</strong></span>
+              <span>DIFERENCIA: <strong>S/ {totalesAsientoEditor.diferencia.toFixed(2)}</strong></span>
             </span>
-          </div>
+          </AvisoBanner>
         </div>
       </VentanaModal>
 
@@ -1513,7 +1499,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <button
               type="button"
               onClick={() => setModalReabrirAbierto(false)}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] rounded-none cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
             >
               Cancelar
             </button>
@@ -1521,24 +1507,24 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
               type="button"
               disabled={anularPlanillaMutation.isPending}
               onClick={handleAnularYReabrir}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] rounded-none cursor-pointer disabled:opacity-50"
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer disabled:opacity-40 transition-colors"
             >
               {anularPlanillaMutation.isPending ? 'Procesando...' : 'Extornar Asiento y Reabrir'}
             </button>
           </>
         }
       >
-        <div className="space-y-3 text-[11px]">
-          <p className="text-[#111827]">
-            Al reabrir una planilla contabilizada se generará un <strong>contra-asiento de extorno</strong> en el Libro Diario y la planilla regresará a estado editable (<strong>BORRADOR</strong>) para que pueda corregir los montos o volver a contabilizarla.
+        <div className="space-y-3 text-[12px]">
+          <p className="text-[#1D1D1F]">
+            Al reabrir una planilla contabilizada se generará un <strong className="font-medium">contra-asiento de extorno</strong> en el Libro Diario y la planilla regresará a estado editable (<strong className="font-medium">BORRADOR</strong>) para que pueda corregir los montos o volver a contabilizarla.
           </p>
           <div>
-            <label className="block text-[10.5px] font-bold text-[#4B5563] mb-1">Motivo de reapertura / ajuste:</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Motivo de reapertura / ajuste:</label>
             <input
               type="text"
               value={motivoReapertura}
               onChange={(e) => setMotivoReapertura(e.target.value)}
-              className="w-full h-7 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] rounded-none"
+              className="w-full py-1.5 px-2.5 border border-black/[0.10] focus:border-black/[0.25] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] rounded-md focus:outline-none"
             />
           </div>
         </div>

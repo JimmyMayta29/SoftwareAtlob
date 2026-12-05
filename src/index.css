@@ -28,13 +28,18 @@
 }
 
 :root {
-  --font-desktop-condensed: "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", Arial, sans-serif;
+  --font-desktop-condensed: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Roboto Condensed", Arial, sans-serif;
   --color-bg-surface: #FFFFFF;
-  --color-bg-workspace: #0F172A;
-  --color-text-primary: #111827;
-  --color-text-secondary: #4B5563;
-  --color-border: #111827;
-  --color-primary: #111827;
+  --color-bg-subtle: #F7F7F8;
+  --color-bg-workspace: #F5F5F7;
+  --color-text-primary: #1D1D1F;
+  --color-text-secondary: #6E6E73;
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-row: rgba(0, 0, 0, 0.06);
+  --color-border-strong: rgba(0, 0, 0, 0.14);
+  --color-hover-subtle: rgba(0, 0, 0, 0.028);
+  --color-primary: #1D1D1F;
+  --color-primary-hover: #323236;
   --color-success: #16A34A;
   --color-warning: #D97706;
   --color-danger: #B91C1C;
@@ -42,13 +47,13 @@
 
 @layer base {
   html, body {
-    font-family: "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", Arial, sans-serif;
-    font-stretch: condensed;
+    font-family: var(--font-desktop-condensed);
     font-weight: 400;
-    font-size: 12px;
-    color: #111827;
-    background-color: #FFFFFF;
+    font-size: 12.5px;
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-surface);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .font-mono,
@@ -60,91 +65,169 @@
 }
 
 .text-secondary-condensed {
-  font-weight: 300;
-}
-
-/* Opción A - Listados y Reportes: líneas horizontales limpias, cabecera 1px negro y totales doble subrayado */
-.tabla-densa {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 11px;
-  background-color: #FFFFFF;
-}
-
-.tabla-densa th {
-  height: 23px;
-  padding: 3px 8px;
-  font-size: 10.5px;
-  font-weight: 700;
-  background-color: #FFFFFF;
-  border: none;
-  border-bottom: 1px solid #111827;
-  color: #111827;
-  white-space: nowrap;
-}
-
-.tabla-densa td {
-  height: 22px;
-  padding: 2px 8px;
-  font-size: 11px;
   font-weight: 400;
-  background-color: #FFFFFF;
-  border: none;
-  border-bottom: 1px solid #E5E7EB;
-  color: #111827;
+  color: var(--color-text-secondary);
 }
 
-.tabla-densa tfoot td {
-  height: 24px;
-  padding: 3px 8px;
-  font-size: 11px;
-  font-weight: 700;
-  background-color: #FFFFFF;
-  border: none;
-  border-top: 1px solid #111827;
-  border-bottom: 3px double #111827;
-  color: #111827;
-}
+/* ============================================================================
+   SISTEMA VISUAL APPLE-LIKE PROPAGADO GLOBALMENTE
+   Hairlines tenues (rgba 0,0,0,0.08), solo separadores horizontales en tablas,
+   cabeceras gris secundario, padding vertical >= 8-10px y jerarquía de botones.
+   ============================================================================ */
 
-/* Opción A - Grillas editables de captura (Asientos y Planilla): cuadrícula fina completa */
+/* Tablas reutilizables (.tabla-densa y .tabla-captura): sin líneas verticales */
+.tabla-densa,
 .tabla-captura {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 12px;
   background-color: #FFFFFF;
 }
 
-.tabla-captura th {
-  height: 23px;
-  padding: 2px 6px;
-  font-size: 10.5px;
-  font-weight: 700;
+.tabla-densa thead th,
+.tabla-captura thead th {
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   background-color: #FFFFFF;
-  border: 1px solid #111827;
-  color: #111827;
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+  color: #6E6E73;
   white-space: nowrap;
 }
 
-.tabla-captura td {
-  height: 22px;
-  padding: 1px 4px;
-  font-size: 11px;
+.tabla-densa tbody td,
+.tabla-captura tbody td {
+  padding: 9px 12px;
+  font-size: 12px;
   font-weight: 400;
   background-color: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  color: #111827;
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  color: #1D1D1F;
+  transition: background-color 120ms ease;
 }
 
+.tabla-densa tbody tr:hover td,
+.tabla-captura tbody tr:hover td {
+  background-color: rgba(0, 0, 0, 0.025);
+}
+
+.tabla-densa tbody tr:last-child td,
+.tabla-captura tbody tr:last-child td {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+.tabla-densa tfoot td,
 .tabla-captura tfoot td {
-  height: 24px;
-  padding: 3px 6px;
-  font-size: 11px;
-  font-weight: 700;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 600;
   background-color: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  border-top: 1px solid #111827;
-  border-bottom: 3px double #111827;
-  color: #111827;
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.16);
+  border-bottom: 3px double rgba(0, 0, 0, 0.22);
+  color: #1D1D1F;
+}
+
+/* Propagación uniforme sobre tablas personalizadas de módulos (excluyendo hoja imprimible A4) */
+main table:not(.reporte-imprimible table):not(.hoja-financiera) {
+  border-collapse: collapse;
+}
+
+main table:not(.reporte-imprimible table):not(.hoja-financiera) thead th {
+  background-color: #FFFFFF;
+  color: #6E6E73;
+  font-weight: 500;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.10) !important;
+}
+
+main table:not(.reporte-imprimible table):not(.hoja-financiera) tbody td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+  color: #1D1D1F;
+  transition: background-color 120ms ease;
+}
+
+main table:not(.reporte-imprimible table):not(.hoja-financiera) tbody tr:hover > td {
+  background-color: rgba(0, 0, 0, 0.025);
+}
+
+main table:not(.reporte-imprimible table):not(.hoja-financiera) tfoot td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.16) !important;
+  border-bottom: 3px double rgba(0, 0, 0, 0.22) !important;
+  background-color: #FFFFFF;
+}
+
+/* Suavizado global de bordes rígidos previos hacia hairlines finos (sin afectar botones primarios ni subrayados activos) */
+main .border-\[\#111827\]:not(.border-b-2):not(.bg-\[\#111827\]):not(.bg-\[\#1D1D1F\]) {
+  border-color: rgba(0, 0, 0, 0.09);
+}
+
+main .divide-\[\#111827\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(0, 0, 0, 0.07);
+}
+
+/* Clases utilitarias reutilizables Apple-like */
+.ui-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background-color: #1D1D1F;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+.ui-btn-primary:hover:not(:disabled) {
+  background-color: #323236;
+}
+.ui-btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ui-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #1D1D1F;
+  font-size: 12px;
+  font-weight: 400;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.ui-btn-ghost:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.035);
+  border-color: rgba(0, 0, 0, 0.14);
+}
+.ui-btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* Hide scrollbar for single-row desktop toolbar (BUG-04 fix) */

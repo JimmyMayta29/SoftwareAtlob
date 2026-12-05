@@ -51,11 +51,11 @@ export const CampoNumerico: React.FC<CampoNumericoProps> = ({
   };
 
   return (
-    <div className={`flex flex-col gap-0.5 ${className}`}>
-      {label && <label className="text-[11px] text-[#4B5563]">{label}</label>}
-      <div className="relative flex items-center">
+    <div className={`flex flex-col gap-1 ${className}`}>
+      {label && <label className="text-[11.5px] font-normal text-[#6E6E73]">{label}</label>}
+      <div className="relative flex items-center rounded-md border border-black/[0.10] focus-within:border-black/25 bg-[#FFFFFF] overflow-hidden transition-colors">
         {monedaPrefijo && (
-          <span className="px-2 py-0.5 bg-[#F5F7FA] border border-r-0 border-[#D1D5DB] text-[11px] text-[#4B5563] select-none">
+          <span className="px-2.5 py-2 bg-black/[0.025] border-r border-black/[0.06] text-[11.5px] text-[#6E6E73] select-none">
             {monedaPrefijo}
           </span>
         )}
@@ -76,7 +76,7 @@ export const CampoNumerico: React.FC<CampoNumericoProps> = ({
             }
           }}
           onBlur={handleBlur}
-          className="w-full h-6 px-2 bg-[#FFFFFF] border border-[#D1D5DB] focus:border-[#1E3A5F] focus:outline-none text-right tabular-nums text-[12px] text-[#111827] rounded-none disabled:bg-[#F5F7FA]"
+          className="w-full py-2 px-2.5 bg-transparent border-0 focus:outline-none text-right tabular-nums text-[12px] text-[#1D1D1F] disabled:opacity-50"
         />
       </div>
     </div>

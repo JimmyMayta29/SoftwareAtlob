@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calculator, CheckCircle2, FileText, Gift, Landmark, UserX } from 'lucide-react';
+import { Calculator, CheckCircle2, FileText, UserX } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -16,6 +16,7 @@ import {
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
 import { VentanaModal } from '../ui/VentanaModal';
+import { PestanasTexto } from '../ui/PestanasTexto';
 import { exportarLiquidacionBeneficiosEstandarPdf } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 
 export const GratificacionesCtsView: React.FC = () => {
@@ -143,38 +144,38 @@ export const GratificacionesCtsView: React.FC = () => {
       )
     },
     { key: 'neto', header: 'Total a Pagar S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.netoGratificacion || 0).toFixed(2)}</span> },
-    { key: 'estado', header: 'Estado', width: '105px', align: 'center', render: (r) => <span className="px-1.5 py-0.5 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[10px] font-bold rounded-none">{r.estado}</span> }
+    { key: 'estado', header: 'Estado', width: '105px', align: 'center', render: (r) => <span className="px-2 py-0.5 border border-black/[0.08] bg-black/[0.03] text-[#1D1D1F] text-[10.5px] font-medium rounded-md">{r.estado}</span> }
   ];
 
   const columnasCts: ColumnaTablaDensa<any>[] = [
-    { key: 'doc', header: 'Doc. Identidad', width: '90px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.trabajadorDocumento}</span> },
-    { key: 'nombre', header: 'Trabajador', render: (r) => <span className="font-bold text-[#111827]">{r.trabajadorNombre}</span> },
-    { key: 'regimen', header: 'Régimen', width: '115px', render: (r) => <span className="font-mono text-[11px] text-[#4B5563]">{r.regimenLaboral}</span> },
-    { key: 'tiempo', header: 'Tiempo Comp.', width: '105px', align: 'center', render: (r) => <span className="font-mono tabular-nums text-[#111827]">{r.mesesComputables}m {r.diasComputables}d</span> },
-    { key: 'basico', header: 'Básico + Asig. Fam.', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#111827]">{(Number(r.sueldoBasico || 0) + Number(r.asignacionFamiliar || 0)).toFixed(2)}</span> },
-    { key: 'sexto', header: '1/6 Gratificación S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#111827]">{Number(r.sextoGratificacion || 0).toFixed(2)}</span> },
-    { key: 'remComp', header: 'Rem. Computable CTS S/', width: '140px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.remuneracionComputable || 0).toFixed(2)}</span> },
-    { key: 'montoCts', header: 'Depósito CTS S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.montoCts || 0).toFixed(2)}</span> },
-    { key: 'estado', header: 'Estado', width: '105px', align: 'center', render: (r) => <span className="px-1.5 py-0.5 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[10px] font-bold rounded-none">{r.estado}</span> }
+    { key: 'doc', header: 'Doc. Identidad', width: '90px', render: (r) => <span className="font-mono font-medium text-[#1D1D1F]">{r.trabajadorDocumento}</span> },
+    { key: 'nombre', header: 'Trabajador', render: (r) => <span className="font-medium text-[#1D1D1F]">{r.trabajadorNombre}</span> },
+    { key: 'regimen', header: 'Régimen', width: '115px', render: (r) => <span className="font-mono text-[11px] text-[#6E6E73]">{r.regimenLaboral}</span> },
+    { key: 'tiempo', header: 'Tiempo Comp.', width: '105px', align: 'center', render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{r.mesesComputables}m {r.diasComputables}d</span> },
+    { key: 'basico', header: 'Básico + Asig. Fam.', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{(Number(r.sueldoBasico || 0) + Number(r.asignacionFamiliar || 0)).toFixed(2)}</span> },
+    { key: 'sexto', header: '1/6 Gratificación S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{Number(r.sextoGratificacion || 0).toFixed(2)}</span> },
+    { key: 'remComp', header: 'Rem. Computable CTS S/', width: '140px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-medium tabular-nums text-[#1D1D1F]">{Number(r.remuneracionComputable || 0).toFixed(2)}</span> },
+    { key: 'montoCts', header: 'Depósito CTS S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-medium tabular-nums text-[#1D1D1F]">{Number(r.montoCts || 0).toFixed(2)}</span> },
+    { key: 'estado', header: 'Estado', width: '105px', align: 'center', render: (r) => <span className="px-2 py-0.5 border border-black/[0.08] bg-black/[0.03] text-[#1D1D1F] text-[10.5px] font-medium rounded-md">{r.estado}</span> }
   ];
 
   const columnasLiq: ColumnaTablaDensa<any>[] = [
-    { key: 'doc', header: 'Doc.', width: '80px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.trabajadorDocumento}</span> },
-    { key: 'nombre', header: 'Trabajador Cesado', render: (r) => <span className="font-bold text-[#111827]">{r.trabajadorNombre}</span> },
-    { key: 'cese', header: 'F. Cese', width: '85px', render: (r) => <span className="font-mono text-[#4B5563]">{r.fechaCese}</span> },
-    { key: 'remMes', header: 'Sueldo Prop. Mes S/', width: '120px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#111827]">{Number(r.remuneracionMensualPendiente || 0).toFixed(2)}</span> },
-    { key: 'vacTruncas', header: 'Vacac. Truncas S/', width: '115px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#111827]">{Number(r.vacacionesTruncas || 0).toFixed(2)}</span> },
-    { key: 'ctsTrunca', header: 'CTS Trunca S/', width: '105px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#111827]">{Number(r.ctsTrunca || 0).toFixed(2)}</span> },
+    { key: 'doc', header: 'Doc.', width: '80px', render: (r) => <span className="font-mono font-medium text-[#1D1D1F]">{r.trabajadorDocumento}</span> },
+    { key: 'nombre', header: 'Trabajador Cesado', render: (r) => <span className="font-medium text-[#1D1D1F]">{r.trabajadorNombre}</span> },
+    { key: 'cese', header: 'F. Cese', width: '85px', render: (r) => <span className="font-mono text-[#6E6E73]">{r.fechaCese}</span> },
+    { key: 'remMes', header: 'Sueldo Prop. Mes S/', width: '120px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{Number(r.remuneracionMensualPendiente || 0).toFixed(2)}</span> },
+    { key: 'vacTruncas', header: 'Vacac. Truncas S/', width: '115px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{Number(r.vacacionesTruncas || 0).toFixed(2)}</span> },
+    { key: 'ctsTrunca', header: 'CTS Trunca S/', width: '105px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{Number(r.ctsTrunca || 0).toFixed(2)}</span> },
     {
       key: 'gratiTrunca',
       header: 'Grati. + Bonif. Trunca S/',
       width: '140px',
       align: 'right',
       numeric: true,
-      render: (r) => <span className="font-mono tabular-nums text-[#111827]">{(Number(r.gratificacionTrunca || 0) + Number(r.bonificacionExtraTrunca || 0)).toFixed(2)}</span>
+      render: (r) => <span className="font-mono tabular-nums text-[#1D1D1F]">{(Number(r.gratificacionTrunca || 0) + Number(r.bonificacionExtraTrunca || 0)).toFixed(2)}</span>
     },
-    { key: 'desc', header: 'Desc. Pensión S/', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#4B5563]">- {Number(r.descuentoPensiones || 0).toFixed(2)}</span> },
-    { key: 'neto', header: 'Neto Liquidación S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.netoLiquidacion || 0).toFixed(2)}</span> },
+    { key: 'desc', header: 'Desc. Pensión S/', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-mono tabular-nums text-[#6E6E73]">- {Number(r.descuentoPensiones || 0).toFixed(2)}</span> },
+    { key: 'neto', header: 'Neto Liquidación S/', width: '125px', align: 'right', numeric: true, render: (r) => <span className="font-mono font-medium tabular-nums text-[#1D1D1F]">{Number(r.netoLiquidacion || 0).toFixed(2)}</span> },
     {
       key: 'pdf',
       header: 'Constancia PDF',
@@ -192,9 +193,9 @@ export const GratificacionesCtsView: React.FC = () => {
               liquidacion: r
             })
           }
-          className="h-5 px-2 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] rounded-none inline-flex items-center gap-1 cursor-pointer"
+          className="py-1 px-2.5 text-[11px] font-normal border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] rounded-md inline-flex items-center gap-1 cursor-pointer transition-colors"
         >
-          <FileText className="w-3 h-3" strokeWidth={1.5} />
+          <FileText className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
           PDF LBS
         </button>
       )
@@ -259,76 +260,45 @@ export const GratificacionesCtsView: React.FC = () => {
       />
 
       {/* Sub-pestañas de Beneficios Sociales */}
-      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between text-[11px] gap-2 flex-wrap">
-        <div className="flex items-center gap-1 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setTabActiva('gratificaciones')}
-            className={`h-6 px-3 text-[11px] font-semibold inline-flex items-center gap-1 border rounded-none cursor-pointer ${
-              tabActiva === 'gratificaciones'
-                ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
-                : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-            }`}
-          >
-            <Gift className="w-3.5 h-3.5" strokeWidth={1.5} />
-            1. Gratificaciones (Julio y Diciembre + Bonif. 9%)
-          </button>
-          <button
-            type="button"
-            onClick={() => setTabActiva('cts')}
-            className={`h-6 px-3 text-[11px] font-semibold inline-flex items-center gap-1 border rounded-none cursor-pointer ${
-              tabActiva === 'cts'
-                ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
-                : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-            }`}
-          >
-            <Landmark className="w-3.5 h-3.5" strokeWidth={1.5} />
-            2. CTS Semestral (Mayo y Noviembre)
-          </button>
-          <button
-            type="button"
-            onClick={() => setTabActiva('liquidaciones')}
-            className={`h-6 px-3 text-[11px] font-semibold inline-flex items-center gap-1 border rounded-none cursor-pointer ${
-              tabActiva === 'liquidaciones'
-                ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
-                : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-            }`}
-          >
-            <UserX className="w-3.5 h-3.5" strokeWidth={1.5} />
-            3. Vacaciones Truncas y Liquidación de Beneficios (LBS)
-          </button>
-        </div>
+      <PestanasTexto
+        ariaLabel="Secciones de Beneficios Sociales"
+        activa={tabActiva}
+        onChange={setTabActiva}
+        items={[
+          { id: 'gratificaciones', label: '1. Gratificaciones (Julio y Diciembre + Bonif. 9%)' },
+          { id: 'cts', label: '2. CTS Semestral (Mayo y Noviembre)' },
+          { id: 'liquidaciones', label: '3. Vacaciones Truncas y Liquidación de Beneficios (LBS)' }
+        ]}
+        derecha={
+          tabActiva === 'gratificaciones' ? (
+            <div className="flex items-center gap-2">
+              <label className="text-[11.5px] font-medium text-[#6E6E73]">Semestre Gratificación:</label>
+              <select
+                value={periodoGrati}
+                onChange={(e) => setPeriodoGrati(e.target.value)}
+                className="py-1.5 px-2.5 font-mono text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
+              >
+                <option value="2026-07">2026-07 — Fiestas Patrias (Julio)</option>
+                <option value="2026-12">2026-12 — Navidad (Diciembre)</option>
+              </select>
+            </div>
+          ) : tabActiva === 'cts' ? (
+            <div className="flex items-center gap-2">
+              <label className="text-[11.5px] font-medium text-[#6E6E73]">Semestre Depósito CTS:</label>
+              <select
+                value={periodoCts}
+                onChange={(e) => setPeriodoCts(e.target.value)}
+                className="py-1.5 px-2.5 font-mono text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
+              >
+                <option value="2026-05">2026-05 — Semestre Nov–Abr (Depósito Mayo)</option>
+                <option value="2026-11">2026-11 — Semestre May–Oct (Depósito Noviembre)</option>
+              </select>
+            </div>
+          ) : undefined
+        }
+      />
 
-        {tabActiva === 'gratificaciones' && (
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#111827]">Semestre Gratificación:</label>
-            <select
-              value={periodoGrati}
-              onChange={(e) => setPeriodoGrati(e.target.value)}
-              className="h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
-            >
-              <option value="2026-07">2026-07 — Fiestas Patrias (Julio)</option>
-              <option value="2026-12">2026-12 — Navidad (Diciembre)</option>
-            </select>
-          </div>
-        )}
-
-        {tabActiva === 'cts' && (
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#111827]">Semestre Depósito CTS:</label>
-            <select
-              value={periodoCts}
-              onChange={(e) => setPeriodoCts(e.target.value)}
-              className="h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
-            >
-              <option value="2026-05">2026-05 — Semestre Nov–Abr (Depósito Mayo)</option>
-              <option value="2026-11">2026-11 — Semestre May–Oct (Depósito Noviembre)</option>
-            </select>
-          </div>
-        )}
-      </div>
-
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 p-4 overflow-hidden flex flex-col">
         {tabActiva === 'gratificaciones' && (
           <TablaDensa columnas={columnasGrati} datos={gratificaciones} rowKey={(r) => r.id} />
         )}
@@ -351,7 +321,7 @@ export const GratificacionesCtsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalLiqAbierto(false)}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
             >
               Cancelar
             </button>
@@ -359,20 +329,20 @@ export const GratificacionesCtsView: React.FC = () => {
               type="button"
               onClick={handleEmitirLiquidacion}
               disabled={calcularLiqMutation.isPending}
-              className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] rounded-none cursor-pointer disabled:opacity-50"
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer disabled:opacity-40 transition-colors"
             >
               Calcular y Emitir LBS
             </button>
           </>
         }
       >
-        <div className="grid grid-cols-2 gap-3 text-[11px] text-[#111827]">
+        <div className="grid grid-cols-2 gap-3 text-[12px] text-[#1D1D1F]">
           <div className="col-span-2">
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Seleccionar Trabajador</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Seleccionar Trabajador</label>
             <select
               value={trabajadorIdLiq}
               onChange={(e) => setTrabajadorIdLiq(e.target.value)}
-              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             >
               {trabajadores.map((t: any) => (
                 <option key={t.id} value={t.id}>
@@ -382,20 +352,20 @@ export const GratificacionesCtsView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Fecha de Cese (Baja)</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Fecha de Cese (Baja)</label>
             <input
               type="date"
               value={fechaCeseLiq}
               onChange={(e) => setFechaCeseLiq(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Motivo de Cese</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Motivo de Cese</label>
             <select
               value={motivoCeseLiq}
               onChange={(e) => setMotivoCeseLiq(e.target.value)}
-              className="w-full h-6 px-2 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             >
               <option value="RENUNCIA VOLUNTARIA">Renuncia Voluntaria</option>
               <option value="TERMINO DE CONTRATO">Término de Contrato</option>
@@ -403,47 +373,47 @@ export const GratificacionesCtsView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Días Vacaciones Pendientes</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Días Vacaciones Pendientes</label>
             <input
               type="number"
               min={0}
               max={60}
               value={diasVacacionesPendientes}
               onChange={(e) => setDiasVacacionesPendientes(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Meses Gratificación Trunca</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Meses Gratificación Trunca</label>
             <input
               type="number"
               min={0}
               max={6}
               value={mesesGratiTruncos}
               onChange={(e) => setMesesGratiTruncos(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Meses CTS Trunca</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Meses CTS Trunca</label>
             <input
               type="number"
               min={0}
               max={6}
               value={mesesCtsTruncos}
               onChange={(e) => setMesesCtsTruncos(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Días CTS Trunca</label>
+            <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Días CTS Trunca</label>
             <input
               type="number"
               min={0}
               max={30}
               value={diasCtsTruncos}
               onChange={(e) => setDiasCtsTruncos(e.target.value)}
-              className="w-full h-6 px-2 font-mono border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="w-full py-1.5 px-2.5 font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
             />
           </div>
         </div>

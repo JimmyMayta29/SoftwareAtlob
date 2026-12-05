@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pcgeService } from '../services/pcgeService';
+import { compararCodigoPcge } from '../utils/pcgeOrden';
 
 const router = Router({ mergeParams: true });
 
@@ -8,8 +9,8 @@ router.get('/', async (req, res) => {
   try {
     const empresaId = (req.params as any).empresaId;
     const mapa = await pcgeService.obtenerMapaCuentasEmpresa(empresaId);
-    const cuentas = Array.from(mapa.values()).sort((a, b) => 
-      a.codigo.localeCompare(b.codigo, undefined, { numeric: true })
+    const cuentas = Array.from(mapa.values()).sort((a, b) =>
+      compararCodigoPcge(a.codigo, b.codigo)
     );
 
     const busqueda = (req.query.busqueda as string || '').toLowerCase().trim();

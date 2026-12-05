@@ -16,6 +16,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { PestanasTexto } from '../ui/PestanasTexto';
 
 interface ComprobanteEmitido {
   id: string;
@@ -173,109 +174,73 @@ export const FacturacionElectronicaView: React.FC = () => {
   const totalImporte = comprobantesFiltrados.reduce((acc, c) => acc + c.total, 0);
 
   return (
-    <div className="space-y-3 max-w-7xl mx-auto p-3 bg-[#FFFFFF] text-[#111827]">
+    <div className="space-y-4 max-w-7xl mx-auto p-3 bg-[#FFFFFF] text-[#1D1D1F]">
       {/* Cabecera del Módulo */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-2.5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-1 border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
-              <FileText className="w-4 h-4" />
-            </span>
-            <h1 className="text-sm font-bold text-[#111827]">
-              Facturación Electrónica SUNAT (UBL 2.1)
-            </h1>
+      <div className="space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
+              <h1 className="text-[15px] font-semibold text-[#1D1D1F] tracking-[-0.01em]">
+                Facturación Electrónica SUNAT (UBL 2.1)
+              </h1>
+            </div>
+            <p className="text-[12px] text-[#6E6E73] mt-0.5">
+              Emisión y consulta de Facturas, Boletas, Notas de Crédito, Guías de Remisión y Comunicaciones de Baja con firma digital.
+            </p>
           </div>
-          <p className="text-[11px] text-[#4B5563] mt-0.5">
-            Emisión y consulta de Facturas, Boletas, Notas de Crédito, Guías de Remisión y Comunicaciones de Baja con firma digital.
-          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setSubTab('EMISION')}
-            className="flex items-center gap-1.5 px-3 h-7 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Emitir Comprobante [F3]</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Pestañas secundarias de navegación del módulo */}
-      <div className="flex bg-[#FFFFFF] border-b border-[#E5E7EB] text-[11px] gap-1">
-        <button
-          onClick={() => setSubTab('COMPROBANTES')}
-          className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
-            subTab === 'COMPROBANTES'
-              ? 'border-[#111827] text-[#111827] font-bold'
-              : 'border-transparent text-[#4B5563] hover:text-[#111827]'
-          }`}
-        >
-          Consulta de Comprobantes ({listaComprobantes.length})
-        </button>
-        <button
-          onClick={() => setSubTab('EMISION')}
-          className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
-            subTab === 'EMISION'
-              ? 'border-[#111827] text-[#111827] font-bold'
-              : 'border-transparent text-[#4B5563] hover:text-[#111827]'
-          }`}
-        >
-          Nueva Emisión (Factura / Boleta)
-        </button>
-        <button
-          onClick={() => setSubTab('GRE')}
-          className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
-            subTab === 'GRE'
-              ? 'border-[#111827] text-[#111827] font-bold'
-              : 'border-transparent text-[#4B5563] hover:text-[#111827]'
-          }`}
-        >
-          Guías de Remisión (GRE)
-        </button>
-        <button
-          onClick={() => setSubTab('BAJAS')}
-          className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
-            subTab === 'BAJAS'
-              ? 'border-[#111827] text-[#111827] font-bold'
-              : 'border-transparent text-[#4B5563] hover:text-[#111827]'
-          }`}
-        >
-          Comunicaciones de Baja
-        </button>
-        <button
-          onClick={() => setSubTab('XML_UBL')}
-          className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
-            subTab === 'XML_UBL'
-              ? 'border-[#111827] text-[#111827] font-bold'
-              : 'border-transparent text-[#4B5563] hover:text-[#111827]'
-          }`}
-        >
-          Lector XML UBL / CDR
-        </button>
+        <PestanasTexto
+          ariaLabel="Secciones de Facturación Electrónica"
+          activa={subTab}
+          onChange={setSubTab}
+          className="px-0"
+          items={[
+            { id: 'COMPROBANTES', label: 'Consulta de Comprobantes', contador: listaComprobantes.length },
+            { id: 'EMISION', label: 'Nueva Emisión (Factura / Boleta)' },
+            { id: 'GRE', label: 'Guías de Remisión (GRE)' },
+            { id: 'BAJAS', label: 'Comunicaciones de Baja' },
+            { id: 'XML_UBL', label: 'Lector XML UBL / CDR' },
+          ]}
+          derecha={
+            <button
+              type="button"
+              onClick={() => setSubTab('EMISION')}
+              className={
+                subTab === 'EMISION' || subTab === 'GRE'
+                  ? 'flex items-center gap-1.5 bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition'
+                  : 'flex items-center gap-1.5 bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer transition'
+              }
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Emitir Comprobante [F3]</span>
+            </button>
+          }
+        />
       </div>
 
       {/* CONTENIDO 1: Consulta de Comprobantes */}
       {subTab === 'COMPROBANTES' && (
         <div className="space-y-3">
           {/* Barra de Filtros */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#FFFFFF] p-2 rounded-none border border-[#111827] text-[11px]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#FFFFFF] p-3 rounded-lg border border-black/[0.08] text-[12px]">
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 absolute left-2 top-1.5 text-[#4B5563]" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E6E73]" />
                 <input
                   type="text"
                   placeholder="Buscar serie, número, cliente..."
                   value={filtroTexto}
                   onChange={(e) => setFiltroTexto(e.target.value)}
-                  className="w-full h-6 pl-7 pr-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] outline-none"
+                  className="w-full h-8 pl-8 pr-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] outline-none"
                 />
               </div>
 
               <select
                 value={filtroTipo}
                 onChange={(e) => setFiltroTipo(e.target.value)}
-                className="h-6 px-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] outline-none"
+                className="h-8 px-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] outline-none"
               >
                 <option value="TODOS">Todos los tipos</option>
                 <option value="01">01 - Factura</option>
@@ -285,88 +250,90 @@ export const FacturacionElectronicaView: React.FC = () => {
               </select>
             </div>
 
-            <div className="text-[#4B5563] text-[11px]">
+            <div className="text-[#6E6E73] text-[11.5px]">
               Mostrando {comprobantesFiltrados.length} comprobante(s)
             </div>
           </div>
 
           {/* Tabla de Comprobantes */}
-          <div className="border border-[#111827] rounded-none overflow-x-auto bg-[#FFFFFF]">
+          <div className="border border-black/[0.08] rounded-lg overflow-x-auto bg-[#FFFFFF]">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#FFFFFF] border-b border-[#111827] text-[10.5px] font-bold text-[#111827]">
-                  <th className="py-1.5 px-2.5">Tipo</th>
-                  <th className="py-1.5 px-2.5">Serie / Número</th>
-                  <th className="py-1.5 px-2.5">F. Emisión</th>
-                  <th className="py-1.5 px-2.5">Cliente (RUC / Razón Social)</th>
-                  <th className="py-1.5 px-2.5 text-right tabular-nums">Gravado</th>
-                  <th className="py-1.5 px-2.5 text-right tabular-nums">IGV</th>
-                  <th className="py-1.5 px-2.5 text-right tabular-nums">Total</th>
-                  <th className="py-1.5 px-2.5 text-center">Estado SUNAT</th>
-                  <th className="py-1.5 px-2.5 text-center">Acciones</th>
+                <tr className="bg-[#FFFFFF] border-b border-black/[0.08] text-[11px] font-medium text-[#6E6E73]">
+                  <th className="py-2.5 px-3 font-medium">Tipo</th>
+                  <th className="py-2.5 px-3 font-medium">Serie / Número</th>
+                  <th className="py-2.5 px-3 font-medium">F. Emisión</th>
+                  <th className="py-2.5 px-3 font-medium">Cliente (RUC / Razón Social)</th>
+                  <th className="py-2.5 px-3 text-right tabular-nums font-medium">Gravado</th>
+                  <th className="py-2.5 px-3 text-right tabular-nums font-medium">IGV</th>
+                  <th className="py-2.5 px-3 text-right tabular-nums font-medium">Total</th>
+                  <th className="py-2.5 px-3 text-center font-medium">Estado SUNAT</th>
+                  <th className="py-2.5 px-3 text-center font-medium">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="text-[11px] text-[#111827]">
+              <tbody className="text-[12px] text-[#1D1D1F]">
                 {comprobantesFiltrados.map((item) => {
                   const esAlerta = item.estadoSunat === 'ANULADO' || item.estadoSunat === 'RECHAZADO';
                   return (
-                    <tr key={item.id} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] border-b border-[#E5E7EB] transition-colors">
-                      <td className="py-1.5 px-2.5 text-[#111827]">
-                        <span className="inline-block font-mono bg-[#FFFFFF] border border-[#111827] text-[#111827] px-1.5 py-0.2 rounded-none text-[10px] font-semibold mr-1.5">
+                    <tr key={item.id} className="bg-[#FFFFFF] hover:bg-black/[0.025] border-b border-black/[0.06] transition-colors">
+                      <td className="py-2.5 px-3 text-[#1D1D1F]">
+                        <span className="inline-block font-mono bg-black/[0.03] border border-black/[0.08] text-[#1D1D1F] px-1.5 py-0.5 rounded text-[10.5px] font-medium mr-1.5">
                           {item.tipo}
                         </span>
                         {item.tipoNombre}
                       </td>
-                      <td className="py-1.5 px-2.5 font-mono font-bold text-[#111827] whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-mono font-medium text-[#1D1D1F] whitespace-nowrap">
                         {item.serie}-{item.numero}
                       </td>
-                      <td className="py-1.5 px-2.5 font-mono text-[#4B5563] whitespace-nowrap">
+                      <td className="py-2.5 px-3 font-mono text-[#6E6E73] whitespace-nowrap">
                         {item.fechaEmision}
                       </td>
-                      <td className="py-1.5 px-2.5">
-                        <div className="font-mono text-[#4B5563] text-[10px]">
+                      <td className="py-2.5 px-3">
+                        <div className="font-mono text-[#6E6E73] text-[10.5px]">
                           {item.clienteRuc}
                         </div>
-                        <div className="font-semibold text-[#111827] truncate max-w-xs">
+                        <div className="font-medium text-[#1D1D1F] truncate max-w-xs">
                           {item.clienteRazonSocial}
                         </div>
                       </td>
-                      <td className="py-1.5 px-2.5 text-right font-mono tabular-nums text-[#111827]">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#1D1D1F]">
                         {item.gravado.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="py-1.5 px-2.5 text-right font-mono tabular-nums text-[#111827]">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#1D1D1F]">
                         {item.igv.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="py-1.5 px-2.5 text-right font-mono tabular-nums font-bold text-[#111827]">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-[#1D1D1F]">
                         {item.total.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="py-1.5 px-2.5 text-center">
+                      <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded-none bg-[#FFFFFF] border text-[10px] font-semibold ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10.5px] font-medium ${
                             esAlerta
-                              ? 'border-[#B91C1C] text-[#B91C1C]'
-                              : 'border-[#111827] text-[#111827]'
+                              ? 'border-red-300 text-red-700 bg-red-500/[0.06]'
+                              : 'border-black/[0.08] text-[#1D1D1F] bg-black/[0.02]'
                           }`}
                         >
                           <CheckCircle2 className="w-3 h-3 mr-1" />
                           {item.estadoSunat}
                         </span>
                       </td>
-                      <td className="py-1.5 px-2.5 text-center">
-                        <div className="flex items-center justify-center gap-1">
+                      <td className="py-2.5 px-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => info(`Descargando XML firmado de ${item.serie}-${item.numero}`)}
                             title="Descargar XML UBL 2.1"
-                            className="p-1 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
+                            className="p-2 bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] rounded-md cursor-pointer transition"
                           >
-                            <Download className="w-3 h-3" />
+                            <Download className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => info(`Visualizando CDR de ${item.serie}-${item.numero}: ${item.cdrSunat || 'Aceptado'}`)}
                             title="Ver CDR de SUNAT"
-                            className="p-1 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
+                            className="p-2 bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] rounded-md cursor-pointer transition"
                           >
-                            <FileCheck className="w-3 h-3" />
+                            <FileCheck className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -374,21 +341,21 @@ export const FacturacionElectronicaView: React.FC = () => {
                   );
                 })}
               </tbody>
-              <tfoot className="bg-[#FFFFFF] text-[11px] font-bold text-[#111827]">
-                <tr>
-                  <td colSpan={4} className="py-1.5 px-2.5 border-t border-[#111827] border-b-[3px] border-double">
+              <tfoot className="bg-black/[0.02] text-[12px] font-medium text-[#1D1D1F]">
+                <tr className="border-t border-black/[0.10]">
+                  <td colSpan={4} className="py-2.5 px-3">
                     TOTAL ({comprobantesFiltrados.length} comprobantes)
                   </td>
-                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums border-t border-[#111827] border-b-[3px] border-double">
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                     {totalGravado.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums border-t border-[#111827] border-b-[3px] border-double">
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                     {totalIgv.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="py-1.5 px-2.5 text-right font-mono tabular-nums border-t border-[#111827] border-b-[3px] border-double">
+                  <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold">
                     {totalImporte.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </td>
-                  <td colSpan={2} className="border-t border-[#111827] border-b-[3px] border-double"></td>
+                  <td colSpan={2}></td>
                 </tr>
               </tfoot>
             </table>
@@ -398,15 +365,15 @@ export const FacturacionElectronicaView: React.FC = () => {
 
       {/* CONTENIDO 2: Formulario de Emisión */}
       {subTab === 'EMISION' && (
-        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4 max-w-3xl">
-          <h2 className="text-[10px] font-bold uppercase tracking-wide text-[#111827] border-b border-[#111827] pb-0.5 mb-2">
+        <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 max-w-3xl">
+          <h2 className="text-[12px] font-medium uppercase tracking-wide text-[#6E6E73] border-b border-black/[0.08] pb-2 mb-4">
             Emisión de Comprobante de Pago Electrónico (CPE)
           </h2>
 
-          <form onSubmit={handleEmitirComprobante} className="space-y-3 text-[11px]">
+          <form onSubmit={handleEmitirComprobante} className="space-y-3.5 text-[12px]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Tipo de Comprobante
                 </label>
                 <select
@@ -416,7 +383,7 @@ export const FacturacionElectronicaView: React.FC = () => {
                     setTipoNuevo(t);
                     setSerieNuevo(t === '01' ? 'F001' : 'B001');
                   }}
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] outline-none"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] outline-none"
                 >
                   <option value="01">01 - Factura Electrónica</option>
                   <option value="03">03 - Boleta de Venta Electrónica</option>
@@ -424,74 +391,74 @@ export const FacturacionElectronicaView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Serie
                 </label>
                 <input
                   type="text"
                   value={serieNuevo}
                   onChange={(e) => setSerieNuevo(e.target.value.toUpperCase())}
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-mono font-semibold outline-none"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] font-mono font-medium outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Moneda
                 </label>
                 <input
                   type="text"
                   disabled
                   value="PEN - SOLES"
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] bg-[#FFFFFF] text-[#4B5563] text-[11px]"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.08] bg-black/[0.02] text-[#6E6E73] text-[12px]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   RUC / DNI del Cliente
                 </label>
                 <input
                   type="text"
                   value={clienteRuc}
                   onChange={(e) => setClienteRuc(e.target.value)}
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-mono outline-none"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] font-mono outline-none"
                   required
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Razón Social / Nombre Completo
                 </label>
                 <input
                   type="text"
                   value={clienteRazon}
                   onChange={(e) => setClienteRazon(e.target.value)}
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-medium outline-none"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] outline-none"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-[#111827] mb-1">
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                 Descripción del Bien o Servicio
               </label>
               <textarea
                 rows={2}
                 value={descripcionItem}
                 onChange={(e) => setDescripcionItem(e.target.value)}
-                className="w-full p-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] outline-none"
+                className="w-full p-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] outline-none"
                 required
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#111827]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-black/[0.08]">
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Base Imponible (S/)
                 </label>
                 <input
@@ -499,47 +466,47 @@ export const FacturacionElectronicaView: React.FC = () => {
                   step="0.01"
                   value={montoBase}
                   onChange={(e) => setMontoBase(Number(e.target.value))}
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] focus:border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-mono tabular-nums text-right outline-none"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] text-[12px] font-mono tabular-nums text-right outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   IGV 18% (S/)
                 </label>
                 <input
                   type="text"
                   disabled
                   value={igvCalculado.toFixed(2)}
-                  className="w-full h-6 px-2 rounded-none border border-[#CBD5E1] bg-[#FFFFFF] text-[#4B5563] text-[11px] font-mono tabular-nums text-right font-semibold"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.08] bg-black/[0.02] text-[#6E6E73] text-[12px] font-mono tabular-nums text-right font-medium"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#1D1D1F] mb-1">
                   Total Comprobante (S/)
                 </label>
                 <input
                   type="text"
                   disabled
                   value={totalCalculado.toFixed(2)}
-                  className="w-full h-6 px-2 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] font-mono tabular-nums text-right font-bold text-[11px]"
+                  className="w-full h-8 px-2.5 rounded-md border border-black/[0.14] bg-black/[0.02] text-[#1D1D1F] font-mono tabular-nums text-right font-semibold text-[12px]"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
               <button
                 type="button"
                 onClick={() => setSubTab('COMPROBANTES')}
-                className="px-3 h-7 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] text-[11px] cursor-pointer"
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-4 h-7 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold cursor-pointer"
+                className="flex items-center gap-1.5 bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer transition"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Emitir y Firmar Electrónicamente</span>
@@ -551,18 +518,19 @@ export const FacturacionElectronicaView: React.FC = () => {
 
       {/* CONTENIDO 3: Guías de Remisión Electrónica */}
       {subTab === 'GRE' && (
-        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-6 text-center text-[11px]">
-          <Truck className="w-8 h-8 text-[#111827] mx-auto mb-2" />
-          <h3 className="text-xs font-bold text-[#111827]">
+        <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-6 text-center text-[12px]">
+          <Truck className="w-8 h-8 text-[#6E6E73] mx-auto mb-2" strokeWidth={1.5} />
+          <h3 className="text-[13px] font-semibold text-[#1D1D1F]">
             Guías de Remisión Electrónica (GRE Remitente y Transportista)
           </h3>
-          <p className="text-[#4B5563] max-w-md mx-auto mt-1">
+          <p className="text-[#6E6E73] max-w-md mx-auto mt-1">
             Módulo habilitado para la emisión de GRE conforme a la R.S. 123-2022/SUNAT con código QR y validación de placa de vehículo y licencia de conducir.
           </p>
           <div className="mt-4">
             <button
+              type="button"
               onClick={() => info('Abriendo asistente de Guía de Remisión Electrónica (GRE Remitente).')}
-              className="px-3 h-7 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] cursor-pointer"
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer transition"
             >
               + Nueva Guía de Remisión (GRE)
             </button>
@@ -572,12 +540,12 @@ export const FacturacionElectronicaView: React.FC = () => {
 
       {/* CONTENIDO 4: Comunicación de Baja */}
       {subTab === 'BAJAS' && (
-        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-6 text-center text-[11px]">
-          <XCircle className="w-8 h-8 text-[#111827] mx-auto mb-2" />
-          <h3 className="text-xs font-bold text-[#111827]">
+        <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-6 text-center text-[12px]">
+          <XCircle className="w-8 h-8 text-[#6E6E73] mx-auto mb-2" strokeWidth={1.5} />
+          <h3 className="text-[13px] font-semibold text-[#1D1D1F]">
             Comunicaciones de Baja y Anulación de Comprobantes
           </h3>
-          <p className="text-[#4B5563] max-w-md mx-auto mt-1">
+          <p className="text-[#6E6E73] max-w-md mx-auto mt-1">
             Envío de resúmenes de anulación dentro del plazo máximo de 7 días calendario posteriores a la emisión del comprobante.
           </p>
         </div>
@@ -585,18 +553,19 @@ export const FacturacionElectronicaView: React.FC = () => {
 
       {/* CONTENIDO 5: Lector XML UBL / CDR */}
       {subTab === 'XML_UBL' && (
-        <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-6 text-[11px]">
-          <div className="border border-dashed border-[#111827] rounded-none p-8 text-center bg-[#FFFFFF]">
-            <Upload className="w-7 h-7 text-[#4B5563] mx-auto mb-2" />
-            <h4 className="font-bold text-[#111827]">
+        <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-6 text-[12px]">
+          <div className="border border-dashed border-black/[0.14] rounded-lg p-8 text-center bg-black/[0.01]">
+            <Upload className="w-7 h-7 text-[#6E6E73] mx-auto mb-2" strokeWidth={1.5} />
+            <h4 className="font-medium text-[#1D1D1F]">
               Arrastra aquí archivos XML o paquetes ZIP de Comprobantes o CDR
             </h4>
-            <p className="text-[#4B5563] text-[10.5px] mt-1">
+            <p className="text-[#6E6E73] text-[11.5px] mt-1">
               Validación criptográfica de firma digital XAdES-BES y estructura estándar UBL 2.1
             </p>
             <button
+              type="button"
               onClick={() => info('Explorador de archivos abierto para cargar XML UBL 2.1')}
-              className="mt-3 px-3 h-7 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] text-[11px] font-semibold cursor-pointer"
+              className="mt-4 bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition"
             >
               Seleccionar XML / CDR desde el equipo
             </button>

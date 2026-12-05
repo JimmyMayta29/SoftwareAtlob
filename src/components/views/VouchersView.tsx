@@ -37,6 +37,7 @@ import {
 import { CuentaPCGE, buscarCuentaPCGE } from '../../data/pcgeAccounts';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { ModalTipoCambioManual } from '../modals/ModalTipoCambioManual';
+import { PestanasTexto } from '../ui/PestanasTexto';
 import { tipoCambioApi, TipoCambioDTO } from '../../api/tipoCambioApi';
 import { operacionesApi } from '../../api/operacionesApi';
 import { construirDefinicionVoucherContableEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
@@ -674,37 +675,24 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
   }, [listaAsientosFiltrados]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-125px)] min-h-[600px] bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-125px)] min-h-[600px] bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
       {/* Selector de Modo: Asistente de Registro vs Lista de Asientos */}
-      <div className="bg-[#FFFFFF] text-[#111827] px-3 py-1 flex items-center justify-between border-b border-[#111827] text-xs font-mono">
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-[#111827]">ATLOB ERP CONTABLE</span>
-          <span className="text-[#CBD5E1]">|</span>
-          <span className="text-[#4B5563] font-semibold">ASISTENTE DE REGISTRO UNIFICADO</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setVistaModo('CAPTURA')}
-            className={`px-2.5 py-0.5 text-[11px] font-bold cursor-pointer rounded-none border border-[#111827] ${
-              vistaModo === 'CAPTURA'
-                ? 'bg-[#111827] text-[#FFFFFF]'
-                : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-            }`}
-          >
-            [F10] Asistente de Registro
-          </button>
-          <button
-            onClick={() => setVistaModo('HISTORIAL')}
-            className={`px-2.5 py-0.5 text-[11px] font-bold cursor-pointer rounded-none border border-[#111827] ${
-              vistaModo === 'HISTORIAL'
-                ? 'bg-[#111827] text-[#FFFFFF]'
-                : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-            }`}
-          >
-            [F3] Lista de Asientos ({listaAsientos.length})
-          </button>
-        </div>
-      </div>
+      <PestanasTexto
+        ariaLabel="Modos del módulo de Asientos Contables"
+        activa={vistaModo}
+        onChange={setVistaModo}
+        items={[
+          { id: 'CAPTURA', label: '[F10] Asistente de Registro' },
+          { id: 'HISTORIAL', label: '[F3] Lista de Asientos', contador: listaAsientos.length },
+        ]}
+        derecha={
+          <div className="flex items-center gap-2.5 text-[11.5px] font-mono">
+            <span className="font-medium text-[#1D1D1F]">ATLOB ERP CONTABLE</span>
+            <span className="text-black/[0.15]">|</span>
+            <span className="text-[#6E6E73]">ASISTENTE DE REGISTRO UNIFICADO</span>
+          </div>
+        }
+      />
 
       {/* Vista de Captura de Voucher (Ventana de Escritorio de Alta Densidad) */}
       {vistaModo === 'CAPTURA' ? (
@@ -801,14 +789,14 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
         /* Vista de Historial de Asientos */
         <div className="flex-1 p-4 bg-[#FFFFFF] overflow-y-auto">
           {/* Cabecera y Barra de Filtros */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-3 border-b border-[#111827] pb-3">
-            <div className="flex items-center gap-2">
-              <Calculator className="w-5 h-5 text-[#111827]" />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-3 border-b border-black/[0.08] pb-3">
+            <div className="flex items-center gap-2.5">
+              <Calculator className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.6} />
               <div>
-                <h2 className="font-bold text-[#111827] text-sm">
+                <h2 className="font-medium text-[#1D1D1F] text-[14px] tracking-[-0.01em]">
                   Lista de Asientos Registrados — Período {periodo}
                 </h2>
-                <p className="text-[11px] text-[#4B5563]">
+                <p className="text-[11.5px] text-[#6E6E73]">
                   Mostrando {listaAsientosFiltrados.length} de {listaAsientos.length} asientos registrados en PostgreSQL
                 </p>
               </div>
@@ -816,27 +804,28 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => {
                   handleNuevoVoucher();
                   setVistaModo('CAPTURA');
                 }}
-                className="px-3 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] font-bold text-xs flex items-center gap-1.5 cursor-pointer rounded-none"
+                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" strokeWidth={1.6} />
                 <span>Nuevo Asiento [F10]</span>
               </button>
             </div>
           </div>
 
           {/* Filtros de subdiario, estado y búsqueda */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-2.5 mb-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex items-center gap-2 flex-wrap">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-3 mb-3 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+            <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-[#111827]">Subdiario:</span>
+                <span className="font-medium text-[#6E6E73]">Subdiario:</span>
                 <select
                   value={filtroSubdiario}
                   onChange={(e) => setFiltroSubdiario(e.target.value)}
-                  className="h-6 bg-[#FFFFFF] border border-[#111827] rounded-none px-2 text-[11px] text-[#111827] focus:outline-none"
+                  className="py-1.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md px-2.5 text-[12px] text-[#1D1D1F] focus:outline-none"
                 >
                   <option value="TODOS">Todos los subdiarios</option>
                   <option value="00">00 - Apertura</option>
@@ -855,11 +844,11 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-[#111827]">Estado:</span>
+                <span className="font-medium text-[#6E6E73]">Estado:</span>
                 <select
                   value={filtroEstado}
                   onChange={(e) => setFiltroEstado(e.target.value as any)}
-                  className="h-6 bg-[#FFFFFF] border border-[#111827] rounded-none px-2 text-[11px] text-[#111827] focus:outline-none"
+                  className="py-1.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md px-2.5 text-[12px] text-[#1D1D1F] focus:outline-none"
                 >
                   <option value="TODOS">Todos los estados</option>
                   <option value="CONTABILIZADO">Contabilizados</option>
@@ -870,17 +859,18 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
               <input
                 type="text"
                 value={busquedaTexto}
                 onChange={(e) => setBusquedaTexto(e.target.value)}
                 placeholder="Buscar por glosa, voucher, CUO..."
-                className="h-6 pl-8 pr-3 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] w-64 focus:outline-none"
+                className="py-1.5 pl-8 pr-3 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md text-[12px] text-[#1D1D1F] placeholder-[#6E6E73] w-64 focus:outline-none"
               />
             </div>
           </div>
 
+          <div className="border border-black/[0.08] rounded-lg overflow-hidden">
           <table className="tabla-densa font-mono">
             <thead>
               <tr>
@@ -898,7 +888,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
             <tbody>
               {listaAsientosFiltrados.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-[#4B5563] font-sans">
+                  <td colSpan={9} className="py-8 text-center text-[#6E6E73] font-sans">
                     No se encontraron asientos con los filtros seleccionados. Haga clic en &quot;Nuevo Asiento [F10]&quot; para registrar operaciones.
                   </td>
                 </tr>
@@ -911,33 +901,34 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                   const esContabilizado = a.estado === 'CONTABILIZADO';
 
                   return (
-                    <tr key={a.id} className="hover:bg-[#F8FAFC]">
-                      <td className="text-center font-bold text-[#111827]">{a.numero || 'PROVISIONAL'}</td>
+                    <tr key={a.id} className="hover:bg-black/[0.025] transition-colors">
+                      <td className="text-center font-medium text-[#1D1D1F]">{a.numero || 'PROVISIONAL'}</td>
                       <td className="text-center">
-                        <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] font-bold rounded-none text-[10px]">
+                        <span className="px-1.5 py-0.5 bg-black/[0.03] border border-black/[0.08] text-[#1D1D1F] font-medium rounded-md text-[10.5px]">
                           {subCod}
                         </span>
                       </td>
-                      <td className="text-center text-[#4B5563]">{fechaStr}</td>
-                      <td className="font-sans text-[#111827] truncate max-w-xs">{glosaStr}</td>
-                      <td className="text-right font-bold text-[#111827] tabular-nums">{Number(a.totalDebe || 0).toFixed(2)}</td>
-                      <td className="text-right font-bold text-[#111827] tabular-nums">{Number(a.totalHaber || 0).toFixed(2)}</td>
+                      <td className="text-center text-[#6E6E73]">{fechaStr}</td>
+                      <td className="font-sans text-[#1D1D1F] truncate max-w-xs">{glosaStr}</td>
+                      <td className="text-right font-medium text-[#1D1D1F] tabular-nums">{Number(a.totalDebe || 0).toFixed(2)}</td>
+                      <td className="text-right font-medium text-[#1D1D1F] tabular-nums">{Number(a.totalHaber || 0).toFixed(2)}</td>
                       <td className="text-center">
-                        <span className={`px-2 py-0.5 text-[10px] font-bold rounded-none border ${
+                        <span className={`px-2 py-0.5 text-[10.5px] font-medium rounded-md border ${
                           esContabilizado
-                            ? 'bg-[#FFFFFF] text-[#111827] border-[#111827]'
+                            ? 'bg-emerald-500/[0.08] text-emerald-900 border-emerald-500/20'
                             : a.estado === 'ANULADO'
-                            ? 'bg-[#FFFFFF] text-[#B91C1C] border-[#B91C1C]'
-                            : 'bg-[#FFFFFF] text-[#4B5563] border-[#4B5563]'
+                            ? 'bg-red-500/[0.08] text-red-800 border-red-500/20'
+                            : 'bg-black/[0.03] text-[#6E6E73] border-black/[0.08]'
                         }`}>
                           {a.estado}
                         </span>
                       </td>
-                      <td className="text-center text-[#4B5563] text-[11px]">{a.cuo || '—'}</td>
+                      <td className="text-center text-[#6E6E73] text-[11px]">{a.cuo || '—'}</td>
                       <td className="text-center">
                         <div className="flex items-center justify-center gap-1">
                           {/* Ver Reporte */}
                           <button
+                            type="button"
                             onClick={() => {
                               setNumeroVoucher(a.numero || 'PROVISIONAL');
                               setSubdiario(subCod);
@@ -969,15 +960,16 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                               }
                               setIsPrintModalOpen(true);
                             }}
-                            className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
+                            className="p-1.5 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] rounded-md text-[#1D1D1F] cursor-pointer transition-colors"
                             title="Ver voucher contable / imprimir"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-3.5 h-3.5 text-[#6E6E73]" />
                           </button>
 
                           {/* Editar Borrador */}
                           {esBorrador && !isPeriodoCerrado && (
                             <button
+                              type="button"
                               onClick={() => {
                                 setAsientoId(a.id);
                                 setSubdiario(subCod);
@@ -1012,18 +1004,19 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                                 }
                                 setVistaModo('CAPTURA');
                               }}
-                              className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
+                              className="p-1.5 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] rounded-md text-[#1D1D1F] cursor-pointer transition-colors"
                               title="Editar borrador en captura de voucher"
                             >
-                              <Edit3 className="w-3.5 h-3.5" />
+                              <Edit3 className="w-3.5 h-3.5 text-[#6E6E73]" />
                             </button>
                           )}
 
                           {/* Contabilizar Borrador */}
                           {esBorrador && !isPeriodoCerrado && (
                             <button
+                              type="button"
                               onClick={() => handleContabilizarAsientoId(a.id)}
-                              className="p-1 bg-[#111827] hover:bg-[#1F2937] border border-[#111827] rounded-none text-[#FFFFFF] cursor-pointer"
+                              className="p-1.5 bg-transparent hover:bg-emerald-500/[0.08] border border-black/[0.10] rounded-md text-emerald-700 cursor-pointer transition-colors"
                               title="Contabilizar directamente este borrador"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1033,8 +1026,9 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                           {/* Anular con extorno */}
                           {esContabilizado && !isPeriodoCerrado && (
                             <button
+                              type="button"
                               onClick={() => handleAnularAsiento(a.id, a.numero)}
-                              className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#B91C1C] rounded-none text-[#B91C1C] cursor-pointer"
+                              className="p-1.5 bg-transparent hover:bg-red-500/[0.06] border border-black/[0.10] rounded-md text-red-700 cursor-pointer transition-colors"
                               title="Anular asiento con extorno inmutable"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -1043,11 +1037,12 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
 
                           {/* Duplicar */}
                           <button
+                            type="button"
                             onClick={() => handleDuplicarAsiento(a.id)}
-                            className="p-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
+                            className="p-1.5 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] rounded-md text-[#1D1D1F] cursor-pointer transition-colors"
                             title="Duplicar como nuevo borrador"
                           >
-                            <Copy className="w-3.5 h-3.5" />
+                            <Copy className="w-3.5 h-3.5 text-[#6E6E73]" />
                           </button>
                         </div>
                       </td>
@@ -1059,7 +1054,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
             {listaAsientosFiltrados.length > 0 && (
               <tfoot>
                 <tr>
-                  <td colSpan={4} className="text-right font-sans uppercase text-[10.5px]">
+                  <td colSpan={4} className="text-right font-sans uppercase text-[11px] font-medium text-[#6E6E73]">
                     Totales del listado ({listaAsientosFiltrados.length} asientos):
                   </td>
                   <td className="text-right tabular-nums">{totalDebeLista.toFixed(2)}</td>
@@ -1069,6 +1064,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
               </tfoot>
             )}
           </table>
+          </div>
         </div>
       )}
 

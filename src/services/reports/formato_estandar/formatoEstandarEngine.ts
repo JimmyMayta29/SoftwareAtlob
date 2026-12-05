@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { EmpresaCliente, Comprobante } from '../../../types';
+import { compararCodigoPcge } from '../../../../server/utils/pcgeOrden';
 import {
   descargarReporteEstandarExcel,
   generarReporteEstandarExcelBuffer,
@@ -765,7 +766,7 @@ export function construirDefinicionLibroMayorEstandar(
     });
   }
 
-  const cuentasOrdenadas = Array.from(movimientosPorCuenta.keys()).sort();
+  const cuentasOrdenadas = Array.from(movimientosPorCuenta.keys()).sort(compararCodigoPcge);
   const totalesGenerales: Record<string, number> = { debe: 0, haber: 0 };
 
   const grupos: FilaGrupoReporteEstandar[] = cuentasOrdenadas.map((cta) => {
@@ -1032,7 +1033,7 @@ export function construirDefinicionHojaTrabajo10ColEstandar(
     '9': 'ELEMENTO 9 - CUENTAS ANALÍTICAS DE EXPLOTACIÓN'
   };
 
-  Array.from(cuentasMap.keys()).sort().forEach((cta) => {
+  Array.from(cuentasMap.keys()).sort(compararCodigoPcge).forEach((cta) => {
     const elem = cta.charAt(0);
     if (!elementosMap.has(elem)) elementosMap.set(elem, []);
 

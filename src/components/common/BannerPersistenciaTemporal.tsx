@@ -67,9 +67,9 @@ export const BannerPersistenciaTemporal: React.FC<BannerPersistenciaTemporalProp
       role="status"
       data-testid="banner-persistencia-temporal"
       data-modulo-temporal={moduloTemporal.id}
-      className={`mb-2.5 px-3 py-2 bg-[#FEF3C7] border border-[#FCD34D] text-[#111827] text-xs flex items-center gap-2 ${className}`.trim()}
+      className={`mb-3 px-4 py-2.5 bg-amber-500/[0.09] border-b border-black/[0.06] text-amber-950 text-[12px] flex items-center gap-2.5 ${className}`.trim()}
     >
-      <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0" strokeWidth={1.75} />
+      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" strokeWidth={1.7} />
       <span>{MENSAJE_DATOS_TEMPORALES}</span>
     </div>
   );

@@ -127,28 +127,30 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col my-6 max-h-[92vh]">
-        {/* Header Modal */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white">
-              <FileText className="w-5 h-5" />
+    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div className="bg-white border border-black/[0.08] rounded-xl w-full max-w-4xl shadow-2xl overflow-y-auto flex flex-col max-h-[92vh]">
+        {/* Header Modal sticky */}
+        <div className="sticky top-0 z-20 shrink-0 bg-white/95 backdrop-blur-md text-[#1D1D1F] border-b border-black/[0.08] px-5 py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-black/[0.04] flex items-center justify-center text-[#1D1D1F] shrink-0">
+              <FileText className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="font-bold text-base leading-snug">
+            <div className="min-w-0">
+              <h3 className="font-medium text-[14px] leading-snug text-[#1D1D1F] truncate">
                 Exportador Oficial de Reportes a PDF con Membrete Legal
               </h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-[11.5px] text-[#6E6E73] truncate">
                 Genera archivos PDF con estándares oficiales de SUNAT, logotipo corporativo y cuadro de firmas.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer"
+            aria-label="Cerrar exportador PDF"
+            className="p-2 rounded-md border border-black/[0.08] bg-transparent hover:bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

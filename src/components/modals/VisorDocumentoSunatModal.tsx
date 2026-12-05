@@ -59,35 +59,37 @@ export const VisorDocumentoSunatModal: React.FC<VisorDocumentoSunatModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-slate-800">
-        {/* Top Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 font-bold">
+    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div className="bg-white border border-black/[0.08] rounded-xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[92vh] overflow-y-auto text-[#1D1D1F]">
+        {/* Top Header sticky */}
+        <div className="sticky top-0 z-20 shrink-0 px-5 py-3.5 border-b border-black/[0.08] flex items-center justify-between bg-white/95 backdrop-blur-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-black/[0.04] border border-black/[0.06] flex items-center justify-center text-[#1D1D1F] font-medium shrink-0">
               {comprobante.tipoDoc === '01' ? 'FT' : 'BV'}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-slate-900 text-base">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-medium text-[#1D1D1F] text-[14px]">
                   {comprobante.tipoDoc === '01' ? 'Factura Electrónica' : 'Boleta de Venta Electrónica'} {comprobante.serie}-{comprobante.numero}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/[0.08] text-emerald-800 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> SUNAT Aceptado
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-[11.5px] text-[#6E6E73]">
                 Emisor: {comprobante.razonSocialEmisor} | RUC: {comprobante.rucEmisor}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+              aria-label="Cerrar visor de comprobante"
+              className="p-2 rounded-md border border-black/[0.08] flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

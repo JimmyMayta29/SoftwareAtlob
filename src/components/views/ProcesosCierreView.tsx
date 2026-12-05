@@ -33,6 +33,8 @@ import {
   useRevertirCierreAnual, 
   useCalculoDjAnual 
 } from '../../hooks/useTributarioAnual';
+import { PestanasTexto } from '../ui/PestanasTexto';
+import { AvisoBanner } from '../ui/AvisoBanner';
 
 interface ProcesosCierreViewProps {
   asientos: AsientoContable[];
@@ -167,32 +169,32 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
   const dj = djAnualQuery.data;
 
   return (
-    <div className="space-y-6 bg-[#FFFFFF] text-[#111827]">
+    <div className="space-y-6 bg-[#FFFFFF] text-[#1D1D1F]">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#111827] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/[0.08] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
               FASE 10 — ENTERPRISE READY
             </span>
-            <span className="text-[11px] text-[#4B5563] font-mono">Ejercicio: {anioCierre}</span>
+            <span className="text-[11px] text-[#6E6E73] font-mono">Ejercicio: {anioCierre}</span>
           </div>
-          <h2 className="text-xl font-bold text-[#111827] flex items-center gap-2 mt-1">
-            <Cpu className="w-5 h-5 text-[#111827]" />
+          <h2 className="text-xl font-semibold text-[#1D1D1F] tracking-tight flex items-center gap-2 mt-1">
+            <Cpu className="w-5 h-5 text-[#1D1D1F]" />
             Cierre Anual, DAOT & Fiscalización Preventiva SUNAT
           </h2>
-          <p className="text-[11px] text-[#4B5563] mt-0.5">
+          <p className="text-[12px] text-[#6E6E73] mt-0.5">
             Módulo integral de auditoría tributaria, detección de inconsistencias, DAOT 3500, Regularización PCGE (Cuentas 80-89) y DJ Anual FV 710.
           </p>
         </div>
 
         {/* Selector de Ejercicio */}
         <div className="flex items-center gap-2">
-          <label className="text-[11px] font-semibold text-[#111827]">Año Contable:</label>
-          <select 
-            value={anioCierre} 
+          <label className="text-[12px] font-medium text-[#1D1D1F]">Año Contable:</label>
+          <select
+            value={anioCierre}
             onChange={(e) => setAnioCierre(Number(e.target.value))}
-            className="text-[11px] bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5 font-semibold text-[#111827] focus:outline-none"
+            className="text-[12px] bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
           >
             <option value={2026}>2026 (Ejercicio Actual)</option>
             <option value={2025}>2025</option>
@@ -202,72 +204,22 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#111827] pb-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('cierre_anual')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'cierre_anual'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <Scale className="w-3.5 h-3.5" />
-          Cierre Anual PCGE (8 Pasos)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('auditoria_preventiva')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'auditoria_preventiva'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <ShieldAlert className="w-3.5 h-3.5" />
-          Auditoría Preventiva SUNAT
-          {diagnostico && diagnostico.alertas.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-none text-[10px] bg-[#FFFFFF] text-[#B91C1C] border border-[#B91C1C] font-semibold">
-              {diagnostico.alertas.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('daot')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'daot'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5" />
-          DAOT 3500 (Operaciones Terceros)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('dj_renta')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'dj_renta'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <TrendingUp className="w-3.5 h-3.5" />
-          DJ Anual Renta (FV 710)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('procesos_mensuales')}
-          className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'procesos_mensuales'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          Procesos Mensuales (Destinos & TC)
-        </button>
-      </div>
+      <PestanasTexto<'cierre_anual' | 'auditoria_preventiva' | 'daot' | 'dj_renta' | 'procesos_mensuales'>
+        ariaLabel="Secciones de Procesos de Cierre"
+        activa={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { id: 'cierre_anual', label: 'Cierre Anual PCGE (8 Pasos)' },
+          {
+            id: 'auditoria_preventiva',
+            label: 'Auditoría Preventiva SUNAT',
+            contador: diagnostico && diagnostico.alertas.length > 0 ? diagnostico.alertas.length : undefined,
+          },
+          { id: 'daot', label: 'DAOT 3500 (Operaciones Terceros)' },
+          { id: 'dj_renta', label: 'DJ Anual Renta (FV 710)' },
+          { id: 'procesos_mensuales', label: 'Procesos Mensuales (Destinos & TC)' },
+        ]}
+      />
 
       {/* ==================================================================== */}
       {/* TAB 1: CIERRE ANUAL PCGE (8 PASOS) */}
@@ -275,14 +227,14 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
       {activeTab === 'cierre_anual' && (
         <div className="space-y-6">
           {/* Card Resumen de Ejecución */}
-          <div className="bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none p-5">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] text-[#1D1D1F] rounded-lg p-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2">
-                <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
                   Plan Contable General Empresarial (PCGE) Normativo
                 </span>
-                <h3 className="text-lg font-bold text-[#111827]">Secuencia de Regularización Patrimonial Anual</h3>
-                <p className="text-[11px] text-[#4B5563] max-w-2xl leading-relaxed">
+                <h3 className="text-lg font-semibold text-[#1D1D1F]">Secuencia de Regularización Patrimonial Anual</h3>
+                <p className="text-[12px] text-[#6E6E73] max-w-2xl leading-relaxed">
                   Generación de los 8 asientos correlativos del Subdiario 09 que cancelan las cuentas de gestión (Elementos 6 y 7), determinan los saldos intermediarios de gestión (Cuentas 80 a 85), calculan el Impuesto a la Renta (Cuenta 88), transfieren a Utilidades Acumuladas (Cuenta 89 vs 59) y efectúan el Cierre Definitivo del Balance (Elementos 1 a 5).
                 </p>
               </div>
@@ -291,7 +243,7 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
                 <button
                   onClick={handleEjecutarCierreAnual}
                   disabled={ejecutarCierreMutation.isPending}
-                  className="px-4 py-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                  className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
                   {ejecutarCierreMutation.isPending ? 'Ejecutando Cierre...' : 'Ejecutar Cierre Anual'}
@@ -299,7 +251,7 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
                 <button
                   onClick={handleRevertirCierreAnual}
                   disabled={revertirCierreMutation.isPending}
-                  className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] text-[11px] font-semibold rounded-none border border-[#111827] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                  className="bg-transparent border border-black/[0.10] text-[#B91C1C] hover:bg-[#FEF2F2] font-normal py-2 px-3 rounded-md text-[12px] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {revertirCierreMutation.isPending ? 'Revirtiendo...' : 'Revertir Cierre Anual'}
@@ -309,119 +261,119 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
 
             {/* Métricas clave */}
             {cierre && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 pt-5 border-t border-[#111827]">
-                <div className="bg-[#FFFFFF] rounded-none p-3 border border-[#111827]">
-                  <span className="text-[10.5px] text-[#4B5563] block">Total Pasos PCGE</span>
-                  <span className="text-lg font-bold text-[#111827]">8 Asientos Oficiales</span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5 pt-5 border-t border-black/[0.08]">
+                <div className="bg-[#FAFAFB] rounded-md p-3 border border-black/[0.06]">
+                  <span className="text-[11px] text-[#6E6E73] block">Total Pasos PCGE</span>
+                  <span className="text-lg font-semibold text-[#1D1D1F]">8 Asientos Oficiales</span>
                 </div>
-                <div className="bg-[#FFFFFF] rounded-none p-3 border border-[#111827]">
-                  <span className="text-[10.5px] text-[#4B5563] block">Resultado Contable</span>
-                  <span className={`text-lg font-bold font-mono tabular-nums ${cierre.resultadoNetoContable >= 0 ? 'text-[#111827]' : 'text-[#B91C1C]'}`}>
+                <div className="bg-[#FAFAFB] rounded-md p-3 border border-black/[0.06]">
+                  <span className="text-[11px] text-[#6E6E73] block">Resultado Contable</span>
+                  <span className={`text-lg font-semibold font-mono tabular-nums ${cierre.resultadoNetoContable >= 0 ? 'text-[#1D1D1F]' : 'text-[#B91C1C]'}`}>
                     S/ {cierre.resultadoNetoContable.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="bg-[#FFFFFF] rounded-none p-3 border border-[#111827]">
-                  <span className="text-[10.5px] text-[#4B5563] block">Condición Económica</span>
-                  <span className="text-lg font-bold text-[#111827]">{cierre.tipoResultado}</span>
+                <div className="bg-[#FAFAFB] rounded-md p-3 border border-black/[0.06]">
+                  <span className="text-[11px] text-[#6E6E73] block">Condición Económica</span>
+                  <span className="text-lg font-semibold text-[#1D1D1F]">{cierre.tipoResultado}</span>
                 </div>
-                <div className="bg-[#FFFFFF] rounded-none p-3 border border-[#111827]">
-                  <span className="text-[10.5px] text-[#4B5563] block">Cuentas Regularizadas</span>
-                  <span className="text-lg font-bold font-mono tabular-nums text-[#111827]">{cierre.cuentasRegularizadas} Cuentas PCGE</span>
+                <div className="bg-[#FAFAFB] rounded-md p-3 border border-black/[0.06]">
+                  <span className="text-[11px] text-[#6E6E73] block">Cuentas Regularizadas</span>
+                  <span className="text-lg font-semibold font-mono tabular-nums text-[#1D1D1F]">{cierre.cuentasRegularizadas} Cuentas PCGE</span>
                 </div>
               </div>
             )}
           </div>
 
           {/* Lista de los 8 Pasos con previsualización */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
-            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-[#111827]">Previsualización de los 8 Pasos de Asientos de Cierre</h4>
-                <p className="text-[11px] text-[#4B5563]">Haga clic en cualquier paso para inspeccionar el asiento contable balanceado con partida doble estricta.</p>
+                <h4 className="text-sm font-semibold text-[#1D1D1F]">Previsualización de los 8 Pasos de Asientos de Cierre</h4>
+                <p className="text-[11px] text-[#6E6E73]">Haga clic en cualquier paso para inspeccionar el asiento contable balanceado con partida doble estricta.</p>
               </div>
-              <span className="text-[11px] text-[#4B5563] font-mono">Subdiario 09</span>
+              <span className="text-[11px] text-[#6E6E73] font-mono">Subdiario 09</span>
             </div>
 
-            <div className="divide-y divide-[#E5E7EB]">
+            <div className="divide-y divide-black/[0.06]">
               {cierre?.asientos.map((p) => {
                 const isExpanded = expandedPaso === p.numeroPaso;
                 return (
                   <div key={p.numeroPaso} className="transition-colors bg-[#FFFFFF]">
-                    <div 
+                    <div
                       onClick={() => setExpandedPaso(isExpanded ? null : p.numeroPaso)}
-                      className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-[#F8FAFC]"
+                      className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-black/[0.025] transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-7 h-7 rounded-none bg-[#FFFFFF] border border-[#111827] text-[#111827] font-bold font-mono text-[11px] flex items-center justify-center">
+                        <div className="w-7 h-7 rounded-md bg-[#FAFAFB] border border-black/[0.10] text-[#1D1D1F] font-semibold font-mono text-[11px] flex items-center justify-center">
                           {p.numeroPaso}
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-bold text-[#111827]">{p.denominacionPaso}</span>
-                            <span className="px-2 py-0.5 rounded-none text-[10px] bg-[#FFFFFF] text-[#111827] border border-[#111827] font-mono font-semibold">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[12px] font-semibold text-[#1D1D1F]">{p.denominacionPaso}</span>
+                            <span className="px-2 py-0.5 rounded-md text-[10px] bg-black/[0.04] text-[#1D1D1F] border border-black/[0.08] font-mono font-medium">
                               {p.numeroAsiento}
                             </span>
-                            <span className="px-2 py-0.5 rounded-none text-[10px] bg-[#FFFFFF] text-[#111827] font-semibold border border-[#111827] flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] bg-[#ECFDF5] text-[#065F46] font-medium border border-[#10B981]/25 flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" /> Partida Doble OK
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#4B5563] mt-0.5">{p.glosa}</p>
+                          <p className="text-[11px] text-[#6E6E73] mt-0.5">{p.glosa}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <span className="text-[11px] font-bold font-mono tabular-nums text-[#111827] block">
+                          <span className="text-[12px] font-semibold font-mono tabular-nums text-[#1D1D1F] block">
                             S/ {p.totalDebe.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                           </span>
-                          <span className="text-[10px] text-[#4B5563]">Total Balanceado</span>
+                          <span className="text-[10px] text-[#6E6E73]">Total Balanceado</span>
                         </div>
                         {isExpanded ? (
-                          <ChevronDown className="w-4 h-4 text-[#111827]" />
+                          <ChevronDown className="w-4 h-4 text-[#6E6E73]" />
                         ) : (
-                          <ChevronRight className="w-4 h-4 text-[#111827]" />
+                          <ChevronRight className="w-4 h-4 text-[#6E6E73]" />
                         )}
                       </div>
                     </div>
 
                     {/* Detalle expandible del Asiento */}
                     {isExpanded && (
-                      <div className="px-4 py-3 bg-[#FFFFFF] border-t border-[#111827]">
-                        <div className="overflow-x-auto rounded-none border border-[#111827] bg-[#FFFFFF]">
+                      <div className="px-4 py-3 bg-[#FAFAFB] border-t border-black/[0.06]">
+                        <div className="overflow-x-auto rounded-lg border border-black/[0.08] bg-[#FFFFFF]">
                           <table className="w-full text-left border-collapse bg-[#FFFFFF]">
-                            <thead className="bg-[#FFFFFF] text-[#111827] font-bold uppercase text-[10.5px] border-b border-[#111827]">
+                            <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium text-[11px] border-b border-black/[0.08]">
                               <tr>
-                                <th className="p-2.5">Cuenta</th>
-                                <th className="p-2.5">Denominación PCGE</th>
-                                <th className="p-2.5 text-right">Debe (S/)</th>
-                                <th className="p-2.5 text-right">Haber (S/)</th>
-                                <th className="p-2.5">Glosa de Línea</th>
+                                <th className="py-2.5 px-3 font-medium">Cuenta</th>
+                                <th className="py-2.5 px-3 font-medium">Denominación PCGE</th>
+                                <th className="py-2.5 px-3 text-right font-medium">Debe (S/)</th>
+                                <th className="py-2.5 px-3 text-right font-medium">Haber (S/)</th>
+                                <th className="py-2.5 px-3 font-medium">Glosa de Línea</th>
                               </tr>
                             </thead>
-                            <tbody className="font-mono text-[11px]">
+                            <tbody className="font-mono text-[12px]">
                               {p.lineas.map((lin, idx) => (
-                                <tr key={idx} className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                                  <td className="p-2.5 font-bold text-[#111827]">{lin.codigoCuenta}</td>
-                                  <td className="p-2.5 font-sans text-[#111827]">{lin.denominacionCuenta}</td>
-                                  <td className="p-2.5 text-right tabular-nums font-medium text-[#111827]">
+                                <tr key={idx} className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                                  <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">{lin.codigoCuenta}</td>
+                                  <td className="py-2.5 px-3 font-sans text-[#1D1D1F]">{lin.denominacionCuenta}</td>
+                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                                     {lin.debe > 0 ? lin.debe.toLocaleString('es-PE', { minimumFractionDigits: 2 }) : '-'}
                                   </td>
-                                  <td className="p-2.5 text-right tabular-nums font-medium text-[#111827]">
+                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                                     {lin.haber > 0 ? lin.haber.toLocaleString('es-PE', { minimumFractionDigits: 2 }) : '-'}
                                   </td>
-                                  <td className="p-2.5 font-sans text-[#4B5563] text-[11px]">{lin.glosa}</td>
+                                  <td className="py-2.5 px-3 font-sans text-[#6E6E73] text-[11px]">{lin.glosa}</td>
                                 </tr>
                               ))}
                             </tbody>
-                            <tfoot className="bg-[#FFFFFF] font-bold border-t border-[#111827] border-b-[3px] border-double border-[#111827] text-[11px] font-mono">
+                            <tfoot className="bg-[#FAFAFB] font-semibold border-t border-black/[0.10] text-[12px] font-mono">
                               <tr>
-                                <td colSpan={2} className="p-2.5 text-right uppercase text-[10.5px] text-[#111827] font-sans">
+                                <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px] text-[#6E6E73] font-sans font-medium">
                                   Sumas Iguales:
                                 </td>
-                                <td className="p-2.5 text-right tabular-nums text-[#111827]">
+                                <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                                   S/ {p.totalDebe.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                                 </td>
-                                <td className="p-2.5 text-right tabular-nums text-[#111827]">
+                                <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                                   S/ {p.totalHaber.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                                 </td>
                                 <td></td>
@@ -447,110 +399,110 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
           {/* Header Score de Salud Fiscal */}
           {diagnostico && (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="md:col-span-2 bg-[#FFFFFF] border border-[#111827] rounded-none p-5 flex items-center gap-6">
-                <div className={`w-20 h-20 rounded-none flex flex-col items-center justify-center font-black font-mono tabular-nums text-2xl bg-[#FFFFFF] border ${
+              <div className="md:col-span-2 bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 flex items-center gap-6">
+                <div className={`w-20 h-20 rounded-lg flex flex-col items-center justify-center font-semibold font-mono tabular-nums text-2xl bg-[#FAFAFB] border ${
                   diagnostico.scoreSaludFiscal < 50
-                    ? 'text-[#B91C1C] border-[#B91C1C]'
-                    : 'text-[#111827] border-[#111827]'
+                    ? 'text-[#B91C1C] border-[#EF4444]/35 bg-[#FEF2F2]'
+                    : 'text-[#1D1D1F] border-black/[0.10]'
                 }`}>
                   <span>{diagnostico.scoreSaludFiscal}</span>
-                  <span className="text-[10px] font-sans font-bold uppercase tracking-wider">/ 100</span>
+                  <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-[#6E6E73]">/ 100</span>
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#111827]">Score de Salud Fiscal SUNAT</span>
-                    <span className={`px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border ${
+                    <span className="text-sm font-semibold text-[#1D1D1F]">Score de Salud Fiscal SUNAT</span>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium border ${
                       diagnostico.nivelRiesgoGeneral === 'ALTO'
-                        ? 'border-[#B91C1C] text-[#B91C1C]'
-                        : 'border-[#111827] text-[#111827]'
+                        ? 'bg-[#FEF2F2] border-[#EF4444]/25 text-[#B91C1C]'
+                        : 'bg-black/[0.04] border-black/[0.08] text-[#1D1D1F]'
                     }`}>
                       RIESGO {diagnostico.nivelRiesgoGeneral}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#4B5563] leading-relaxed">
+                  <p className="text-[12px] text-[#6E6E73] leading-relaxed">
                     Evaluación algorítmica predictiva basada en los patrones de fiscalización de SUNAT (Bancarización Ley 28194, Detracciones SPOT, inconsistencias de correlativos y crédito fiscal atípico).
                   </p>
                 </div>
               </div>
 
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4 space-y-2">
-                <span className="text-[11px] text-[#4B5563] font-semibold block">Comprobantes Auditados</span>
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4 space-y-2">
+                <span className="text-[11px] text-[#6E6E73] font-medium block">Comprobantes Auditados</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold font-mono tabular-nums text-[#111827]">{diagnostico.resumenMetricas.totalComprobantesAnalizados}</span>
-                  <span className="text-[11px] text-[#4B5563]">docs</span>
+                  <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F]">{diagnostico.resumenMetricas.totalComprobantesAnalizados}</span>
+                  <span className="text-[11px] text-[#6E6E73]">docs</span>
                 </div>
-                <div className="text-[11px] text-[#4B5563] flex justify-between pt-1 border-t border-[#E5E7EB]">
+                <div className="text-[11px] text-[#6E6E73] flex justify-between pt-2 border-t border-black/[0.06]">
                   <span>Compras: {diagnostico.resumenMetricas.totalComprasAnalizadas}</span>
                   <span>Ventas: {diagnostico.resumenMetricas.totalVentasAnalizadas}</span>
                 </div>
               </div>
 
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4 space-y-2">
-                <span className="text-[11px] text-[#4B5563] font-semibold block">Monto en Riesgo Contingente</span>
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4 space-y-2">
+                <span className="text-[11px] text-[#6E6E73] font-medium block">Monto en Riesgo Contingente</span>
                 <div className="flex items-baseline gap-1">
-                  <span className={`text-2xl font-bold font-mono tabular-nums ${diagnostico.resumenMetricas.montoTotalEnRiesgo > 0 ? 'text-[#B91C1C]' : 'text-[#111827]'}`}>
+                  <span className={`text-2xl font-semibold font-mono tabular-nums ${diagnostico.resumenMetricas.montoTotalEnRiesgo > 0 ? 'text-[#B91C1C]' : 'text-[#1D1D1F]'}`}>
                     S/ {diagnostico.resumenMetricas.montoTotalEnRiesgo.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#4B5563] flex gap-2 pt-1 border-t border-[#E5E7EB]">
-                  <span className="text-[#B91C1C] font-bold">{diagnostico.resumenMetricas.alertasCriticas} Críticas</span>
-                  <span className="text-[#111827] font-semibold">{diagnostico.resumenMetricas.alertasMedias} Medias</span>
+                <div className="text-[11px] text-[#6E6E73] flex gap-3 pt-2 border-t border-black/[0.06]">
+                  <span className="text-[#B91C1C] font-medium">{diagnostico.resumenMetricas.alertasCriticas} Críticas</span>
+                  <span className="text-[#1D1D1F] font-medium">{diagnostico.resumenMetricas.alertasMedias} Medias</span>
                 </div>
               </div>
             </div>
           )}
 
           {/* Lista de Alertas Fiscales */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
-            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-[#111827]">Hallazgos y Discrepancias Detectadas</h4>
-                <p className="text-[11px] text-[#4B5563]">Detalle de contingencias normativas para regularización antes del cierre o presentación ante SUNAT.</p>
+                <h4 className="text-sm font-semibold text-[#1D1D1F]">Hallazgos y Discrepancias Detectadas</h4>
+                <p className="text-[11px] text-[#6E6E73]">Detalle de contingencias normativas para regularización antes del cierre o presentación ante SUNAT.</p>
               </div>
-              <button 
+              <button
                 onClick={() => auditoriaQuery.refetch()}
-                className="px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold transition-colors cursor-pointer"
+                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition-colors cursor-pointer"
               >
                 Re-escanear
               </button>
             </div>
 
-            <div className="divide-y divide-[#E5E7EB]">
+            <div className="divide-y divide-black/[0.06]">
               {diagnostico?.alertas.map((a) => (
-                <div key={a.id} className="p-5 hover:bg-[#F8FAFC] transition-colors space-y-3">
+                <div key={a.id} className="p-5 hover:bg-black/[0.02] transition-colors space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border ${
-                        a.nivelRiesgo === 'CRITICO' 
-                          ? 'text-[#B91C1C] border-[#B91C1C]' 
-                          : 'text-[#111827] border-[#111827]'
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium border ${
+                        a.nivelRiesgo === 'CRITICO'
+                          ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#EF4444]/25'
+                          : 'bg-black/[0.04] text-[#1D1D1F] border-black/[0.08]'
                       }`}>
                         {a.nivelRiesgo}
                       </span>
-                      <h5 className="text-xs font-bold text-[#111827]">{a.titulo}</h5>
+                      <h5 className="text-[13px] font-semibold text-[#1D1D1F]">{a.titulo}</h5>
                       {a.comprobanteRef && (
-                        <span className="px-2 py-0.5 rounded-none text-[10px] font-mono bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#FAFAFB] text-[#1D1D1F] border border-black/[0.08]">
                           Ref: {a.comprobanteRef}
                         </span>
                       )}
                     </div>
                     {a.montoInvolucrado && a.montoInvolucrado > 0 && (
-                      <span className="text-[11px] font-bold text-[#B91C1C] font-mono tabular-nums">
+                      <span className="text-[12px] font-semibold text-[#B91C1C] font-mono tabular-nums">
                         Importe: S/ {a.montoInvolucrado.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-[11px] text-[#4B5563] leading-relaxed">{a.descripcion}</p>
+                  <p className="text-[12px] text-[#6E6E73] leading-relaxed">{a.descripcion}</p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                    <div className="p-3 rounded-none bg-[#FFFFFF] border border-[#111827] text-[11px]">
-                      <span className="font-bold text-[#111827] block mb-1">Base Legal SUNAT:</span>
-                      <p className="text-[#4B5563] italic">{a.baseLegal}</p>
+                    <div className="p-3 rounded-md bg-[#FAFAFB] border border-black/[0.06] text-[12px]">
+                      <span className="font-medium text-[#1D1D1F] block mb-1">Base Legal SUNAT:</span>
+                      <p className="text-[#6E6E73] italic">{a.baseLegal}</p>
                     </div>
-                    <div className="p-3 rounded-none bg-[#FFFFFF] border border-[#111827] text-[11px]">
-                      <span className="font-bold text-[#111827] block mb-1">Acción Correctiva Sugerida:</span>
-                      <p className="text-[#4B5563]">{a.recomendacion}</p>
+                    <div className="p-3 rounded-md bg-[#FAFAFB] border border-black/[0.06] text-[12px]">
+                      <span className="font-medium text-[#1D1D1F] block mb-1">Acción Correctiva Sugerida:</span>
+                      <p className="text-[#6E6E73]">{a.recomendacion}</p>
                     </div>
                   </div>
                 </div>
@@ -558,9 +510,9 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
 
               {diagnostico?.alertas.length === 0 && (
                 <div className="p-12 text-center space-y-3">
-                  <CheckCircle2 className="w-10 h-10 text-[#111827] mx-auto" />
-                  <h5 className="text-sm font-bold text-[#111827]">Cero Inconsistencias Fiscales Detectadas</h5>
-                  <p className="text-[11px] text-[#4B5563] max-w-md mx-auto">
+                  <CheckCircle2 className="w-10 h-10 text-[#065F46] mx-auto" />
+                  <h5 className="text-sm font-semibold text-[#1D1D1F]">Cero Inconsistencias Fiscales Detectadas</h5>
+                  <p className="text-[12px] text-[#6E6E73] max-w-md mx-auto">
                     Los comprobantes de compras y ventas cumplen con las normativas de bancarización, detracciones SPOT y correlatividad legal del ejercicio.
                   </p>
                 </div>
@@ -576,18 +528,18 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
       {activeTab === 'daot' && (
         <div className="space-y-6">
           {/* Header Card DAOT */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
                   Formulario Virtual N° 3500 SUNAT
                 </span>
-                <span className="text-[11px] text-[#4B5563] font-mono tabular-nums">
+                <span className="text-[11px] text-[#6E6E73] font-mono tabular-nums">
                   Umbral Legal: 2 UIT = S/ {daot?.umbral2Uit?.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                 </span>
               </div>
-              <h3 className="text-base font-bold text-[#111827]">Declaración Anual de Operaciones con Terceros (DAOT)</h3>
-              <p className="text-[11px] text-[#4B5563] max-w-2xl leading-relaxed">
+              <h3 className="text-base font-semibold text-[#1D1D1F]">Declaración Anual de Operaciones con Terceros (DAOT)</h3>
+              <p className="text-[12px] text-[#6E6E73] max-w-2xl leading-relaxed">
                 Consolidación obligatoria anual de operaciones comerciales. Se declaran aquellos terceros con los cuales se hayan efectuado transacciones que superen las 2 UIT (S/ 11,000 en 2026, UIT = S/ 5,500 según D.S. N° 301-2025-EF), discriminando compras y ventas.
               </p>
             </div>
@@ -595,7 +547,7 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={handleDescargarDaotTxt}
-                className="px-4 py-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none flex items-center gap-2 transition-all cursor-pointer"
+                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Descargar TXT DAOT 3500
@@ -606,23 +558,23 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
           {/* Estadísticas DAOT */}
           {daot && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-                <span className="text-[11px] text-[#4B5563] block">Terceros Evaluados</span>
-                <span className="text-xl font-bold font-mono tabular-nums text-[#111827]">{daot.totalTercerosEvaluados}</span>
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+                <span className="text-[11px] text-[#6E6E73] block">Terceros Evaluados</span>
+                <span className="text-xl font-semibold font-mono tabular-nums text-[#1D1D1F]">{daot.totalTercerosEvaluados}</span>
               </div>
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-                <span className="text-[11px] text-[#4B5563] block">Terceros Declarables (&gt;2 UIT)</span>
-                <span className="text-xl font-bold font-mono tabular-nums text-[#111827]">{daot.totalTercerosDeclarables}</span>
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+                <span className="text-[11px] text-[#6E6E73] block">Terceros Declarables (&gt;2 UIT)</span>
+                <span className="text-xl font-semibold font-mono tabular-nums text-[#1D1D1F]">{daot.totalTercerosDeclarables}</span>
               </div>
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-                <span className="text-[11px] text-[#4B5563] block">Compras Declarables</span>
-                <span className="text-xl font-bold font-mono tabular-nums text-[#111827]">
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+                <span className="text-[11px] text-[#6E6E73] block">Compras Declarables</span>
+                <span className="text-xl font-semibold font-mono tabular-nums text-[#1D1D1F]">
                   S/ {daot.totalComprasDeclarables.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                 </span>
               </div>
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-                <span className="text-[11px] text-[#4B5563] block">Ventas Declarables</span>
-                <span className="text-xl font-bold font-mono tabular-nums text-[#111827]">
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+                <span className="text-[11px] text-[#6E6E73] block">Ventas Declarables</span>
+                <span className="text-xl font-semibold font-mono tabular-nums text-[#1D1D1F]">
                   S/ {daot.totalVentasDeclarables.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                 </span>
               </div>
@@ -630,45 +582,47 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
           )}
 
           {/* Tabla de Terceros DAOT */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
-            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-[#111827]">Listado de Operaciones Acumuladas por Tercero</h4>
-                <p className="text-[11px] text-[#4B5563]">Ordenados de mayor a menor volumen transaccionado en el ejercicio.</p>
+                <h4 className="text-sm font-semibold text-[#1D1D1F]">Listado de Operaciones Acumuladas por Tercero</h4>
+                <p className="text-[11px] text-[#6E6E73]">Ordenados de mayor a menor volumen transaccionado en el ejercicio.</p>
               </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse bg-[#FFFFFF]">
-                <thead className="bg-[#FFFFFF] text-[#111827] font-bold uppercase text-[10.5px] border-b border-[#111827]">
+                <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium text-[11px] border-b border-black/[0.08]">
                   <tr>
-                    <th className="p-2.5">Doc</th>
-                    <th className="p-2.5">Número Documento</th>
-                    <th className="p-2.5">Razón Social / Nombres</th>
-                    <th className="p-2.5 text-right">Compras (S/)</th>
-                    <th className="p-2.5 text-right">Ventas (S/)</th>
-                    <th className="p-2.5 text-right">Total Transacción (S/)</th>
-                    <th className="p-2.5 text-center">Condición DAOT</th>
+                    <th className="py-2.5 px-3 font-medium">Doc</th>
+                    <th className="py-2.5 px-3 font-medium">Número Documento</th>
+                    <th className="py-2.5 px-3 font-medium">Razón Social / Nombres</th>
+                    <th className="py-2.5 px-3 text-right font-medium">Compras (S/)</th>
+                    <th className="py-2.5 px-3 text-right font-medium">Ventas (S/)</th>
+                    <th className="py-2.5 px-3 text-right font-medium">Total Transacción (S/)</th>
+                    <th className="py-2.5 px-3 text-center font-medium">Condición DAOT</th>
                   </tr>
                 </thead>
-                <tbody className="font-mono text-[11px]">
+                <tbody className="font-mono text-[12px]">
                   {daot?.registros.map((r, idx) => (
-                    <tr key={idx} className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="p-2.5 text-[#4B5563]">{r.tipoDocIdentidad === '6' ? 'RUC' : 'DNI'}</td>
-                      <td className="p-2.5 font-bold text-[#111827]">{r.numeroDocIdentidad}</td>
-                      <td className="p-2.5 font-sans text-[#111827] font-medium">{r.razonSocialONombres}</td>
-                      <td className="p-2.5 text-right tabular-nums text-[#111827]">
+                    <tr key={idx} className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2.5 px-3 text-[#6E6E73]">{r.tipoDocIdentidad === '6' ? 'RUC' : 'DNI'}</td>
+                      <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">{r.numeroDocIdentidad}</td>
+                      <td className="py-2.5 px-3 font-sans text-[#1D1D1F] font-medium">{r.razonSocialONombres}</td>
+                      <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                         {r.totalCompras > 0 ? r.totalCompras.toLocaleString('es-PE', { minimumFractionDigits: 2 }) : '-'}
                       </td>
-                      <td className="p-2.5 text-right tabular-nums text-[#111827]">
+                      <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                         {r.totalVentas > 0 ? r.totalVentas.toLocaleString('es-PE', { minimumFractionDigits: 2 }) : '-'}
                       </td>
-                      <td className="p-2.5 text-right tabular-nums font-bold text-[#111827]">
+                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#1D1D1F]">
                         S/ {r.totalOperaciones.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="p-2.5 text-center">
-                        <span className={`px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border border-[#111827] ${
-                          r.superaUmbral2Uit ? 'text-[#111827]' : 'text-[#4B5563]'
+                      <td className="py-2.5 px-3 text-center">
+                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
+                          r.superaUmbral2Uit
+                            ? 'bg-black/[0.04] border-black/[0.10] text-[#1D1D1F]'
+                            : 'bg-transparent border-black/[0.08] text-[#6E6E73]'
                         }`}>
                           {r.condicion}
                         </span>
@@ -677,7 +631,7 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
                   ))}
                   {(!daot || daot.registros.length === 0) && (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-[#4B5563] font-sans text-[11px]">
+                      <td colSpan={7} className="p-8 text-center text-[#6E6E73] font-sans text-[12px]">
                         No se registraron operaciones comerciales para el ejercicio seleccionado.
                       </td>
                     </tr>
@@ -695,28 +649,28 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
       {activeTab === 'dj_renta' && (
         <div className="space-y-6">
           {/* Header Card FV 710 */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
                   Formulario Virtual N° 710 SUNAT
                 </span>
-                <span className="text-[11px] text-[#4B5563] font-mono">
+                <span className="text-[11px] text-[#6E6E73] font-mono">
                   Régimen: {regimenDj === 'MYPE_TRIBUTARIO' ? 'MYPE Tributario (RMT)' : 'Régimen General (RG)'}
                 </span>
               </div>
-              <h3 className="text-base font-bold text-[#111827]">Simulador de Conciliación Tributaria del Impuesto a la Renta</h3>
-              <p className="text-[11px] text-[#4B5563] max-w-2xl leading-relaxed">
+              <h3 className="text-base font-semibold text-[#1D1D1F]">Simulador de Conciliación Tributaria del Impuesto a la Renta</h3>
+              <p className="text-[12px] text-[#6E6E73] max-w-2xl leading-relaxed">
                 Determinación de la Renta Neta Imponible a partir de la Utilidad Contable antes de Impuestos, incorporando Adiciones y Deducciones conforme a la Ley del Impuesto a la Renta (TUO D.S. N° 179-2004-EF).
               </p>
             </div>
 
             <div className="flex items-center gap-3">
-              <label className="text-[11px] font-semibold text-[#111827]">Régimen:</label>
+              <label className="text-[12px] font-medium text-[#1D1D1F]">Régimen:</label>
               <select
                 value={regimenDj}
                 onChange={(e) => setRegimenDj(e.target.value as any)}
-                className="text-[11px] bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5 font-semibold text-[#111827] focus:outline-none"
+                className="text-[12px] bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
               >
                 <option value="REGIMEN_GENERAL">Régimen General (29.5% plano)</option>
                 <option value="MYPE_TRIBUTARIO">MYPE Tributario (10% hasta 15 UIT + 29.5% exceso)</option>
@@ -729,32 +683,32 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Columna Izquierda: Utilidad Contable, Adiciones y Deducciones */}
               <div className="space-y-4">
-                <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 space-y-4">
-                  <h4 className="text-[11px] font-bold text-[#111827] uppercase tracking-wider border-b border-[#111827] pb-2">
+                <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 space-y-4">
+                  <h4 className="text-[12px] font-semibold text-[#1D1D1F] uppercase tracking-wider border-b border-black/[0.08] pb-2">
                     1. Conciliación de Resultado a Renta Neta
                   </h4>
 
-                  <div className="space-y-3 text-[11px]">
-                    <div className="flex justify-between items-center py-1 border-b border-[#E5E7EB]">
-                      <span className="text-[#4B5563] font-medium">Utilidad Contable antes de Impuestos:</span>
-                      <span className="font-bold font-mono tabular-nums text-[#111827]">
+                  <div className="space-y-3 text-[12px]">
+                    <div className="flex justify-between items-center py-1.5 border-b border-black/[0.06]">
+                      <span className="text-[#6E6E73] font-normal">Utilidad Contable antes de Impuestos:</span>
+                      <span className="font-semibold font-mono tabular-nums text-[#1D1D1F]">
                         S/ {dj.utilidadContableAntesImpuestos.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
 
                     {/* Adiciones */}
                     <div className="space-y-2 pt-1">
-                      <div className="flex justify-between items-center text-[#111827] font-semibold">
+                      <div className="flex justify-between items-center text-[#1D1D1F] font-medium">
                         <span>(+) Adiciones Tributarias (Art. 44 LIR):</span>
                         <span className="font-mono tabular-nums">
                           + S/ {dj.totalAdiciones.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
-                      <div className="pl-3 border-l-2 border-[#111827] space-y-1.5">
+                      <div className="pl-3 border-l border-black/[0.12] space-y-1.5">
                         {dj.adicionesDetalle.map(a => (
-                          <div key={a.id} className="flex justify-between text-[11px] text-[#4B5563]">
+                          <div key={a.id} className="flex justify-between text-[11px] text-[#6E6E73]">
                             <span>{a.descripcion.slice(0, 45)}...</span>
-                            <span className="font-mono tabular-nums text-[#111827]">S/ {a.monto.toFixed(2)}</span>
+                            <span className="font-mono tabular-nums text-[#1D1D1F]">S/ {a.monto.toFixed(2)}</span>
                           </div>
                         ))}
                       </div>
@@ -762,26 +716,26 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
 
                     {/* Deducciones */}
                     <div className="space-y-2 pt-1">
-                      <div className="flex justify-between items-center text-[#111827] font-semibold">
+                      <div className="flex justify-between items-center text-[#1D1D1F] font-medium">
                         <span>(-) Deducciones Tributarias:</span>
                         <span className="font-mono tabular-nums">
                           - S/ {dj.totalDeducciones.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
-                      <div className="pl-3 border-l-2 border-[#111827] space-y-1.5">
+                      <div className="pl-3 border-l border-black/[0.12] space-y-1.5">
                         {dj.deduccionesDetalle.map(d => (
-                          <div key={d.id} className="flex justify-between text-[11px] text-[#4B5563]">
+                          <div key={d.id} className="flex justify-between text-[11px] text-[#6E6E73]">
                             <span>{d.descripcion.slice(0, 45)}...</span>
-                            <span className="font-mono tabular-nums text-[#111827]">S/ {d.monto.toFixed(2)}</span>
+                            <span className="font-mono tabular-nums text-[#1D1D1F]">S/ {d.monto.toFixed(2)}</span>
                           </div>
                         ))}
                       </div>
                     </div>
 
                     {/* Renta Neta */}
-                    <div className="flex justify-between items-center py-2 border-t border-[#111827] border-b-[3px] border-double border-[#111827] font-bold text-xs bg-[#FFFFFF] px-2">
-                      <span className="text-[#111827]">Renta Neta Imponible:</span>
-                      <span className="font-mono tabular-nums text-[#111827]">
+                    <div className="flex justify-between items-center py-2.5 px-3 rounded-md border border-black/[0.08] font-semibold text-[13px] bg-[#FAFAFB]">
+                      <span className="text-[#1D1D1F]">Renta Neta Imponible:</span>
+                      <span className="font-mono tabular-nums text-[#1D1D1F]">
                         S/ {dj.rentaNetaImponible.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
@@ -791,56 +745,56 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
 
               {/* Columna Derecha: Determinación del Impuesto y Créditos */}
               <div className="space-y-4">
-                <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 space-y-4">
-                  <h4 className="text-[11px] font-bold text-[#111827] uppercase tracking-wider border-b border-[#111827] pb-2">
+                <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 space-y-4">
+                  <h4 className="text-[12px] font-semibold text-[#1D1D1F] uppercase tracking-wider border-b border-black/[0.08] pb-2">
                     2. Liquidación del Impuesto & Créditos Fiscales
                   </h4>
 
-                  <div className="space-y-3 text-[11px]">
-                    <div className="flex justify-between items-center py-1 border-b border-[#E5E7EB]">
+                  <div className="space-y-3 text-[12px]">
+                    <div className="flex justify-between items-center py-1.5 border-b border-black/[0.06]">
                       <div>
-                        <span className="text-[#4B5563] font-medium block">Impuesto a la Renta Calculado:</span>
-                        <span className="text-[10px] text-[#4B5563]">Tasa efectiva: {dj.tasaEfectiva}%</span>
+                        <span className="text-[#6E6E73] font-normal block">Impuesto a la Renta Calculado:</span>
+                        <span className="text-[11px] text-[#6E6E73]">Tasa efectiva: {dj.tasaEfectiva}%</span>
                       </div>
-                      <span className="font-bold font-mono tabular-nums text-[#111827]">
+                      <span className="font-semibold font-mono tabular-nums text-[#1D1D1F]">
                         S/ {dj.impuestoRentaCalculado.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
 
                     <div className="space-y-2 pt-1">
-                      <div className="flex justify-between items-center text-[#111827] font-semibold">
+                      <div className="flex justify-between items-center text-[#1D1D1F] font-medium">
                         <span>(-) Créditos con Derecho a Compensación:</span>
                         <span className="font-mono tabular-nums">
                           - S/ {dj.totalCreditos.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
-                      <div className="pl-3 border-l-2 border-[#111827] space-y-1.5 text-[11px] text-[#4B5563]">
+                      <div className="pl-3 border-l border-black/[0.12] space-y-1.5 text-[11px] text-[#6E6E73]">
                         <div className="flex justify-between">
                           <span>Pagos a cuenta mensuales (PDT 621):</span>
-                          <span className="font-mono tabular-nums text-[#111827]">S/ {dj.creditosDetalle.pagosACuentaMensuales.toFixed(2)}</span>
+                          <span className="font-mono tabular-nums text-[#1D1D1F]">S/ {dj.creditosDetalle.pagosACuentaMensuales.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Saldo a favor del ejercicio anterior:</span>
-                          <span className="font-mono tabular-nums text-[#111827]">S/ {dj.creditosDetalle.saldoAFavorAnterior.toFixed(2)}</span>
+                          <span className="font-mono tabular-nums text-[#1D1D1F]">S/ {dj.creditosDetalle.saldoAFavorAnterior.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>ITAN efectivamente pagado:</span>
-                          <span className="font-mono tabular-nums text-[#111827]">S/ {dj.creditosDetalle.itanPagado.toFixed(2)}</span>
+                          <span className="font-mono tabular-nums text-[#1D1D1F]">S/ {dj.creditosDetalle.itanPagado.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Resultado Final */}
-                    <div className="p-4 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] flex items-center justify-between mt-4">
+                    <div className="p-4 rounded-md border border-black/[0.08] bg-[#FAFAFB] text-[#1D1D1F] flex items-center justify-between mt-4">
                       <div>
-                        <span className="text-[11px] font-bold block text-[#111827]">
+                        <span className="text-[12px] font-semibold block text-[#1D1D1F]">
                           {dj.saldoPorRegularizar >= 0 ? 'Saldo por Regularizar a favor de SUNAT:' : 'Saldo a Favor del Contribuyente:'}
                         </span>
-                        <span className="text-[11px] text-[#4B5563]">
+                        <span className="text-[11px] text-[#6E6E73]">
                           {dj.saldoPorRegularizar >= 0 ? 'Monto a pagar en DJ Anual FV 710' : 'Disponible para compensar o solicitar devolución'}
                         </span>
                       </div>
-                      <span className="text-xl font-bold font-mono tabular-nums text-[#111827] border-b-[3px] border-double border-[#111827] pb-0.5">
+                      <span className="text-xl font-semibold font-mono tabular-nums text-[#1D1D1F]">
                         S/ {Math.abs(dj.saldoPorRegularizar).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
@@ -858,25 +812,25 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
       {activeTab === 'procesos_mensuales' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Proceso: Destinos Automáticos */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 space-y-4">
-            <div className="flex items-center gap-3 border-b border-[#111827] pb-3">
-              <div className="w-10 h-10 rounded-none bg-[#FFFFFF] border border-[#111827] flex items-center justify-center text-[#111827]">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 space-y-4">
+            <div className="flex items-center gap-3 border-b border-black/[0.08] pb-3">
+              <div className="w-10 h-10 rounded-lg bg-[#FAFAFB] border border-black/[0.08] flex items-center justify-center text-[#1D1D1F]">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#111827]">Generación de Asientos de Destino (Clase 9 vs 79)</h3>
-                <p className="text-[11px] text-[#4B5563]">Subdiario 08 — Transferencia de Cuentas de Gasto</p>
+                <h3 className="text-sm font-semibold text-[#1D1D1F]">Generación de Asientos de Destino (Clase 9 vs 79)</h3>
+                <p className="text-[11px] text-[#6E6E73]">Subdiario 08 — Transferencia de Cuentas de Gasto</p>
               </div>
             </div>
 
-            <p className="text-[11px] text-[#4B5563] leading-relaxed">
+            <p className="text-[12px] text-[#6E6E73] leading-relaxed">
               Analiza las compras y gastos contabilizados en el Elemento 6 (Cuentas 60, 62, 63, 64, 65) y genera automáticamente los asientos de destino hacia Centros de Costo en la Clase 9 (94 Gastos de Administración, 95 Gastos de Ventas) con abono a la Cuenta 791 Cargas Imputables a Cuentas de Costos y Gastos.
             </p>
 
             <button
               onClick={handleEjecutarDestinos}
               disabled={ejecutandoDestino}
-              className="w-full px-4 py-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+              className="w-full bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               {ejecutandoDestino ? 'Procesando Destinos...' : 'Ejecutar Destinos Automáticos'}
@@ -884,32 +838,31 @@ export const ProcesosCierreView: React.FC<ProcesosCierreViewProps> = ({
           </div>
 
           {/* Proceso: Ajuste Diferencia de Cambio SBS */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 space-y-4">
-            <div className="flex items-center gap-3 border-b border-[#111827] pb-3">
-              <div className="w-10 h-10 rounded-none bg-[#FFFFFF] border border-[#111827] flex items-center justify-center text-[#111827]">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 space-y-4">
+            <div className="flex items-center gap-3 border-b border-black/[0.08] pb-3">
+              <div className="w-10 h-10 rounded-lg bg-[#FAFAFB] border border-black/[0.08] flex items-center justify-center text-[#1D1D1F]">
                 <Coins className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#111827]">Ajuste por Diferencia de Cambio SBS (NIC 21)</h3>
-                <p className="text-[11px] text-[#4B5563]">Subdiario 09 — Cuentas 776 / 676</p>
+                <h3 className="text-sm font-semibold text-[#1D1D1F]">Ajuste por Diferencia de Cambio SBS (NIC 21)</h3>
+                <p className="text-[11px] text-[#6E6E73]">Subdiario 09 — Cuentas 776 / 676</p>
               </div>
             </div>
 
-            <p className="text-[11px] text-[#4B5563] leading-relaxed">
+            <p className="text-[12px] text-[#6E6E73] leading-relaxed">
               Valúa las partidas monetarias en moneda extranjera (Cuentas 104, 121 y 421) al Tipo de Cambio de Cierre oficial publicado por la SBS al último día del período mensual, generando los asientos de ganancia (776) o pérdida (676) cambiaria.
             </p>
 
             {resultadoTc && (
-              <div className="p-3 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] flex items-start gap-2">
-                <Check className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
-                <span>{resultadoTc}</span>
-              </div>
+              <AvisoBanner variante="exito">
+                {resultadoTc}
+              </AvisoBanner>
             )}
 
             <button
               onClick={handleEjecutarAjusteTc}
               disabled={ejecutandoTc}
-              className="w-full px-4 py-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+              className="w-full bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
             >
               <Coins className="w-3.5 h-3.5" />
               {ejecutandoTc ? 'Calculando Valuación SBS...' : 'Ejecutar Ajuste de TC al Cierre de Mes'}

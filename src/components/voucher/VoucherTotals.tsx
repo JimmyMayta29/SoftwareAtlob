@@ -24,26 +24,26 @@ export const VoucherTotals: React.FC<VoucherTotalsProps> = ({
   cantidadLineas,
 }) => {
   return (
-    <div className="bg-[#FFFFFF] border-t border-b border-[#111827] px-3 py-1.5 flex flex-wrap items-center justify-between font-mono text-xs select-none rounded-none">
+    <div className="bg-[#FFFFFF] border-t border-black/[0.08] px-4 py-2.5 flex flex-wrap items-center justify-between font-mono text-xs select-none gap-3">
       {/* Indicador de Cuadre de Partida Doble */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         {cantidadLineas === 0 || (totalDebePen === 0 && totalHaberPen === 0) ? (
-          <div className="flex items-center gap-1.5 bg-[#FFFFFF] border border-[#111827] text-[#4B5563] px-2 py-0.5 font-bold text-[11px] rounded-none">
-            <Info className="w-3.5 h-3.5 text-[#4B5563]" />
+          <div className="flex items-center gap-1.5 bg-black/[0.03] text-[#6E6E73] px-2.5 py-1 font-medium text-[11.5px] rounded-md font-sans">
+            <Info className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
             <span>PENDIENTE DE IMPORTES (INGRESE DEBE Y HABER)</span>
           </div>
         ) : estaCuadrado ? (
-          <div className="flex items-center gap-1.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] px-2 py-0.5 font-bold text-[11px] rounded-none">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#111827]" />
+          <div className="flex items-center gap-1.5 bg-emerald-500/[0.08] text-emerald-950 px-2.5 py-1 font-medium text-[11.5px] rounded-md font-sans">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" strokeWidth={1.6} />
             <span>PARTIDA DOBLE EXACTA (DIF: S/ 0.00)</span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] px-2 py-0.5 font-bold text-[11px] rounded-none">
-            <AlertTriangle className="w-3.5 h-3.5 text-[#B91C1C]" />
+          <div className="flex items-center gap-1.5 bg-red-500/[0.08] text-red-900 px-2.5 py-1 font-medium text-[11.5px] rounded-md font-sans">
+            <AlertTriangle className="w-3.5 h-3.5 text-red-700" strokeWidth={1.6} />
             <span>DESCUADRE DE ASIENTO: S/ {Math.abs(diferenciaPen).toFixed(2)}</span>
           </div>
         )}
-        <span className="text-[#4B5563] font-sans text-[11px]">
+        <span className="text-[#6E6E73] font-sans text-[11.5px]">
           ({cantidadLineas} líneas)
         </span>
       </div>
@@ -52,26 +52,26 @@ export const VoucherTotals: React.FC<VoucherTotalsProps> = ({
       <div className="flex items-center gap-5">
         {/* Soles */}
         <div className="flex items-center gap-3">
-          <span className="text-[10px] text-[#4B5563] font-sans font-bold uppercase">Soles (S/):</span>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[#4B5563]">Debe:</span>
-            <span className="font-bold text-[#111827] bg-[#FFFFFF] px-1.5 py-0.5 border-t border-[#111827] border-b-[3px] border-double border-b-[#111827] min-w-[70px] text-right tabular-nums rounded-none">
+          <span className="text-[11px] text-[#6E6E73] font-sans font-medium uppercase">Soles (S/):</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#6E6E73] font-sans">Debe:</span>
+            <span className="font-semibold text-[#1D1D1F] bg-[#FFFFFF] px-2 py-0.5 border-t border-black/[0.16] border-b-[3px] border-double border-b-black/[0.22] min-w-[74px] text-right tabular-nums">
               {totalDebePen.toFixed(2)}
             </span>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[#4B5563]">Haber:</span>
-            <span className="font-bold text-[#111827] bg-[#FFFFFF] px-1.5 py-0.5 border-t border-[#111827] border-b-[3px] border-double border-b-[#111827] min-w-[70px] text-right tabular-nums rounded-none">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#6E6E73] font-sans">Haber:</span>
+            <span className="font-semibold text-[#1D1D1F] bg-[#FFFFFF] px-2 py-0.5 border-t border-black/[0.16] border-b-[3px] border-double border-b-black/[0.22] min-w-[74px] text-right tabular-nums">
               {totalHaberPen.toFixed(2)}
             </span>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[#4B5563]">Dif:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#6E6E73] font-sans">Dif:</span>
             <span
-              className={`font-bold bg-[#FFFFFF] px-1.5 py-0.5 border-t border-b-[3px] border-double min-w-[60px] text-right tabular-nums rounded-none ${
+              className={`font-semibold bg-[#FFFFFF] px-2 py-0.5 border-t border-b-[3px] border-double min-w-[64px] text-right tabular-nums ${
                 estaCuadrado
-                  ? 'border-[#111827] text-[#111827]'
-                  : 'border-[#B91C1C] text-[#B91C1C]'
+                  ? 'border-t-black/[0.16] border-b-black/[0.22] text-[#1D1D1F]'
+                  : 'border-t-red-400 border-b-red-600 text-red-700'
               }`}
             >
               {diferenciaPen.toFixed(2)}
@@ -80,27 +80,27 @@ export const VoucherTotals: React.FC<VoucherTotalsProps> = ({
         </div>
 
         {/* Dólares */}
-        <div className="hidden lg:flex items-center gap-3 border-l border-[#CBD5E1] pl-4">
-          <span className="text-[10px] text-[#4B5563] font-sans font-bold uppercase">USD ($):</span>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[#4B5563]">Debe:</span>
-            <span className="font-bold text-[#111827] bg-[#FFFFFF] px-1 py-0.5 border-t border-[#111827] border-b-[3px] border-double border-b-[#111827] min-w-[60px] text-right tabular-nums rounded-none">
+        <div className="hidden lg:flex items-center gap-3 border-l border-black/[0.08] pl-4">
+          <span className="text-[11px] text-[#6E6E73] font-sans font-medium uppercase">USD ($):</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#6E6E73] font-sans">Debe:</span>
+            <span className="font-semibold text-[#1D1D1F] bg-[#FFFFFF] px-1.5 py-0.5 border-t border-black/[0.16] border-b-[3px] border-double border-b-black/[0.22] min-w-[64px] text-right tabular-nums">
               {totalDebeUsd.toFixed(2)}
             </span>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[#4B5563]">Haber:</span>
-            <span className="font-bold text-[#111827] bg-[#FFFFFF] px-1 py-0.5 border-t border-[#111827] border-b-[3px] border-double border-b-[#111827] min-w-[60px] text-right tabular-nums rounded-none">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#6E6E73] font-sans">Haber:</span>
+            <span className="font-semibold text-[#1D1D1F] bg-[#FFFFFF] px-1.5 py-0.5 border-t border-black/[0.16] border-b-[3px] border-double border-b-black/[0.22] min-w-[64px] text-right tabular-nums">
               {totalHaberUsd.toFixed(2)}
             </span>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[#4B5563]">Dif:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-[#6E6E73] font-sans">Dif:</span>
             <span
-              className={`font-bold bg-[#FFFFFF] px-1 py-0.5 border-t border-b-[3px] border-double min-w-[50px] text-right tabular-nums rounded-none ${
+              className={`font-semibold bg-[#FFFFFF] px-1.5 py-0.5 border-t border-b-[3px] border-double min-w-[54px] text-right tabular-nums ${
                 Math.abs(diferenciaUsd) < 0.01
-                  ? 'border-[#111827] text-[#111827]'
-                  : 'border-[#B91C1C] text-[#B91C1C]'
+                  ? 'border-t-black/[0.16] border-b-black/[0.22] text-[#1D1D1F]'
+                  : 'border-t-red-400 border-b-red-600 text-red-700'
               }`}
             >
               {diferenciaUsd.toFixed(2)}

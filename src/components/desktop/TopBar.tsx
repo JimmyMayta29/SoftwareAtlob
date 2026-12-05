@@ -554,12 +554,12 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* =========================================================================
           FRANJA 2: MENÚ PRINCIPAL (40px)
-          13 Menús en orden exacto, texto 13.5px, hover #F5F7FB, activo con barra 2px
+          Texto plano sin recuadros; activo marcado solo por peso 500 + subrayado fino
       ========================================================================= */}
       <nav
         role="menubar"
         aria-label="Menú principal de Atlob Consultores ERP"
-        className="h-[40px] px-4 flex items-center border-b border-[#E3E8EF] bg-white gap-[2px] relative z-30 overflow-visible"
+        className="h-[40px] px-4 flex items-center border-b border-black/[0.08] bg-white gap-1 relative z-30 overflow-visible"
       >
         {MENU_DATA.map((group: MenuGroup) => {
           const isOpen = activeMenuId === group.id;
@@ -578,20 +578,18 @@ export const TopBar: React.FC<TopBarProps> = ({
                 aria-expanded={isOpen}
                 onClick={() => handleMenuClick(group.id)}
                 onMouseEnter={() => handleMenuMouseEnter(group.id)}
-                className={`h-[40px] px-3 text-[13.5px] transition-colors relative flex items-center justify-center select-none focus:outline-none cursor-pointer ${
-                  isOpen
-                    ? 'bg-[#F5F7FB] text-[#1B2430] font-semibold'
-                    : isActiveGroup
-                    ? 'text-[#2457D6] font-semibold hover:bg-[#F5F7FB]'
-                    : 'text-[#3B4656] hover:bg-[#F5F7FB] hover:text-[#1B2430]'
+                className={`h-[40px] px-3 text-[13px] transition-colors relative flex items-center justify-center select-none focus:outline-none cursor-pointer bg-transparent border-0 ${
+                  isOpen || isActiveGroup
+                    ? 'text-[#1D1D1F] font-medium'
+                    : 'text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
                 }`}
               >
                 {group.label}
 
-                {/* Línea inferior indicadora de 2px cuando el módulo está activo */}
+                {/* Subrayado fino cuando el módulo está activo */}
                 {isActiveGroup && (
                   <span
-                    className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#2457D6] rounded-full"
+                    className="absolute bottom-0 left-3 right-3 h-[1.5px] bg-[#1D1D1F] rounded-full"
                     aria-hidden="true"
                   />
                 )}

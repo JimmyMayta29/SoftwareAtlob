@@ -65,6 +65,7 @@ import {
 import { PanelDualConciliacion } from '../conciliacion/PanelDualConciliacion';
 import { PerfilesYReglasModal } from '../conciliacion/PerfilesYReglasModal';
 import { SugerenciasMatchingBanner } from '../conciliacion/SugerenciasMatchingBanner';
+import { AvisoBanner } from '../ui/AvisoBanner';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
 import { VentanaModal } from '../ui/VentanaModal';
@@ -86,23 +87,23 @@ function infoSemaforo(semaforo: SemaforoConciliacion, toleranciaMonto: string): 
     case 'VERDE':
       return {
         etiqueta: 'VERDE / CUADRADO (0.00)',
-        clase: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
+        clase: 'bg-emerald-500/[0.08] text-emerald-900 border-emerald-500/20',
       };
     case 'AMARILLO':
       return {
         etiqueta: `AMARILLO / DENTRO TOLERANCIA (${toleranciaMonto})`,
-        clase: 'bg-[#FFFFFF] text-[#111827] border-[#111827]',
+        clase: 'bg-amber-500/[0.10] text-amber-900 border-amber-500/20',
       };
     case 'ROJO':
       return {
         etiqueta: 'ROJO / DESCUADRE',
-        clase: 'bg-[#FFFFFF] text-[#B91C1C] border-[#B91C1C]',
+        clase: 'bg-red-500/[0.08] text-red-900 border-red-500/20',
       };
     case 'SIN_EXTRACTO':
     default:
       return {
         etiqueta: 'SIN_EXTRACTO · Falta extracto en el periodo',
-        clase: 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]',
+        clase: 'bg-black/[0.03] text-[#6E6E73] border-black/[0.08]',
       };
   }
 }
@@ -551,8 +552,10 @@ export const ConciliacionBancariaV2View: React.FC = () => {
 
   if (!empresaId) {
     return (
-      <div className="p-4 bg-[#FFFFFF] border border-[#111827] text-[#4B5563] text-[11px] rounded-none">
-        Seleccione una empresa activa para acceder a la Conciliación Bancaria V2.
+      <div className="p-4">
+        <AvisoBanner variante="info" className="rounded-lg border border-black/[0.06]">
+          Seleccione una empresa activa para acceder a la Conciliación Bancaria V2.
+        </AvisoBanner>
       </div>
     );
   }
@@ -574,7 +577,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
     modalChequesAlertasAbierto;
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
         titulo="Conciliación Bancaria V2"
         subtitulo="Panel Dual Extracto vs. Libros, Motor de Matching y Trazabilidad Mayor 104x"
@@ -671,19 +674,19 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             onClick={() => setModalChequesAlertasAbierto(true)}
             aria-label={`Cheques y alertas (${totalAlertas})`}
             title="Gestión de cheques bancarios, alertas tributarias (ITF / Ley 28194) y plantillas de asiento"
-            className={`h-6 px-2.5 text-[11px] inline-flex items-center gap-1.5 border rounded-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#111827] ${
+            className={`py-2 px-3 text-[12px] inline-flex items-center gap-1.5 border rounded-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F] ${
               totalAlertas > 0 && tieneAlertasCriticas
-                ? 'bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border-[#B91C1C] font-semibold'
-                : 'bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border-[#111827] font-semibold'
+                ? 'bg-red-500/[0.06] hover:bg-red-500/[0.10] text-red-800 border-red-300 font-medium'
+                : 'bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] border-black/[0.10] font-normal'
             }`}
           >
-            <CreditCard className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <CreditCard className="w-3.5 h-3.5" strokeWidth={1.6} />
             <span>Cheques y Alertas</span>
             <span
-              className={`px-1.5 py-0 text-[10px] font-mono font-bold border ${
+              className={`px-1.5 py-0.5 text-[10.5px] font-mono font-medium rounded ${
                 totalAlertas > 0 && tieneAlertasCriticas
-                  ? 'bg-[#FFFFFF] text-[#B91C1C] border-[#B91C1C]'
-                  : 'bg-[#FFFFFF] text-[#111827] border-[#111827]'
+                  ? 'bg-red-500/[0.12] text-red-900'
+                  : 'bg-black/[0.05] text-[#1D1D1F]'
               }`}
             >
               {totalAlertas}
@@ -702,9 +705,9 @@ export const ConciliacionBancariaV2View: React.FC = () => {
       />
 
       {/* Barra selectora de cuenta bancaria + acciones Fase 3 + estado del periodo */}
-      <div className="mx-3 mb-2 px-3 py-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none">
+      <div className="mx-3 mb-2 px-3.5 py-2.5 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-lg">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <label htmlFor="select-cuenta-v2" className="font-bold text-[#111827] shrink-0">
+          <label htmlFor="select-cuenta-v2" className="font-medium text-[#6E6E73] shrink-0">
             Cuenta Bancaria:
           </label>
           <select
@@ -712,7 +715,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             value={cuentaSeleccionadaId}
             onChange={(e) => setCuentaSeleccionadaId(e.target.value)}
             disabled={cuentasQuery.isLoading || cuentas.length === 0}
-            className="h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] min-w-[300px] max-w-full focus:outline-none rounded-none"
+            className="h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] text-[12px] text-[#1D1D1F] min-w-[300px] max-w-full focus:outline-none rounded-md"
           >
             {cuentas.length === 0 ? (
               <option value="">
@@ -732,13 +735,13 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           </select>
 
           {cuentaSeleccionada && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {requiereVinculacion ? (
-                <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#B91C1C] border border-[#B91C1C] font-bold">
+                <span className="px-2 py-0.5 bg-red-500/[0.08] text-red-800 border border-red-300/60 rounded-md font-medium">
                   Falta vinculación contable
                 </span>
               ) : (
-                <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#111827] border border-[#111827] font-mono">
+                <span className="px-2 py-0.5 bg-black/[0.03] text-[#1D1D1F] border border-black/[0.08] rounded-md font-mono">
                   PCGE: {cuentaSeleccionada.cuentaContableCodigo}
                   {cuentaSeleccionada.cuentaContableNombre
                     ? ` - ${cuentaSeleccionada.cuentaContableNombre}`
@@ -746,10 +749,10 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                 </span>
               )}
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold border bg-[#FFFFFF] ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-medium border rounded-md ${
                   conciliacionCerrada
-                    ? 'text-[#B91C1C] border-[#B91C1C]'
-                    : 'text-[#111827] border-[#111827]'
+                    ? 'bg-red-500/[0.08] text-red-800 border-red-300/60'
+                    : 'bg-black/[0.03] text-[#1D1D1F] border-black/[0.08]'
                 }`}
               >
                 {conciliacionCerrada ? (
@@ -764,7 +767,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
         </div>
 
         {/* Acciones principales Fase 3 */}
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <span title={tooltipEjecutarMatching} className="inline-flex">
             <button
               type="button"
@@ -772,9 +775,9 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               onClick={() => void handleEjecutarMatching()}
               aria-label="Ejecutar matching automático (Alt+M)"
               title={`${tooltipEjecutarMatching} [Alt+M]`}
-              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
             >
-              <Wand2 className="w-3.5 h-3.5" />
+              <Wand2 className="w-3.5 h-3.5 text-[#6E6E73]" />
               <span>
                 {ejecutarMatchingMutation.isPending
                   ? 'Ejecutando Matching...'
@@ -788,15 +791,15 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             onClick={() => setSugerenciasAbierto((prev) => !prev)}
             aria-expanded={sugerenciasAbierto}
             aria-label={`Mostrar u ocultar bandeja de sugerencias (${gruposSugeridos.length})`}
-            className="h-7 px-2.5 text-[11px] border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] inline-flex items-center gap-1.5 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
+            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 text-[#6E6E73]" />
             <span>Sugerencias</span>
             <span
-              className={`px-1.5 py-0 text-[10px] font-mono font-bold border ${
+              className={`px-1.5 py-0.5 text-[10.5px] font-mono font-medium rounded ${
                 gruposSugeridos.length > 0
-                  ? 'bg-[#111827] text-[#FFFFFF] border-[#111827]'
-                  : 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]'
+                  ? 'bg-[#1D1D1F] text-white'
+                  : 'bg-black/[0.05] text-[#6E6E73]'
               }`}
             >
               {gruposSugeridos.length}
@@ -810,9 +813,9 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               setModalHistorialReglasAbierto(true);
             }}
             aria-label="Abrir historial de desconciliaciones y reglas aprendidas"
-            className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1.5 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
+            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#111827]" />
+            <BookOpen className="w-3.5 h-3.5 text-[#6E6E73]" />
             <span>Historial y Reglas Aprendidas</span>
           </button>
         </div>
@@ -820,28 +823,30 @@ export const ConciliacionBancariaV2View: React.FC = () => {
 
       {/* Resumen de última exportación PLE 1.2 (010200) */}
       {ultimoResumenPle && (
-        <div
-          role={ultimoResumenPle.validacionEstructura.esValido ? 'status' : 'alert'}
-          className={`mx-3 mb-2 p-2 border bg-[#FFFFFF] text-[11px] flex items-start justify-between gap-2 rounded-none ${
-            ultimoResumenPle.validacionEstructura.esValido
-              ? 'border-[#111827] text-[#111827]'
-              : 'border-[#B91C1C] text-[#B91C1C]'
-          }`}
-        >
-          <div className="space-y-0.5 min-w-0">
-            <div className="font-bold flex flex-wrap items-center gap-2">
-              <span>PLE 1.2 (Libro {ultimoResumenPle.codigoLibro}): {ultimoResumenPle.nombreArchivo}</span>
-              <span className="font-mono font-normal">
-                Filas: <strong>{ultimoResumenPle.totalFilas}</strong> · Debe:{' '}
-                <strong>{ultimoResumenPle.sumaDebe}</strong> · Haber:{' '}
-                <strong>{ultimoResumenPle.sumaHaber}</strong>
-              </span>
-            </div>
-            <div className="font-mono text-[10px] break-all text-[#4B5563]">
-              SHA-256: {ultimoResumenPle.hashSha256}
-            </div>
+        <div className="mx-3 mb-2">
+          <AvisoBanner
+            variante={ultimoResumenPle.validacionEstructura.esValido ? 'exito' : 'error'}
+            role={ultimoResumenPle.validacionEstructura.esValido ? 'status' : 'alert'}
+            titulo={`PLE 1.2 (Libro ${ultimoResumenPle.codigoLibro}): ${ultimoResumenPle.nombreArchivo}`}
+            className="rounded-lg border border-black/[0.06]"
+            accion={
+              <button
+                type="button"
+                onClick={() => setUltimoResumenPle(null)}
+                aria-label="Cerrar resumen de exportación PLE 1.2"
+                className="p-1.5 rounded-md bg-transparent border border-black/[0.10] hover:bg-black/[0.04] shrink-0 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            }
+          >
+            <span className="font-mono">
+              Filas: <strong>{ultimoResumenPle.totalFilas}</strong> · Debe:{' '}
+              <strong>{ultimoResumenPle.sumaDebe}</strong> · Haber:{' '}
+              <strong>{ultimoResumenPle.sumaHaber}</strong> · SHA-256: {ultimoResumenPle.hashSha256}
+            </span>
             {!ultimoResumenPle.validacionEstructura.esValido && (
-              <div className="text-[11px] text-[#B91C1C]">
+              <span className="block mt-0.5 text-red-900">
                 <strong>
                   Observaciones de estructura ({ultimoResumenPle.validacionEstructura.totalErrores}):
                 </strong>{' '}
@@ -849,191 +854,180 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                   .slice(0, 3)
                   .map((e) => `Línea ${e.linea} Col. ${e.columna} (${e.nombreCampo}): ${e.mensaje}`)
                   .join(' · ')}
-              </div>
+              </span>
             )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setUltimoResumenPle(null)}
-            aria-label="Cerrar resumen de exportación PLE 1.2"
-            className="w-5 h-5 flex items-center justify-center border border-current hover:bg-[#F3F4F6] shrink-0 cursor-pointer rounded-none"
-          >
-            <X className="w-3 h-3" />
-          </button>
+          </AvisoBanner>
         </div>
       )}
 
       {/* Errores explícitos de servidor */}
       {(cuentasQuery.error || resumenQuery.error) && (
-        <div
-          role="alert"
-          className="mx-3 mb-2 p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center justify-between gap-2 rounded-none"
-        >
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div>
-              <strong>Error del servidor:</strong>{' '}
-              {extraerMensajeErrorConciliacion(
-                cuentasQuery.error || resumenQuery.error,
-                'Error consultando Conciliación Bancaria V2.'
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleRefrescar}
-            aria-label="Reintentar carga de datos del servidor"
-            className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#B91C1C] text-[11px] font-semibold shrink-0 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
+        <div className="mx-3 mb-2">
+          <AvisoBanner
+            variante="error"
+            role="alert"
+            titulo="Error del servidor"
+            className="rounded-lg border border-black/[0.06]"
+            accion={
+              <button
+                type="button"
+                onClick={handleRefrescar}
+                aria-label="Reintentar carga de datos del servidor"
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
+              >
+                Reintentar
+              </button>
+            }
           >
-            Reintentar
-          </button>
+            {extraerMensajeErrorConciliacion(
+              cuentasQuery.error || resumenQuery.error,
+              'Error consultando Conciliación Bancaria V2.'
+            )}
+          </AvisoBanner>
         </div>
       )}
 
       {/* Alerta bloqueante de vinculación obligatoria a cuenta real del plan_cuentas */}
       {cuentaSeleccionada && requiereVinculacion && (
-        <div className="mx-3 mb-2 p-3 bg-[#FFFFFF] border border-[#B91C1C] text-[#111827] text-[11px] rounded-none">
-          <div className="flex items-start gap-2 mb-2">
-            <ShieldAlert className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
-            <div>
-              <div className="font-bold text-[#B91C1C]">
-                Vinculación Contable Obligatoria Requerida ({cuentaSeleccionada.banco} ·{' '}
-                {cuentaSeleccionada.numero})
-              </div>
-              <div className="text-[11px] text-[#4B5563]">
-                Esta cuenta bancaria aún no está vinculada a una cuenta real del Plan de Cuentas (
-                <code className="font-mono text-[#111827]">plan_cuentas</code>). Las acciones de conciliar,
-                desconciliar, matching automático y cerrar permanecerán deshabilitadas hasta
-                completar la vinculación.
-              </div>
-            </div>
-          </div>
+        <div className="mx-3 mb-2 bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+          <AvisoBanner
+            variante="aviso"
+            role="alert"
+            titulo={`Vinculación Contable Obligatoria Requerida (${cuentaSeleccionada.banco} · ${cuentaSeleccionada.numero})`}
+          >
+            Esta cuenta bancaria aún no está vinculada a una cuenta real del Plan de Cuentas (
+            <code className="font-mono">plan_cuentas</code>). Las acciones de conciliar,
+            desconciliar, matching automático y cerrar permanecerán deshabilitadas hasta
+            completar la vinculación.
+          </AvisoBanner>
 
-          {cuentasContablesQuery.error && (
-            <div className="mb-2 p-1.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
-              {extraerMensajeErrorConciliacion(
-                cuentasContablesQuery.error,
-                'No se pudieron cargar las cuentas contables disponibles.'
-              )}
-            </div>
-          )}
+          <div className="p-3.5 space-y-2.5 text-[12px]">
+            {cuentasContablesQuery.error && (
+              <AvisoBanner variante="error" className="rounded-md border border-black/[0.06]">
+                {extraerMensajeErrorConciliacion(
+                  cuentasContablesQuery.error,
+                  'No se pudieron cargar las cuentas contables disponibles.'
+                )}
+              </AvisoBanner>
+            )}
 
-          <form onSubmit={handleVincularCuenta} className="flex flex-wrap items-end gap-2">
-            <div className="flex-1 min-w-[260px]">
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">
-                Cuenta Contable Real (PCGE 104x / 10x) *
-              </label>
-              <select
-                required
-                value={cuentaContableSelectId}
-                onChange={(e) => setCuentaContableSelectId(e.target.value)}
+            <form onSubmit={handleVincularCuenta} className="flex flex-wrap items-end gap-2.5">
+              <div className="flex-1 min-w-[260px]">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Cuenta Contable Real (PCGE 104x / 10x) *
+                </label>
+                <select
+                  required
+                  value={cuentaContableSelectId}
+                  onChange={(e) => setCuentaContableSelectId(e.target.value)}
+                  disabled={
+                    !puedeVincularContable ||
+                    cuentasContablesQuery.isLoading ||
+                    vincularMutation.isPending
+                  }
+                  className="w-full h-9 px-2.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] text-[12px] text-[#1D1D1F] focus:outline-none disabled:bg-black/[0.03] rounded-md"
+                >
+                  <option value="">
+                    {cuentasContablesQuery.isLoading
+                      ? 'Cargando plan de cuentas...'
+                      : '-- Seleccione cuenta contable del Plan de Cuentas --'}
+                  </option>
+                  {(cuentasContablesQuery.data ?? []).map((pc) => (
+                    <option key={pc.id} value={pc.id}>
+                      {pc.codigo} - {pc.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="w-56">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  CCI (Opcional, máx. 30 car.)
+                </label>
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={cciInput}
+                  onChange={(e) => setCciInput(e.target.value)}
+                  disabled={!puedeVincularContable || vincularMutation.isPending}
+                  placeholder="002-191-000000000000-00"
+                  className="w-full h-9 px-2.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] text-[12px] font-mono text-[#1D1D1F] focus:outline-none disabled:bg-black/[0.03] rounded-md"
+                />
+              </div>
+
+              <button
+                type="submit"
                 disabled={
                   !puedeVincularContable ||
-                  cuentasContablesQuery.isLoading ||
+                  !cuentaContableSelectId ||
                   vincularMutation.isPending
                 }
-                className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                title={
+                  puedeVincularContable
+                    ? 'Vincular cuenta bancaria al Plan Contable'
+                    : 'Requiere rol ADMINISTRADOR o CONTADOR'
+                }
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition"
               >
-                <option value="">
-                  {cuentasContablesQuery.isLoading
-                    ? 'Cargando plan de cuentas...'
-                    : '-- Seleccione cuenta contable del Plan de Cuentas --'}
-                </option>
-                {(cuentasContablesQuery.data ?? []).map((pc) => (
-                  <option key={pc.id} value={pc.id}>
-                    {pc.codigo} - {pc.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="w-56">
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">
-                CCI (Opcional, máx. 30 car.)
-              </label>
-              <input
-                type="text"
-                maxLength={30}
-                value={cciInput}
-                onChange={(e) => setCciInput(e.target.value)}
-                disabled={!puedeVincularContable || vincularMutation.isPending}
-                placeholder="002-191-000000000000-00"
-                className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] font-mono text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={
-                !puedeVincularContable ||
-                !cuentaContableSelectId ||
-                vincularMutation.isPending
-              }
-              title={
-                puedeVincularContable
-                  ? 'Vincular cuenta bancaria al Plan Contable'
-                  : 'Requiere rol ADMINISTRADOR o CONTADOR'
-              }
-              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none"
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              <span>{vincularMutation.isPending ? 'Vinculando...' : 'Vincular cuenta contable'}</span>
-            </button>
-          </form>
+                <Link2 className="w-3.5 h-3.5" />
+                <span>{vincularMutation.isPending ? 'Vinculando...' : 'Vincular cuenta contable'}</span>
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
       {/* Tarjetas resumen + Desglose de fórmula */}
       {resumen && (
         <div className="px-3 pb-2 bg-[#FFFFFF] space-y-2">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-2 text-[11px]">
-            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-              <div className="text-[10.5px] font-bold text-[#4B5563]">Saldo Inicial Extracto</div>
-              <div className="font-mono font-bold tabular-nums text-[#111827] mt-0.5">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-[12px]">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-lg">
+              <div className="text-[11px] font-medium text-[#6E6E73]">Saldo Inicial Extracto</div>
+              <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {resumen.saldoInicialExtracto !== null
                   ? formatearMonedaExacta(resumen.saldoInicialExtracto, monedaCuenta)
                   : 'Sin extracto'}
               </div>
             </div>
 
-            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-              <div className="text-[10.5px] font-bold text-[#4B5563]">Saldo Final Extracto</div>
-              <div className="font-mono font-bold tabular-nums text-[#111827] mt-0.5">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-lg">
+              <div className="text-[11px] font-medium text-[#6E6E73]">Saldo Final Extracto</div>
+              <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {resumen.saldoFinalExtracto !== null
                   ? formatearMonedaExacta(resumen.saldoFinalExtracto, monedaCuenta)
                   : 'Sin extracto'}
               </div>
             </div>
 
-            <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-              <div className="text-[10.5px] font-bold text-[#4B5563]">Saldo Libros (Tesorería)</div>
-              <div className="font-mono font-bold tabular-nums text-[#111827] mt-0.5">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-lg">
+              <div className="text-[11px] font-medium text-[#6E6E73]">Saldo Libros (Tesorería)</div>
+              <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {formatearMonedaExacta(resumen.saldoLibros, monedaCuenta)}
               </div>
             </div>
 
             <div
-              className={`p-2 bg-[#FFFFFF] border rounded-none ${
+              className={`p-3 bg-[#FFFFFF] border rounded-lg ${
                 resumen.integridadMayor.alertaIntegridad
-                  ? 'border-[#B91C1C]'
-                  : 'border-[#111827]'
+                  ? 'border-red-300 bg-red-500/[0.02]'
+                  : 'border-black/[0.08]'
               }`}
             >
-              <div className="text-[10.5px] font-bold text-[#4B5563] flex items-center justify-between gap-1">
+              <div className="text-[11px] font-medium text-[#6E6E73] flex items-center justify-between gap-1">
                 <span>Saldo Mayor 104x</span>
                 {resumen.integridadMayor.cuentaContableCodigo && (
-                  <span className="font-mono text-[10px] text-[#111827]">
+                  <span className="font-mono text-[10.5px] text-[#1D1D1F]">
                     ({resumen.integridadMayor.cuentaContableCodigo})
                   </span>
                 )}
               </div>
-              <div className="font-mono font-bold tabular-nums text-[#111827] mt-0.5">
+              <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {resumen.integridadMayor.saldoMayor104x !== null
                   ? formatearMonedaExacta(resumen.integridadMayor.saldoMayor104x, monedaCuenta)
                   : 'Sin vincular'}
               </div>
               {resumen.integridadMayor.alertaIntegridad && (
-                <div className="mt-1 text-[10px] text-[#B91C1C] font-bold flex items-start gap-1">
+                <div className="mt-1 text-[10.5px] text-red-700 font-medium flex items-start gap-1">
                   <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
                   <span>
                     Alerta integridad (Dif:{' '}
@@ -1050,14 +1044,14 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               )}
             </div>
 
-            <div className={`p-2 bg-[#FFFFFF] border rounded-none ${
-              resumen.semaforo === 'ROJO' ? 'border-[#B91C1C]' : 'border-[#111827]'
+            <div className={`p-3 bg-[#FFFFFF] border rounded-lg ${
+              resumen.semaforo === 'ROJO' ? 'border-red-300 bg-red-500/[0.02]' : 'border-black/[0.08]'
             }`}>
-              <div className="text-[10.5px] font-bold text-[#111827] flex items-center justify-between gap-1">
+              <div className="text-[11px] font-medium text-[#6E6E73] flex items-center justify-between gap-1">
                 <span>Diferencia y Semáforo</span>
               </div>
-              <div className={`font-mono font-bold tabular-nums mt-0.5 ${
-                resumen.semaforo === 'ROJO' ? 'text-[#B91C1C]' : 'text-[#111827]'
+              <div className={`font-mono font-semibold tabular-nums mt-1 ${
+                resumen.semaforo === 'ROJO' ? 'text-red-700' : 'text-[#1D1D1F]'
               }`}>
                 {resumen.diferencia !== null
                   ? formatearMonedaExacta(resumen.diferencia, monedaCuenta)
@@ -1065,7 +1059,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               </div>
               {semaforoInfo && (
                 <span
-                  className={`mt-1 inline-block px-1.5 py-0.5 text-[10px] font-bold border ${semaforoInfo.clase}`}
+                  className={`mt-1.5 inline-block px-2 py-0.5 text-[10px] font-medium border rounded-md ${semaforoInfo.clase}`}
                 >
                   {semaforoInfo.etiqueta}
                 </span>
@@ -1074,44 +1068,44 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           </div>
 
           {/* Fórmula acordada explícita */}
-          <div className="p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none">
+          <div className="px-3.5 py-2 bg-black/[0.02] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11.5px] rounded-lg">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-bold text-[#111827]">Fórmula:</span>
-              <span className="font-mono text-[#111827]">
+              <span className="font-medium text-[#1D1D1F]">Fórmula:</span>
+              <span className="font-mono text-[#1D1D1F]">
                 Extracto ({resumen.saldoFinalExtracto ?? 'Sin extracto'})
               </span>
-              <span className="text-[#111827] font-mono">
+              <span className="text-[#1D1D1F] font-mono">
                 (+ Depósitos en tránsito:{' '}
                 {formatearMonedaExacta(resumen.depositosEnTransito, monedaCuenta)})
               </span>
-              <span className="text-[#4B5563] font-mono">
+              <span className="text-[#6E6E73] font-mono">
                 (− Cheques no cobrados:{' '}
                 {formatearMonedaExacta(resumen.chequesNoCobrados, monedaCuenta)})
               </span>
-              <span className="font-bold text-[#111827] font-mono tabular-nums">
+              <span className="font-semibold text-[#1D1D1F] font-mono tabular-nums">
                 ={' '}
                 {resumen.saldoAjustadoBanco !== null
                   ? formatearMonedaExacta(resumen.saldoAjustadoBanco, monedaCuenta)
                   : '—'}
               </span>
-              <span className="px-1 font-bold text-[#111827]">vs</span>
-              <span className="font-mono text-[#111827]">
+              <span className="px-1 font-medium text-[#6E6E73]">vs</span>
+              <span className="font-mono text-[#1D1D1F]">
                 Libros ({formatearMonedaExacta(resumen.saldoLibros, monedaCuenta)})
               </span>
-              <span className="text-[#111827] font-mono">
+              <span className="text-[#1D1D1F] font-mono">
                 (+ Abonos no registrados:{' '}
                 {formatearMonedaExacta(resumen.abonosNoRegistrados, monedaCuenta)})
               </span>
-              <span className="text-[#4B5563] font-mono">
+              <span className="text-[#6E6E73] font-mono">
                 (− Cargos no registrados:{' '}
                 {formatearMonedaExacta(resumen.cargosNoRegistrados, monedaCuenta)})
               </span>
-              <span className="font-bold text-[#111827] font-mono tabular-nums">
+              <span className="font-semibold text-[#1D1D1F] font-mono tabular-nums">
                 = {formatearMonedaExacta(resumen.saldoAjustadoLibros, monedaCuenta)}
               </span>
             </div>
 
-            <div className="text-[10px] text-[#4B5563] font-mono">
+            <div className="text-[11px] text-[#6E6E73] font-mono">
               Extracto: {resumen.conteos.conciliadasExtracto}/{resumen.conteos.totalExtracto} conc. ·
               Libros: {resumen.conteos.conciliadosLibros}/{resumen.conteos.totalLibros} conc.
             </div>
@@ -1277,7 +1271,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             <button
               type="button"
               onClick={() => setModalReabrirAbierto(false)}
-              className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
             >
               Cancelar
             </button>
@@ -1285,20 +1279,20 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               type="submit"
               form="form-reabrir-conciliacion-v2"
               disabled={reabrirMutation.isPending || motivoReapertura.trim().length < 5}
-              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold cursor-pointer rounded-none"
+              className="bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
             >
               {reabrirMutation.isPending ? 'Reabriendo...' : 'Reabrir Conciliación'}
             </button>
           </>
         }
       >
-        <form id="form-reabrir-conciliacion-v2" onSubmit={handleConfirmarReapertura} className="space-y-2.5">
-          <p className="text-[11px] text-[#4B5563]">
+        <form id="form-reabrir-conciliacion-v2" onSubmit={handleConfirmarReapertura} className="space-y-3">
+          <p className="text-[12px] text-[#6E6E73]">
             Indique el motivo de reapertura (mínimo 5 caracteres). Esta acción quedará registrada en
             la cadena de auditoría.
           </p>
           <div>
-            <label className="block text-[11px] font-bold text-[#111827] mb-1">
+            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
               Motivo de Reapertura *
             </label>
             <textarea
@@ -1309,7 +1303,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               value={motivoReapertura}
               onChange={(e) => setMotivoReapertura(e.target.value)}
               placeholder="Ej. Corrección de partida bancaria registrada en fecha posterior..."
-              className="w-full p-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+              className="w-full p-2.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] text-[12px] text-[#1D1D1F] focus:outline-none rounded-md"
             />
           </div>
         </form>

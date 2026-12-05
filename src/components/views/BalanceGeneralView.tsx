@@ -6,6 +6,7 @@ import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { EmpresaCliente } from '../../types';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { AvisoBanner } from '../ui/AvisoBanner';
 import { construirDefinicionEstadoSituacionFinancieraEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import {
   agruparEstadoSituacionFinanciera,
@@ -85,35 +86,35 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
         <React.Fragment key={r.id}>
           <tr
             onClick={() => tieneCuentas && toggleRubro(r.id)}
-            className={tieneCuentas ? 'cursor-pointer hover:bg-[#F8FAFC]' : ''}
+            className={tieneCuentas ? 'cursor-pointer hover:bg-black/[0.025] transition-colors' : ''}
           >
-            <td className="py-[3px] pr-3 text-[#111827]">
+            <td className="py-1.5 pr-3 text-[#1D1D1F]">
               <span className="inline-flex items-center gap-1">
                 {tieneCuentas && (
                   expandido
-                    ? <ChevronDown className="w-3 h-3 text-[#64748B] shrink-0" />
-                    : <ChevronRight className="w-3 h-3 text-[#64748B] shrink-0" />
+                    ? <ChevronDown className="w-3 h-3 text-[#6E6E73] shrink-0" />
+                    : <ChevronRight className="w-3 h-3 text-[#6E6E73] shrink-0" />
                 )}
                 <span>{r.nombre}</span>
               </span>
             </td>
-            <td className="py-[3px] text-right tabular-nums text-[#111827] w-28">
+            <td className="py-1.5 text-right tabular-nums text-[#1D1D1F] w-28">
               {formatearMontoFinanciero(r.actual)}
             </td>
-            <td className="py-[3px] text-right tabular-nums text-[#475569] w-28">
+            <td className="py-1.5 text-right tabular-nums text-[#6E6E73] w-28">
               {formatearMontoFinanciero(r.anterior)}
             </td>
           </tr>
           {expandido && r.cuentas.map((c) => (
-            <tr key={`${r.id}-${c.codigo}`} className="bg-[#F8FAFC] text-[11px] text-[#475569]">
-              <td className="py-[2px] pr-3 pl-5">
+            <tr key={`${r.id}-${c.codigo}`} className="bg-black/[0.02] text-[11px] text-[#6E6E73]">
+              <td className="py-1 pr-3 pl-5">
                 <span className="font-mono text-[#1E3A5F] mr-1.5">{c.codigo}</span>
                 {c.nombre}
               </td>
-              <td className="py-[2px] text-right tabular-nums w-28">
+              <td className="py-1 text-right tabular-nums w-28">
                 {formatearMontoFinanciero(c.actual, { esTotal: true })}
               </td>
-              <td className="py-[2px] text-right tabular-nums w-28">
+              <td className="py-1 text-right tabular-nums w-28">
                 {formatearMontoFinanciero(c.anterior)}
               </td>
             </tr>
@@ -152,19 +153,27 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
           },
         ]}
         derecha={
-          <div className="flex items-center gap-2">
-            <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
+          <div className="flex items-center gap-4">
+            <div className="inline-flex items-center gap-4 text-[12px]">
               <button
                 type="button"
                 onClick={() => setAcumuladoAlMes(true)}
-                className={`px-2 py-0.5 font-semibold cursor-pointer ${acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                  acumuladoAlMes
+                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+                }`}
               >
                 Acumulado Ene–Mes
               </button>
               <button
                 type="button"
                 onClick={() => setAcumuladoAlMes(false)}
-                className={`px-2 py-0.5 font-semibold cursor-pointer ${!acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                  !acumuladoAlMes
+                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+                }`}
               >
                 Solo el mes
               </button>
@@ -174,73 +183,101 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
         }
       />
 
-      <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between text-[11px] text-[#111827] gap-2">
-        <div className="flex flex-wrap items-center gap-6">
-          <span><strong>TOTAL ACTIVO:</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(esf.totalActivoActual, { esTotal: true })}</span></span>
-          <span><strong>TOTAL PASIVO Y PATRIMONIO:</strong> <span className="tabular-nums font-bold text-[#111827]">S/ {formatearMontoFinanciero(esf.totalPasivoYPatrimonioActual, { esTotal: true })}</span></span>
-          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#111827] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={mostrarDesglosePcge}
-              onChange={(e) => setMostrarDesglosePcge(e.target.checked)}
-              className="accent-[#111827]"
-            />
-            <span>Mostrar desglose PCGE</span>
-          </label>
-        </div>
-        <span className={`font-bold text-[11px] tabular-nums ${esf.estaCuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'}`}>
-          {esf.estaCuadrado ? 'ECUACIÓN CONTABLE CUADRADA' : 'DESCUADRE EN BALANCE'} (Diferencia: S/ {diferenciaCuadre.toFixed(2)})
-        </span>
-      </div>
-
-      {balanceQuery.isError && (
-        <div role="alert" className="mx-3 mt-2 p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-[11px] flex items-center justify-between">
-          <span>Error cargando Estado de Situación Financiera: {(balanceQuery.error as any)?.message || 'Error de conexión'}</span>
-          <button type="button" onClick={() => void balanceQuery.refetch()} className="underline font-bold cursor-pointer">
-            Reintentar
-          </button>
-        </div>
+      {balanceQuery.isError ? (
+        <AvisoBanner
+          variante="error"
+          role="alert"
+          accion={
+            <button
+              type="button"
+              onClick={() => void balanceQuery.refetch()}
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-1.5 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
+            >
+              Reintentar
+            </button>
+          }
+        >
+          Error cargando Estado de Situación Financiera: {(balanceQuery.error as any)?.message || 'Error de conexión'}
+        </AvisoBanner>
+      ) : balanceQuery.isLoading ? (
+        <AvisoBanner variante="info" role="status">
+          Calculando Estado de Situación Financiera desde PostgreSQL…
+        </AvisoBanner>
+      ) : (
+        <AvisoBanner
+          variante={
+            esf.totalActivoActual === 0 && esf.totalPasivoYPatrimonioActual === 0
+              ? 'info'
+              : esf.estaCuadrado
+              ? 'exito'
+              : 'error'
+          }
+          titulo={
+            esf.totalActivoActual === 0 && esf.totalPasivoYPatrimonioActual === 0
+              ? 'Sin movimientos en este período'
+              : esf.estaCuadrado
+              ? 'ECUACIÓN CONTABLE CUADRADA'
+              : 'DESCUADRE EN BALANCE'
+          }
+          accion={
+            <label className="inline-flex items-center gap-1.5 text-[12px] font-normal text-[#1D1D1F] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={mostrarDesglosePcge}
+                onChange={(e) => setMostrarDesglosePcge(e.target.checked)}
+                className="accent-[#1D1D1F] rounded"
+              />
+              <span>Mostrar desglose PCGE</span>
+            </label>
+          }
+        >
+          <span className="inline-flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
+            <span>TOTAL ACTIVO: <strong className="font-medium">S/ {formatearMontoFinanciero(esf.totalActivoActual, { esTotal: true })}</strong></span>
+            <span>TOTAL PASIVO Y PATRIMONIO: <strong className="font-medium">S/ {formatearMontoFinanciero(esf.totalPasivoYPatrimonioActual, { esTotal: true })}</strong></span>
+            <span>Diferencia: <strong className="font-medium">S/ {diferenciaCuadre.toFixed(2)}</strong></span>
+          </span>
+        </AvisoBanner>
       )}
 
-      <div className="flex-1 overflow-auto bg-[#F4F6F9] p-4 sm:p-6">
-        <div className="bg-white max-w-[1160px] mx-auto px-7 py-6 sm:px-10 sm:py-8 border border-[#E2E8F0] shadow-xs text-[#0F172A]">
+      <div className="flex-1 overflow-auto bg-[#F5F5F7] p-4 sm:p-6">
+        <div className="bg-white max-w-[1160px] mx-auto px-7 py-6 sm:px-10 sm:py-8 border border-black/[0.08] rounded-lg shadow-xs text-[#1D1D1F]">
           {/* Encabezado Financiero Limpio */}
           <div className="mb-5">
-            <div className="text-[11px] text-[#64748B] uppercase tracking-wide">
+            <div className="text-[11px] text-[#6E6E73] uppercase tracking-wide">
               {empresa.razonSocial || 'EMPRESA CONTABLE'} · R.U.C.: <span className="font-mono">{empresa.ruc || '—'}</span>
             </div>
-            <h2 className="text-[15px] font-bold tracking-tight text-[#0F172A] mt-1">
+            <h2 className="text-[15px] font-semibold tracking-tight text-[#1D1D1F] mt-1">
               ESTADO DE SITUACIÓN FINANCIERA
             </h2>
-            <p className="text-[12.5px] text-[#1E293B]">{subtituloCorte}</p>
-            <p className="text-[12.5px] font-bold text-[#0F172A]">(En Soles)</p>
+            <p className="text-[12.5px] text-[#1D1D1F]">{subtituloCorte}</p>
+            <p className="text-[12.5px] font-medium text-[#6E6E73]">(En Soles)</p>
           </div>
 
           {balanceQuery.isLoading ? (
-            <div className="py-12 text-center text-xs text-[#64748B]">Calculando Estado de Situación Financiera desde PostgreSQL…</div>
+            <div className="py-12 text-center text-xs text-[#6E6E73]">Calculando Estado de Situación Financiera desde PostgreSQL…</div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
               {/* Lado Izquierdo: Activo */}
               <div className="flex flex-col justify-between">
-                <table className="w-full border-collapse text-[12px]">
+                <table className="hoja-financiera w-full border-collapse text-[12px]">
                   <thead>
                     <tr>
-                      <th className="text-left font-bold py-1.5 text-[#0F172A]">Activo</th>
-                      <th className="text-right font-bold py-1.5 w-28 text-[#0F172A]">{esf.anioActual}</th>
-                      <th className="text-right font-bold py-1.5 w-28 text-[#475569]">{esf.anioAnterior}</th>
+                      <th className="text-left font-semibold py-2 text-[#1D1D1F]">Activo</th>
+                      <th className="text-right font-semibold py-2 w-28 text-[#1D1D1F]">{esf.anioActual}</th>
+                      <th className="text-right font-semibold py-2 w-28 text-[#6E6E73]">{esf.anioAnterior}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td colSpan={3} className="font-bold pt-1 pb-1 text-[#0F172A]">Activo Corriente</td>
+                      <td colSpan={3} className="font-semibold pt-2 pb-1 text-[#1D1D1F]">Activo Corriente</td>
                     </tr>
                     {renderBloqueRubros(esf.activoCorriente)}
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total activos corrientes</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total activos corrientes</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalActivoCorrienteActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalActivoCorrienteAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
@@ -248,29 +285,29 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
                     <tr><td colSpan={3} className="h-6" /></tr>
 
                     <tr>
-                      <td colSpan={3} className="font-bold pt-1 pb-1 text-[#0F172A]">Activo no corriente</td>
+                      <td colSpan={3} className="font-semibold pt-2 pb-1 text-[#1D1D1F]">Activo no corriente</td>
                     </tr>
                     {renderBloqueRubros(esf.activoNoCorriente)}
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total activo no corriente</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total activo no corriente</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalActivoNoCorrienteActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalActivoNoCorrienteAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
                   </tbody>
                 </table>
 
-                <table className="w-full border-collapse text-[12px] mt-4">
+                <table className="hoja-financiera w-full border-collapse text-[12px] mt-4">
                   <tbody>
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total activo</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total activo</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalActivoActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalActivoAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
@@ -280,25 +317,25 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
 
               {/* Lado Derecho: Pasivo y Patrimonio */}
               <div className="flex flex-col justify-between">
-                <table className="w-full border-collapse text-[12px]">
+                <table className="hoja-financiera w-full border-collapse text-[12px]">
                   <thead>
                     <tr>
-                      <th className="text-left font-bold py-1.5 text-[#0F172A]">Pasivo y Patrimonio</th>
-                      <th className="text-right font-bold py-1.5 w-28 text-[#0F172A]">{esf.anioActual}</th>
-                      <th className="text-right font-bold py-1.5 w-28 text-[#475569]">{esf.anioAnterior}</th>
+                      <th className="text-left font-semibold py-2 text-[#1D1D1F]">Pasivo y Patrimonio</th>
+                      <th className="text-right font-semibold py-2 w-28 text-[#1D1D1F]">{esf.anioActual}</th>
+                      <th className="text-right font-semibold py-2 w-28 text-[#6E6E73]">{esf.anioAnterior}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td colSpan={3} className="font-bold pt-1 pb-1 text-[#0F172A]">Pasivo Corriente</td>
+                      <td colSpan={3} className="font-semibold pt-2 pb-1 text-[#1D1D1F]">Pasivo Corriente</td>
                     </tr>
                     {renderBloqueRubros(esf.pasivoCorriente)}
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total pasivo corriente</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total pasivo corriente</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalPasivoCorrienteActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalPasivoCorrienteAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
@@ -306,24 +343,24 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
                     <tr><td colSpan={3} className="h-4" /></tr>
 
                     <tr>
-                      <td colSpan={3} className="font-bold pt-1 pb-1 text-[#0F172A]">Pasivo no corriente</td>
+                      <td colSpan={3} className="font-semibold pt-2 pb-1 text-[#1D1D1F]">Pasivo no corriente</td>
                     </tr>
                     {renderBloqueRubros(esf.pasivoNoCorriente)}
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total pasivo no corriente</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total pasivo no corriente</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalPasivoNoCorrienteActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalPasivoNoCorrienteAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total pasivo</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-b border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total pasivo</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-b border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalPasivoActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-b border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-b border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalPasivoAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
@@ -331,29 +368,29 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
                     <tr><td colSpan={3} className="h-4" /></tr>
 
                     <tr>
-                      <td colSpan={3} className="font-bold pt-1 pb-1 text-[#0F172A]">Patrimonio</td>
+                      <td colSpan={3} className="font-semibold pt-2 pb-1 text-[#1D1D1F]">Patrimonio</td>
                     </tr>
                     {renderBloqueRubros(esf.patrimonio)}
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total Patrimonio</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total Patrimonio</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalPatrimonioActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalPatrimonioAnterior, { guionEnCero: true })}
                       </td>
                     </tr>
                   </tbody>
                 </table>
 
-                <table className="w-full border-collapse text-[12px] mt-4">
+                <table className="hoja-financiera w-full border-collapse text-[12px] mt-4">
                   <tbody>
-                    <tr className="font-bold">
-                      <td className="py-1.5 pr-3">Total pasivo y patrimonio</td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-[#0F172A]">
+                    <tr className="font-semibold">
+                      <td className="py-2 pr-3">Total pasivo y patrimonio</td>
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-black/[0.22]">
                         {formatearMontoFinanciero(esf.totalPasivoYPatrimonioActual, { esTotal: true })}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-[#0F172A] text-[#475569]">
+                      <td className="py-2 text-right tabular-nums w-28 border-t border-b-[3px] border-double border-black/[0.22] text-[#6E6E73]">
                         {formatearMontoFinanciero(esf.totalPasivoYPatrimonioAnterior, { guionEnCero: true })}
                       </td>
                     </tr>

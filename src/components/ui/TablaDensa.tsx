@@ -35,7 +35,7 @@ export function TablaDensa<T>({
   filaSeleccionadaKey,
 }: TablaDensaProps<T>) {
   return (
-    <div className="w-full overflow-x-auto border border-[#111827] bg-[#FFFFFF] rounded-none">
+    <div className="w-full overflow-x-auto border border-black/[0.08] bg-[#FFFFFF] rounded-lg">
       <table className="tabla-densa">
         <thead>
           <tr>
@@ -59,19 +59,19 @@ export function TablaDensa<T>({
         <tbody>
           {cargando ? (
             <tr>
-              <td colSpan={columnas.length} className="text-center py-4 text-[11px] text-[#4B5563]">
+              <td colSpan={columnas.length} className="text-center py-6 text-[12px] text-[#6E6E73]">
                 Cargando registros contables...
               </td>
             </tr>
           ) : mensajeError ? (
             <tr>
-              <td colSpan={columnas.length} className="text-center py-4 text-[11px] text-[#B91C1C] font-bold">
+              <td colSpan={columnas.length} className="text-center py-6 text-[12px] text-red-700 font-medium">
                 Error: {mensajeError}
               </td>
             </tr>
           ) : datos.length === 0 ? (
             <tr>
-              <td colSpan={columnas.length} className="text-center py-4 text-[11px] text-[#4B5563]">
+              <td colSpan={columnas.length} className="text-center py-6 text-[12px] text-[#6E6E73]">
                 {mensajeVacio}
               </td>
             </tr>
@@ -84,8 +84,8 @@ export function TablaDensa<T>({
                   key={key}
                   onClick={() => onRowClick?.(fila)}
                   className={`${seleccionada
-                      ? 'bg-[#F3F4F6] text-[#111827] font-semibold'
-                      : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'
+                      ? 'bg-black/[0.04] text-[#1D1D1F] font-medium'
+                      : 'bg-[#FFFFFF] hover:bg-black/[0.025]'
                     } ${onRowClick ? 'cursor-pointer' : ''} transition-colors`}
                 >
                   {columnas.map((col) => (

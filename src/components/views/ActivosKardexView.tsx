@@ -32,6 +32,7 @@ import {
   useGenerarAsientoCostoVentas, 
   useProrrataIgv 
 } from '../../hooks/useActivosKardex';
+import { PestanasTexto } from '../ui/PestanasTexto';
 
 interface ActivosKardexViewProps {
   empresa: EmpresaCliente;
@@ -197,72 +198,45 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
   const getCategoriaIcon = (cat: string) => {
     switch (cat) {
-      case 'EDIFICIOS': return <Building2 className="w-4 h-4 text-[#111827]" />;
-      case 'VEHICULOS': return <Car className="w-4 h-4 text-[#111827]" />;
-      case 'EQUIPOS_COMPUTO': return <Cpu className="w-4 h-4 text-[#111827]" />;
-      default: return <Wrench className="w-4 h-4 text-[#111827]" />;
+      case 'EDIFICIOS': return <Building2 className="w-4 h-4 text-[#6E6E73]" />;
+      case 'VEHICULOS': return <Car className="w-4 h-4 text-[#6E6E73]" />;
+      case 'EQUIPOS_COMPUTO': return <Cpu className="w-4 h-4 text-[#6E6E73]" />;
+      default: return <Wrench className="w-4 h-4 text-[#6E6E73]" />;
     }
   };
 
   return (
-    <div className="space-y-6 bg-[#FFFFFF] text-[#111827]">
+    <div className="space-y-6 bg-[#FFFFFF] text-[#1D1D1F]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#111827] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/[0.08] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
               FASE 11 — GESTIÓN PATRIMONIAL & LOGÍSTICA
             </span>
-            <span className="text-[11px] text-[#4B5563] font-mono">Período: {periodo}</span>
+            <span className="text-[11px] text-[#6E6E73] font-mono">Período: {periodo}</span>
           </div>
-          <h2 className="text-xl font-bold text-[#111827] flex items-center gap-2 mt-1">
-            <Boxes className="w-5 h-5 text-[#111827]" />
+          <h2 className="text-xl font-semibold text-[#1D1D1F] tracking-tight flex items-center gap-2 mt-1">
+            <Boxes className="w-5 h-5 text-[#1D1D1F]" />
             Activos Fijos (Libro 7.1), Kardex (Libro 13.1) & Prorrata IGV
           </h2>
-          <p className="text-[11px] text-[#4B5563] mt-0.5">
+          <p className="text-[12px] text-[#6E6E73] mt-0.5">
             Depreciación financiera (NIC 16) vs tributaria (LIR Art. 22), control valorado de existencias (Promedio/PEPS) y prorrata de crédito fiscal común.
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#111827] pb-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('activos')}
-          className={`flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'activos'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <Building2 className="w-3.5 h-3.5" />
-          Activos Fijos & Depreciación (Libro 7.1)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('kardex')}
-          className={`flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'kardex'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <Package className="w-3.5 h-3.5" />
-          Kardex Valorado (Libro 13.1)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('prorrata')}
-          className={`flex items-center gap-2 px-3 py-1.5 text-[11px] font-semibold border rounded-none transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'prorrata'
-              ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-              : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <Percent className="w-3.5 h-3.5" />
-          Prorrata Crédito Fiscal IGV (Art. 23 LIGV)
-        </button>
-      </div>
+      <PestanasTexto<'activos' | 'kardex' | 'prorrata'>
+        ariaLabel="Secciones de Activos Fijos, Kardex y Prorrata"
+        activa={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { id: 'activos', label: 'Activos Fijos & Depreciación (Libro 7.1)' },
+          { id: 'kardex', label: 'Kardex Valorado (Libro 13.1)' },
+          { id: 'prorrata', label: 'Prorrata Crédito Fiscal IGV (Art. 23 LIGV)' },
+        ]}
+      />
 
       {/* ==================================================================== */}
       {/* TAB 1: ACTIVOS FIJOS */}
@@ -271,52 +245,52 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
         <div className="space-y-6">
           {/* Card Resumen Depreciación */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-              <span className="text-[11px] text-[#4B5563] font-semibold block">Activos en Explotación</span>
+            <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+              <span className="text-[11px] text-[#6E6E73] font-medium block">Activos en Explotación</span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-bold font-mono tabular-nums text-[#111827]">{activosQuery.data?.length || 0}</span>
-                <span className="text-[11px] text-[#4B5563]">bienes</span>
+                <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F]">{activosQuery.data?.length || 0}</span>
+                <span className="text-[11px] text-[#6E6E73]">bienes</span>
               </div>
-              <span className="text-[11px] text-[#4B5563] font-medium block mt-1">Tasa LIR promedio: 18.5%</span>
+              <span className="text-[11px] text-[#6E6E73] font-normal block mt-1">Tasa LIR promedio: 18.5%</span>
             </div>
 
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-              <span className="text-[11px] text-[#4B5563] font-semibold block">Deprec. Financiera Mes</span>
+            <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+              <span className="text-[11px] text-[#6E6E73] font-medium block">Deprec. Financiera Mes</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-2xl font-bold font-mono tabular-nums text-[#111827]">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F]">
                   S/ {(deprecQuery.data?.totalDepreciacionFinanciera || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                 </span>
               </div>
-              <span className="text-[11px] text-[#4B5563] block mt-1">NIC 16 / NIIF</span>
+              <span className="text-[11px] text-[#6E6E73] block mt-1">NIC 16 / NIIF</span>
             </div>
 
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-              <span className="text-[11px] text-[#4B5563] font-semibold block">Deprec. Tributaria Mes</span>
+            <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+              <span className="text-[11px] text-[#6E6E73] font-medium block">Deprec. Tributaria Mes</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-2xl font-bold font-mono tabular-nums text-[#111827]">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F]">
                   S/ {(deprecQuery.data?.totalDepreciacionTributaria || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                 </span>
               </div>
-              <span className="text-[11px] text-[#4B5563] block mt-1">Art. 22 Regl. LIR</span>
+              <span className="text-[11px] text-[#6E6E73] block mt-1">Art. 22 Regl. LIR</span>
             </div>
 
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-4">
-              <span className="text-[11px] text-[#4B5563] font-semibold block">IR Diferido (NIC 12)</span>
+            <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4">
+              <span className="text-[11px] text-[#6E6E73] font-medium block">IR Diferido (NIC 12)</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-2xl font-bold font-mono tabular-nums text-[#111827]">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F]">
                   S/ {(deprecQuery.data?.totalIrDiferido || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                 </span>
               </div>
-              <span className="text-[11px] text-[#4B5563] block mt-1">Tasa 29.5% s/ Dif. Temporal</span>
+              <span className="text-[11px] text-[#6E6E73] block mt-1">Tasa 29.5% s/ Dif. Temporal</span>
             </div>
           </div>
 
           {/* Action Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 rounded-none border border-[#111827]">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 rounded-lg border border-black/[0.08]">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setIsModalActivoOpen(true)}
-                className="px-3.5 py-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Registrar Nuevo Activo
@@ -324,7 +298,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
               <button
                 onClick={handleGenerarAsientoDepreciacion}
                 disabled={generarDeprecMutation.isPending}
-                className="px-3.5 py-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 {generarDeprecMutation.isPending ? 'Contabilizando...' : 'Contabilizar Depreciación (Subdiario 08)'}
@@ -333,64 +307,64 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
             <button
               onClick={handleDescargarPle71}
-              className="px-3.5 py-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#111827]" />
+              <Download className="w-3.5 h-3.5 text-[#6E6E73]" />
               Descargar PLE Libro 7.1 (.txt)
             </button>
           </div>
 
           {/* Tabla de Activos */}
-          <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
-            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-[#111827] flex items-center justify-between">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-bold text-[#111827]">Catálogo de Propiedades, Planta y Equipo (Libro 7.1)</h4>
-                <p className="text-[11px] text-[#4B5563]">Control de vida útil, cuentas PCGE, depreciación acumulada y valor neto en libros.</p>
+                <h4 className="text-sm font-semibold text-[#1D1D1F]">Catálogo de Propiedades, Planta y Equipo (Libro 7.1)</h4>
+                <p className="text-[11px] text-[#6E6E73]">Control de vida útil, cuentas PCGE, depreciación acumulada y valor neto en libros.</p>
               </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse bg-[#FFFFFF]">
-                <thead className="bg-[#FFFFFF] text-[#111827] font-bold uppercase text-[10.5px] border-b border-[#111827]">
+                <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium text-[11px] border-b border-black/[0.08]">
                   <tr>
-                    <th className="p-2.5">Código</th>
-                    <th className="p-2.5">Descripción</th>
-                    <th className="p-2.5">Categoría</th>
-                    <th className="p-2.5">Cta PCGE</th>
-                    <th className="p-2.5 text-right">Valor Adq. (S/)</th>
-                    <th className="p-2.5 text-center">Tasa LIR</th>
-                    <th className="p-2.5 text-right">Deprec. Acum.</th>
-                    <th className="p-2.5 text-right">Valor Neto Libros</th>
-                    <th className="p-2.5 text-center">Estado</th>
+                    <th className="py-2.5 px-3 font-medium">Código</th>
+                    <th className="py-2.5 px-3 font-medium">Descripción</th>
+                    <th className="py-2.5 px-3 font-medium">Categoría</th>
+                    <th className="py-2.5 px-3 font-medium">Cta PCGE</th>
+                    <th className="py-2.5 px-3 text-right font-medium">Valor Adq. (S/)</th>
+                    <th className="py-2.5 px-3 text-center font-medium">Tasa LIR</th>
+                    <th className="py-2.5 px-3 text-right font-medium">Deprec. Acum.</th>
+                    <th className="py-2.5 px-3 text-right font-medium">Valor Neto Libros</th>
+                    <th className="py-2.5 px-3 text-center font-medium">Estado</th>
                   </tr>
                 </thead>
-                <tbody className="font-mono text-[11px]">
+                <tbody className="font-mono text-[12px]">
                   {activosQuery.data?.map((a) => (
-                    <tr key={a.id} className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="p-2.5 font-bold text-[#111827]">{a.codigoActivo}</td>
-                      <td className="p-2.5 font-sans font-medium text-[#111827]">{a.descripcion}</td>
-                      <td className="p-2.5 font-sans text-[#4B5563] flex items-center gap-1.5">
+                    <tr key={a.id} className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">{a.codigoActivo}</td>
+                      <td className="py-2.5 px-3 font-sans font-medium text-[#1D1D1F]">{a.descripcion}</td>
+                      <td className="py-2.5 px-3 font-sans text-[#6E6E73] flex items-center gap-1.5">
                         {getCategoriaIcon(a.categoria)}
-                        <span className="text-[11px] capitalize">{a.categoria.toLowerCase()}</span>
+                        <span className="text-[12px] capitalize">{a.categoria.toLowerCase()}</span>
                       </td>
-                      <td className="p-2.5 text-[#111827] font-semibold">{a.cuentaActivoPCGE}</td>
-                      <td className="p-2.5 text-right tabular-nums text-[#111827] font-medium">
+                      <td className="py-2.5 px-3 text-[#1D1D1F] font-medium">{a.cuentaActivoPCGE}</td>
+                      <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">
                         S/ {a.valorAdquisicionSoles.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="p-2.5 text-center tabular-nums text-[#111827] font-sans font-medium">
+                      <td className="py-2.5 px-3 text-center tabular-nums text-[#1D1D1F] font-sans">
                         {a.tasaDepreciacionTributariaAnual}%
                       </td>
-                      <td className="p-2.5 text-right tabular-nums text-[#4B5563]">
+                      <td className="py-2.5 px-3 text-right tabular-nums text-[#6E6E73]">
                         S/ {a.depreciacionAcumuladaTributaria.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="p-2.5 text-right tabular-nums font-bold text-[#111827]">
+                      <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#1D1D1F]">
                         S/ {a.valorNetoEnLibrosTributario.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="p-2.5 text-center">
-                        <span className={`px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] border ${
+                      <td className="py-2.5 px-3 text-center">
+                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                           a.estado === 'BAJA'
-                            ? 'border-[#B91C1C] text-[#B91C1C]'
-                            : 'border-[#111827] text-[#111827]'
+                            ? 'bg-[#FEF2F2] border-[#EF4444]/25 text-[#B91C1C]'
+                            : 'bg-black/[0.04] border-black/[0.08] text-[#1D1D1F]'
                         }`}>
                           {a.estado}
                         </span>
@@ -399,7 +373,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
                   ))}
                   {(!activosQuery.data || activosQuery.data.length === 0) && (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-[#4B5563] font-sans text-[11px]">
+                      <td colSpan={9} className="p-8 text-center text-[#6E6E73] font-sans text-[12px]">
                         No hay activos fijos registrados en el catálogo. Haga clic en "Registrar Nuevo Activo".
                       </td>
                     </tr>
@@ -417,13 +391,13 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
       {activeTab === 'kardex' && (
         <div className="space-y-6">
           {/* Card Resumen Kardex */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#FFFFFF] p-4 rounded-none border border-[#111827]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#FFFFFF] p-4 rounded-lg border border-black/[0.08]">
             <div className="flex items-center gap-3">
-              <label className="text-[11px] font-bold text-[#111827]">Producto a Inspeccionar:</label>
+              <label className="text-[12px] font-medium text-[#1D1D1F]">Producto a Inspeccionar:</label>
               <select
                 value={selectedProduct}
                 onChange={(e) => setSelectedProdId(e.target.value)}
-                className="text-[11px] bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5 font-medium text-[#111827] focus:outline-none"
+                className="text-[12px] bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-normal text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
               >
                 {productosQuery.data?.map(p => (
                   <option key={p.id} value={p.id}>
@@ -436,14 +410,14 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setIsModalProdOpen(true)}
-                className="px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Nuevo Producto
               </button>
               <button
                 onClick={() => setIsModalMovOpen(true)}
-                className="px-3 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 Registrar Movimiento
@@ -451,16 +425,16 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
               <button
                 onClick={handleGenerarAsientoCostoVentas}
                 disabled={generarCvMutation.isPending}
-                className="px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 Contabilizar Costo de Ventas (69 vs 20)
               </button>
               <button
                 onClick={handleDescargarPle131}
-                className="px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3.5 h-3.5 text-[#6E6E73]" />
                 PLE 13.1 (.txt)
               </button>
             </div>
@@ -468,34 +442,34 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
           {/* Tarjeta de Kardex del Producto */}
           {tarjetaQuery.data && (
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none overflow-hidden">
-              <div className="px-4 py-3 bg-[#FFFFFF] border-b border-[#111827] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+              <div className="px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-[#111827]">
+                    <span className="text-sm font-semibold text-[#1D1D1F]">
                       [{tarjetaQuery.data.producto.codigoProducto}] {tarjetaQuery.data.producto.descripcion}
                     </span>
-                    <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
                       {tarjetaQuery.data.producto.metodoValuacion}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#6E6E73]">
                     Unidad: {tarjetaQuery.data.producto.unidadMedidaSUNAT} | Cuenta PCGE: {tarjetaQuery.data.producto.cuentaExistenciasPCGE}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4 text-[11px] font-mono tabular-nums">
+                <div className="flex items-center gap-4 text-[12px] font-mono tabular-nums">
                   <div>
-                    <span className="text-[10px] text-[#4B5563] block font-sans">Stock Físico:</span>
-                    <span className="font-bold text-[#111827]">{tarjetaQuery.data.producto.stockActual} unid</span>
+                    <span className="text-[10px] text-[#6E6E73] block font-sans">Stock Físico:</span>
+                    <span className="font-semibold text-[#1D1D1F]">{tarjetaQuery.data.producto.stockActual} unid</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#4B5563] block font-sans">Costo Unitario:</span>
-                    <span className="font-bold text-[#111827]">S/ {tarjetaQuery.data.producto.costoUnitarioActual.toFixed(4)}</span>
+                    <span className="text-[10px] text-[#6E6E73] block font-sans">Costo Unitario:</span>
+                    <span className="font-semibold text-[#1D1D1F]">S/ {tarjetaQuery.data.producto.costoUnitarioActual.toFixed(4)}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-[#4B5563] block font-sans">Saldo Valorado:</span>
-                    <span className="font-bold text-[#111827]">S/ {tarjetaQuery.data.saldoFinalValorado.toFixed(2)}</span>
+                    <span className="text-[10px] text-[#6E6E73] block font-sans">Saldo Valorado:</span>
+                    <span className="font-semibold text-[#1D1D1F]">S/ {tarjetaQuery.data.saldoFinalValorado.toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -503,52 +477,52 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
               {/* Tabla de Movimientos Kardex */}
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse bg-[#FFFFFF]">
-                  <thead className="bg-[#FFFFFF] text-[#111827] font-bold uppercase text-[10.5px] border-b border-[#111827]">
+                  <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium text-[11px] border-b border-black/[0.08]">
                     <tr>
-                      <th rowSpan={2} className="p-2.5 border-r border-[#111827]">Fecha</th>
-                      <th rowSpan={2} className="p-2.5 border-r border-[#111827]">Operación</th>
-                      <th colSpan={3} className="p-2 text-center bg-[#FFFFFF] text-[#111827] border-r border-[#111827]">ENTRADAS</th>
-                      <th colSpan={3} className="p-2 text-center bg-[#FFFFFF] text-[#111827] border-r border-[#111827]">SALIDAS</th>
-                      <th colSpan={3} className="p-2 text-center bg-[#FFFFFF] text-[#111827]">SALDO FINAL</th>
+                      <th rowSpan={2} className="py-2.5 px-3 font-medium">Fecha</th>
+                      <th rowSpan={2} className="py-2.5 px-3 font-medium">Operación</th>
+                      <th colSpan={3} className="py-2 px-3 text-center text-[#6E6E73] font-medium">Entradas</th>
+                      <th colSpan={3} className="py-2 px-3 text-center text-[#6E6E73] font-medium">Salidas</th>
+                      <th colSpan={3} className="py-2 px-3 text-center text-[#6E6E73] font-medium">Saldo Final</th>
                     </tr>
-                    <tr className="border-t border-[#111827]">
-                      <th className="p-2 text-right bg-[#FFFFFF]">Cant</th>
-                      <th className="p-2 text-right bg-[#FFFFFF]">C.U.</th>
-                      <th className="p-2 text-right bg-[#FFFFFF] border-r border-[#111827]">Total (S/)</th>
-                      <th className="p-2 text-right bg-[#FFFFFF]">Cant</th>
-                      <th className="p-2 text-right bg-[#FFFFFF]">C.U.</th>
-                      <th className="p-2 text-right bg-[#FFFFFF] border-r border-[#111827]">Total (S/)</th>
-                      <th className="p-2 text-right bg-[#FFFFFF]">Cant</th>
-                      <th className="p-2 text-right bg-[#FFFFFF]">C.U.</th>
-                      <th className="p-2 text-right bg-[#FFFFFF]">Total (S/)</th>
+                    <tr className="border-t border-black/[0.06]">
+                      <th className="py-2 px-3 text-right font-medium">Cant</th>
+                      <th className="py-2 px-3 text-right font-medium">C.U.</th>
+                      <th className="py-2 px-3 text-right font-medium">Total (S/)</th>
+                      <th className="py-2 px-3 text-right font-medium">Cant</th>
+                      <th className="py-2 px-3 text-right font-medium">C.U.</th>
+                      <th className="py-2 px-3 text-right font-medium">Total (S/)</th>
+                      <th className="py-2 px-3 text-right font-medium">Cant</th>
+                      <th className="py-2 px-3 text-right font-medium">C.U.</th>
+                      <th className="py-2 px-3 text-right font-medium">Total (S/)</th>
                     </tr>
                   </thead>
-                  <tbody className="font-mono text-[11px]">
+                  <tbody className="font-mono text-[12px]">
                     {tarjetaQuery.data.movimientos.map((m) => (
-                      <tr key={m.id} className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                        <td className="p-2.5 border-r border-[#E5E7EB] text-[#111827]">{m.fecha}</td>
-                        <td className="p-2.5 border-r border-[#E5E7EB] font-sans text-[#4B5563] text-[11px]">{m.glosa}</td>
+                      <tr key={m.id} className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                        <td className="py-2.5 px-3 text-[#1D1D1F]">{m.fecha}</td>
+                        <td className="py-2.5 px-3 font-sans text-[#6E6E73] text-[12px]">{m.glosa}</td>
                         {/* ENTRADAS */}
-                        <td className="p-2 text-right tabular-nums text-[#111827]">{m.cantidadEntrada > 0 ? m.cantidadEntrada : '-'}</td>
-                        <td className="p-2 text-right tabular-nums text-[#4B5563]">{m.costoUnitarioEntrada > 0 ? m.costoUnitarioEntrada.toFixed(4) : '-'}</td>
-                        <td className="p-2 text-right tabular-nums font-medium text-[#111827] border-r border-[#E5E7EB]">
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">{m.cantidadEntrada > 0 ? m.cantidadEntrada : '-'}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#6E6E73]">{m.costoUnitarioEntrada > 0 ? m.costoUnitarioEntrada.toFixed(4) : '-'}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#1D1D1F]">
                           {m.costoTotalEntrada > 0 ? m.costoTotalEntrada.toFixed(2) : '-'}
                         </td>
                         {/* SALIDAS */}
-                        <td className="p-2 text-right tabular-nums text-[#111827]">{m.cantidadSalida > 0 ? m.cantidadSalida : '-'}</td>
-                        <td className="p-2 text-right tabular-nums text-[#4B5563]">{m.costoUnitarioSalida > 0 ? m.costoUnitarioSalida.toFixed(4) : '-'}</td>
-                        <td className="p-2 text-right tabular-nums font-medium text-[#111827] border-r border-[#E5E7EB]">
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">{m.cantidadSalida > 0 ? m.cantidadSalida : '-'}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#6E6E73]">{m.costoUnitarioSalida > 0 ? m.costoUnitarioSalida.toFixed(4) : '-'}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#1D1D1F]">
                           {m.costoTotalSalida > 0 ? m.costoTotalSalida.toFixed(2) : '-'}
                         </td>
                         {/* SALDOS */}
-                        <td className="p-2 text-right tabular-nums font-bold text-[#111827]">{m.saldoCantidad}</td>
-                        <td className="p-2 text-right tabular-nums text-[#4B5563]">{m.saldoCostoUnitario.toFixed(4)}</td>
-                        <td className="p-2 text-right tabular-nums font-bold text-[#111827]">{m.saldoCostoTotal.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#1D1D1F]">{m.saldoCantidad}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#6E6E73]">{m.saldoCostoUnitario.toFixed(4)}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#1D1D1F]">{m.saldoCostoTotal.toFixed(2)}</td>
                       </tr>
                     ))}
                     {tarjetaQuery.data.movimientos.length === 0 && (
                       <tr>
-                        <td colSpan={11} className="p-8 text-center text-[#4B5563] font-sans text-[11px]">
+                        <td colSpan={11} className="p-8 text-center text-[#6E6E73] font-sans text-[12px]">
                           No hay movimientos registrados para este producto. Registre una entrada inicial o compra.
                         </td>
                       </tr>
@@ -569,78 +543,78 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
           {prorrataQuery.data && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Coeficiente */}
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 space-y-4">
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 space-y-4">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-none text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/[0.04] text-[#6E6E73] border border-black/[0.08]">
                     Art. 23 TUO Ley del IGV
                   </span>
-                  <span className="text-[11px] text-[#4B5563] font-mono">Regla de Prorrata</span>
+                  <span className="text-[11px] text-[#6E6E73] font-mono">Regla de Prorrata</span>
                 </div>
-                <h3 className="text-base font-bold text-[#111827]">Determinación del Coeficiente de Prorrata</h3>
-                <p className="text-[11px] text-[#4B5563] leading-relaxed">
+                <h3 className="text-base font-semibold text-[#1D1D1F]">Determinación del Coeficiente de Prorrata</h3>
+                <p className="text-[12px] text-[#6E6E73] leading-relaxed">
                   Para contribuyentes que realizan simultáneamente operaciones gravadas y operaciones no gravadas (exoneradas o inafectas) con adquisiciones de destino común (Tipo 2).
                 </p>
 
-                <div className="p-4 bg-[#FFFFFF] rounded-none space-y-3 font-mono text-[11px] border border-[#111827]">
+                <div className="p-4 bg-[#FAFAFB] rounded-md space-y-3 font-mono text-[12px] border border-black/[0.06]">
                   <div className="flex justify-between">
-                    <span className="text-[#4B5563] font-sans">Ventas Gravadas del Período:</span>
-                    <span className="font-bold tabular-nums text-[#111827]">S/ {prorrataQuery.data.ventasGravadas.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-[#6E6E73] font-sans">Ventas Gravadas del Período:</span>
+                    <span className="font-medium tabular-nums text-[#1D1D1F]">S/ {prorrataQuery.data.ventasGravadas.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#4B5563] font-sans">Ventas No Gravadas (Exoneradas/Inafectas):</span>
-                    <span className="font-bold tabular-nums text-[#111827]">S/ {prorrataQuery.data.ventasNoGravadas.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-[#6E6E73] font-sans">Ventas No Gravadas (Exoneradas/Inafectas):</span>
+                    <span className="font-medium tabular-nums text-[#1D1D1F]">S/ {prorrataQuery.data.ventasNoGravadas.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between pt-2 border-t border-[#111827] border-b-[3px] border-double border-[#111827] pb-1 font-bold text-[#111827]">
+                  <div className="flex justify-between pt-2.5 border-t border-black/[0.08] font-semibold text-[#1D1D1F]">
                     <span className="font-sans">Ventas Totales:</span>
                     <span className="tabular-nums">S/ {prorrataQuery.data.ventasTotales.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-4 bg-[#FFFFFF] border border-[#111827] rounded-none">
+                <div className="flex items-center justify-between p-4 bg-[#FFFFFF] border border-black/[0.08] rounded-md">
                   <div>
-                    <span className="text-[11px] font-bold text-[#111827] block">Coeficiente de Prorrata Obtenido:</span>
-                    <span className="text-[11px] text-[#4B5563]">Factor aplicable al crédito fiscal</span>
+                    <span className="text-[12px] font-semibold text-[#1D1D1F] block">Coeficiente de Prorrata Obtenido:</span>
+                    <span className="text-[11px] text-[#6E6E73]">Factor aplicable al crédito fiscal</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-2xl font-bold font-mono tabular-nums text-[#111827]">{prorrataQuery.data.coeficienteProrrata}</span>
-                    <span className="text-[11px] font-bold tabular-nums text-[#4B5563] block">({prorrataQuery.data.porcentajeProrrata}%)</span>
+                    <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F]">{prorrataQuery.data.coeficienteProrrata}</span>
+                    <span className="text-[11px] font-medium tabular-nums text-[#6E6E73] block">({prorrataQuery.data.porcentajeProrrata}%)</span>
                   </div>
                 </div>
               </div>
 
               {/* Distribución del IGV */}
-              <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-5 space-y-4">
-                <h3 className="text-base font-bold text-[#111827]">Distribución de Compras de Destino Común (Tipo 2)</h3>
-                <p className="text-[11px] text-[#4B5563] leading-relaxed">
+              <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 space-y-4">
+                <h3 className="text-base font-semibold text-[#1D1D1F]">Distribución de Compras de Destino Común (Tipo 2)</h3>
+                <p className="text-[12px] text-[#6E6E73] leading-relaxed">
                   El IGV de las adquisiciones comunes se segrega: el porcentaje admitido se utiliza como crédito fiscal y la porción no admitida se deduce como gasto o costo para el Impuesto a la Renta.
                 </p>
 
-                <div className="space-y-3 text-[11px]">
-                  <div className="flex justify-between p-3 rounded-none bg-[#FFFFFF] border border-[#111827] font-mono">
-                    <span className="font-sans text-[#4B5563]">Base Imponible Común (Tipo 2):</span>
-                    <span className="font-bold tabular-nums text-[#111827]">S/ {prorrataQuery.data.totalBaseComprasDestinoComun.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
+                <div className="space-y-3 text-[12px]">
+                  <div className="flex justify-between p-3 rounded-md bg-[#FAFAFB] border border-black/[0.06] font-mono">
+                    <span className="font-sans text-[#6E6E73]">Base Imponible Común (Tipo 2):</span>
+                    <span className="font-medium tabular-nums text-[#1D1D1F]">S/ {prorrataQuery.data.totalBaseComprasDestinoComun.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
                   </div>
-                  <div className="flex justify-between p-3 rounded-none bg-[#FFFFFF] border border-[#111827] font-mono">
-                    <span className="font-sans text-[#4B5563]">IGV Total Común (18%):</span>
-                    <span className="font-bold tabular-nums text-[#111827]">S/ {prorrataQuery.data.totalIgvDestinoComun.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
+                  <div className="flex justify-between p-3 rounded-md bg-[#FAFAFB] border border-black/[0.06] font-mono">
+                    <span className="font-sans text-[#6E6E73]">IGV Total Común (18%):</span>
+                    <span className="font-medium tabular-nums text-[#1D1D1F]">S/ {prorrataQuery.data.totalIgvDestinoComun.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</span>
                   </div>
 
-                  <div className="p-3 rounded-none bg-[#FFFFFF] border border-[#111827] flex justify-between font-mono">
+                  <div className="p-3 rounded-md bg-[#FFFFFF] border border-black/[0.08] flex justify-between font-mono">
                     <div>
-                      <span className="font-sans font-bold text-[#111827] block">Crédito Fiscal Admitido ({prorrataQuery.data.porcentajeProrrata}%):</span>
-                      <span className="text-[10px] text-[#4B5563] font-sans">A deducir en la casilla 107 del PDT 621</span>
+                      <span className="font-sans font-semibold text-[#1D1D1F] block">Crédito Fiscal Admitido ({prorrataQuery.data.porcentajeProrrata}%):</span>
+                      <span className="text-[11px] text-[#6E6E73] font-sans">A deducir en la casilla 107 del PDT 621</span>
                     </div>
-                    <span className="font-bold tabular-nums text-base text-[#111827]">
+                    <span className="font-semibold tabular-nums text-base text-[#1D1D1F]">
                       S/ {prorrataQuery.data.igvCreditoFiscalPermitido.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-none bg-[#FFFFFF] border border-[#111827] flex justify-between font-mono">
+                  <div className="p-3 rounded-md bg-[#FFFFFF] border border-black/[0.08] flex justify-between font-mono">
                     <div>
-                      <span className="font-sans font-bold text-[#111827] block">IGV Gasto / Costo No Admitido:</span>
-                      <span className="text-[10px] text-[#4B5563] font-sans">Transferido a Cuenta PCGE 6411 (Gasto Deducible LIR)</span>
+                      <span className="font-sans font-semibold text-[#1D1D1F] block">IGV Gasto / Costo No Admitido:</span>
+                      <span className="text-[11px] text-[#6E6E73] font-sans">Transferido a Cuenta PCGE 6411 (Gasto Deducible LIR)</span>
                     </div>
-                    <span className="font-bold tabular-nums text-base text-[#111827]">
+                    <span className="font-semibold tabular-nums text-base text-[#1D1D1F]">
                       S/ {prorrataQuery.data.igvGastoCostoNoAdmitido.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -654,42 +628,42 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
       {/* Modal Registrar Activo Fijo */}
       {isModalActivoOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full overflow-hidden border border-[#111827]">
-            <div className="px-4 py-3 border-b border-[#111827] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#111827]">Alta de Activo Fijo (Libro 7.1)</h3>
-              <button onClick={() => setIsModalActivoOpen(false)} className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 border border-[#111827] rounded-none text-[11px] cursor-pointer">✕</button>
+          <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
+            <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#1D1D1F]">Alta de Activo Fijo (Libro 7.1)</h3>
+              <button onClick={() => setIsModalActivoOpen(false)} className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2 py-1 rounded-md text-[12px] cursor-pointer">✕</button>
             </div>
-            <form onSubmit={handleCrearActivo} className="p-4 space-y-4 text-[11px]">
+            <form onSubmit={handleCrearActivo} className="p-4 space-y-4 text-[12px]">
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Código de Activo / Placa / Serie:</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Código de Activo / Placa / Serie:</label>
                 <input
                   type="text"
                   value={codigoActivo}
                   onChange={(e) => setCodigoActivo(e.target.value)}
                   placeholder="Ej: ACT-001 o LAPTOP-DELL-01"
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-mono text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                   required
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Descripción del Bien:</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Descripción del Bien:</label>
                 <input
                   type="text"
                   value={descripcionActivo}
                   onChange={(e) => setDescripcionActivo(e.target.value)}
                   placeholder="Ej: Laptop Dell XPS 15 32GB RAM"
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                   required
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Categoría / Tipo de Bien LIR:</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Categoría / Tipo de Bien LIR:</label>
                 <select
                   value={categoriaActivo}
                   onChange={(e) => setCategoriaActivo(e.target.value as any)}
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 >
                   <option value="EQUIPOS_COMPUTO">Equipos de Cómputo (25% anual LIR)</option>
                   <option value="VEHICULOS">Vehículos de Transporte (20% anual LIR)</option>
@@ -701,39 +675,39 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-[#111827] block mb-1">Fecha Adquisición:</label>
+                  <label className="font-medium text-[#1D1D1F] block mb-1">Fecha Adquisición:</label>
                   <input
                     type="date"
                     value={fechaAdquisicion}
                     onChange={(e) => setFechaAdquisicion(e.target.value)}
-                    className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono text-[#111827] focus:outline-none"
+                    className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-mono text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-[#111827] block mb-1">Valor Adquisición (S/):</label>
+                  <label className="font-medium text-[#1D1D1F] block mb-1">Valor Adquisición (S/):</label>
                   <input
                     type="number"
                     step="0.01"
                     value={valorAdquisicion}
                     onChange={(e) => setValorAdquisicion(Number(e.target.value))}
-                    className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono tabular-nums text-right text-[#111827] focus:outline-none"
+                    className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-mono tabular-nums text-right text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                     required
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#111827]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
                 <button
                   type="button"
                   onClick={() => setIsModalActivoOpen(false)}
-                  className="px-4 py-1.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none text-[11px] font-semibold cursor-pointer"
+                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
+                  className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
                 >
                   Registrar Activo
                 </button>
@@ -746,42 +720,42 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
       {/* Modal Registrar Producto Kardex */}
       {isModalProdOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full overflow-hidden border border-[#111827]">
-            <div className="px-4 py-3 border-b border-[#111827] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#111827]">Nuevo Producto / Existencia (Libro 13.1)</h3>
-              <button onClick={() => setIsModalProdOpen(false)} className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 border border-[#111827] rounded-none text-[11px] cursor-pointer">✕</button>
+          <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
+            <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#1D1D1F]">Nuevo Producto / Existencia (Libro 13.1)</h3>
+              <button onClick={() => setIsModalProdOpen(false)} className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2 py-1 rounded-md text-[12px] cursor-pointer">✕</button>
             </div>
-            <form onSubmit={handleCrearProducto} className="p-4 space-y-4 text-[11px]">
+            <form onSubmit={handleCrearProducto} className="p-4 space-y-4 text-[12px]">
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Código del Producto (SKU):</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Código del Producto (SKU):</label>
                 <input
                   type="text"
                   value={codigoProd}
                   onChange={(e) => setCodigoProd(e.target.value)}
                   placeholder="Ej: PROD-001 o MFR-550"
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-mono text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                   required
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Descripción Comercial:</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Descripción Comercial:</label>
                 <input
                   type="text"
                   value={descProd}
                   onChange={(e) => setDescProd(e.target.value)}
                   placeholder="Ej: Resma Papel Bond A4 75g"
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                   required
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Unidad de Medida SUNAT (Tabla 6):</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Unidad de Medida SUNAT (Tabla 6):</label>
                 <select
                   value={umProd}
                   onChange={(e) => setUmProd(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 >
                   <option value="NIU">NIU — Unidades</option>
                   <option value="KGM">KGM — Kilogramos</option>
@@ -791,17 +765,17 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
                 </select>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#111827]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
                 <button
                   type="button"
                   onClick={() => setIsModalProdOpen(false)}
-                  className="px-4 py-1.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none text-[11px] font-semibold cursor-pointer"
+                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
+                  className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
                 >
                   Guardar Producto
                 </button>
@@ -814,18 +788,18 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
       {/* Modal Registrar Movimiento Kardex */}
       {isModalMovOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full overflow-hidden border border-[#111827]">
-            <div className="px-4 py-3 border-b border-[#111827] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#111827]">Registrar Entrada / Salida en Kardex</h3>
-              <button onClick={() => setIsModalMovOpen(false)} className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 border border-[#111827] rounded-none text-[11px] cursor-pointer">✕</button>
+          <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
+            <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#1D1D1F]">Registrar Entrada / Salida en Kardex</h3>
+              <button onClick={() => setIsModalMovOpen(false)} className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2 py-1 rounded-md text-[12px] cursor-pointer">✕</button>
             </div>
-            <form onSubmit={handleRegistrarMovimiento} className="p-4 space-y-4 text-[11px]">
+            <form onSubmit={handleRegistrarMovimiento} className="p-4 space-y-4 text-[12px]">
               <div>
-                <label className="font-semibold text-[#111827] block mb-1">Tipo de Movimiento:</label>
+                <label className="font-medium text-[#1D1D1F] block mb-1">Tipo de Movimiento:</label>
                 <select
                   value={tipoOperacionMov}
                   onChange={(e) => setTipoOperacionMov(e.target.value)}
-                  className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 text-[#111827] focus:outline-none"
+                  className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 >
                   <option value="02">02 — Compra / Ingreso a Almacén</option>
                   <option value="16">16 — Saldo Inicial de Inventario</option>
@@ -836,18 +810,18 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-[#111827] block mb-1">Cantidad:</label>
+                  <label className="font-medium text-[#1D1D1F] block mb-1">Cantidad:</label>
                   <input
                     type="number"
                     step="1"
                     value={cantMov}
                     onChange={(e) => setCantMov(Number(e.target.value))}
-                    className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono tabular-nums text-right text-[#111827] focus:outline-none"
+                    className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-mono tabular-nums text-right text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-[#111827] block mb-1">Costo Unitario (S/):</label>
+                  <label className="font-medium text-[#1D1D1F] block mb-1">Costo Unitario (S/):</label>
                   <input
                     type="number"
                     step="0.01"
@@ -855,22 +829,22 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
                     value={cuMov}
                     onChange={(e) => setCuMov(Number(e.target.value))}
                     placeholder={tipoOperacionMov === '01' ? 'Automático por promedio' : ''}
-                    className="w-full bg-[#FFFFFF] border border-[#111827] rounded-none p-2 font-mono tabular-nums text-right text-[#111827] focus:outline-none disabled:opacity-50"
+                    className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 font-mono tabular-nums text-right text-[#1D1D1F] focus:outline-none focus:border-black/[0.30] disabled:opacity-50"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#111827]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
                 <button
                   type="button"
                   onClick={() => setIsModalMovOpen(false)}
-                  className="px-4 py-1.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] hover:bg-[#F3F4F6] rounded-none text-[11px] font-semibold cursor-pointer"
+                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
+                  className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
                 >
                   Procesar Movimiento
                 </button>

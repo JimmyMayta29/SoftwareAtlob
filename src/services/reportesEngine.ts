@@ -6,6 +6,7 @@ import {
 import type { EstandarReportDefinition } from './reports/formato_estandar/formatoEstandarEngine';
 import { AsientoContable, EmpresaCliente } from '../types';
 import { buscarCuentaPCGE } from '../data/pcgeAccounts';
+import { compararCodigoPcge } from '../../server/utils/pcgeOrden';
 
 export const NOMBRES_SUBDIARIOS: Record<string, string> = {
   '00': 'ASIENTO DE APERTURA / REAPERTURA',
@@ -240,10 +241,10 @@ export function calcularHojaTrabajo10Columnas(
     }
   }
 
-  // Filtrar solo cuentas con movimiento (> 0) y ordenar numéricamente
+  // Filtrar solo cuentas con movimiento (> 0) y ordenar jerárquicamente por clase PCGE (10 a 99)
   const cuentasConMov = Array.from(sumasMap.entries())
     .filter(([_, s]) => s.debe > 0 || s.haber > 0)
-    .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+    .sort((a, b) => compararCodigoPcge(a[0], b[0]));
 
   const filas: FilaHojaTrabajo10Col[] = [];
 

@@ -56,7 +56,8 @@ const suites: SuitePrueba[] = [
   { name: 'Conciliación Bancaria V2 (Fase 2: Importación, Perfiles, Seguridad y Clasificador)', path: 'server/tests/test_conciliacion_v2_fase2.ts', args: ['--solo-unitarias'] },
   { name: 'Conciliación Bancaria V2 (Fase 3: Motor de Matching, 1:N, ASIENTO_MANUAL y Desconciliación)', path: 'server/tests/test_conciliacion_v2_fase3.ts', args: ['--solo-unitarias'] },
   { name: 'Conciliación Bancaria V2 (Fase 4: Cartera CxC/CxP, Plantillas, Asientos, Cheques y Control Tributario)', path: 'server/tests/test_conciliacion_v2_fase4.ts', args: ['--solo-unitarias'] },
-  { name: 'Conciliación Bancaria V2 (Fase 6: Cierre Inmutable, Reporte Oficial, PLE 1.2 y Auditoría Dual)', path: 'server/tests/test_conciliacion_v2_fase6.ts', args: ['--solo-unitarias'] }
+  { name: 'Conciliación Bancaria V2 (Fase 6: Cierre Inmutable, Reporte Oficial, PLE 1.2 y Auditoría Dual)', path: 'server/tests/test_conciliacion_v2_fase6.ts', args: ['--solo-unitarias'] },
+  { name: 'Orden Jerárquico PCGE (6 dígitos) y Cabecera Sticky en Modal de Reportes', path: 'server/tests/test_orden_pcge_y_modal_reporte.ts' }
 ];
 
 console.log('========================================================================');

@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
+import { compararCodigoPcge } from '../utils/pcgeOrden';
 import { ASIENTOS_MEMORIA } from './asientoService';
 import { buscarCuentaPCGE, PLAN_CONTABLE_PCGE } from '../../src/data/pcgeAccounts';
 import { empresaRepository } from '../repositories/empresaRepository';
@@ -525,7 +526,7 @@ export const librosEEFFService = {
     let totalSaldoDeudor = Money.create(0);
     let totalSaldoAcreedor = Money.create(0);
 
-    const cuentas = Array.from(cuentasMap.values()).sort((a, b) => a.codigoCuenta.localeCompare(b.codigoCuenta));
+    const cuentas = Array.from(cuentasMap.values()).sort((a, b) => compararCodigoPcge(a.codigoCuenta, b.codigoCuenta));
 
     for (const f of cuentas) {
       const diff = Money.sub(f.totalDebe, f.totalHaber);
@@ -1219,10 +1220,10 @@ export const librosEEFFService = {
       }
     }
 
-    // Filtrar solo cuentas con movimiento (> 0) y ordenar numéricamente por código
+    // Filtrar solo cuentas con movimiento (> 0) y ordenar jerárquicamente por clase PCGE (10 a 99)
     const cuentasConMov = Array.from(cuentasMap.entries())
       .filter(([_, sumas]) => sumas.debe > 0 || sumas.haber > 0)
-      .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+      .sort((a, b) => compararCodigoPcge(a[0], b[0]));
 
     const filas: FilaHojaTrabajo10Col[] = [];
 

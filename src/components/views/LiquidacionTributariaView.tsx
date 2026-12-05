@@ -22,6 +22,7 @@ import Decimal from 'decimal.js';
 import { LiquidacionPDT621, EmpresaCliente, Comprobante } from '../../types';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { VentanaModal } from '../ui/VentanaModal';
+import { AvisoBanner } from '../ui/AvisoBanner';
 import { useToast } from '../../context/ToastContext';
 import {
   exportarResumenPdt621EstandarPdf,
@@ -528,16 +529,16 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
     onChangeInput?: (val: string) => void;
   }> = ({ casilla, monto, ratio, esNegativo, destacado, editable, valueInput, onChangeInput }) => {
     return (
-      <div className="flex items-center w-full h-[23px] border border-[#111827] bg-[#FFFFFF] rounded-none">
+      <div className="flex items-center w-full h-[26px] border border-black/[0.10] bg-[#FFFFFF] rounded-md overflow-hidden">
         {casilla ? (
-          <div className="w-9 h-full flex items-center justify-center font-mono text-[10px] font-bold text-[#111827] bg-[#FFFFFF] border-r border-[#111827] shrink-0 select-none">
+          <div className="w-9 h-full flex items-center justify-center font-mono text-[10px] font-medium text-[#6E6E73] bg-[#FAFAFB] border-r border-black/[0.08] shrink-0 select-none">
             {casilla}
           </div>
         ) : (
-          <div className="w-9 h-full bg-[#FFFFFF] border-r border-[#E5E7EB] shrink-0" />
+          <div className="w-9 h-full bg-[#FAFAFB] border-r border-black/[0.06] shrink-0" />
         )}
 
-        <div className="flex-1 h-full flex items-center justify-end px-1.5 font-mono tabular-nums text-[11px]">
+        <div className="flex-1 h-full flex items-center justify-end px-2 font-mono tabular-nums text-[11px]">
           {editable ? (
             <input
               type="number"
@@ -545,17 +546,17 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
               value={valueInput || ''}
               onChange={(e) => onChangeInput?.(e.target.value)}
               disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-              className="w-full h-full text-right font-mono tabular-nums text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] focus:outline-none"
+              className="w-full h-full text-right font-mono tabular-nums text-[11px] font-medium text-[#1D1D1F] bg-[#FFFFFF] focus:outline-none"
               placeholder="0.00"
             />
           ) : (
             <span
-              className={`truncate font-semibold ${
+              className={`truncate ${
                 esNegativo
-                  ? 'text-[#B91C1C] font-bold'
+                  ? 'text-[#B91C1C] font-semibold'
                   : destacado
-                  ? 'text-[#111827] font-bold'
-                  : 'text-[#111827]'
+                  ? 'text-[#1D1D1F] font-semibold'
+                  : 'text-[#1D1D1F] font-normal'
               }`}
             >
               {ratio !== undefined ? fmtRatio(ratio) : fmt(monto, false)}
@@ -568,63 +569,63 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
 
   // Componente de Encabezado Oficial SUNAT PDT 621 (Idéntico a PDF)
   const EncabezadoOficialSunat: React.FC<{ paginaNum: number }> = ({ paginaNum }) => (
-    <div className="border border-[#111827] bg-[#FFFFFF] rounded-none mb-3 text-[#111827]">
-      <div className="grid grid-cols-12 divide-x divide-[#111827]">
+    <div className="border border-black/[0.08] bg-[#FFFFFF] rounded-lg mb-4 text-[#1D1D1F] overflow-hidden">
+      <div className="grid grid-cols-12 divide-x divide-black/[0.08]">
         {/* Columna Izquierda: Logo SUNAT y 0621 */}
-        <div className="col-span-3 p-2.5 flex flex-col justify-between items-center text-center">
+        <div className="col-span-3 p-3 flex flex-col justify-between items-center text-center bg-[#FAFAFB]">
           <div>
-            <span className="text-base font-black tracking-tight block text-[#111827]">SUNAT</span>
-            <span className="text-[10px] font-bold tracking-tight text-[#4B5563] block">
+            <span className="text-base font-semibold tracking-tight block text-[#1D1D1F]">SUNAT</span>
+            <span className="text-[10px] font-medium tracking-tight text-[#6E6E73] block">
               DECLARACIÓN PAGO
             </span>
           </div>
-          <div className="text-2xl font-black font-mono tracking-widest text-[#111827] my-1">
+          <div className="text-2xl font-semibold font-mono tracking-widest text-[#1D1D1F] my-1">
             0621
           </div>
         </div>
 
         {/* Columna Centro: Metadatos de la Declaración */}
         <div className="col-span-7 flex flex-col">
-          <div className="py-1 px-3 text-center border-b border-[#111827] bg-[#FFFFFF] font-bold text-xs tracking-wide text-[#111827]">
+          <div className="py-1.5 px-3 text-center border-b border-black/[0.08] bg-[#FFFFFF] font-semibold text-xs tracking-wide text-[#1D1D1F]">
             PDT IGV - RENTA MENSUAL
           </div>
-          <div className="p-2 grid grid-cols-12 gap-y-1 gap-x-2 text-[11px]">
-            <div className="col-span-2 font-bold text-[#4B5563]">RUC</div>
-            <div className="col-span-10 font-mono font-bold text-[#111827]">{empresa.ruc}</div>
+          <div className="p-2.5 grid grid-cols-12 gap-y-1.5 gap-x-2 text-[11px]">
+            <div className="col-span-2 font-medium text-[#6E6E73]">RUC</div>
+            <div className="col-span-10 font-mono font-medium text-[#1D1D1F]">{empresa.ruc}</div>
 
-            <div className="col-span-2 font-bold text-[#4B5563]">Razón Social</div>
-            <div className="col-span-10 font-bold text-[#111827] truncate" title={empresa.razonSocial}>
+            <div className="col-span-2 font-medium text-[#6E6E73]">Razón Social</div>
+            <div className="col-span-10 font-medium text-[#1D1D1F] truncate" title={empresa.razonSocial}>
               {empresa.razonSocial}
             </div>
 
-            <div className="col-span-2 font-bold text-[#4B5563]">N° de Orden</div>
-            <div className="col-span-4 font-mono font-bold text-[#111827]">
+            <div className="col-span-2 font-medium text-[#6E6E73]">N° de Orden</div>
+            <div className="col-span-4 font-mono font-medium text-[#1D1D1F]">
               {numeroOrdenPresentado || '1212488542'}
             </div>
-            <div className="col-span-3 font-bold text-[#4B5563]">Período</div>
-            <div className="col-span-3 font-mono font-bold text-[#111827]">{periodo.replace('-', '')}</div>
+            <div className="col-span-3 font-medium text-[#6E6E73]">Período</div>
+            <div className="col-span-3 font-mono font-medium text-[#1D1D1F]">{periodo.replace('-', '')}</div>
 
-            <div className="col-span-2 font-bold text-[#4B5563]">Declaración</div>
-            <div className="col-span-4 font-semibold text-[#111827]">
+            <div className="col-span-2 font-medium text-[#6E6E73]">Declaración</div>
+            <div className="col-span-4 font-medium text-[#1D1D1F]">
               {tipoDeclaracion === 'ORIGINAL' ? 'Original' : 'Rectificatoria'}
             </div>
-            <div className="col-span-3 font-bold text-[#4B5563]">F. Presentación</div>
-            <div className="col-span-3 font-mono font-semibold text-[#111827]">
+            <div className="col-span-3 font-medium text-[#6E6E73]">F. Presentación</div>
+            <div className="col-span-3 font-mono font-medium text-[#1D1D1F]">
               {fechaPresentacionManual || '21/10/2026'}
             </div>
 
-            <div className="col-span-2 font-bold text-[#4B5563]">Moneda</div>
-            <div className="col-span-10 font-semibold text-[#111827]">Soles</div>
+            <div className="col-span-2 font-medium text-[#6E6E73]">Moneda</div>
+            <div className="col-span-10 font-medium text-[#1D1D1F]">Soles</div>
           </div>
         </div>
 
         {/* Columna Derecha: Copia para contribuyente */}
-        <div className="col-span-2 p-2 flex flex-col justify-between items-center text-center">
-          <div className="text-[10px] font-bold text-[#4B5563]">Copia para el contribuyente</div>
-          <div className="text-[11px] font-mono font-bold text-[#111827] mt-2">
+        <div className="col-span-2 p-2.5 flex flex-col justify-between items-center text-center bg-[#FAFAFB]">
+          <div className="text-[10px] font-medium text-[#6E6E73]">Copia para el contribuyente</div>
+          <div className="text-[11px] font-mono font-medium text-[#1D1D1F] mt-2">
             (Pag. {paginaNum})
           </div>
-          <div className="text-[9px] font-mono text-[#4B5563] mt-2">
+          <div className="text-[9px] font-mono text-[#6E6E73] mt-2">
             ATLOB ERP v2.0
           </div>
         </div>
@@ -633,7 +634,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
   );
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       {/* ========================================================================= */}
       {/* 1. BARRA SUPERIOR DE HERRAMIENTAS Y ACCIONES                              */}
       {/* ========================================================================= */}
@@ -678,62 +679,61 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
           },
         ]}
         derecha={
-          <div className="flex items-center gap-2 text-[11px]">
-            {/* Selector de Páginas del Documento */}
-            <div className="flex bg-[#FFFFFF] rounded-none border border-[#111827] divide-x divide-[#111827]">
-              <button
-                type="button"
-                onClick={() => setPaginaActiva('PAGINA_1')}
-                className={`px-2 py-1 rounded-none text-[11px] font-semibold transition cursor-pointer ${
-                  paginaActiva === 'PAGINA_1' ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-                }`}
-              >
-                Pág. 1 (Bases)
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaginaActiva('PAGINA_2')}
-                className={`px-2 py-1 rounded-none text-[11px] font-semibold transition cursor-pointer ${
-                  paginaActiva === 'PAGINA_2' ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-                }`}
-              >
-                Pág. 2 (Deuda)
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaginaActiva('COMPLETO')}
-                className={`px-2 py-1 rounded-none text-[11px] font-semibold transition cursor-pointer ${
-                  paginaActiva === 'COMPLETO' ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-                }`}
-              >
-                Ver Todo
-              </button>
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">
+            {/* Selector de Páginas del Documento (texto plano con subrayado fino) */}
+            <div className="flex items-center gap-4" role="group" aria-label="Páginas del PDT 621">
+              {([
+                { id: 'PAGINA_1', label: 'Pág. 1 (Bases)' },
+                { id: 'PAGINA_2', label: 'Pág. 2 (Deuda)' },
+                { id: 'COMPLETO', label: 'Ver Todo' },
+              ] as const).map((pag) => {
+                const activo = paginaActiva === pag.id;
+                return (
+                  <button
+                    key={pag.id}
+                    type="button"
+                    onClick={() => setPaginaActiva(pag.id)}
+                    aria-pressed={activo}
+                    className={`relative bg-transparent border-0 py-2.5 text-[12px] transition-colors cursor-pointer ${
+                      activo ? 'font-medium text-[#1D1D1F]' : 'font-normal text-[#6E6E73] hover:text-[#1D1D1F]'
+                    }`}
+                  >
+                    {pag.label}
+                    {activo && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#1D1D1F]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             <button
               type="button"
               onClick={() => setPanelParametrosAbierto(!panelParametrosAbierto)}
-              className="px-2.5 py-1 text-[11px] font-semibold text-[#111827] bg-[#FFFFFF] border border-[#111827] rounded-none hover:bg-[#F3F4F6] transition flex items-center gap-1 cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] transition flex items-center gap-1.5 cursor-pointer"
             >
-              <Sliders className="w-3.5 h-3.5 text-[#111827]" />
+              <Sliders className="w-3.5 h-3.5 text-[#6E6E73]" />
               <span>Parámetros</span>
               {panelParametrosAbierto ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </button>
 
-            <span className="font-mono font-semibold text-[10px] px-2 py-1 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none">
+            <span className="font-mono font-medium text-[11px] px-2 py-1 bg-black/[0.04] border border-black/[0.08] text-[#1D1D1F] rounded-md">
               v{versionActual} · {tipoDeclaracion}
             </span>
             <span
-              className={`font-mono font-semibold text-[10px] px-2 py-1 bg-[#FFFFFF] border rounded-none ${
+              className={`font-mono font-medium text-[11px] px-2 py-1 border rounded-md ${
                 estadoDeclaracion === 'SUSTITUIDA'
-                  ? 'border-[#B91C1C] text-[#B91C1C]'
-                  : 'border-[#111827] text-[#111827]'
+                  ? 'bg-[#FEF2F2] border-[#EF4444]/25 text-[#B91C1C]'
+                  : 'bg-[#FFFFFF] border-black/[0.10] text-[#1D1D1F]'
               }`}
             >
               {estadoDeclaracion}
             </span>
             {asientoDeterminacion && (
-              <span className="font-mono text-[10px] px-2 py-1 bg-[#FFFFFF] border border-[#111827] text-[#111827] font-semibold rounded-none">
+              <span className="font-mono text-[11px] px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] font-medium rounded-md">
                 Voucher: {asientoDeterminacion}
               </span>
             )}
@@ -742,36 +742,35 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
       />
 
       {esRolAuditor && (
-        <div className="px-4 py-1.5 bg-[#FFFFFF] border-b border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center gap-2 font-semibold">
-          <ShieldAlert className="w-4 h-4 shrink-0 text-[#B91C1C]" />
-          <span>Modo Solo Lectura (Rol AUDITOR): Acceso de consulta sin permisos de preliquidación o presentación.</span>
-        </div>
+        <AvisoBanner variante="aviso">
+          Modo Solo Lectura (Rol AUDITOR): Acceso de consulta sin permisos de preliquidación o presentación.
+        </AvisoBanner>
       )}
 
       {/* ========================================================================= */}
       {/* 2. PANEL DESPLEGABLE DE PARÁMETROS TRIBUTARIOS DEL MES                     */}
       {/* ========================================================================= */}
       {panelParametrosAbierto && (
-        <div className="bg-[#FFFFFF] border-b border-[#111827] px-6 py-3">
+        <div className="bg-[#FAFAFB] border-b border-black/[0.08] px-6 py-4">
           <div className="max-w-5xl mx-auto">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-[#111827] uppercase tracking-wider flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-[#111827]" />
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-semibold text-[#1D1D1F] uppercase tracking-wider flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-[#6E6E73]" />
                 Parámetros Tributarios y Coeficientes del Mes ({periodo})
               </span>
-              <span className="text-[11px] text-[#4B5563]">
+              <span className="text-[11px] text-[#6E6E73]">
                 Los cambios recalculan las casillas del PDT 621 en tiempo real
               </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 text-[11px]">
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Régimen Tributario:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Régimen Tributario:</label>
                 <select
                   value={regimenSeleccionado}
                   onChange={(e) => setRegimenSeleccionado(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 >
                   <option value="MYPE_TRIBUTARIO">MYPE Tributario (1.0% / 1.5%)</option>
                   <option value="REGIMEN_GENERAL">Régimen General (Coef. / 1.5%)</option>
@@ -781,7 +780,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Saldo Favor Ant. [145]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Saldo Favor Ant. [145]:</label>
                 <input
                   type="number"
                   step="0.01"
@@ -789,127 +788,127 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
                   onChange={(e) => setSaldoAnteriorInput(e.target.value)}
                   onBlur={handleApplySaldoAnterior}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Percep. Mes [171]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Percep. Mes [171]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={percepcionesPeriodoInput}
                   onChange={(e) => setPercepcionesPeriodoInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Saldo Percep. Ant. [168]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Saldo Percep. Ant. [168]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={percepcionesAnterioresInput}
                   onChange={(e) => setPercepcionesAnterioresInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Retenc. Mes [179]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Retenc. Mes [179]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={retencionesPeriodoInput}
                   onChange={(e) => setRetencionesPeriodoInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Saldo Retenc. Ant. [176]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Saldo Retenc. Ant. [176]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={retencionesAnterioresInput}
                   onChange={(e) => setRetencionesAnterioresInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Compras Comunes [110]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Compras Comunes [110]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={comprasUsoComunBaseInput}
                   onChange={(e) => setComprasUsoComunBaseInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">% Prorrata IGV [173]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">% Prorrata IGV [173]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={proporcionProrrataPct}
                   onChange={(e) => setProporcionProrrataPct(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Compras No Grav. [120]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Compras No Grav. [120]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={comprasInternasNoGravadasInput}
                   onChange={(e) => setComprasInternasNoGravadasInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Coef. Renta [380]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Coef. Renta [380]:</label>
                 <input
                   type="number"
                   step="0.0001"
                   value={coeficienteRentaInput}
                   onChange={(e) => setCoeficienteRentaInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Saldo Renta Ant. [303]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Saldo Renta Ant. [303]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={saldoFavorRentaAnteriorInput}
                   onChange={(e) => setSaldoFavorRentaAnteriorInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#4B5563] font-semibold mb-1">Pagos Previos Renta [317]:</label>
+                <label className="block text-[#6E6E73] font-medium mb-1">Pagos Previos Renta [317]:</label>
                 <input
                   type="number"
                   step="0.01"
                   value={pagosPreviosRentaInput}
                   onChange={(e) => setPagosPreviosRentaInput(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
-                  className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-right font-mono tabular-nums font-semibold text-[#111827]"
+                  className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-right font-mono tabular-nums font-medium text-[#1D1D1F] focus:outline-none focus:border-black/[0.30]"
                 />
               </div>
             </div>
@@ -927,152 +926,152 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
           {/* SECCIÓN PÁGINA 1: BASES IMPONIBLES Y TRIBUTOS                         */}
           {/* --------------------------------------------------------------------- */}
           {(paginaActiva === 'PAGINA_1' || paginaActiva === 'COMPLETO') && (
-            <div className="bg-[#FFFFFF] p-5 border border-[#111827] rounded-none">
+            <div className="bg-[#FFFFFF] p-5 border border-black/[0.08] rounded-lg">
               <EncabezadoOficialSunat paginaNum={1} />
 
               {/* TABLA 1: IGV VENTAS */}
-              <div className="border border-[#111827] mb-4 bg-[#FFFFFF]">
-                <div className="flex items-center justify-between px-2 py-1 bg-[#FFFFFF] border-b border-[#111827] text-[11px] font-bold text-[#111827]">
+              <div className="border border-black/[0.08] rounded-lg overflow-hidden mb-5 bg-[#FFFFFF]">
+                <div className="flex items-center justify-between px-3 py-2 bg-[#FAFAFB] border-b border-black/[0.08] text-[12px] font-semibold text-[#1D1D1F]">
                   <span>IGV VENTAS</span>
-                  <span className="text-[10.5px] text-[#4B5563] tracking-wider">IGV CUENTA PROPIA</span>
+                  <span className="text-[11px] text-[#6E6E73] font-medium">IGV CUENTA PROPIA</span>
                 </div>
 
-                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
+                <table className="w-full text-[12px] border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="border-b border-[#111827] bg-[#FFFFFF] text-[10.5px] font-bold text-[#111827]">
-                      <th className="py-1 px-2 text-left font-bold" colSpan={2}>
-                        CONCEPTO
+                    <tr className="border-b border-black/[0.08] bg-[#FFFFFF] text-[11px] font-medium text-[#6E6E73]">
+                      <th className="py-2.5 px-3 text-left font-medium" colSpan={2}>
+                        Concepto
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        BASE
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Base
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        TRIBUTO
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Tributo
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {/* Gravadas: Span de 5 filas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
                       <td
                         rowSpan={5}
-                        className="w-6 text-center border-r border-[#111827] bg-[#FFFFFF] text-[10px] font-bold text-[#111827] select-none p-1"
+                        className="w-6 text-center bg-[#FAFAFB] text-[10px] font-medium text-[#6E6E73] select-none p-1"
                         style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                       >
                         Gravadas
                       </td>
-                      <td className="py-1 px-2 text-[#111827]">Ventas Netas</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="py-2 px-3 text-[#1D1D1F]">Ventas Netas</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="100" monto={calculo.cas100} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="101" monto={calculo.cas101} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Ventas Netas Gravadas Ley N° 31556 y modificatorias
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="154" monto={calculo.cas154} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="155" monto={calculo.cas155} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Descuentos Concedidos y/o devoluciones de Ventas
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="102" monto={calculo.cas102} esNegativo={calculo.cas102.gt(0)} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="103" monto={calculo.cas103} esNegativo={calculo.cas103.gt(0)} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Ventas de bienes (ley 27037 inc. 11.1, 12.1, 12.3 y 12.4)
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="160" monto={calculo.cas160} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="161" monto={calculo.cas161} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Descuentos y devoluciones (ley 27037)
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="162" monto={calculo.cas162} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="163" monto={calculo.cas163} />
                       </td>
                     </tr>
 
                     {/* Exportaciones */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
                       <td
                         rowSpan={2}
-                        className="w-6 text-center border-r border-[#111827] bg-[#FFFFFF] text-[9px] font-bold text-[#111827] select-none p-1"
+                        className="w-6 text-center bg-[#FAFAFB] text-[9px] font-medium text-[#6E6E73] select-none p-1"
                         style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                       >
                         Exportación
                       </td>
-                      <td className="py-1 px-2 text-[#111827]">Facturadas en el período</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="py-2 px-3 text-[#1D1D1F]">Facturadas en el período</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="106" monto={calculo.cas106} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">Embarcadas en el período</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">Embarcadas en el período</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="127" monto={calculo.cas127} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
 
                     {/* Ventas no gravadas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 text-[#1D1D1F]">
                         Ventas no Gravadas (Sin Considerar exportaciones)
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="105" monto={calculo.cas105} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 text-[#1D1D1F]">
                         Ventas no Gravadas (Sin efecto en ratio)
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="109" monto={calculo.cas109} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 text-[#1D1D1F]">
                         Otras ventas (inciso ii), numeral 6.2 - art. 6 del Reglamento
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="112" monto={calculo.cas112} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
 
                     {/* Fila Total Débito Fiscal */}
-                    <tr className="bg-[#FFFFFF] font-bold border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
-                      <td colSpan={2} className="py-1.5 px-2 text-[#111827] uppercase">
+                    <tr className="bg-[#FAFAFB] font-semibold border-t border-black/[0.10]">
+                      <td colSpan={2} className="py-2.5 px-3 text-[#1D1D1F] uppercase">
                         Total
                       </td>
-                      <td className="w-48 py-1 px-1 border-l border-[#111827]" colSpan={2} />
-                      <td className="w-48 py-1 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="131" monto={calculo.cas131} destacado={true} />
                       </td>
                     </tr>
@@ -1081,203 +1080,203 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
               </div>
 
               {/* TABLA 2: IGV COMPRAS */}
-              <div className="border border-[#111827] mb-4 bg-[#FFFFFF]">
-                <div className="flex items-center justify-between px-2 py-1 bg-[#FFFFFF] border-b border-[#111827] text-[11px] font-bold text-[#111827]">
+              <div className="border border-black/[0.08] rounded-lg overflow-hidden mb-5 bg-[#FFFFFF]">
+                <div className="flex items-center justify-between px-3 py-2 bg-[#FAFAFB] border-b border-black/[0.08] text-[12px] font-semibold text-[#1D1D1F]">
                   <span>IGV COMPRAS</span>
-                  <span className="text-[10.5px] text-[#4B5563] tracking-wider">IGV CUENTA PROPIA</span>
+                  <span className="text-[11px] text-[#6E6E73] font-medium">IGV CUENTA PROPIA</span>
                 </div>
 
-                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
+                <table className="w-full text-[12px] border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="border-b border-[#111827] bg-[#FFFFFF] text-[10.5px] font-bold text-[#111827]">
-                      <th className="py-1 px-2 text-left font-bold" colSpan={2}>
-                        CONCEPTO
+                    <tr className="border-b border-black/[0.08] bg-[#FFFFFF] text-[11px] font-medium text-[#6E6E73]">
+                      <th className="py-2.5 px-3 text-left font-medium" colSpan={2}>
+                        Concepto
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        BASE
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Base
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        TRIBUTO
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Tributo
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {/* Nacionales: Span de 4 filas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
                       <td
                         rowSpan={4}
-                        className="w-6 text-center border-r border-[#111827] bg-[#FFFFFF] text-[10px] font-bold text-[#111827] select-none p-1"
+                        className="w-6 text-center bg-[#FAFAFB] text-[10px] font-medium text-[#6E6E73] select-none p-1"
                         style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                       >
                         Nacionales
                       </td>
-                      <td className="py-1 px-2 text-[#111827]">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras netas destinada a ventas gravadas exclusivamente
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="107" monto={calculo.cas107} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="108" monto={calculo.cas108} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras Netas destinadas a Vtas Gravadas Ley N° 31556 y modificatorias
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="156" monto={calculo.cas156} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="157" monto={calculo.cas157} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras netas destinada a ventas gravadas y no gravadas
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="110" monto={calculo.cas110} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="111" monto={calculo.cas111} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras netas destinada a ventas no gravadas exclusivamente
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="113" monto={calculo.cas113} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
 
                     {/* Importadas: Span de 3 filas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
                       <td
                         rowSpan={3}
-                        className="w-6 text-center border-r border-[#111827] bg-[#FFFFFF] text-[10px] font-bold text-[#111827] select-none p-1"
+                        className="w-6 text-center bg-[#FAFAFB] text-[10px] font-medium text-[#6E6E73] select-none p-1"
                         style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                       >
                         Importadas
                       </td>
-                      <td className="py-1 px-2 text-[#111827]">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras netas destinada a ventas gravadas exclusivamente
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="114" monto={calculo.cas114} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="115" monto={calculo.cas115} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras netas destinada a ventas gravadas y no gravadas
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="116" monto={calculo.cas116} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="117" monto={calculo.cas117} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compras netas destinada a ventas no gravadas exclusivamente
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="119" monto={calculo.cas119} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
 
                     {/* Compras no gravadas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 text-[#1D1D1F]">
                         Compras internas no gravadas
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="120" monto={calculo.cas120} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 text-[#1D1D1F]">
                         Compras importadas no gravadas
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="122" monto={calculo.cas122} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
 
                     {/* Totales y Coeficiente de Compras */}
-                    <tr className="bg-[#FFFFFF] font-bold border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
-                      <td colSpan={2} className="py-1.5 px-2 text-[#111827] uppercase">
+                    <tr className="bg-[#FAFAFB] font-semibold border-t border-b border-black/[0.10]">
+                      <td colSpan={2} className="py-2.5 px-3 text-[#1D1D1F] uppercase">
                         TOTAL
                       </td>
-                      <td className="w-48 py-1 px-1 border-l border-[#111827]" colSpan={2} />
-                      <td className="w-48 py-1 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="178" monto={calculo.cas178} destacado={true} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 font-bold text-[#111827] uppercase">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 font-medium text-[#1D1D1F] uppercase">
                         CRÉDITO FISCAL ESPECIAL
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="172" monto={calculo.cas172} />
                       </td>
                     </tr>
-                    <tr className="hover:bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-1 px-2 font-bold text-[#111827] uppercase">
+                    <tr className="hover:bg-black/[0.025] transition-colors">
+                      <td colSpan={2} className="py-2 px-3 font-medium text-[#1D1D1F] uppercase">
                         COEFICIENTE
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="173" ratio={calculo.cas173} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
                   </tbody>
                 </table>
               </div>
 
               {/* TABLA 3: IVAP */}
-              <div className="border border-[#111827] mb-4 bg-[#FFFFFF]">
-                <div className="flex items-center justify-between px-2 py-1 bg-[#FFFFFF] border-b border-[#111827] text-[11px] font-bold text-[#111827]">
+              <div className="border border-black/[0.08] rounded-lg overflow-hidden mb-5 bg-[#FFFFFF]">
+                <div className="flex items-center justify-between px-3 py-2 bg-[#FAFAFB] border-b border-black/[0.08] text-[12px] font-semibold text-[#1D1D1F]">
                   <span>IVAP</span>
-                  <span className="text-[10.5px] text-[#4B5563] tracking-wider">IVAP</span>
+                  <span className="text-[11px] text-[#6E6E73] font-medium">IVAP</span>
                 </div>
 
-                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
+                <table className="w-full text-[12px] border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="border-b border-[#111827] bg-[#FFFFFF] text-[10.5px] font-bold text-[#111827]">
-                      <th className="py-1 px-2 text-left font-bold">CONCEPTO</th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        BASE
+                    <tr className="border-b border-black/[0.08] bg-[#FFFFFF] text-[11px] font-medium text-[#6E6E73]">
+                      <th className="py-2.5 px-3 text-left font-medium">Concepto</th>
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Base
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        TRIBUTO
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Tributo
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">Ventas Gravadas</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">Ventas Gravadas</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="340" monto={calculo.cas340} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="341" monto={calculo.cas341} />
                       </td>
                     </tr>
-                    <tr className="hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">Otros Créditos IVAP</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                    <tr className="hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">Otros Créditos IVAP</td>
+                      <td className="w-48 py-2 px-2" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="182" monto={calculo.cas182} />
                       </td>
                     </tr>
@@ -1286,63 +1285,63 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
               </div>
 
               {/* TABLA 4: RENTA */}
-              <div className="border border-[#111827] bg-[#FFFFFF]">
-                <div className="flex items-center justify-between px-2 py-1 bg-[#FFFFFF] border-b border-[#111827] text-[11px] font-bold text-[#111827]">
+              <div className="border border-black/[0.08] rounded-lg overflow-hidden bg-[#FFFFFF]">
+                <div className="flex items-center justify-between px-3 py-2 bg-[#FAFAFB] border-b border-black/[0.08] text-[12px] font-semibold text-[#1D1D1F]">
                   <span>RENTA</span>
-                  <span className="text-[10.5px] text-[#4B5563] tracking-wider">RENTA</span>
+                  <span className="text-[11px] text-[#6E6E73] font-medium">RENTA</span>
                 </div>
 
-                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
+                <table className="w-full text-[12px] border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="border-b border-[#111827] bg-[#FFFFFF] text-[10.5px] font-bold text-[#111827]">
-                      <th className="py-1 px-2 text-left font-bold">CONCEPTO</th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        BASE
+                    <tr className="border-b border-black/[0.08] bg-[#FFFFFF] text-[11px] font-medium text-[#6E6E73]">
+                      <th className="py-2.5 px-3 text-left font-medium">Concepto</th>
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Base
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-48 border-l border-[#111827]" colSpan={2}>
-                        TRIBUTO
+                      <th className="py-2.5 px-3 text-right font-medium w-48" colSpan={2}>
+                        Tributo
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">Ingresos Netos</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">Ingresos Netos</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="301" monto={calculo.cas301} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="312" monto={calculo.cas312} destacado={true} />
                       </td>
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">Coeficiente</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">Coeficiente</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="380" ratio={calculo.cas380} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">Porcentaje</td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">Porcentaje</td>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="315" monto={calculo.cas315} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Coeficiente Calculado (aplicado para el Cálculo de la Cas312)
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="894" ratio={calculo.cas894} />
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2} />
                     </tr>
-                    <tr className="hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Pagos a Cuenta en Exceso del Presente Ejercicio
                       </td>
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2} />
-                      <td className="w-48 py-0.5 px-1 border-l border-[#111827]" colSpan={2}>
+                      <td className="w-48 py-2 px-2" colSpan={2} />
+                      <td className="w-48 py-2 px-2" colSpan={2}>
                         <CeldaCasilla casilla="336" monto={calculo.cas336} />
                       </td>
                     </tr>
@@ -1356,261 +1355,261 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
           {/* SECCIÓN PÁGINA 2: DETERMINACIÓN DE LA DEUDA                           */}
           {/* --------------------------------------------------------------------- */}
           {(paginaActiva === 'PAGINA_2' || paginaActiva === 'COMPLETO') && (
-            <div className="bg-[#FFFFFF] p-5 border border-[#111827] rounded-none">
+            <div className="bg-[#FFFFFF] p-5 border border-black/[0.08] rounded-lg">
               <EncabezadoOficialSunat paginaNum={2} />
 
-              <div className="border border-[#111827] mb-4 bg-[#FFFFFF]">
-                <div className="flex items-center justify-between px-2 py-1 bg-[#FFFFFF] border-b border-[#111827] text-[11px] font-bold text-[#111827]">
+              <div className="border border-black/[0.08] rounded-lg overflow-hidden mb-5 bg-[#FFFFFF]">
+                <div className="flex items-center justify-between px-3 py-2 bg-[#FAFAFB] border-b border-black/[0.08] text-[12px] font-semibold text-[#1D1D1F]">
                   <span>DETERMINACIÓN DE LA DEUDA</span>
-                  <span className="text-[10.5px] text-[#4B5563] tracking-wider">DETERMINACIÓN DE LA DEUDA</span>
+                  <span className="text-[11px] text-[#6E6E73] font-medium">DETERMINACIÓN DE LA DEUDA</span>
                 </div>
 
-                <table className="w-full text-[11px] border-collapse bg-[#FFFFFF]">
+                <table className="w-full text-[12px] border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="border-b border-[#111827] bg-[#FFFFFF] text-[10.5px] font-bold text-[#111827]">
-                      <th className="py-1 px-2 text-left font-bold">CONCEPTO</th>
-                      <th className="py-1 px-1 text-center font-bold w-40 border-l border-[#111827]">
+                    <tr className="border-b border-black/[0.08] bg-[#FFFFFF] text-[11px] font-medium text-[#6E6E73]">
+                      <th className="py-2.5 px-3 text-left font-medium">Concepto</th>
+                      <th className="py-2.5 px-3 text-right font-medium w-40">
                         IGV
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-36 border-l border-[#111827]">
+                      <th className="py-2.5 px-3 text-right font-medium w-36">
                         IVAP
                       </th>
-                      <th className="py-1 px-1 text-center font-bold w-40 border-l border-[#111827]">
-                        RENTA
+                      <th className="py-2.5 px-3 text-right font-medium w-40">
+                        Renta
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {/* Fila 1: Impuesto Resultante o Saldo a Favor */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827] font-medium">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F] font-medium">
                         Impuesto Resultante o Saldo a Favor
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="140" monto={calculo.cas140} esNegativo={calculo.cas140.lt(0)} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="353" monto={calculo.cas353} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="302" monto={calculo.cas302} />
                       </td>
                     </tr>
 
                     {/* Fila 2: Saldo a Favor del Período anterior */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Saldo a Favor del Período anterior
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="145" monto={calculo.cas145} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="351" monto={calculo.cas351} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="303" monto={calculo.cas303} />
                       </td>
                     </tr>
 
                     {/* Fila 3: Tributo a Pagar o Saldo a Favor */}
-                    <tr className="bg-[#FFFFFF] font-semibold border-b border-[#111827] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827] font-semibold">
+                    <tr className="bg-[#FAFAFB] font-medium border-b border-black/[0.10] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F] font-semibold">
                         Tributo a Pagar o Saldo a Favor
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="184" monto={calculo.cas184} esNegativo={calculo.cas184.lt(0)} destacado={true} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="352" monto={calculo.cas352} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="304" monto={calculo.cas304} destacado={true} />
                       </td>
                     </tr>
 
                     {/* Fila 4: Percepciones declaradas en el período */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Percepciones declaradas en el período
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="171" monto={calculo.cas171} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
                     </tr>
 
                     {/* Fila 5: Saldo de percepciones de períodos anteriores */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Saldo de percepciones de períodos anteriores
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="168" monto={calculo.cas168} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
                     </tr>
 
                     {/* Fila 6: Saldo de percepciones no aplicadas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Saldo de percepciones no aplicadas
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="164" monto={calculo.cas164} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
                     </tr>
 
                     {/* Fila 7: Retenciones declaradas en el período */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Retenciones declaradas en el período
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="179" monto={calculo.cas179} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
                     </tr>
 
                     {/* Fila 8: Saldo de retenciones de períodos anteriores */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Saldo de retenciones de períodos anteriores
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="176" monto={calculo.cas176} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
                     </tr>
 
                     {/* Fila 9: Saldo de Retenciones no aplicadas */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Saldo de Retenciones no aplicadas
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="165" monto={calculo.cas165} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
                     </tr>
 
                     {/* Fila 10: Retenciones de tercera declaradas en período */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Retenciones de tercera declaradas en período
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="326" monto={calculo.cas326} />
                       </td>
                     </tr>
 
                     {/* Fila 11: Retenciones de tercera declaradas en periodos anteriores */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Retenciones de tercera declaradas en periodos anteriores
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="327" monto={calculo.cas327} />
                       </td>
                     </tr>
 
                     {/* Fila 12: Compensación Saldo a Favor del Exportador */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Compensación Saldo a Favor del Exportador
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="347" monto={calculo.cas347} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="305" monto={calculo.cas305} />
                       </td>
                     </tr>
 
                     {/* Fila 13: Impuesto Temporal a los Activos Netos */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Impuesto Temporal a los Activos Netos
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]" />
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2" />
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="328" monto={calculo.cas328} />
                       </td>
                     </tr>
 
                     {/* Fila 14: Sub Total */}
-                    <tr className="bg-[#FFFFFF] font-bold border-t border-b border-[#111827]">
-                      <td className="py-1.5 px-2 text-[#111827] uppercase">
+                    <tr className="bg-[#FAFAFB] font-semibold border-t border-b border-black/[0.10]">
+                      <td className="py-2.5 px-3 text-[#1D1D1F] uppercase">
                         Sub Total
                       </td>
-                      <td className="py-1 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="681" monto={calculo.cas681} destacado={true} />
                       </td>
-                      <td className="py-1 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="683" monto={calculo.cas683} />
                       </td>
-                      <td className="py-1 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="682" monto={calculo.cas682} destacado={true} />
                       </td>
                     </tr>
 
                     {/* Fila 15: Pagos previos */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Pagos previos
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="185" monto={calculo.cas185} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="342" monto={calculo.cas342} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="317" monto={calculo.cas317} />
                       </td>
                     </tr>
 
                     {/* Fila 16: Interés moratorio */}
-                    <tr className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                      <td className="py-1 px-2 text-[#111827]">
+                    <tr className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                      <td className="py-2 px-3 text-[#1D1D1F]">
                         Interés moratorio
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="187" monto={calculo.cas187} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="343" monto={calculo.cas343} />
                       </td>
-                      <td className="py-0.5 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="319" monto={calculo.cas319} />
                       </td>
                     </tr>
 
                     {/* Fila 17: Total Deuda Tributaria */}
-                    <tr className="bg-[#FFFFFF] font-bold border-t border-[#111827] border-b-[3px] border-double border-[#111827] text-[#111827]">
-                      <td className="py-2 px-2 uppercase text-[11px]">
+                    <tr className="bg-[#FAFAFB] font-semibold border-t border-black/[0.12] text-[#1D1D1F]">
+                      <td className="py-2.5 px-3 uppercase text-[12px]">
                         Total deuda tributaria
                       </td>
-                      <td className="py-1 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="188" monto={calculo.cas188} destacado={true} />
                       </td>
-                      <td className="py-1 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="344" monto={calculo.cas344} />
                       </td>
-                      <td className="py-1 px-1 border-l border-[#111827]">
+                      <td className="py-2 px-2">
                         <CeldaCasilla casilla="324" monto={calculo.cas324} destacado={true} />
                       </td>
                     </tr>
@@ -1621,55 +1620,55 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
               {/* ========================================================================= */}
               {/* RESUMEN EJECUTIVO — ESTILO ATLOB CONSULTORES                              */}
               {/* ========================================================================= */}
-              <div className="border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none p-4">
+              <div className="border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-lg p-5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-widest text-[#4B5563] font-bold block">
+                    <span className="text-[11px] uppercase tracking-wider text-[#6E6E73] font-medium block">
                       Atlob Consultores · Resumen Ejecutivo de Obligación Mensual
                     </span>
-                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12px]">
                       <div>
-                        <span className="text-[#4B5563]">IGV Propio (1011): </span>
-                        <strong className="font-mono tabular-nums text-[#111827]">S/ {fmt(calculo.cas188)}</strong>
+                        <span className="text-[#6E6E73]">IGV Propio (1011): </span>
+                        <strong className="font-mono tabular-nums text-[#1D1D1F] font-semibold">S/ {fmt(calculo.cas188)}</strong>
                       </div>
                       <div>
-                        <span className="text-[#4B5563]">Renta 3ra Cat (3031): </span>
-                        <strong className="font-mono tabular-nums text-[#111827]">S/ {fmt(calculo.cas324)}</strong>
+                        <span className="text-[#6E6E73]">Renta 3ra Cat (3031): </span>
+                        <strong className="font-mono tabular-nums text-[#1D1D1F] font-semibold">S/ {fmt(calculo.cas324)}</strong>
                       </div>
                       {calculo.cas344.gt(0) && (
                         <div>
-                          <span className="text-[#4B5563]">IVAP (1021): </span>
-                          <strong className="font-mono tabular-nums text-[#111827]">S/ {fmt(calculo.cas344)}</strong>
+                          <span className="text-[#6E6E73]">IVAP (1021): </span>
+                          <strong className="font-mono tabular-nums text-[#1D1D1F] font-semibold">S/ {fmt(calculo.cas344)}</strong>
                         </div>
                       )}
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold text-[#4B5563] tracking-wider block">
+                    <span className="text-[11px] uppercase font-medium text-[#6E6E73] tracking-wider block">
                       Total a Pagar SUNAT (Guía 1662 / NPS)
                     </span>
-                    <span className="text-2xl font-black font-mono tabular-nums text-[#111827] tracking-tight border-b-[3px] border-double border-[#111827] pb-0.5 inline-block">
+                    <span className="text-2xl font-semibold font-mono tabular-nums text-[#1D1D1F] tracking-tight inline-block">
                       S/ {fmt(calculo.totalDeudaGeneral)}
                     </span>
                   </div>
                 </div>
 
                 {/* Sub-tarjetas de créditos y saldos no aplicados */}
-                <div className="mt-3 pt-3 border-t border-[#111827] grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-[#111827]">
-                  <div className="bg-[#FFFFFF] p-2 border border-[#111827] rounded-none">
-                    <span className="text-[#4B5563] text-[10px] block">Saldo a Favor IGV Próximo Mes:</span>
-                    <strong className="font-mono tabular-nums text-[#111827]">
+                <div className="mt-4 pt-4 border-t border-black/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px] text-[#1D1D1F]">
+                  <div className="bg-[#FAFAFB] p-3 border border-black/[0.06] rounded-md">
+                    <span className="text-[#6E6E73] text-[11px] block">Saldo a Favor IGV Próximo Mes:</span>
+                    <strong className="font-mono tabular-nums text-[#1D1D1F] font-semibold">
                       {calculo.saldoFavorArrastrable.gt(0) ? `S/ ${fmt(calculo.saldoFavorArrastrable)}` : 'S/ 0.00'}
                     </strong>
                   </div>
-                  <div className="bg-[#FFFFFF] p-2 border border-[#111827] rounded-none">
-                    <span className="text-[#4B5563] text-[10px] block">Saldo Percepciones no aplicadas [164]:</span>
-                    <strong className="font-mono tabular-nums text-[#111827]">S/ {fmt(calculo.cas164)}</strong>
+                  <div className="bg-[#FAFAFB] p-3 border border-black/[0.06] rounded-md">
+                    <span className="text-[#6E6E73] text-[11px] block">Saldo Percepciones no aplicadas [164]:</span>
+                    <strong className="font-mono tabular-nums text-[#1D1D1F] font-semibold">S/ {fmt(calculo.cas164)}</strong>
                   </div>
-                  <div className="bg-[#FFFFFF] p-2 border border-[#111827] rounded-none">
-                    <span className="text-[#4B5563] text-[10px] block">Saldo Retenciones no aplicadas [165]:</span>
-                    <strong className="font-mono tabular-nums text-[#111827]">S/ {fmt(calculo.cas165)}</strong>
+                  <div className="bg-[#FAFAFB] p-3 border border-black/[0.06] rounded-md">
+                    <span className="text-[#6E6E73] text-[11px] block">Saldo Retenciones no aplicadas [165]:</span>
+                    <strong className="font-mono tabular-nums text-[#1D1D1F] font-semibold">S/ {fmt(calculo.cas165)}</strong>
                   </div>
                 </div>
               </div>
@@ -1680,10 +1679,10 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
           {/* HISTORIAL DE VERSIONES CONSERVADAS ANTE RECTIFICATORIAS               */}
           {/* ===================================================================== */}
           {historialVersiones.length > 0 && (
-            <div className="bg-[#FFFFFF] p-4 border border-[#111827] rounded-none">
-              <div className="flex items-center gap-2 mb-2 pb-1 border-b border-[#111827]">
-                <History className="w-4 h-4 text-[#111827]" />
-                <h4 className="text-[11px] font-bold text-[#111827] uppercase tracking-wider">
+            <div className="bg-[#FFFFFF] p-5 border border-black/[0.08] rounded-lg">
+              <div className="flex items-center gap-2 mb-3 pb-2 border-b border-black/[0.08]">
+                <History className="w-4 h-4 text-[#6E6E73]" />
+                <h4 className="text-[12px] font-semibold text-[#1D1D1F] uppercase tracking-wider">
                   Historial de Versiones Anteriores (Conservadas como Sustituidas)
                 </h4>
               </div>
@@ -1691,32 +1690,32 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse bg-[#FFFFFF]">
                   <thead>
-                    <tr className="bg-[#FFFFFF] border-b border-[#111827] text-[#111827] text-[10.5px] font-bold">
-                      <th className="p-2">Versión</th>
-                      <th className="p-2">Tipo</th>
-                      <th className="p-2">Estado</th>
-                      <th className="p-2">N° Orden</th>
-                      <th className="p-2">Fecha</th>
-                      <th className="p-2 text-right">IGV S/</th>
-                      <th className="p-2 text-right">Renta S/</th>
-                      <th className="p-2 text-right">Total Deuda S/</th>
+                    <tr className="bg-[#FFFFFF] border-b border-black/[0.08] text-[#6E6E73] text-[11px] font-medium">
+                      <th className="py-2.5 px-3 font-medium">Versión</th>
+                      <th className="py-2.5 px-3 font-medium">Tipo</th>
+                      <th className="py-2.5 px-3 font-medium">Estado</th>
+                      <th className="py-2.5 px-3 font-medium">N° Orden</th>
+                      <th className="py-2.5 px-3 font-medium">Fecha</th>
+                      <th className="py-2.5 px-3 text-right font-medium">IGV S/</th>
+                      <th className="py-2.5 px-3 text-right font-medium">Renta S/</th>
+                      <th className="py-2.5 px-3 text-right font-medium">Total Deuda S/</th>
                     </tr>
                   </thead>
-                  <tbody className="font-mono text-[11px]">
+                  <tbody className="font-mono text-[12px]">
                     {historialVersiones.map((h) => (
-                      <tr key={h.version} className="border-b border-[#E5E7EB] hover:bg-[#F8FAFC]">
-                        <td className="p-2 font-bold text-[#111827]">v{h.version}</td>
-                        <td className="p-2 text-[#111827]">{h.tipoDeclaracion}</td>
-                        <td className="p-2">
-                          <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] rounded-none text-[10px] font-semibold">
+                      <tr key={h.version} className="border-b border-black/[0.06] hover:bg-black/[0.025] transition-colors">
+                        <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">v{h.version}</td>
+                        <td className="py-2.5 px-3 text-[#1D1D1F]">{h.tipoDeclaracion}</td>
+                        <td className="py-2.5 px-3">
+                          <span className="px-2 py-0.5 bg-black/[0.04] border border-black/[0.08] text-[#1D1D1F] rounded-md text-[11px] font-medium">
                             {h.estado}
                           </span>
                         </td>
-                        <td className="p-2 text-[#111827]">{h.numeroOrden || '—'}</td>
-                        <td className="p-2 text-[#111827]">{h.fechaPresentacion || '—'}</td>
-                        <td className="p-2 text-right tabular-nums text-[#111827]">{fmt(h.igvPorPagar)}</td>
-                        <td className="p-2 text-right tabular-nums text-[#111827]">{fmt(h.pagoCuentaRenta)}</td>
-                        <td className="p-2 text-right tabular-nums font-bold text-[#111827]">{fmt(h.totalDeudaTributaria)}</td>
+                        <td className="py-2.5 px-3 text-[#1D1D1F]">{h.numeroOrden || '—'}</td>
+                        <td className="py-2.5 px-3 text-[#6E6E73]">{h.fechaPresentacion || '—'}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">{fmt(h.igvPorPagar)}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#1D1D1F]">{fmt(h.pagoCuentaRenta)}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#1D1D1F]">{fmt(h.totalDeudaTributaria)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1741,27 +1740,27 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             <button
               type="button"
               onClick={() => setModalPresentarOpen(false)}
-              className="px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold text-[#111827] hover:bg-[#F3F4F6] transition cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] transition cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={handleConfirmarPresentacion}
-              className="px-4 py-1.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold transition cursor-pointer"
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition cursor-pointer"
             >
               Confirmar Presentación
             </button>
           </div>
         }
       >
-        <div className="space-y-3 text-[11px]">
-          <p className="text-[#4B5563]">
+        <div className="space-y-3 text-[12px]">
+          <p className="text-[#6E6E73]">
             Ingrese los datos de la constancia de presentación emitida por SUNAT Operaciones en Línea (Formulario Virtual 621):
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] mb-1">
                 Número de Orden SUNAT
               </label>
               <input
@@ -1769,11 +1768,11 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
                 value={inputNumeroOrden}
                 onChange={(e) => setInputNumeroOrden(e.target.value)}
                 placeholder="Ej. 1212488542"
-                className="w-full px-2.5 py-1.5 font-mono font-bold text-[#111827] border border-[#111827] rounded-none bg-[#FFFFFF] focus:outline-none"
+                className="w-full px-3 py-2 font-mono font-medium text-[#1D1D1F] border border-black/[0.10] rounded-md bg-[#FFFFFF] focus:outline-none focus:border-black/[0.30]"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">
+              <label className="block text-[12px] font-medium text-[#1D1D1F] mb-1">
                 Fecha de Presentación
               </label>
               <input
@@ -1781,7 +1780,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
                 value={inputFechaPresentacion}
                 onChange={(e) => setInputFechaPresentacion(e.target.value)}
                 placeholder="DD/MM/YYYY"
-                className="w-full px-2.5 py-1.5 font-mono text-[#111827] border border-[#111827] rounded-none bg-[#FFFFFF] focus:outline-none"
+                className="w-full px-3 py-2 font-mono text-[#1D1D1F] border border-black/[0.10] rounded-md bg-[#FFFFFF] focus:outline-none focus:border-black/[0.30]"
               />
             </div>
           </div>

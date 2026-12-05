@@ -13,6 +13,7 @@ import { construirDefinicionLibroMayorEstandar } from '../../services/reports/fo
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { reportesApi } from '../../api/reportesApi';
 import { obtenerAccessToken } from '../../api/session';
+import { AvisoBanner } from '../ui/AvisoBanner';
 
 interface LibroMayorViewProps {
   asientos: AsientoContable[];
@@ -124,61 +125,70 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
   }, [mayorPorCuenta, cuentaSeleccionada, filtroTexto]);
 
   return (
-    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[12px]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.08] pb-3">
         <div>
-          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+          <h2 className="text-[14px] font-medium tracking-[-0.01em] text-[#1D1D1F] flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.6} />
             Libro Mayor (PCGE SUNAT)
           </h2>
-          <p className="text-[11px] text-[#4B5563] mt-0.5">
+          <p className="text-[11.5px] text-[#6E6E73] mt-0.5">
             Movimientos centralizados por cuenta contable oficial del período {periodo}.
           </p>
         </div>
 
         {cruceNavegacion && (
-          <div className="flex items-center gap-2 bg-[#FFFFFF] border border-[#111827] px-2.5 py-1 text-[11px] text-[#111827] font-medium">
-            <span>Filtro de Navegación Cruzada: <strong>{cruceNavegacion.filtroOReferencia}</strong></span>
-            <button 
+          <div className="flex items-center gap-2 bg-black/[0.03] border border-black/[0.08] rounded-md px-3 py-1.5 text-[12px] text-[#1D1D1F] font-normal">
+            <span>Filtro de Navegación Cruzada: <strong className="font-medium">{cruceNavegacion.filtroOReferencia}</strong></span>
+            <button
+              type="button"
               onClick={() => {
                 limpiarCruceNavegacion();
                 setFiltroTexto('');
               }}
-              className="text-[#111827] hover:bg-[#F3F4F6] font-bold p-0.5 cursor-pointer"
+              className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] rounded p-0.5 cursor-pointer transition-colors"
             >
-              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <X className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           </div>
         )}
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-[#FFFFFF] p-2.5 border border-[#111827] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px]">
+      <div className="bg-[#FFFFFF] p-3 border border-black/[0.08] rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px]">
         <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[#4B5563]" strokeWidth={1.5} />
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#6E6E73]" strokeWidth={1.6} />
           <input
             type="text"
             value={filtroTexto}
             onChange={(e) => setFiltroTexto(e.target.value)}
             placeholder="Buscar por cuenta, denominación o glosa..."
-            className="w-full bg-[#FFFFFF] border border-[#111827] pl-8 pr-2.5 py-1 text-[#111827] placeholder-[#6B7280] text-[11px] focus:outline-none"
+            className="w-full bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md pl-8 pr-3 py-1.5 text-[#1D1D1F] placeholder-[#6E6E73] text-[12px] focus:outline-none"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-          <div className="inline-flex border border-[#111827] bg-[#FFFFFF] text-[11px]">
+        <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
+          <div className="inline-flex items-center gap-4 text-[12px]">
             <button
               type="button"
               onClick={() => setAcumuladoAlMes(false)}
-              className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${!acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+              className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                !acumuladoAlMes
+                  ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                  : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+              }`}
             >
               Solo el mes
             </button>
             <button
               type="button"
               onClick={() => setAcumuladoAlMes(true)}
-              className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${acumuladoAlMes ? 'bg-[#111827] text-[#FFFFFF]' : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'}`}
+              className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
+                acumuladoAlMes
+                  ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                  : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
+              }`}
             >
               Acumulado Ene–Mes
             </button>
@@ -188,24 +198,16 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
               type="button"
               onClick={() => void mayorQuery.refetch()}
               disabled={mayorQuery.isFetching}
-              className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] hover:bg-[#F3F4F6] text-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-40"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#111827] ${mayorQuery.isFetching ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#6E6E73] ${mayorQuery.isFetching ? 'animate-spin' : ''}`} strokeWidth={1.6} />
               <span>Actualizar</span>
             </button>
           )}
-          <button
-            onClick={() => setModalEstandarOpen(true)}
-            className="px-2.5 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            title="Vista previa e impresión / exportación del Libro Mayor"
-          >
-            <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Reporte</span>
-          </button>
           <select
             value={cuentaSeleccionada}
             onChange={(e) => setCuentaSeleccionada(e.target.value)}
-            className="bg-[#FFFFFF] border border-[#111827] px-2.5 py-1 text-[11px] text-[#111827] font-medium cursor-pointer focus:outline-none"
+            className="bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md px-2.5 py-2 text-[12px] text-[#1D1D1F] font-normal cursor-pointer focus:outline-none"
           >
             <option value="TODAS">Todas las cuentas con movimientos ({mayorPorCuenta.length})</option>
             {mayorPorCuenta.map(([codigo, data]) => (
@@ -214,31 +216,46 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => setModalEstandarOpen(true)}
+            className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            title="Vista previa e impresión / exportación del Libro Mayor"
+          >
+            <FileText className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <span>Reporte</span>
+          </button>
         </div>
       </div>
 
       {usarServidor && mayorQuery.isPending && (
-        <div role="status" className="p-3 border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[11px] font-medium">
+        <AvisoBanner variante="info" role="status" className="rounded-lg">
           Cargando Libro Mayor desde PostgreSQL…
-        </div>
+        </AvisoBanner>
       )}
       {usarServidor && mayorQuery.isError && (
-        <div role="alert" className="p-3 border border-[#B91C1C] bg-[#FFFFFF] text-[#B91C1C] text-[11px] flex items-center justify-between gap-2">
-          <span>Error al cargar el Libro Mayor: {(mayorQuery.error as any)?.message || 'Error de conexión'}</span>
-          <button
-            type="button"
-            onClick={() => void mayorQuery.refetch()}
-            className="px-2.5 py-1 border border-[#B91C1C] bg-[#FFFFFF] text-[#B91C1C] font-semibold text-[11px] cursor-pointer"
-          >
-            Reintentar
-          </button>
-        </div>
+        <AvisoBanner
+          variante="error"
+          role="alert"
+          className="rounded-lg"
+          accion={
+            <button
+              type="button"
+              onClick={() => void mayorQuery.refetch()}
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-1.5 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
+            >
+              Reintentar
+            </button>
+          }
+        >
+          Error al cargar el Libro Mayor: {(mayorQuery.error as any)?.message || 'Error de conexión'}
+        </AvisoBanner>
       )}
 
       {/* List of Accounts */}
       <div className="space-y-3">
         {cuentasFiltradas.length === 0 ? (
-          <div className="bg-[#FFFFFF] border border-[#111827] p-6 text-center text-[#4B5563] text-[11px]">
+          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-6 text-center text-[#6E6E73] text-[12px]">
             No se encontraron movimientos de mayor para el filtro especificado.
           </div>
         ) : (
@@ -248,57 +265,58 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
             const saldo = totalDebe - totalHaber;
 
             return (
-              <div key={codigo} className="bg-[#FFFFFF] border border-[#111827] overflow-hidden">
+              <div key={codigo} className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
                 {/* Account Header */}
-                <div className="bg-[#FFFFFF] px-3 py-2 border-b border-[#111827] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+                <div className="bg-[#FFFFFF] px-4 py-2.5 border-b border-black/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]">
                   <div className="flex items-center gap-2.5">
-                    <span className="tabular-nums font-bold text-[#111827] text-[11px] bg-[#FFFFFF] px-1.5 py-0.5 border border-[#111827]">
+                    <span className="font-mono tabular-nums font-medium text-[#1D1D1F] text-[11.5px] bg-black/[0.03] px-2 py-0.5 border border-black/[0.08] rounded-md">
                       {codigo}
                     </span>
-                    <span className="font-bold text-[#111827] text-[11px]">
+                    <span className="font-medium text-[#1D1D1F]">
                       {denominacion}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-4 text-[11px] tabular-nums font-bold text-[#111827]">
-                    <span className="text-[#4B5563]">Debe: <span className="text-[#111827]">S/ {totalDebe.toFixed(2)}</span></span>
-                    <span className="text-[#4B5563]">Haber: <span className="text-[#111827]">S/ {totalHaber.toFixed(2)}</span></span>
-                    <span className="text-[#111827]">
+                  <div className="flex items-center gap-4 text-[12px] tabular-nums text-[#1D1D1F]">
+                    <span className="text-[#6E6E73]">Debe: <span className="font-mono font-medium text-[#1D1D1F]">S/ {totalDebe.toFixed(2)}</span></span>
+                    <span className="text-[#6E6E73]">Haber: <span className="font-mono font-medium text-[#1D1D1F]">S/ {totalHaber.toFixed(2)}</span></span>
+                    <span className="font-mono font-semibold text-[#1D1D1F]">
                       Saldo: S/ {Math.abs(saldo).toFixed(2)} {saldo >= 0 ? '(Deudor)' : '(Acreedor)'}
                     </span>
                   </div>
                 </div>
 
                 {/* Table of Movements */}
-                <table className="w-full text-[11px] text-left border-collapse tabular-nums">
-                  <thead className="bg-[#FFFFFF] text-[#111827] font-bold border-b border-[#111827] text-[10.5px] uppercase">
+                <table className="w-full text-[12px] text-left border-collapse tabular-nums">
+                  <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium border-b border-black/[0.10] text-[10.5px] uppercase">
                     <tr>
-                      <th className="px-3 py-1.5">Fecha</th>
-                      <th className="px-3 py-1.5">Asiento</th>
-                      <th className="px-3 py-1.5">Glosa de Operación</th>
-                      <th className="px-3 py-1.5">Comprobante Ref.</th>
-                      <th className="px-3 py-1.5 text-right">Debe</th>
-                      <th className="px-3 py-1.5 text-right">Haber</th>
-                      <th className="px-3 py-1.5 text-center">Acción</th>
+                      <th className="px-3 py-2.5 font-medium">Fecha</th>
+                      <th className="px-3 py-2.5 font-medium">Asiento</th>
+                      <th className="px-3 py-2.5 font-medium">Glosa de Operación</th>
+                      <th className="px-3 py-2.5 font-medium">Comprobante Ref.</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Debe</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Haber</th>
+                      <th className="px-3 py-2.5 text-center font-medium">Acción</th>
                     </tr>
                   </thead>
                   <tbody>
                     {movimientos.map((m, idx) => (
-                      <tr key={`${codigo}-${idx}`} className="bg-[#FFFFFF] hover:bg-[#F9FAFB] border-b border-[#E5E7EB] text-[#111827]">
-                        <td className="px-3 py-1.5 text-[#4B5563]">{m.fecha}</td>
-                        <td className="px-3 py-1.5 font-bold text-[#111827]">{m.numeroAsiento}</td>
-                        <td className="px-3 py-1.5 text-[#111827]">{m.glosa}</td>
-                        <td className="px-3 py-1.5 text-[#4B5563]">{m.referencia || '—'}</td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-[#111827]">
+                      <tr key={`${codigo}-${idx}`} className="bg-[#FFFFFF] hover:bg-black/[0.025] border-b border-black/[0.06] text-[#1D1D1F] transition-colors">
+                        <td className="px-3 py-2.5 text-[#6E6E73]">{m.fecha}</td>
+                        <td className="px-3 py-2.5 font-mono font-medium text-[#1D1D1F]">{m.numeroAsiento}</td>
+                        <td className="px-3 py-2.5 text-[#1D1D1F]">{m.glosa}</td>
+                        <td className="px-3 py-2.5 text-[#6E6E73]">{m.referencia || '—'}</td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#1D1D1F]">
                           {m.debe > 0 ? m.debe.toFixed(2) : '-'}
                         </td>
-                        <td className="px-3 py-1.5 text-right font-semibold text-[#111827]">
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#1D1D1F]">
                           {m.haber > 0 ? m.haber.toFixed(2) : '-'}
                         </td>
-                        <td className="px-3 py-1.5 text-center">
+                        <td className="px-3 py-2.5 text-center">
                           <button
+                            type="button"
                             onClick={() => navegarCruzado('diario', m.numeroAsiento)}
-                            className="px-2 py-0.5 border border-[#111827] bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] text-[10.5px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] text-[11px] font-normal rounded-md cursor-pointer transition-colors"
                             title="Ver en Libro Diario"
                           >
                             Ver Asiento →
@@ -307,18 +325,18 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="bg-[#FFFFFF] border-t border-b border-[#111827] font-bold text-[#111827]">
+                  <tfoot className="bg-[#FFFFFF] border-t border-black/[0.16] border-b-[3px] border-double border-black/[0.22] font-semibold text-[#1D1D1F]">
                     <tr>
-                      <td colSpan={4} className="px-3 py-1.5 text-right uppercase text-[10.5px]">
+                      <td colSpan={4} className="px-3 py-2.5 text-right uppercase text-[11px] font-medium text-[#6E6E73]">
                         TOTAL CUENTA {codigo}:
                       </td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                         {totalDebe.toFixed(2)}
                       </td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                         {totalHaber.toFixed(2)}
                       </td>
-                      <td className="px-3 py-1.5" />
+                      <td className="px-3 py-2.5" />
                     </tr>
                   </tfoot>
                 </table>
