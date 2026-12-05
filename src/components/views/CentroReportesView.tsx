@@ -98,8 +98,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
     if (!empresa?.id) return;
     subdiariosApi
       .listar(empresa.id, { soloActivos: true })
-      .then(setSubdiarios)
-      .catch(() => {});
+      .then((res) => setSubdiarios(Array.isArray(res) ? res : []))
+      .catch(() => setSubdiarios([]));
   }, [empresa?.id]);
 
   // Rango efectivo calculado según el alcance elegido (Mensual / Acumulado / Rango)
@@ -167,7 +167,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
 
   // Datos filtrados por rango exacto + filtros locales
   const comprasFiltradas = useMemo(() => {
-    const items = comprasQuery.data?.items || [];
+    const raw: any = comprasQuery.data;
+    const items = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
     return items.filter((c: any) => {
       const f = formatearFechaCorta(c.fechaContable || c.fechaEmision);
       if (alcance !== 'MENSUAL' && f !== '-' && (f < rangoEfectivo.inicio || f > rangoEfectivo.fin)) {
@@ -188,7 +189,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   }, [comprasQuery.data, alcance, rangoEfectivo, filtroTipoDoc, filtroEstado, busqueda]);
 
   const ventasFiltradas = useMemo(() => {
-    const items = ventasQuery.data?.items || [];
+    const raw: any = ventasQuery.data;
+    const items = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
     return items.filter((v: any) => {
       const f = formatearFechaCorta(v.fechaContable || v.fechaEmision);
       if (alcance !== 'MENSUAL' && f !== '-' && (f < rangoEfectivo.inicio || f > rangoEfectivo.fin)) {
@@ -209,7 +211,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   }, [ventasQuery.data, alcance, rangoEfectivo, filtroTipoDoc, filtroEstado, busqueda]);
 
   const asientosFiltrados = useMemo(() => {
-    const lista = asientosQuery.data?.data || [];
+    const raw: any = asientosQuery.data;
+    const lista = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.items) ? raw.items : [];
     return lista.filter((a: any) => {
       const f = formatearFechaCorta(a.fechaContable || a.fecha);
       if (f !== '-' && (f < rangoEfectivo.inicio || f > rangoEfectivo.fin)) {
@@ -233,7 +236,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   }, [asientosQuery.data, rangoEfectivo, filtroSubdiario, filtroEstado, busqueda]);
 
   const honorariosFiltrados = useMemo(() => {
-    const lista = honorariosQuery.data || [];
+    const raw: any = honorariosQuery.data;
+    const lista = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : Array.isArray(raw?.data) ? raw.data : [];
     return lista.filter((h: any) => {
       const f = formatearFechaCorta(h.fechaEmision || h.fecha);
       if (f !== '-' && (f < rangoEfectivo.inicio || f > rangoEfectivo.fin)) {

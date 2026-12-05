@@ -199,7 +199,7 @@ export const MENU_DATA: MenuGroup[] = [
         id: 'caja-bancos',
         label: 'Libro Caja y Bancos',
         estado: 'activo',
-        vista: 'CajaBancosView'
+        vista: 'LibroCajaBancosReporteView'
       }
     ]
   },
@@ -433,12 +433,6 @@ export const MENU_DATA: MenuGroup[] = [
     id: 'tesoreria',
     label: 'Tesorería',
     items: [
-      {
-        id: 'cuentas-bancarias',
-        label: 'Cuentas bancarias',
-        estado: 'activo',
-        vista: 'CuentasBancariasView'
-      },
       {
         id: 'conciliacion-bancaria',
         label: 'Conciliación bancaria',

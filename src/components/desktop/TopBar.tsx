@@ -74,7 +74,7 @@ function obtenerGrupoActivoId(activeModuleId?: string | null): string | null {
   if (['declaracion-igv-renta', 'prorrata-igv', 'detracciones-retenciones', 'daot', 'declaracion-renta-anual', 'cronograma-vencimientos', 'parametros-tributarios', 'simulador-fiscalizacion'].includes(activeModuleId)) return 'tributos';
   if (['trabajadores', 'planilla-mensual', 'recibos-honorarios', 'boletas-pago', 'gratificaciones-cts', 'exportar-plame', 't-registro'].includes(activeModuleId)) return 'planillas';
   if (['sire-prop-compras', 'sire-prop-ventas', 'sire-conciliador', 'sire-txt-ajustes', 'libros-electronicos', 'validar-libros-electronicos'].includes(activeModuleId)) return 'registros-electronicos';
-  if (['cuentas-bancarias', 'conciliacion-bancaria', 'mov-bancarios', 'flujo-caja-proyectado', 'cxc', 'cxp', 'antiguedad-saldos', 'caja-apertura-cierre', 'caja-gastos', 'caja-reposicion'].includes(activeModuleId)) return 'tesoreria';
+  if (['conciliacion-bancaria', 'mov-bancarios', 'flujo-caja-proyectado', 'cxc', 'cxp', 'antiguedad-saldos', 'caja-apertura-cierre', 'caja-gastos', 'caja-reposicion'].includes(activeModuleId)) return 'tesoreria';
   if (['hoja-trabajo', 'estado-situacion', 'estado-resultados', 'flujo-efectivo', 'analisis-cuentas'].includes(activeModuleId)) return 'estados-financieros';
   if (['cartera-empresas', 'indicadores-estudio', 'control-calidad', 'biblioteca-plantillas'].includes(activeModuleId)) return 'estudio';
   if (['tbl-clientes-prov', 'tbl-tipos-cp', 'tbl-tipo-cambio', 'tbl-bancos', 'tbl-unidades-medida', 'usuarios-permisos', 'estado-conexion-sunat', 'auditoria-sistema'].includes(activeModuleId)) return 'herramientas';

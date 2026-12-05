@@ -41,7 +41,8 @@ import { PlanCuentasView } from './components/views/PlanCuentasView';
 import { CentrosCostoView } from './components/views/CentrosCostoView';
 import { LibroDiarioView } from './components/views/LibroDiarioView';
 import { LibroMayorView } from './components/views/LibroMayorView';
-import { CajaBancosView } from './components/views/CajaBancosView';
+import { LibroCajaBancosReporteView } from './components/views/LibroCajaBancosReporteView';
+import { ModuloErrorBoundary } from './components/common/ModuloErrorBoundary';
 import { DiferenciaCambioView } from './components/views/DiferenciaCambioView';
 import { CierreMensualView } from './components/views/CierreMensualView';
 import { CierreAnualView } from './components/views/CierreAnualView';
@@ -76,7 +77,6 @@ import { SireComplementosTcView } from './components/views/SireComplementosTcVie
 import { SireAjustesReemplazoView } from './components/views/SireAjustesReemplazoView';
 import { LibrosElectronicosView } from './components/views/LibrosElectronicosView';
 import { ValidarLibrosElectronicosView } from './components/views/ValidarLibrosElectronicosView';
-import { CuentasBancariasView } from './components/views/CuentasBancariasView';
 import { ConciliacionBancariaView } from './components/views/ConciliacionBancariaView';
 import { MovimientosBancariosView } from './components/views/MovimientosBancariosView';
 import { FlujoCajaProyectadoView } from './components/views/FlujoCajaProyectadoView';
@@ -608,6 +608,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
             {/* Contenido del módulo (separación estricta 1 a 1) */}
             <div className="flex-1 min-h-0 min-w-0 overflow-auto p-3 sm:p-4">
+              <ModuloErrorBoundary key={activeModuleId} moduloTitulo={activeModuleTitle}>
               <BannerPersistenciaTemporal vistaMenuId={activeModuleId} />
               {/* Archivo */}
               {activeModuleId === 'periodo-trabajo' && <PeriodosView empresaId={empresaId} />}
@@ -659,10 +660,9 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                 />
               )}
               {activeModuleId === 'caja-bancos' && (
-                <CajaBancosView
-                  empresaId={empresaId}
+                <LibroCajaBancosReporteView
+                  empresa={empresaActual}
                   periodo={periodo}
-                  movimientos={dataState.movimientosBancarios}
                 />
               )}
               {(activeModuleId === 'dif-cambio' || activeModuleId === 'diferencia-cambio') && <DiferenciaCambioView />}
@@ -767,7 +767,6 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'validar-libros-electronicos' && <ValidarLibrosElectronicosView />}
 
               {/* Tesorería */}
-              {activeModuleId === 'cuentas-bancarias' && <CuentasBancariasView />}
               {activeModuleId === 'conciliacion-bancaria' && <ConciliacionBancariaView />}
               {(activeModuleId === 'mov-bancarios' || activeModuleId === 'movimientos-bancarios') && <MovimientosBancariosView />}
               {activeModuleId === 'flujo-caja-proyectado' && <FlujoCajaProyectadoView />}
@@ -861,6 +860,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
               {/* Ayuda */}
               {(activeModuleId === 'guia-rapida' || activeModuleId === 'guia-rapida-atajos') && <GuiaRapidaAtajosView />}
+              </ModuloErrorBoundary>
             </div>
           </div>
         ) : (

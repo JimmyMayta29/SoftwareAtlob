@@ -1388,11 +1388,19 @@ export function construirDefinicionCajaBancosEstandar(
   movimientos: any[],
   periodo: string,
   formato: '1.1' | '1.2' = '1.2',
-  opciones?: { mostrarFechaHora?: boolean }
+  opciones?: {
+    mostrarFechaHora?: boolean;
+    nombreCuenta?: string;
+    moneda?: string;
+    etiquetaPeriodo?: string;
+  }
 ): EstandarReportDefinition {
   const mesNombre = obtenerNombreMesPeriodo(periodo);
   const anio = periodo ? periodo.split('-')[0] : '2026';
   const esCtaCte = formato === '1.2';
+  const etiquetaPeriodo = opciones?.etiquetaPeriodo || `${anio} - ${mesNombre}`;
+  const monedaEtiqueta = opciones?.moneda || 'SOLES';
+  const simboloMoneda = monedaEtiqueta.toUpperCase().includes('DÓLAR') || monedaEtiqueta.toUpperCase().includes('USD') ? 'US$' : 'S/';
 
   // 9 columnas calibradas exactamente a A4 Horizontal (283 mm útiles, margen 7 mm)
   const columnas: ColumnaReporteEstandar[] = [
@@ -1404,20 +1412,28 @@ export function construirDefinicionCajaBancosEstandar(
     { id: 'cuentaDenominacion', label: 'Denominación de la Cuenta', align: 'left', cellWidthPdf: 60 },
     { id: 'debe', label: esCtaCte ? 'Depósitos (Debe)' : 'Entradas (Debe)', align: 'right', isNumeric: true, sumar: true, cellWidthPdf: 26 },
     { id: 'haber', label: esCtaCte ? 'Giros (Haber)' : 'Salidas (Haber)', align: 'right', isNumeric: true, sumar: true, cellWidthPdf: 26 },
-    { id: 'saldo', label: 'Saldo (S/)', align: 'right', isNumeric: true, cellWidthPdf: 26 }
+    { id: 'saldo', label: `Saldo (${simboloMoneda})`, align: 'right', isNumeric: true, cellWidthPdf: 26 }
   ];
 
   const superHeaders: SuperHeaderColumna[] = [
     { label: 'Operación Bancaria / Caja', colSpan: 4 },
     { label: 'Cuenta Contable Asociada', colSpan: 2 },
-    { label: 'Movimientos y Saldos (Soles)', colSpan: 3 }
+    { label: `Movimientos y Saldos (${monedaEtiqueta})`, colSpan: 3 }
   ];
 
   let saldo = 0;
   const totalesGenerales: Record<string, number> = { debe: 0, haber: 0 };
   const filas = (movimientos || []).map((m, idx) => {
-    const debe = m.tipo === 'INGRESO' || m.debe > 0 ? Number(m.monto || m.debe || 0) : 0;
-    const haber = m.tipo === 'EGRESO' || m.haber > 0 ? Number(m.monto || m.haber || 0) : 0;
+    const montoBase = Number(m.monto ?? m.importe ?? 0);
+    const debe = m.tipo === 'INGRESO' || Number(m.debe || 0) > 0 ? Number(m.debe || montoBase || 0) : 0;
+    const haber =
+      m.tipo === 'EGRESO' ||
+      m.tipo === 'COMISION' ||
+      m.tipo === 'ITF' ||
+      m.tipo === 'DEPOSITO_DETRACCION' ||
+      Number(m.haber || 0) > 0
+        ? Number(m.haber || montoBase || 0)
+        : 0;
     totalesGenerales.debe += debe;
     totalesGenerales.haber += haber;
     saldo += (debe - haber);
@@ -1435,12 +1451,16 @@ export function construirDefinicionCajaBancosEstandar(
     };
   });
 
+  const tituloGrupo = opciones?.nombreCuenta
+    ? opciones.nombreCuenta
+    : esCtaCte
+    ? 'CUENTA CORRIENTE BCP SOLES N° 193-4819283-0-21'
+    : 'MOVIMIENTOS DE CAJA EFECTIVO (FONDO FIJO)';
+
   const grupos: FilaGrupoReporteEstandar[] = [
     {
       grupoId: 'MOVIMIENTOS',
-      tituloGrupo: esCtaCte 
-        ? 'CUENTA CORRIENTE BCP SOLES N° 193-4819283-0-21' 
-        : 'MOVIMIENTOS DE CAJA EFECTIVO (FONDO FIJO)',
+      tituloGrupo,
       filas,
       totalesGrupo: { ...totalesGenerales }
     }
@@ -1448,16 +1468,16 @@ export function construirDefinicionCajaBancosEstandar(
 
   return {
     titulo: esCtaCte
-      ? `LIBRO CAJA Y BANCOS — CTA. CTE. (FORMATO 1.2) DEL MES DE ${mesNombre}`
-      : `LIBRO CAJA Y BANCOS — EFECTIVO (FORMATO 1.1) DEL MES DE ${mesNombre}`,
+      ? `LIBRO CAJA Y BANCOS — CTA. CTE. (FORMATO 1.2) — ${etiquetaPeriodo}`
+      : `LIBRO CAJA Y BANCOS — EFECTIVO (FORMATO 1.1) — ${etiquetaPeriodo}`,
     orientacion: 'landscape',
     empresa: {
       razonSocial: empresa.razonSocial || 'EMPRESA CONTABLE',
       ruc: empresa.ruc || '20000000001',
       direccion: empresa.direccionFiscal || 'LIMA - PERÚ',
-      periodo: `${anio} - ${mesNombre}`
+      periodo: etiquetaPeriodo
     },
-    moneda: 'SOLES',
+    moneda: monedaEtiqueta,
     superHeaders,
     columnas,
     grupos,
