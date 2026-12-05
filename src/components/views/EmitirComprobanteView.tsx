@@ -5,6 +5,7 @@ import { useAppContext } from '../../context/AppContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
 import { CampoNumerico } from '../ui/CampoNumerico';
+import { SelectorEntidadModal } from '../common/SelectorEntidadModal';
 
 interface ItemComprobante {
   id: string;
@@ -295,23 +296,44 @@ export const EmitirComprobanteView: React.FC = () => {
             className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
           />
         </div>
-        <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">RUC / DNI Receptor</label>
-          <input
-            type="text"
-            value={rucCliente}
-            onChange={(e) => setRucCliente(e.target.value)}
-            className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
-          />
-        </div>
-        <div className="col-span-2">
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Denominación o Razón Social del Cliente</label>
-          <input
-            type="text"
-            value={razonSocialCliente}
-            onChange={(e) => setRazonSocialCliente(e.target.value)}
-            className="w-full h-6 px-1.5 bg-[#FFFFFF] border border-[#D1D5DB]"
-          />
+        <div className="col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="sm:col-span-3">
+            <SelectorEntidadModal
+              empresaId={typeof state.activeEmpresa === 'string' ? state.activeEmpresa : (state.activeEmpresa as any)?.id || ''}
+              value=""
+              valorTextoResumen={rucCliente ? `${rucCliente} — ${razonSocialCliente}` : ''}
+              onChange={(_id, entidad) => {
+                if (entidad) {
+                  setRucCliente(entidad.numeroDocumento);
+                  setRazonSocialCliente(entidad.razonSocial);
+                } else {
+                  setRucCliente('');
+                  setRazonSocialCliente('');
+                }
+              }}
+              tipoEntidad="CLIENTE"
+              label="Receptor (Buscar Cliente o Consultar RUC SUNAT)"
+              placeholder="Clic para buscar cliente o consultar RUC..."
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-[#6E6E73] mb-0.5">RUC / DNI Receptor</label>
+            <input
+              type="text"
+              value={rucCliente}
+              onChange={(e) => setRucCliente(e.target.value)}
+              className="w-full h-8 px-2 font-mono text-[12px] bg-[#FFFFFF] border border-black/[0.10] rounded-md focus:border-[#1D1D1F] outline-none"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] text-[#6E6E73] mb-0.5">Denominación o Razón Social del Cliente</label>
+            <input
+              type="text"
+              value={razonSocialCliente}
+              onChange={(e) => setRazonSocialCliente(e.target.value)}
+              className="w-full h-8 px-2 text-[12px] bg-[#FFFFFF] border border-black/[0.10] rounded-md focus:border-[#1D1D1F] outline-none"
+            />
+          </div>
         </div>
       </div>
 

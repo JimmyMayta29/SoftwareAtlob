@@ -40,6 +40,8 @@ import {
 } from '../../hooks/useTesoreriaPlanilla';
 import { useCuentasPorCobrar, useCuentasPorPagar, useAnexosList } from '../../hooks/useOperaciones';
 import { useToast } from '../../context/ToastContext';
+import { PestanasTexto } from '../ui/PestanasTexto';
+import { SelectorEntidadModal } from '../common/SelectorEntidadModal';
 
 interface CajaBancosViewProps {
   empresaId?: string;
@@ -486,226 +488,182 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
   };
 
   return (
-    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] p-3">
-      {/* Top Header & Account Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#111827] pb-2.5">
-        <div>
-          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
-            <Landmark className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
-            Tesorería, Caja y Bancos (Libro 1.1 y 1.2)
-          </h2>
-          <p className="text-[11px] text-[#4B5563] mt-0.5">
-            Control de cuentas financieras, movimientos bancarizados, conciliación y flujo de efectivo.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Sub-tabs switch */}
-          <div className="bg-[#FFFFFF] p-0.5 rounded-none flex items-center gap-1 border border-[#111827]">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('digitacion')}
-              className={`h-6 px-2.5 rounded-none text-[11px] flex items-center gap-1.5 cursor-pointer ${
-                activeSubTab === 'digitacion'
-                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-              }`}
-            >
-              <FileCheck className="w-3.5 h-3.5" />
-              Digitación Rápida
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('movimientos')}
-              className={`h-6 px-2.5 rounded-none text-[11px] cursor-pointer ${
-                activeSubTab === 'movimientos'
-                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-              }`}
-            >
-              Movimientos en Libros
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('conciliacion')}
-              className={`h-6 px-2.5 rounded-none text-[11px] flex items-center gap-1.5 cursor-pointer ${
-                activeSubTab === 'conciliacion'
-                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
-              }`}
-            >
-              <ArrowRightLeft className="w-3.5 h-3.5" />
-              Conciliación Bancaria
-            </button>
+    <div className="space-y-3.5 bg-[#FFFFFF] text-[#1D1D1F] p-2 sm:p-3">
+      {/* Cabecera y navegación en texto plano */}
+      <div className="space-y-2">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
+              <Landmark className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
+              Tesorería, Caja y Bancos (Libro 1.1 y 1.2)
+            </h2>
+            <p className="text-[12px] text-[#6E6E73] mt-0.5">
+              Seleccione una cuenta financiera abajo; las operaciones y conciliaciones usan automáticamente la cuenta activa.
+            </p>
           </div>
-
-          {activeSubTab === 'movimientos' && (
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Nuevo Movimiento
-            </button>
-          )}
-
-          {activeSubTab === 'conciliacion' && (
-            <button
-              type="button"
-              onClick={() => setIsModalExtractoOpen(true)}
-              className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Importar Extracto Bancario
-            </button>
-          )}
         </div>
+
+        <PestanasTexto
+          ariaLabel="Secciones de Tesorería"
+          activa={activeSubTab}
+          onChange={(id) => setActiveSubTab(id as typeof activeSubTab)}
+          className="px-0"
+          items={[
+            { id: 'digitacion', label: 'Digitación Rápida' },
+            { id: 'movimientos', label: 'Movimientos en Libros' },
+            { id: 'conciliacion', label: 'Conciliación Bancaria' },
+          ]}
+          derecha={
+            <>
+              {activeSubTab === 'movimientos' && (
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  className="py-2 px-3.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] rounded-md text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Nuevo Movimiento
+                </button>
+              )}
+              {activeSubTab === 'conciliacion' && (
+                <button
+                  type="button"
+                  onClick={() => setIsModalExtractoOpen(true)}
+                  className="py-2 px-3.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] rounded-md text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Importar Extracto Bancario
+                </button>
+              )}
+            </>
+          }
+        />
       </div>
 
-      {/* Account Cards Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+      {/* Selector único de cuenta financiera / caja (sin duplicar dropdown debajo) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         {cuentas.map(c => {
           const isSelected = ctaActiva?.id === c.id;
           return (
-            <div
+            <button
               key={c.id}
+              type="button"
               onClick={() => setCuentaSeleccionadaId(c.id)}
-              className={`p-3 rounded-none border border-[#111827] cursor-pointer ${
+              className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#F3F4F6] text-[#111827]'
-                  : 'bg-[#FFFFFF] hover:bg-[#F8FAFC] text-[#111827]'
+                  ? 'bg-black/[0.04] border-[#1D1D1F] text-[#1D1D1F]'
+                  : 'bg-[#FFFFFF] border-black/[0.08] hover:bg-black/[0.02] hover:border-black/20 text-[#1D1D1F]'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#111827] flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-[#111827]" />
-                  {c.banco} ({c.moneda})
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11.5px] font-medium text-[#1D1D1F] flex items-center gap-1.5 truncate">
+                  <Building className="w-3.5 h-3.5 text-[#6E6E73] shrink-0" strokeWidth={1.6} />
+                  <span className="truncate">{c.banco} ({c.moneda})</span>
                 </span>
-                <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827]">
+                <span className="px-1.5 py-0.5 rounded bg-black/[0.04] text-[10.5px] font-mono text-[#6E6E73] shrink-0">
                   Cta {c.cuentaContableCodigo}
                 </span>
               </div>
-              <div className="text-[16px] font-bold text-[#111827] mt-1.5 font-mono tabular-nums">
+              <div className="text-[15px] font-semibold text-[#1D1D1F] mt-1.5 font-mono tabular-nums">
                 {c.moneda === 'USD' ? '$' : 'S/'} {c.saldoActual.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <div className="text-[11px] text-[#4B5563] mt-0.5 truncate font-mono">
+              <div className="text-[11px] text-[#6E6E73] mt-0.5 truncate font-mono">
                 N° {c.numero}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
 
       {/* SUB-TAB 0: DIGITACIÓN RÁPIDA DE TESORERÍA (SUBDIARIOS 03, 04, 05) */}
       {activeSubTab === 'digitacion' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
           {/* Columna Izquierda: Formulario de Digitación Estructurado */}
-          <div className="lg:col-span-7 bg-[#FFFFFF] rounded-none border border-[#111827] p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-[#111827] pb-2">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#111827]" />
-                <div>
-                  <h3 className="text-[12px] font-bold text-[#111827]">
+          <div className="lg:col-span-7 bg-[#FFFFFF] rounded-lg border border-black/[0.08] p-4 space-y-3.5">
+            <div className="flex items-center justify-between border-b border-black/[0.08] pb-2.5 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <SlidersHorizontal className="w-4 h-4 text-[#6E6E73] shrink-0" strokeWidth={1.6} />
+                <div className="min-w-0">
+                  <h3 className="text-[13px] font-semibold text-[#1D1D1F] truncate">
                     Digitación Rápida de Tesorería — Subdiario {codigoSubdiarioActivo}
                   </h3>
-                  <p className="text-[11px] text-[#4B5563]">
-                    {codigoSubdiarioActivo === '03'
-                      ? 'Registro de Cobranzas, Ingresos a Caja y Recuperaciones'
-                      : (codigoSubdiarioActivo === '05'
-                        ? 'Cuentas Corrientes Bancarias, Operaciones SPOT y Detracciones BN'
-                        : 'Registro de Pagos a Proveedores, Honorarios y Salidas de Tesorería')}
+                  <p className="text-[11.5px] text-[#6E6E73] truncate">
+                    {ctaActiva
+                      ? `Cuenta activa: ${ctaActiva.banco} (${ctaActiva.moneda}) · Cta ${ctaActiva.cuentaContableCodigo} · N° ${ctaActiva.numero}`
+                      : 'Seleccione una cuenta bancaria o caja arriba'}
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-none bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+              <span className="text-[10.5px] font-mono font-medium px-2 py-0.5 rounded bg-black/[0.04] text-[#6E6E73] shrink-0">
                 SD: {codigoSubdiarioActivo}
               </span>
             </div>
 
-            {/* Selector de Modo Operacional según Subdiario */}
-            <div>
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">
-                Tipo de Operación / Modo Contable
-              </label>
-              <select
-                value={formModo}
-                onChange={(e) => setFormModo(e.target.value)}
-                className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
-              >
-                {codigoSubdiarioActivo === '03' && (
-                  <>
-                    <option value="COBRANZA_FACTURA">ESC-COB-3.01: Cobranza de Facturas / Boletas Comerciales (10411 / 1212)</option>
-                    <option value="COBRO_EFECTIVO">ESC-COB-3.02: Cobro en Efectivo a Caja Central (1011 / 1212)</option>
-                    <option value="COBRO_USD">ESC-COB-3.03: Cobro en Moneda Extranjera USD con Tipo de Cambio (10412 / 1212 / 776-676)</option>
-                    <option value="COBRO_CHEQUE">ESC-COB-3.04: Cobro con Cheque recibido en Cartera (1031 / 1212)</option>
-                    <option value="DEPOSITO_CHEQUE">ESC-COB-3.04B: Depósito Bancario de Cheque en Cartera (10411 / 1031)</option>
-                    <option value="ANTICIPO_CLIENTE">ESC-COB-3.05: Cobro de Anticipo de Clientes (10411 / 1221)</option>
-                    <option value="APERTURA_CAJA_CHICA">ESC-COB-3.06: Apertura y Constitución de Fondo Fijo Caja Chica (1021 / 10411)</option>
-                  </>
-                )}
-                {codigoSubdiarioActivo === '04' && (
-                  <>
-                    <option value="PAGO_PROVEEDOR">ESC-PAG-4.01: Pago a Proveedor con Transferencia Cta Cte (4212 / 10411)</option>
-                    <option value="PAGO_RETENCION_CRE">ESC-PAG-4.02: Pago con Retención Electrónica CRE 3% (4212 / 40114 / 10411)</option>
-                    <option value="PAGO_CAJA_CHICA">ESC-PAG-4.03: Pago de Compras Menores con Caja Chica (4212 / 1021)</option>
-                    <option value="PAGO_USD">ESC-PAG-4.04: Pago en Dólares USD con Tipo de Cambio (4212 / 10412 / 676-776)</option>
-                    <option value="PAGO_TRIBUTOS_1662">ESC-PAG-4.05: Pago de Tributos Guía Pago Fácil FV 1662 (40111-40171 / 10411)</option>
-                    <option value="TRANSFERENCIA_CUENTAS">ESC-PAG-4.06: Transferencia entre Cuentas Bancarias Propias (10412 / 10411)</option>
-                    <option value="REEMBOLSO_CAJA_CHICA">ESC-PAG-4.07: Rendición y Reembolso / Reposición de Caja Chica (1021 / 10411)</option>
-                  </>
-                )}
-                {codigoSubdiarioActivo === '05' && (
-                  <>
-                    <option value="DEPOSITO_DETRACCION">ESC-SPOT-5.01: Depósito de Detracción SPOT al Banco de la Nación Proveedor (4213 / 10411)</option>
-                    <option value="AUTODETRACCION">ESC-SPOT-5.02: Autodetracción Abonada en Cuenta BN del Titular (1071 / 1212)</option>
-                    <option value="PAGO_TRIBUTOS_DETRACCION">ESC-SPOT-5.03: Pago de Tributos con Fondos de Detracciones SPOT BN (40111 / 1071)</option>
-                    <option value="LIBERACION_DETRACCION">ESC-SPOT-5.04: Liberación y Traslado de Fondos SPOT a Cta Operativa (10411 / 1071)</option>
-                  </>
-                )}
-              </select>
-            </div>
-
-            {/* Cuenta Financiera y Fecha */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
-                  Cuenta Financiera / Fondo
+            {/* Selector de Modo Operacional y Fecha (sin duplicar el selector de cuenta bancaria) */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-8">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
+                  Tipo de Operación / Modo Contable
                 </label>
                 <select
-                  value={cuentaSeleccionadaId || ctaActiva?.id}
-                  onChange={(e) => setCuentaSeleccionadaId(e.target.value)}
-                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  value={formModo}
+                  onChange={(e) => setFormModo(e.target.value)}
+                  className="w-full h-8 px-2.5 text-[12px] font-normal border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 >
-                  {cuentas.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.banco} ({c.moneda}) - Cta: {c.cuentaContableCodigo} (N° {c.numero})
-                    </option>
-                  ))}
+                  {codigoSubdiarioActivo === '03' && (
+                    <>
+                      <option value="COBRANZA_FACTURA">ESC-COB-3.01: Cobranza de Facturas / Boletas Comerciales (10411 / 1212)</option>
+                      <option value="COBRO_EFECTIVO">ESC-COB-3.02: Cobro en Efectivo a Caja Central (1011 / 1212)</option>
+                      <option value="COBRO_USD">ESC-COB-3.03: Cobro en Moneda Extranjera USD con Tipo de Cambio (10412 / 1212 / 776-676)</option>
+                      <option value="COBRO_CHEQUE">ESC-COB-3.04: Cobro con Cheque recibido en Cartera (1031 / 1212)</option>
+                      <option value="DEPOSITO_CHEQUE">ESC-COB-3.04B: Depósito Bancario de Cheque en Cartera (10411 / 1031)</option>
+                      <option value="ANTICIPO_CLIENTE">ESC-COB-3.05: Cobro de Anticipo de Clientes (10411 / 1221)</option>
+                      <option value="APERTURA_CAJA_CHICA">ESC-COB-3.06: Apertura y Constitución de Fondo Fijo Caja Chica (1021 / 10411)</option>
+                    </>
+                  )}
+                  {codigoSubdiarioActivo === '04' && (
+                    <>
+                      <option value="PAGO_PROVEEDOR">ESC-PAG-4.01: Pago a Proveedor con Transferencia Cta Cte (4212 / 10411)</option>
+                      <option value="PAGO_RETENCION_CRE">ESC-PAG-4.02: Pago con Retención Electrónica CRE 3% (4212 / 40114 / 10411)</option>
+                      <option value="PAGO_CAJA_CHICA">ESC-PAG-4.03: Pago de Compras Menores con Caja Chica (4212 / 1021)</option>
+                      <option value="PAGO_USD">ESC-PAG-4.04: Pago en Dólares USD con Tipo de Cambio (4212 / 10412 / 676-776)</option>
+                      <option value="PAGO_TRIBUTOS_1662">ESC-PAG-4.05: Pago de Tributos Guía Pago Fácil FV 1662 (40111-40171 / 10411)</option>
+                      <option value="TRANSFERENCIA_CUENTAS">ESC-PAG-4.06: Transferencia entre Cuentas Bancarias Propias (10412 / 10411)</option>
+                      <option value="REEMBOLSO_CAJA_CHICA">ESC-PAG-4.07: Rendición y Reembolso / Reposición de Caja Chica (1021 / 10411)</option>
+                    </>
+                  )}
+                  {codigoSubdiarioActivo === '05' && (
+                    <>
+                      <option value="DEPOSITO_DETRACCION">ESC-SPOT-5.01: Depósito de Detracción SPOT al Banco de la Nación Proveedor (4213 / 10411)</option>
+                      <option value="AUTODETRACCION">ESC-SPOT-5.02: Autodetracción Abonada en Cuenta BN del Titular (1071 / 1212)</option>
+                      <option value="PAGO_TRIBUTOS_DETRACCION">ESC-SPOT-5.03: Pago de Tributos con Fondos de Detracciones SPOT BN (40111 / 1071)</option>
+                      <option value="LIBERACION_DETRACCION">ESC-SPOT-5.04: Liberación y Traslado de Fondos SPOT a Cta Operativa (10411 / 1071)</option>
+                    </>
+                  )}
                 </select>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+              <div className="sm:col-span-4">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Fecha de Operación
                 </label>
                 <input
                   type="date"
                   value={formFecha}
                   onChange={(e) => setFormFecha(e.target.value)}
-                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  className="w-full h-8 px-2.5 text-[12px] font-normal border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Moneda, Tipo de Cambio y N° Operación */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">Moneda</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Moneda</label>
                 <select
                   value={formMoneda}
                   onChange={(e) => setFormMoneda(e.target.value as any)}
-                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  className="w-full h-8 px-2.5 text-[12px] font-normal border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 >
                   <option value="PEN">Soles (PEN)</option>
                   <option value="USD">Dólares (USD)</option>
@@ -713,51 +671,46 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">Tipo de Cambio</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Tipo de Cambio</label>
                 <input
                   type="number"
                   step="0.001"
                   min="0.001"
                   value={formTipoCambio}
                   onChange={(e) => setFormTipoCambio(Number(e.target.value))}
-                  className="w-full h-7 px-2 text-[11px] font-mono text-right font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  className="w-full h-8 px-2.5 text-[12px] font-mono text-right font-medium border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] tabular-nums focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">N° Operación / Constancia</label>
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">N° Operación / Constancia</label>
                 <input
                   type="text"
                   placeholder="Ej. OP-98231 o Constancia SPOT"
                   value={formOperacion}
                   onChange={(e) => setFormOperacion(e.target.value)}
-                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] font-mono focus:outline-none"
+                  className="w-full h-8 px-2.5 text-[12px] font-mono border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Anexo y Documento Pendiente */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
-                  {codigoSubdiarioActivo === '03' ? 'Cliente / Anexo' : 'Proveedor / Entidad Anexo'}
-                </label>
-                <select
-                  value={formAnexoId}
-                  onChange={(e) => setFormAnexoId(e.target.value)}
-                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
-                >
-                  <option value="">-- Sin anexo específico / Varios --</option>
-                  {anexos.map((a: any) => (
-                    <option key={a.id} value={a.id}>
-                      {a.numeroDocumento} - {a.razonSocial}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Anexo (Modal Emergente con Búsqueda y Consulta RUC) y Documento Pendiente */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <SelectorEntidadModal
+                empresaId={empresaId}
+                value={formAnexoId}
+                onChange={(id) => {
+                  setFormAnexoId(id);
+                  setDocSeleccionadoId('');
+                }}
+                tipoEntidad={codigoSubdiarioActivo === '03' ? 'CLIENTE' : 'PROVEEDOR'}
+                anexos={anexos}
+                label={codigoSubdiarioActivo === '03' ? 'Cliente / Anexo' : 'Proveedor / Entidad Anexo'}
+                placeholder="Buscar o consultar RUC..."
+              />
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Documento Pendiente Relacionado
                 </label>
                 <select
@@ -771,7 +724,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       setFormGlosa(`Cobro/Pago ${d.serie}-${d.numero} - ${d.razonSocial || ''}`);
                     }
                   }}
-                  className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                  className="w-full h-[34px] px-2.5 text-[12px] font-normal border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 >
                   <option value="">-- Selección libre / Sin documento previo --</option>
                   {docsDisponibles.map((d: any) => (
@@ -1290,25 +1243,19 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 </div>
               </div>
 
-              {/* Selector de Anexo */}
-              <div>
-                <label className="text-[11px] font-bold text-[#111827]">
-                  {formTipo === 'INGRESO' ? 'Cliente' : 'Proveedor'} (Anexo)
-                </label>
-                <select
-                  value={formAnexoId}
-                  onChange={(e) => {
-                    setFormAnexoId(e.target.value);
-                    setDocSeleccionadoId('');
-                  }}
-                  className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 bg-[#FFFFFF] text-[#111827]"
-                >
-                  <option value="">Seleccione o deje general...</option>
-                  {anexos.map((a: any) => (
-                    <option key={a.id} value={a.id}>{a.numeroDocumento} - {a.razonSocial}</option>
-                  ))}
-                </select>
-              </div>
+              {/* Selector de Anexo (Modal Emergente con Consulta RUC) */}
+              <SelectorEntidadModal
+                empresaId={empresaId}
+                value={formAnexoId}
+                onChange={(id) => {
+                  setFormAnexoId(id);
+                  setDocSeleccionadoId('');
+                }}
+                tipoEntidad={formTipo === 'INGRESO' ? 'CLIENTE' : 'PROVEEDOR'}
+                anexos={anexos}
+                label={`${formTipo === 'INGRESO' ? 'Cliente' : 'Proveedor'} (Anexo)`}
+                placeholder="Buscar o consultar RUC..."
+              />
 
               {/* Selector de Documento de Cartera */}
               {docsDisponibles.length > 0 && (

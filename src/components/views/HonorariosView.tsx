@@ -24,6 +24,7 @@ import {
   useAnularHonorario 
 } from '../../hooks/useTesoreriaPlanilla';
 import { useAnexosList } from '../../hooks/useOperaciones';
+import { SelectorEntidadModal } from '../common/SelectorEntidadModal';
 import { useToast } from '../../context/ToastContext';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { AvisoBanner } from '../ui/AvisoBanner';
@@ -367,24 +368,17 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               </div>
             </div>
 
-            {/* Prestador del Servicio */}
-            <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
-                Prestador del Servicio (Profesional Independiente)
-              </label>
-              <select
-                value={proveedorId}
-                onChange={(e) => setProveedorId(e.target.value)}
-                className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              >
-                <option value="">-- Seleccione al profesional del catálogo de anexos --</option>
-                {anexos.map((a: any) => (
-                  <option key={a.id} value={a.id}>
-                    {a.numeroDocumento} - {a.razonSocial}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Prestador del Servicio (Modal Emergente con Búsqueda y Consulta RUC) */}
+            <SelectorEntidadModal
+              empresaId={empresa.id}
+              value={proveedorId}
+              onChange={(id) => setProveedorId(id)}
+              tipoEntidad="PROVEEDOR"
+              anexos={anexos}
+              label="Prestador del Servicio (Profesional Independiente)"
+              placeholder="Buscar profesional por RUC/DNI o consultar SUNAT..."
+              mostrarDetalleFiscal
+            />
 
             {/* Fechas */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -840,20 +834,15 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] font-medium text-[#6E6E73]">Prestador del Servicio (Anexo)</label>
-                <select
-                  value={proveedorId}
-                  onChange={(e) => setProveedorId(e.target.value)}
-                  className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md mt-1 bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                  required
-                >
-                  <option value="">Seleccione al profesional...</option>
-                  {anexos.map((a: any) => (
-                    <option key={a.id} value={a.id}>{a.numeroDocumento} - {a.razonSocial}</option>
-                  ))}
-                </select>
-              </div>
+              <SelectorEntidadModal
+                empresaId={empresa.id}
+                value={proveedorId}
+                onChange={(id) => setProveedorId(id)}
+                tipoEntidad="PROVEEDOR"
+                anexos={anexos}
+                label="Prestador del Servicio (Anexo)"
+                placeholder="Buscar profesional o consultar RUC..."
+              />
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

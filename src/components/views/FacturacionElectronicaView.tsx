@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { PestanasTexto } from '../ui/PestanasTexto';
+import { SelectorEntidadModal } from '../common/SelectorEntidadModal';
+import { useAppContext } from '../../context/AppContext';
 
 interface ComprobanteEmitido {
   id: string;
@@ -118,6 +120,8 @@ const FACTURAS_DEMO: ComprobanteEmitido[] = [
 
 export const FacturacionElectronicaView: React.FC = () => {
   const { success, info } = useToast();
+  const { state } = useAppContext();
+  const empresaIdActual = typeof state.activeEmpresa === 'string' ? state.activeEmpresa : (state.activeEmpresa as any)?.id || '';
   const [subTab, setSubTab] = useState<'EMISION' | 'COMPROBANTES' | 'GRE' | 'BAJAS' | 'XML_UBL'>('COMPROBANTES');
   const [filtroTexto, setFiltroTexto] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<string>('TODOS');
@@ -414,6 +418,24 @@ export const FacturacionElectronicaView: React.FC = () => {
                 />
               </div>
             </div>
+
+            <SelectorEntidadModal
+              empresaId={empresaIdActual}
+              value=""
+              valorTextoResumen={clienteRuc ? `${clienteRuc} — ${clienteRazon}` : ''}
+              onChange={(_id, entidad) => {
+                if (entidad) {
+                  setClienteRuc(entidad.numeroDocumento);
+                  setClienteRazon(entidad.razonSocial);
+                } else {
+                  setClienteRuc('');
+                  setClienteRazon('');
+                }
+              }}
+              tipoEntidad="CLIENTE"
+              label="Seleccionar Cliente o Consultar RUC SUNAT"
+              placeholder="Clic para buscar cliente o consultar RUC..."
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>

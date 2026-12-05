@@ -22,6 +22,7 @@ import { useAsientosList, useAnularAsiento, useContabilizarAsiento, useDuplicarA
 import { EmpresaCliente } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
+import { PestanasTexto } from '../ui/PestanasTexto';
 import { construirDefinicionVoucherContableEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 
 // Vistas operativas integradas según tipo de subdiario
@@ -281,12 +282,12 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] font-sans text-[11px] text-[#111827]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] font-sans text-[12px] text-[#1D1D1F]">
       {/* 1. Panel Dinámico y Responsivo de Subdiarios */}
-      <div className="bg-[#FFFFFF] border-b border-[#111827] px-3 py-2.5">
+      <div className="bg-[#FFFFFF] border-b border-black/[0.08] px-3 py-2.5">
         {/* Fila 1: Filtro por categorías y buscador */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-2">
-          {/* Pills de categorías */}
+          {/* Pills suaves de categorías */}
           <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
             {[
               { id: 'TODOS', label: 'Todos', icon: BookOpen, count: subdiarios.length },
@@ -301,13 +302,13 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
                 <button
                   key={cat.id}
                   onClick={() => setCategoriaSeleccionada(cat.id as CategoriaSubdiario)}
-                  className={`px-2.5 py-1 rounded-none border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-1.5 rounded-md text-[12px] flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors border-0 ${
                     activa
-                      ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-                      : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
+                      ? 'bg-black/[0.06] text-[#1D1D1F] font-medium'
+                      : 'bg-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F] hover:bg-black/[0.03]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <Icon className="w-3.5 h-3.5 opacity-75" strokeWidth={1.6} />
                   <span>{cat.label}</span>
                 </button>
               );
@@ -317,63 +318,60 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
           {/* Buscador de subdiarios y botón de recarga */}
           <div className="flex items-center gap-1.5">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+              <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.6} />
               <input
                 type="text"
                 value={busquedaSubdiario}
                 onChange={(e) => setBusquedaSubdiario(e.target.value)}
                 placeholder="Filtrar por código o nombre..."
-                className="pl-8 pr-2.5 py-1 border border-[#111827] rounded-none text-[11px] bg-[#FFFFFF] text-[#111827] placeholder-[#6B7280] focus:outline-none w-56"
+                className="pl-8 pr-2.5 py-1.5 border border-black/[0.10] focus:border-[#1D1D1F] rounded-md text-[12px] bg-[#FFFFFF] text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-56"
               />
             </div>
             <button
               onClick={cargarSubdiarios}
-              className="p-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] rounded-none text-[#111827] cursor-pointer"
+              className="p-2 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] rounded-md text-[#1D1D1F] transition-colors cursor-pointer"
               title="Actualizar catálogo de subdiarios"
             >
-              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           </div>
         </div>
 
-        {/* Fila 2: Carrusel / Grid Dinámico de Subdiarios */}
-        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+        {/* Fila 2: Carrusel Dinámico de Subdiarios */}
+        <div className="flex items-center gap-2 overflow-x-auto py-1">
           {subdiariosFiltrados.map((sub) => {
             const isSelected = sub.codigo === subdiarioSeleccionadoId;
-            const info = getCategoriaInfo(sub);
             const numVouchers = conteoPorSubdiario[sub.codigo] || 0;
 
             return (
               <button
                 key={sub.id}
                 onClick={() => setSubdiarioSeleccionadoId(sub.codigo)}
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-left cursor-pointer shrink-0 border ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-left cursor-pointer shrink-0 border transition-colors ${
                   isSelected
-                    ? 'bg-[#F3F4F6] border-[#111827]'
-                    : 'bg-[#FFFFFF] border-[#CBD5E1] hover:border-[#111827] hover:bg-[#F8FAFC]'
+                    ? 'bg-black/[0.04] border-[#1D1D1F]'
+                    : 'bg-[#FFFFFF] border-black/[0.08] hover:border-black/20 hover:bg-black/[0.02]'
                 }`}
               >
-                {/* Badge Código */}
-                <span className={`px-1.5 py-0.5 rounded-none font-mono font-bold text-[11px] border ${info.badgeBg}`}>
+                <span className="px-1.5 py-0.5 rounded font-mono font-medium text-[11px] bg-black/[0.05] text-[#1D1D1F]">
                   {sub.codigo}
                 </span>
 
-                {/* Nombre y metadatos */}
                 <div className="flex flex-col min-w-[130px] max-w-[190px]">
-                  <span className={`font-semibold text-[11px] truncate ${isSelected ? 'text-[#111827] font-bold' : 'text-[#111827]'}`}>
+                  <span className={`text-[12px] truncate ${isSelected ? 'text-[#1D1D1F] font-medium' : 'text-[#1D1D1F] font-normal'}`}>
                     {sub.nombre}
                   </span>
-                  <div className="flex items-center gap-2 text-[10px] text-[#4B5563] mt-0.5 tabular-nums">
+                  <div className="flex items-center gap-1.5 text-[10.5px] text-[#6E6E73] mt-0.5 tabular-nums">
                     <span>{sub.tipoOperacion}</span>
-                    <span>•</span>
-                    <span className={numVouchers > 0 ? 'font-bold text-[#111827]' : 'text-[#4B5563]'}>
+                    <span>·</span>
+                    <span className={numVouchers > 0 ? 'font-medium text-[#1D1D1F]' : 'text-[#6E6E73]'}>
                       {numVouchers} {numVouchers === 1 ? 'asiento' : 'asientos'}
                     </span>
                   </div>
                 </div>
 
                 {isSelected && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#111827] shrink-0 ml-1" strokeWidth={1.5} />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1D1D1F] shrink-0 ml-0.5" strokeWidth={1.7} />
                 )}
               </button>
             );
@@ -383,60 +381,22 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
 
       {/* 2. Cabecera y Navegación del Subdiario Activo */}
       {subdiarioActual && (
-        <div className="bg-[#FFFFFF] border-b border-[#111827] px-3 py-2 flex flex-wrap items-center justify-between gap-2.5">
-          {/* Datos del Subdiario Activo */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-none bg-[#111827] text-[#FFFFFF] border border-[#111827] flex items-center justify-center font-mono font-bold text-[12px]">
-              {subdiarioActual.codigo}
+        <PestanasTexto
+          ariaLabel="Modo del subdiario"
+          activa={pestañaActiva}
+          onChange={(id) => setPestañaActiva(id as typeof pestañaActiva)}
+          className="px-3"
+          items={[
+            { id: 'REGISTRAR', label: `${subdiarioActual.codigo} · ${subdiarioActual.nombre} — Registro` },
+            { id: 'ASIENTOS', label: 'Lista de Asientos', contador: asientosDelSubdiario.length },
+          ]}
+          derecha={
+            <div className="flex items-center gap-1.5 text-[11.5px] text-[#6E6E73] font-mono tabular-nums">
+              <Calendar className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
+              <span>Período {periodo}</span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-bold text-[#111827] text-[13px]">{subdiarioActual.nombre}</h2>
-                <span className="px-1.5 py-0.5 rounded-none border border-[#111827] text-[10px] font-bold bg-[#FFFFFF] text-[#111827] uppercase">
-                  {subdiarioActual.tipoOperacion}
-                </span>
-              </div>
-              <p className="text-[10.5px] text-[#4B5563]">
-                Registro Contable: <strong className="text-[#111827]">
-                  {subdiarioActual.permiteAsientoManual ? 'Permite Asiento Manual y Asistido' : 'Automático por Módulo'}
-                </strong>
-              </p>
-            </div>
-          </div>
-
-          {/* Selector de Modos de Trabajo (Pestañas) */}
-          <div className="flex items-center gap-1 bg-[#FFFFFF] p-0.5 rounded-none border border-[#111827]">
-            <button
-              onClick={() => setPestañaActiva('REGISTRAR')}
-              className={`px-2.5 py-1 font-semibold text-[11px] rounded-none cursor-pointer flex items-center gap-1.5 border ${
-                pestañaActiva === 'REGISTRAR'
-                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-                  : 'bg-[#FFFFFF] text-[#111827] border-transparent hover:bg-[#F3F4F6]'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Asistente de Registro</span>
-            </button>
-
-            <button
-              onClick={() => setPestañaActiva('ASIENTOS')}
-              className={`px-2.5 py-1 font-semibold text-[11px] rounded-none cursor-pointer flex items-center gap-1.5 border ${
-                pestañaActiva === 'ASIENTOS'
-                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827]'
-                  : 'bg-[#FFFFFF] text-[#111827] border-transparent hover:bg-[#F3F4F6]'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Lista de Asientos ({asientosDelSubdiario.length})</span>
-            </button>
-          </div>
-
-          {/* Contexto de Período */}
-          <div className="flex items-center gap-1.5 text-[11px] text-[#4B5563] font-mono tabular-nums">
-            <Calendar className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} />
-            <span>Período: <strong className="text-[#111827] font-bold">{periodo}</strong></span>
-          </div>
-        </div>
+          }
+        />
       )}
 
       {/* 3. Contenido Principal según el Modo de Trabajo */}

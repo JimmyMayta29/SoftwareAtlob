@@ -52,6 +52,7 @@ import { EmptyStateInstructivo } from '../common/EmptyStateInstructivo';
 import { ImportadorSireView } from '../sire/ImportadorSireView';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { PestanasTexto } from '../ui/PestanasTexto';
+import { SelectorEntidadModal, type EntidadAnexo } from '../common/SelectorEntidadModal';
 
 interface RegistroComprasViewProps {
   compras: Comprobante[];
@@ -62,53 +63,20 @@ interface RegistroComprasViewProps {
 }
 
 export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
-  compras: legacyCompras,
   empresa,
   periodo,
   onGenerarAsientos
 }) => {
-  const { success, error } = useToast();
-  const { reportStyle } = useReportStyle();
-  const [modalEstandarOpen, setModalEstandarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'LIBRO' | 'DIGITACION' | 'IMPORTAR'>('LIBRO');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState<string>('TODOS');
-  const [filtroEstado, setFiltroEstado] = useState<string>('TODOS');
-  const [comprobanteVisor, setComprobanteVisor] = useState<any | null>(null);
+  const { success } = useToast();
+  const [activeTab, setActiveTab] = useState<'DIGITACION' | 'IMPORTAR'>('DIGITACION');
+  const [registradosSesion, setRegistradosSesion] = useState<number>(0);
 
-  // Modal confirmación anular
-  const [modalAnular, setModalAnular] = useState<{ isOpen: boolean; id: string; serieNumero: string; motivo: string }>({
-    isOpen: false,
-    id: '',
-    serieNumero: '',
-    motivo: 'Error en digitación de importes'
-  });
-
-  // Modal Alta Rápida de Proveedor
-  const [modalAltaProveedor, setModalAltaProveedor] = useState(false);
-  const [nuevoProvRuc, setNuevoProvRuc] = useState('');
-  const [nuevoProvRazon, setNuevoProvRazon] = useState('');
-  const [nuevoProvDireccion, setNuevoProvDireccion] = useState('');
-  const [nuevoProvCondicion, setNuevoProvCondicion] = useState<'HABIDO' | 'NO_HABIDO'>('HABIDO');
-
-  // Hooks API
-  const { data: comprasApiData, isLoading: loadingList, refetch: refetchCompras } = useComprasList(empresa.id, {
-    periodoId: periodo
-  });
-  const { data: libroReporte, refetch: refetchLibro } = useRegistroComprasLibro(empresa.id, periodo);
+  // Hooks API (solo lo necesario para registro e importación; sin sobrecargar con consulta del libro)
   const { data: anexosList = [] } = useAnexosList(empresa.id, undefined, 'PROVEEDOR');
-  
   const crearCompraMutation = useCrearCompra(empresa.id);
-  const anularCompraMutation = useAnularCompra(empresa.id);
-  const duplicarCompraMutation = useDuplicarCompra(empresa.id);
-  const crearAnexoMutation = useCrearAnexo(empresa.id);
-  const consultarRucMutation = useConsultarRuc(empresa.id);
 
-  // Estados de Consulta RUC en Tiempo Real (SUNAT + Caché PostgreSQL)
-  const [rucBusquedaDirecta, setRucBusquedaDirecta] = useState('');
-  const [resultadoConsultaRuc, setResultadoConsultaRuc] = useState<any | null>(null);
-  const [errorConsultaRuc, setErrorConsultaRuc] = useState<string | null>(null);
-  const [consultandoModalRuc, setConsultandoModalRuc] = useState(false);
+  // Proveedor seleccionado (objeto completo para ficha tributaria inmediata)
+  const [proveedorObjeto, setProveedorObjeto] = useState<EntidadAnexo | null>(null);
 
   // Formulario Digitación y Asistente Completo (Teclado Primero)
   const [formTipo, setFormTipo] = useState<'01' | '03' | '07' | '08' | '14'>('01');
@@ -185,7 +153,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   const [bannerError, setBannerError] = useState<string | null>(null);
 
   // Proveedor seleccionado y advertencias
-  const proveedorSeleccionado = anexosList.find((a: any) => a.id === formProveedorId);
+  const proveedorSeleccionado = proveedorObjeto || anexosList.find((a: any) => a.id === formProveedorId);
 
   // Cálculo automático de Base / IGV / Total con sincronización
   const recalcularTotales = (
@@ -591,9 +559,8 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
       });
 
       limpiarFormulario();
-      refetchCompras();
-      refetchLibro();
-      setActiveTab('LIBRO');
+      setRegistradosSesion((n) => n + 1);
+      onGenerarAsientos?.();
       success(
         comoBorrador ? 'Comprobante guardado como borrador.' : 'Comprobante contabilizado y registrado en subdiario.',
         'Registro Exitoso'
@@ -603,152 +570,25 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
     }
   };
 
-  const handleCrearProveedorRapido = async () => {
-    if (!nuevoProvRuc || !nuevoProvRazon) return;
-    try {
-      const nuevo = await crearAnexoMutation.mutateAsync({
-        tipoDocumento: '6',
-        numeroDocumento: nuevoProvRuc,
-        razonSocial: nuevoProvRazon,
-        direccion: nuevoProvDireccion,
-        tipoEntidad: 'PROVEEDOR',
-        condicionSunat: nuevoProvCondicion,
-        estadoSunat: 'ACTIVO'
-      });
-      setFormProveedorId(nuevo.id);
-      setModalAltaProveedor(false);
-      setNuevoProvRuc('');
-      setNuevoProvRazon('');
-      setNuevoProvDireccion('');
-      success('Proveedor registrado en el catálogo de anexos con éxito.', 'Proveedor Guardado');
-    } catch (err: any) {
-      error('Error registrando proveedor: ' + (err?.response?.data?.message || err.message), 'Fallo al Guardar');
-    }
-  };
-
-  const handleConsultarRucEnRegistro = async (forzar = false) => {
-    const ruc = rucBusquedaDirecta.trim().replace(/\D/g, '');
-    if (!ruc) {
-      setErrorConsultaRuc('Ingrese un RUC de 11 dígitos');
-      return;
-    }
-    if (ruc.length !== 11) {
-      setErrorConsultaRuc('El RUC debe tener exactamente 11 dígitos');
-      return;
-    }
-
-    setErrorConsultaRuc(null);
-    try {
-      const res = await consultarRucMutation.mutateAsync({ ruc, tipoEntidad: 'PROVEEDOR', forzar });
-      setResultadoConsultaRuc(res);
-      if (res.anexoId) {
-        setFormProveedorId(res.anexoId);
-      }
-      if (res.condicion === 'NO_HABIDO') {
-        error(
-          'El proveedor figura como NO HABIDO en SUNAT. Según Art. 65-A TUO IGV y Art. 44 TUO LIR, no permite deducir crédito fiscal.',
-          'Alerta Tributaria SUNAT'
-        );
-      } else if (res.estado !== 'ACTIVO') {
-        error(
-          `El proveedor figura en estado ${res.estado} en SUNAT. Los comprobantes carecen de validez fiscal durante baja o suspensión.`,
-          'Alerta Tributaria SUNAT'
-        );
-      } else {
-        success(
-          `${res.razonSocial} (${res.origen === 'CACHE_LOCAL' ? 'Caché PostgreSQL' : 'SUNAT en Vivo'})`,
-          'RUC Verificado'
-        );
-      }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err.message || 'Error al consultar RUC';
-      setErrorConsultaRuc(msg);
-      error(msg, 'Error Consulta RUC');
-    }
-  };
-
-  const handleConsultarRucEnModal = async () => {
-    const ruc = nuevoProvRuc.trim().replace(/\D/g, '');
-    if (ruc.length !== 11) {
-      error('El RUC debe contener exactamente 11 dígitos', 'RUC Incompleto');
-      return;
-    }
-    setConsultandoModalRuc(true);
-    try {
-      const res = await consultarRucMutation.mutateAsync({ ruc, tipoEntidad: 'PROVEEDOR' });
-      setNuevoProvRazon(res.razonSocial);
-      setNuevoProvDireccion(res.direccion || '');
-      setNuevoProvCondicion(res.condicion || 'HABIDO');
-      success(`Datos SUNAT cargados: ${res.razonSocial}`, 'Consulta Exitosa');
-    } catch (err: any) {
-      error(err?.response?.data?.message || err.message || 'Error consultando SUNAT', 'Fallo de Consulta');
-    } finally {
-      setConsultandoModalRuc(false);
-    }
-  };
-
-  const handleConfirmarAnular = async () => {
-    if (!modalAnular.id || !modalAnular.motivo) return;
-    try {
-      await anularCompraMutation.mutateAsync({ id: modalAnular.id, motivo: modalAnular.motivo });
-      setModalAnular({ isOpen: false, id: '', serieNumero: '', motivo: '' });
-      refetchCompras();
-      refetchLibro();
-      success('Comprobante de compra anulado conforme a normativa SUNAT.', 'Compra Anulada');
-    } catch (err: any) {
-      error('Error anulando comprobante: ' + (err?.response?.data?.message || err.message), 'Fallo de Anulación');
-    }
-  };
-
-  // Combinar compras de la API o usar compras de sesión
-  const itemsCompras = comprasApiData?.items && comprasApiData.items.length > 0 
-    ? comprasApiData.items 
-    : legacyCompras.map(c => ({
-        id: c.id,
-        tipoComprobante: (c as any).tipoComprobante || c.tipoDoc,
-        serie: c.serie,
-        numero: c.numero,
-        fechaEmision: c.fechaEmision,
-        proveedorNombre: c.razonSocialEmisor,
-        proveedorRuc: c.rucEmisor,
-        baseGravada: c.baseImponibleGravada,
-        igv: c.igv,
-        adquisicionesNoGravadas: (c as any).adquisicionesNoGravadas ?? (c as any).baseNoGravada ?? 0,
-        otrosTributos: (c as any).otrosTributos ?? 0,
-        total: c.total,
-        tipoAdquisicion: '1',
-        estado: 'REGISTRADO',
-        asientoNumero: '01090001'
-      }));
-
-  const filtrados = itemsCompras.filter((c: any) => {
-    if (filtroTipo !== 'TODOS' && c.tipoComprobante !== filtroTipo) return false;
-    if (filtroEstado !== 'TODOS' && c.estado !== filtroEstado) return false;
-    if (!searchTerm) return true;
-    const q = searchTerm.toLowerCase();
-    return (
-      (c.proveedorNombre && c.proveedorNombre.toLowerCase().includes(q)) ||
-      (c.proveedorRuc && c.proveedorRuc.includes(q)) ||
-      `${c.serie}-${c.numero}`.toLowerCase().includes(q)
-    );
-  });
-
-  const cuadre = libroReporte?.cuadreLibroDiario;
-
   return (
     <div className="space-y-4 bg-[#FFFFFF] text-[#1D1D1F]">
-      {/* Top Banner Navigation & Actions */}
+      {/* Encabezado limpio: solo Registro e Importación */}
       <div className="space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
               <FileSpreadsheet className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
-              Registro de Compras Electrónico (RCE) — Formato SIRE 8.4
+              Registro de Compras (RCE)
             </h2>
             <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Digitación rápida de teclado, contabilización automática por reglas PCGE, libro oficial y cuadre con Libro Diario.
+              Captura de comprobantes con contabilización automática PCGE e importación masiva de registros.
             </p>
           </div>
+          {registradosSesion > 0 && (
+            <span className="text-[11.5px] text-emerald-800 bg-emerald-500/[0.08] px-2.5 py-1 rounded-md font-medium tabular-nums self-start sm:self-auto">
+              {registradosSesion} {registradosSesion === 1 ? 'comprobante registrado' : 'comprobantes registrados'} en esta sesión
+            </span>
+          )}
         </div>
 
         <PestanasTexto
@@ -757,60 +597,11 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
           onChange={setActiveTab}
           className="px-0"
           items={[
-            { id: 'LIBRO', label: 'Consulta Libro (8.4)' },
-            { id: 'DIGITACION', label: 'Digitación Rápida (Ctrl+N)' },
-            { id: 'IMPORTAR', label: 'Importar registros' },
+            { id: 'DIGITACION', label: 'Registro de Compras (Ctrl+N)' },
+            { id: 'IMPORTAR', label: 'Importación Masiva' },
           ]}
-          derecha={
-            <button
-              type="button"
-              onClick={() => setModalEstandarOpen(true)}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition cursor-pointer"
-              title="Abrir vista previa y exportación del Registro de Compras"
-            >
-              <FileText className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.7} />
-              <span>Reporte</span>
-            </button>
-          }
         />
       </div>
-
-      {/* Indicador de Cuadre con Libro Diario Banner */}
-      {itemsCompras.length === 0 ? (
-        <AvisoBanner
-          variante="info"
-          titulo="Sin movimientos en el período"
-          className="rounded-lg border border-black/[0.06]"
-          accion={
-            <div className="flex items-center gap-3 font-mono text-[11.5px] text-[#6E6E73] tabular-nums">
-              <span>Periodo {periodo}</span>
-              <span className="opacity-40">|</span>
-              <span>IGV Registro: <strong className="text-[#1D1D1F] font-medium">S/ 0.00</strong></span>
-              <span className="opacity-40">|</span>
-              <span>Cuenta 40111: <strong className="text-[#1D1D1F] font-medium">S/ 0.00</strong></span>
-            </div>
-          }
-        >
-          No se registran comprobantes de compras en el período seleccionado.
-        </AvisoBanner>
-      ) : (
-        <AvisoBanner
-          variante={cuadre?.estaCuadrado !== false ? 'exito' : 'error'}
-          titulo={cuadre?.estaCuadrado !== false ? 'Libro Cuadrado con el Diario' : 'Descuadre Detectado con el Libro Diario'}
-          className="rounded-lg border border-black/[0.06]"
-          accion={
-            <div className="flex items-center gap-3 font-mono text-[11.5px] tabular-nums">
-              <span>Periodo {periodo}</span>
-              <span className="opacity-40">|</span>
-              <span>IGV Registro: <strong className="font-medium">S/ {libroReporte?.totales?.totalIgv?.toFixed(2) || '0.00'}</strong></span>
-              <span className="opacity-40">|</span>
-              <span>Cuenta 40111 (Debe): <strong className="font-medium">S/ {cuadre?.totalDebeCuenta40111Diario?.toFixed(2) || '0.00'}</strong></span>
-            </div>
-          }
-        >
-          {cuadre?.mensaje || 'El total de crédito fiscal IGV de compras coincide exactamente con la cuenta 40111 del Libro Diario.'}
-        </AvisoBanner>
-      )}
 
       {/* ========================================================================= */}
       {/* VISTA 1: ASISTENTE DE REGISTRO COMPLETO (COMPROBANTES Y ASIENTO PCGE)       */}
@@ -963,146 +754,51 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               </div>
             </div>
 
-            {/* 2. Proveedor y Validación SUNAT en Tiempo Real */}
+            {/* 2. Proveedor y Validación SUNAT (Modal Emergente con Búsqueda y Consulta RUC) */}
             <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-black/[0.08] pb-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-[#6E6E73]">
                   <Building2 className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.7} />
                   <span>2. Proveedor y Situación Tributaria SUNAT</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setModalAltaProveedor(true)}
-                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1 cursor-pointer transition"
-                >
-                  <Plus className="w-3.5 h-3.5" /> + Alta Rápida de Proveedor
-                </button>
               </div>
 
-              {/* Barra de Consulta RUC en Vivo */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    maxLength={11}
-                    value={rucBusquedaDirecta}
-                    onChange={(e) => {
-                      setRucBusquedaDirecta(e.target.value.replace(/\D/g, ''));
-                      if (errorConsultaRuc) setErrorConsultaRuc(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleConsultarRucEnRegistro();
-                      }
-                    }}
-                    placeholder="Consultar RUC (11 dígitos, ej. 20100070970)..."
-                    className="w-full h-9 text-[12px] font-mono font-medium pl-3 pr-14 border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                  />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10.5px] font-mono text-[#6E6E73]">
-                    {rucBusquedaDirecta.length}/11
-                  </span>
-                </div>
+              <SelectorEntidadModal
+                empresaId={empresa.id}
+                value={formProveedorId}
+                onChange={(id, entidad) => {
+                  setFormProveedorId(id);
+                  setProveedorObjeto(entidad || null);
+                }}
+                tipoEntidad="PROVEEDOR"
+                anexos={anexosList}
+                placeholder="Clic para buscar proveedor o consultar RUC en SUNAT..."
+                mostrarDetalleFiscal
+              />
 
-                <button
-                  type="button"
-                  onClick={() => handleConsultarRucEnRegistro(false)}
-                  disabled={consultarRucMutation.isPending || rucBusquedaDirecta.length !== 11}
-                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {consultarRucMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Verificando...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Consultar SUNAT</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {errorConsultaRuc && (
-                <AvisoBanner variante="error" className="rounded-md border border-black/[0.06]">
-                  {errorConsultaRuc}
-                </AvisoBanner>
-              )}
-
-              {/* Selector de lista de proveedores registrados */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-[#6E6E73]">
-                  O seleccionar de catálogo registrado:
-                </label>
-                <select
-                  value={formProveedorId}
-                  onChange={(e) => {
-                    setFormProveedorId(e.target.value);
-                    const p = anexosList.find((a: any) => a.id === e.target.value);
-                    if (p) {
-                      setRucBusquedaDirecta(p.numeroDocumento);
-                      setResultadoConsultaRuc(null);
-                    }
-                  }}
-                  className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                >
-                  <option value="">-- Seleccionar proveedor del catálogo --</option>
-                  {anexosList.map((a: any) => (
-                    <option key={a.id} value={a.id}>
-                      {a.numeroDocumento} - {a.razonSocial} {a.condicionSunat === 'NO_HABIDO' ? '[NO HABIDO]' : ''} ({a.estadoSunat})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Ficha Tributaria del Proveedor */}
-              {(proveedorSeleccionado || resultadoConsultaRuc) && (
-                <div className="p-3 bg-black/[0.02] border border-black/[0.08] rounded-md space-y-2 text-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/[0.06] pb-2">
-                    <div>
-                      <div className="font-mono font-medium text-[#6E6E73] text-[11px]">
-                        RUC: {proveedorSeleccionado?.numeroDocumento || resultadoConsultaRuc?.ruc}
-                      </div>
-                      <div className="font-medium text-[#1D1D1F] text-[12px] mt-0.5">
-                        {proveedorSeleccionado?.razonSocial || resultadoConsultaRuc?.razonSocial}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium flex items-center gap-1 bg-[#FFFFFF] border ${
-                        (proveedorSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado) === 'ACTIVO'
-                          ? 'border-black/[0.10] text-[#1D1D1F]'
-                          : 'border-red-300 text-red-700 bg-red-50/40'
-                      }`}>
-                        <ShieldCheck className={`w-3 h-3 ${
-                          (proveedorSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado) === 'ACTIVO'
-                            ? 'text-[#6E6E73]'
-                            : 'text-red-700'
-                        }`} />
-                        {proveedorSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado || 'ACTIVO'}
-                      </span>
-
-                      <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium flex items-center gap-1 bg-[#FFFFFF] border ${
-                        (proveedorSeleccionado?.condicionSunat || resultadoConsultaRuc?.condicion) === 'HABIDO'
-                          ? 'border-black/[0.10] text-[#1D1D1F]'
-                          : 'border-red-300 text-red-700 bg-red-50/40'
-                      }`}>
-                        {(proveedorSeleccionado?.condicionSunat || resultadoConsultaRuc?.condicion) === 'HABIDO' ? (
-                          'HABIDO'
-                        ) : (
-                          <>
-                            <AlertTriangle className="w-3 h-3 text-red-700 shrink-0" />
-                            <span>NO HABIDO</span>
-                          </>
-                        )}
-                      </span>
+              {proveedorSeleccionado && (
+                <div className="p-3 bg-black/[0.02] border border-black/[0.06] rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] text-[#6E6E73] truncate">
+                      <span className="font-medium text-[#1D1D1F]">Dirección Fiscal: </span>
+                      {proveedorSeleccionado.direccion || 'Sin dirección registrada'}
                     </div>
                   </div>
-
-                  <div className="text-[11.5px] text-[#6E6E73]">
-                    <span className="font-medium text-[#1D1D1F]">Dirección Fiscal: </span>
-                    {proveedorSeleccionado?.direccion || resultadoConsultaRuc?.direccion || 'Sin dirección registrada'}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-medium ${
+                      (proveedorSeleccionado.estadoSunat || 'ACTIVO') === 'ACTIVO'
+                        ? 'bg-emerald-500/[0.09] text-emerald-800'
+                        : 'bg-red-500/[0.10] text-red-700'
+                    }`}>
+                      {proveedorSeleccionado.estadoSunat || 'ACTIVO'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-medium ${
+                      (proveedorSeleccionado.condicionSunat || 'HABIDO') === 'HABIDO'
+                        ? 'bg-emerald-500/[0.09] text-emerald-800'
+                        : 'bg-red-500/[0.10] text-red-700'
+                    }`}>
+                      {proveedorSeleccionado.condicionSunat || 'HABIDO'}
+                    </span>
                   </div>
                 </div>
               )}
@@ -1983,183 +1679,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* VISTA 2: CONSULTA Y TABLA DENSA LIBRO 8.4                                 */}
-      {/* ========================================================================= */}
-      {activeTab === 'LIBRO' && (
-        <div className="space-y-4">
-          {/* Filters Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 border border-black/[0.08] rounded-lg">
-            <div className="relative flex-1 w-full">
-              <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por RUC, razón social, serie o correlativo..."
-                className="w-full h-8 pl-8 pr-3 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
-                value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value)}
-                className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              >
-                <option value="TODOS">Todos los comprobantes</option>
-                <option value="01">Factura (01)</option>
-                <option value="03">Boleta (03)</option>
-                <option value="07">Nota de Crédito (07)</option>
-              </select>
-
-              <select
-                value={filtroEstado}
-                onChange={(e) => setFiltroEstado(e.target.value)}
-                className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              >
-                <option value="TODOS">Todos los estados</option>
-                <option value="REGISTRADO">Registrados</option>
-                <option value="BORRADOR">Borradores</option>
-                <option value="ANULADO">Anulados</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Tabla Densa Virtualizada */}
-          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
-            <div className="overflow-x-auto max-h-[500px]">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium border-b border-black/[0.08] sticky top-0 z-10 text-[11px]">
-                  <tr>
-                    <th className="py-2.5 px-3 font-medium">Fecha</th>
-                    <th className="py-2.5 px-3 font-medium">Tipo</th>
-                    <th className="py-2.5 px-3 font-medium">Serie-Número</th>
-                    <th className="py-2.5 px-3 font-medium">RUC Proveedor</th>
-                    <th className="py-2.5 px-3 font-medium">Razón Social</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Base Gravada</th>
-                    <th className="py-2.5 px-3 font-medium text-right">IGV (18%)</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Total</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Destino</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Estado</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Asiento</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono text-[11.5px] text-[#1D1D1F]">
-                  {filtrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={12} className="p-4 text-center font-sans">
-                        <EmptyStateInstructivo
-                          moduloNombre="Registro de Compras (RCE)"
-                          titulo="No hay comprobantes de compra en este periodo"
-                          descripcion="El Registro de Compras Electrónico (RCE) almacena las adquisiciones con desglose tributario oficial (Base gravada, IGV, No gravada y SPOT de Detracción)."
-                          checklist={[
-                            { titulo: 'Identificación de Proveedor (RUC/DNI)', cumplido: false, descripcion: 'Verificar condición de habido y estado activo en SUNAT' },
-                            { titulo: 'Asignación de Cuenta de Gasto / Inventario', cumplido: false, descripcion: 'Elemento 60 (Mercaderías) o 63/65 (Servicios/Gastos) con destino automático' },
-                            { titulo: 'Verificación de Detracción / Bancarización', cumplido: false, descripcion: 'Operaciones sujetas al SPOT mayores a S/ 700.00 (Medio de pago bancarizado)' }
-                          ]}
-                          onRegistrarNuevo={() => setActiveTab('DIGITACION')}
-                          textoRegistrar="Registrar Primera Compra"
-                        />
-                      </td>
-                    </tr>
-                  ) : (
-                    filtrados.map((c: any) => (
-                      <tr
-                        key={c.id}
-                        className={`border-b border-black/[0.06] bg-[#FFFFFF] hover:bg-black/[0.025] transition-colors ${
-                          c.estado === 'ANULADO' ? 'text-[#6E6E73] line-through' : ''
-                        }`}
-                      >
-                        <td className="py-2.5 px-3 whitespace-nowrap">{c.fechaEmision}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">{c.tipoComprobante}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#1D1D1F] whitespace-nowrap">{c.serie}-{c.numero}</td>
-                        <td className="py-2.5 px-3 text-[#6E6E73]">{c.proveedorRuc}</td>
-                        <td className="py-2.5 px-3 font-sans truncate max-w-[180px] text-[#1D1D1F]" title={c.proveedorNombre}>
-                          {c.proveedorNombre}
-                        </td>
-                        <td className="py-2.5 px-3 text-right text-[#1D1D1F] tabular-nums">{Number(c.baseGravada).toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-right text-[#1D1D1F] tabular-nums">{Number(c.igv).toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-right font-medium text-[#1D1D1F] tabular-nums">{Number(c.total).toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className="px-2 py-0.5 rounded-md bg-black/[0.03] border border-black/[0.08] text-[#1D1D1F] text-[10.5px] font-medium">
-                            {c.tipoAdquisicion || '1'}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium border ${
-                            c.estado === 'ANULADO'
-                              ? 'border-red-300 text-red-700 bg-red-500/[0.06]'
-                              : 'border-black/[0.08] text-[#1D1D1F] bg-black/[0.02]'
-                          }`}>
-                            {c.estado}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className="text-[#1D1D1F] font-medium">{c.asientoNumero || '-'}</span>
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormTipo(c.tipoComprobante);
-                                setFormSerie(c.serie);
-                                setFormNumero(`${parseInt(c.numero, 10) + 1 || 1}`);
-                                setFormBase(c.baseGravada);
-                                setFormIgv(c.igv);
-                                setFormTotal(c.total);
-                                setActiveTab('DIGITACION');
-                              }}
-                              className="p-1.5 rounded-md bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] transition cursor-pointer"
-                              title="Duplicar datos para nueva factura (Ctrl+D)"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                            {c.estado === 'REGISTRADO' && (
-                              <button
-                                type="button"
-                                onClick={() => setModalAnular({
-                                  isOpen: true,
-                                  id: c.id,
-                                  serieNumero: `${c.serie}-${c.numero}`,
-                                  motivo: 'Error de digitación'
-                                })}
-                                className="p-1.5 rounded-md bg-transparent border border-black/[0.10] text-red-700 hover:bg-red-500/[0.06] transition cursor-pointer"
-                                title="Anular comprobante con extorno contable"
-                              >
-                                <Ban className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-                <tfoot className="bg-black/[0.02] font-medium text-[11.5px] text-[#1D1D1F] sticky bottom-0">
-                  <tr className="border-t border-black/[0.10]">
-                    <td colSpan={5} className="py-2.5 px-3">Totales ({filtrados.length} comprobantes)</td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                      S/ {filtrados.reduce((acc: number, c: any) => acc + (c.estado !== 'ANULADO' ? Number(c.baseGravada) : 0), 0).toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                      S/ {filtrados.reduce((acc: number, c: any) => acc + (c.estado !== 'ANULADO' ? Number(c.igv) : 0), 0).toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                      S/ {filtrados.reduce((acc: number, c: any) => acc + (c.estado !== 'ANULADO' ? Number(c.total) : 0), 0).toFixed(2)}
-                    </td>
-                    <td colSpan={4}></td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* VISTA 3: IMPORTACIÓN ASISTIDA DE REGISTROS SIRE (RCE)                     */}
+      {/* VISTA 2: IMPORTACIÓN ASISTIDA DE REGISTROS SIRE (RCE)                     */}
       {/* ========================================================================= */}
       {activeTab === 'IMPORTAR' && (
         <ImportadorSireView
@@ -2167,151 +1687,10 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
           empresa={empresa}
           periodo={periodo}
           onFinalizado={() => {
-            refetchCompras();
-            refetchLibro();
-            setActiveTab('LIBRO');
+            onGenerarAsientos?.();
+            setActiveTab('DIGITACION');
+            success('Lote de compras importado correctamente.', 'Importación Completada');
           }}
-        />
-      )}
-
-      {/* MODAL: ALTA RÁPIDA DE PROVEEDOR */}
-      {modalAltaProveedor && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] rounded-lg p-5 border border-black/[0.10] shadow-xl max-w-md w-full space-y-4">
-            <h3 className="font-semibold text-[#1D1D1F] text-[14px] border-b border-black/[0.08] pb-2">
-              Alta Rápida de Proveedor
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">RUC (11 dígitos)</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    maxLength={11}
-                    value={nuevoProvRuc}
-                    onChange={(e) => setNuevoProvRuc(e.target.value.replace(/\D/g, ''))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleConsultarRucEnModal();
-                      }
-                    }}
-                    placeholder="20XXXXXXXXX"
-                    className="flex-1 h-9 px-2.5 text-[12px] font-mono font-medium border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleConsultarRucEnModal}
-                    disabled={consultandoModalRuc || nuevoProvRuc.length !== 11}
-                    className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {consultandoModalRuc ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                    )}
-                    <span>Consultar</span>
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Razón Social</label>
-                <input
-                  type="text"
-                  value={nuevoProvRazon}
-                  onChange={(e) => setNuevoProvRazon(e.target.value.toUpperCase())}
-                  placeholder="NOMBRE COMERCIAL S.A.C."
-                  className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Dirección Fiscal</label>
-                <input
-                  type="text"
-                  value={nuevoProvDireccion}
-                  onChange={(e) => setNuevoProvDireccion(e.target.value)}
-                  placeholder="Av. Principal 123, Lima"
-                  className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Condición SUNAT</label>
-                <select
-                  value={nuevoProvCondicion}
-                  onChange={(e) => setNuevoProvCondicion(e.target.value as any)}
-                  className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                >
-                  <option value="HABIDO">HABIDO</option>
-                  <option value="NO_HABIDO">NO HABIDO (Sin derecho a crédito fiscal)</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
-              <button
-                type="button"
-                onClick={() => setModalAltaProveedor(false)}
-                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleCrearProveedorRapido}
-                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
-              >
-                Guardar Proveedor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: CONFIRMACIÓN DE ANULACIÓN */}
-      {modalAnular.isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] rounded-lg p-5 border border-black/[0.10] shadow-xl max-w-md w-full space-y-4">
-            <div className="flex items-center gap-2 text-red-700 border-b border-black/[0.08] pb-2">
-              <Ban className="w-4 h-4" />
-              <h3 className="font-semibold text-[#1D1D1F] text-[14px]">Anular Comprobante</h3>
-            </div>
-            <p className="text-[12px] text-[#6E6E73]">
-              ¿Está seguro de anular el comprobante <strong className="text-[#1D1D1F]">{modalAnular.serieNumero}</strong>? Se generará un asiento de extorno vinculado y se cancelará la cuenta por pagar asociada.
-            </p>
-            <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Motivo de Anulación</label>
-              <input
-                type="text"
-                value={modalAnular.motivo}
-                onChange={(e) => setModalAnular(prev => ({ ...prev, motivo: e.target.value }))}
-                className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
-              <button
-                type="button"
-                onClick={() => setModalAnular({ isOpen: false, id: '', serieNumero: '', motivo: '' })}
-                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarAnular}
-                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
-              >
-                Confirmar Anulación
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de vista previa y exportación unificada */}
-      {modalEstandarOpen && (
-        <VisorReporteModal
-          isOpen={modalEstandarOpen}
-          onClose={() => setModalEstandarOpen(false)}
-          definicion={construirDefinicionRegistroComprasEstandar(empresa, itemsCompras, periodo)}
         />
       )}
     </div>

@@ -12,9 +12,12 @@ import {
   LogOut,
   ShieldCheck,
   Check,
-  Calendar
+  Calendar,
+  Server,
+  Coins
 } from 'lucide-react';
 import { MENU_DATA, MenuGroup, MenuItem, tienePermisoMenu } from '../../types/menu';
+import type { EstadoConexionDesktop } from '../../types/desktop';
 import atlobIsotipo from '../../assets/brand/atlob_isotipo.webp';
 
 export interface TopBarProps {
@@ -29,6 +32,11 @@ export interface TopBarProps {
   onCambiarPerfil: (nuevoPerfil: string) => void;
   onAbrirPaletaComandos?: () => void;
   activeModuleId?: string | null;
+  tipoCambioEtiqueta?: string;
+  onAbrirTipoCambio?: () => void;
+  vencimientoResumen?: { texto: string; esVencido: boolean; titulo: string };
+  estadoConexionDesktop?: EstadoConexionDesktop | null;
+  onReconfigurarServidor?: () => void;
 }
 
 export function obtenerCodigoRolDesdePerfil(perfil: string): string {
@@ -85,7 +93,12 @@ export const TopBar: React.FC<TopBarProps> = ({
   rolAutenticado,
   onCambiarPerfil,
   onAbrirPaletaComandos,
-  activeModuleId
+  activeModuleId,
+  tipoCambioEtiqueta,
+  onAbrirTipoCambio,
+  vencimientoResumen,
+  estadoConexionDesktop,
+  onReconfigurarServidor
 }) => {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [activeSubmenuId, setActiveSubmenuId] = useState<string | null>(null);
@@ -424,8 +437,20 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* Derecha: Estado SUNAT + Buscador Paleta + Perfil Usuario */}
-        <div className="flex items-center gap-4 shrink-0">
+        {/* Derecha: Tipo de cambio discreto + Estado SUNAT + Buscador Paleta + Perfil Usuario */}
+        <div className="flex items-center gap-3 shrink-0">
+          {onAbrirTipoCambio && (
+            <button
+              type="button"
+              onClick={onAbrirTipoCambio}
+              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-mono text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer border-0 bg-transparent"
+              title="Clic para actualizar el tipo de cambio vigente"
+            >
+              <Coins className="w-3.5 h-3.5 opacity-75" strokeWidth={1.6} />
+              <span>{tipoCambioEtiqueta || 'TC: —'}</span>
+            </button>
+          )}
+
           {/* Estado SUNAT */}
           <div
             className="flex items-center gap-1.5 text-[12px] font-semibold shrink-0 cursor-default"
@@ -497,14 +522,78 @@ export const TopBar: React.FC<TopBarProps> = ({
                 role="menu"
                 className="absolute right-0 top-full mt-1.5 w-[230px] bg-white border border-[#E3E8EF] rounded-[10px] shadow-lg py-1.5 z-50 animate-in fade-in-50 duration-100"
               >
-                <div className="px-3 py-1.5 border-b border-[#E3E8EF] mb-1">
-                  <p className="text-[11px] font-medium text-[#5B6675] uppercase tracking-wider">
+                <div className="px-3 py-1.5 border-b border-black/[0.08] mb-1">
+                  <p className="text-[11px] font-medium text-[#6E6E73] uppercase tracking-wider">
                     Usuario activo
                   </p>
-                  <p className="text-[13px] font-semibold text-[#1B2430] truncate">
+                  <p className="text-[13px] font-semibold text-[#1D1D1F] truncate">
                     {nombreUsuario}
                   </p>
                 </div>
+
+                {/* Utilidades de sesión: TC, vencimiento y servidor (reemplazan el footer inferior) */}
+                {(onAbrirTipoCambio || vencimientoResumen || estadoConexionDesktop) && (
+                  <div className="px-3 py-1.5 space-y-1 border-b border-black/[0.08] mb-1">
+                    {onAbrirTipoCambio && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          onAbrirTipoCambio();
+                        }}
+                        className="w-full text-left text-[12px] px-2 py-1.5 rounded-md flex items-center justify-between gap-2 text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <Coins className="w-3.5 h-3.5 text-[#6E6E73] shrink-0" strokeWidth={1.6} />
+                          <span className="truncate">{tipoCambioEtiqueta || 'Tipo de cambio'}</span>
+                        </span>
+                      </button>
+                    )}
+
+                    {vencimientoResumen && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          onAction('Tributos › Cronograma de vencimientos', 'cronograma-vencimientos');
+                        }}
+                        title={vencimientoResumen.titulo}
+                        className={`w-full text-left text-[11.5px] px-2 py-1.5 rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          vencimientoResumen.esVencido
+                            ? 'text-red-700 bg-red-500/[0.07] hover:bg-red-500/[0.12]'
+                            : 'text-[#6E6E73] hover:bg-black/[0.04]'
+                        }`}
+                      >
+                        <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                        <span className="truncate">{vencimientoResumen.texto}</span>
+                      </button>
+                    )}
+
+                    {estadoConexionDesktop && (
+                      <div className="px-2 py-1 flex items-center justify-between gap-2 text-[11px]">
+                        <span className={`truncate font-medium ${estadoConexionDesktop.online ? 'text-emerald-700' : 'text-red-700'}`}>
+                          {estadoConexionDesktop.online
+                            ? `● ${estadoConexionDesktop.modo === 'cliente' ? `LAN (${estadoConexionDesktop.host})` : 'PostgreSQL local'}`
+                            : '● Desconectado'}
+                        </span>
+                        {onReconfigurarServidor && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              onReconfigurarServidor();
+                            }}
+                            className="inline-flex items-center gap-1 text-[#1D1D1F] hover:underline shrink-0 cursor-pointer"
+                            title="Cambiar dirección del servidor principal o certificado CA"
+                          >
+                            <Server className="w-3 h-3" strokeWidth={1.6} />
+                            <span>Servidor</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="px-3 py-1">
                   <p className="text-[11px] font-medium text-[#5B6675] mb-1">
@@ -559,7 +648,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <nav
         role="menubar"
         aria-label="Menú principal de Atlob Consultores ERP"
-        className="h-[40px] px-4 flex items-center border-b border-black/[0.08] bg-white gap-1 relative z-30 overflow-visible"
+        className="min-h-[40px] px-4 flex flex-wrap items-center border-b border-black/[0.08] bg-white gap-x-1 gap-y-0 relative z-30 overflow-visible"
       >
         {MENU_DATA.map((group: MenuGroup) => {
           const isOpen = activeMenuId === group.id;

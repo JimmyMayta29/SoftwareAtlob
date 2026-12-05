@@ -238,33 +238,6 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
     void window.atlobDesktop?.reconfigurarServidor();
   };
 
-  // Suscripción al estado de conexión del cliente de escritorio (HTTPS LAN / local)
-  useEffect(() => {
-    const bridge = window.atlobDesktop;
-    if (!bridge) return;
-    let activo = true;
-
-    const aplicarEstado = (nuevoEstado: EstadoConexionDesktop) => {
-      if (!activo || !nuevoEstado) return;
-      setEstadoConexionDesktop(nuevoEstado);
-      if (!nuevoEstado.online) {
-        estabaDesconectadoRef.current = true;
-      } else if (estabaDesconectadoRef.current) {
-        estabaDesconectadoRef.current = false;
-        success('Conexión restablecida con el servidor principal ATLOB ERP. Datos sincronizados.', 'Servidor en línea');
-        void queryClient.invalidateQueries();
-        if (cargarDatosRef.current) void cargarDatosRef.current();
-      }
-    };
-
-    void bridge.obtenerEstadoConexion().then(aplicarEstado).catch(() => { });
-    const desuscribir = bridge.suscribirEstadoConexion(aplicarEstado);
-    return () => {
-      activo = false;
-      desuscribir();
-    };
-  }, [queryClient, success]);
-
   // Sincronización automática de datos reales de PostgreSQL cuando está conectado (incluye actualización cada 4s para operación multiusuario)
   useEffect(() => {
     if (!conectado || !empresaActiva?.id) return;
@@ -526,9 +499,9 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden text-[#111827] relative">
+    <div className="flex flex-col h-[100dvh] w-full overflow-hidden text-[#1D1D1F] relative">
       <AtlobBackground />
-      {/* 1. BARRA SUPERIOR COMPLETA (Título, Menubar y Barra de Herramientas en una fila) */}
+      {/* 1. BARRA SUPERIOR COMPLETA (Título, Menubar y Barra de Herramientas) */}
       <TopBar
         onAction={handleTopBarAction}
         empresaNombre={empresaActual.razonSocial}
@@ -547,17 +520,30 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           setIsCommandPaletteOpen(true);
         }}
         activeModuleId={activeModuleId}
+        tipoCambioEtiqueta={
+          tipoCambioGlobal
+            ? `TC ${tipoCambioGlobal.compra.toFixed(3)} / ${tipoCambioGlobal.venta.toFixed(3)}`
+            : 'TC: Sin registro'
+        }
+        onAbrirTipoCambio={() => setIsModalTcGlobalOpen(true)}
+        vencimientoResumen={{
+          texto: `PDT 621 [Díg. ${alertaVencimiento.digito}]: ${alertaVencimiento.fechaVencimiento}`,
+          esVencido: alertaVencimiento.esVencido,
+          titulo: `Vencimiento tributario PDT 621 para RUC terminado en dígito ${alertaVencimiento.digito} (Período ${periodo}) — ${alertaVencimiento.etiquetaDias}`
+        }}
+        estadoConexionDesktop={estadoConexionDesktop}
+        onReconfigurarServidor={manejarReconfigurarServidorDesktop}
       />
 
-      {/* 2. ÁREA DE TRABAJO PRINCIPAL */}
-      <main className="flex-1 flex flex-col overflow-hidden relative z-[1]">
+      {/* 2. ÁREA DE TRABAJO PRINCIPAL (adaptable al alto y ancho de pantalla, sin footer inferior) */}
+      <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden relative z-[1]">
         {estadoConexionDesktop && !estadoConexionDesktop.online && (
           <div
             role="alert"
-            className="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#FEF2F2] border-b border-[#FCA5A5] text-[12px] text-[#991B1B]"
+            className="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-red-500/[0.08] border-b border-black/[0.06] text-[12px] text-red-900"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <WifiOff className="w-4 h-4 shrink-0 text-[#DC2626]" />
+              <WifiOff className="w-4 h-4 shrink-0 text-red-700" />
               <span className="truncate">
                 {estadoConexionDesktop.ultimoError === 'CERT_TLS_ERROR'
                   ? 'Certificado HTTPS del servidor principal no validado. Operaciones bloqueadas hasta verificar el certificado CA.'
@@ -571,7 +557,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                 type="button"
                 onClick={manejarReintentarConexionDesktop}
                 disabled={verificandoConexion}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white font-semibold rounded text-[11px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-60 text-white font-medium rounded-md text-[11.5px] cursor-pointer"
               >
                 <RefreshCw className={`w-3 h-3 ${verificandoConexion ? 'animate-spin' : ''}`} />
                 <span>{verificandoConexion ? 'Verificando...' : 'Reintentar ahora'}</span>
@@ -579,43 +565,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               <button
                 type="button"
                 onClick={manejarReconfigurarServidorDesktop}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white border border-[#FCA5A5] hover:bg-[#FEE2E2] text-[#991B1B] font-semibold rounded text-[11px] cursor-pointer"
-              >
-                <Server className="w-3 h-3" />
-                <span>Cambiar servidor</span>
-              </button>
-            </div>
-          </div>
-        )}
-        {estadoConexionDesktop && !estadoConexionDesktop.online && (
-          <div
-            role="alert"
-            className="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#FEF2F2] border-b border-[#FCA5A5] text-[12px] text-[#991B1B]"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <WifiOff className="w-4 h-4 shrink-0 text-[#DC2626]" />
-              <span className="truncate">
-                {estadoConexionDesktop.ultimoError === 'CERT_TLS_ERROR'
-                  ? 'Certificado HTTPS del servidor principal no validado. Operaciones bloqueadas hasta verificar el certificado CA.'
-                  : estadoConexionDesktop.ultimoError === 'BACKEND_POSTGRES_CAIDO'
-                    ? 'Servidor principal conectado, pero PostgreSQL central no responde. Operaciones de escritura suspendidas.'
-                    : `Sin conexión con el servidor principal (${estadoConexionDesktop.host || estadoConexionDesktop.servidorUrl}). Las operaciones de escritura están bloqueadas.`}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <button
-                type="button"
-                onClick={manejarReintentarConexionDesktop}
-                disabled={verificandoConexion}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white font-semibold rounded text-[11px] cursor-pointer"
-              >
-                <RefreshCw className={`w-3 h-3 ${verificandoConexion ? 'animate-spin' : ''}`} />
-                <span>{verificandoConexion ? 'Verificando...' : 'Reintentar ahora'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={manejarReconfigurarServidorDesktop}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white border border-[#FCA5A5] hover:bg-[#FEE2E2] text-[#991B1B] font-semibold rounded text-[11px] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-transparent border border-black/[0.12] hover:bg-black/[0.04] text-[#1D1D1F] font-normal rounded-md text-[11.5px] cursor-pointer"
               >
                 <Server className="w-3 h-3" />
                 <span>Cambiar servidor</span>
@@ -631,13 +581,13 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
             onAbrirUsuarios={() => handleTopBarAction('Herramientas › Usuarios y permisos', 'usuarios-permisos')}
           />
         ) : activeModuleId ? (
-          <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#FFFFFF]">
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[#FFFFFF]">
             {/* Barra de título interna de la vista activa */}
-            <div className="flex-shrink-0 flex items-center justify-between px-3 py-1 bg-[#E8ECF1] border-b border-[#D1D5DB] text-[12px]">
-              <div className="flex items-center gap-2 text-[#111827]">
-                <span className="font-bold text-[#1E3A5F]">{activeModuleTitle}</span>
-                <span className="text-[#9CA3AF]">|</span>
-                <span className="font-mono text-[#4B5563]">
+            <div className="flex-shrink-0 flex items-center justify-between px-4 py-1.5 bg-[#FBFBFD] border-b border-black/[0.08] text-[12px]">
+              <div className="flex items-center gap-2 min-w-0 text-[#1D1D1F]">
+                <span className="font-medium text-[#1D1D1F] truncate">{activeModuleTitle}</span>
+                <span className="text-black/[0.15] shrink-0">|</span>
+                <span className="font-mono text-[11.5px] text-[#6E6E73] truncate">
                   {empresaActiva
                     ? `${empresaActual.ruc} — ${empresaActual.razonSocial}`
                     : `${usuario.estudioNombre || 'Estudio Contable'} — Administración general`}
@@ -647,16 +597,16 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               <button
                 type="button"
                 onClick={handleCerrarModulo}
-                className="flex items-center justify-center w-5 h-5 bg-[#FFFFFF] border border-[#D1D5DB] hover:bg-[#FEE2E2] hover:border-[#B91C1C] hover:text-[#B91C1C] text-[#111827]"
+                className="flex items-center justify-center w-6 h-6 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition-colors cursor-pointer shrink-0"
                 title="Cerrar ventana de trabajo"
                 aria-label="Cerrar ventana de trabajo"
               >
-                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
 
             {/* Contenido del módulo (separación estricta 1 a 1) */}
-            <div className="flex-1 overflow-auto p-3">
+            <div className="flex-1 min-h-0 min-w-0 overflow-auto p-3 sm:p-4">
               <BannerPersistenciaTemporal vistaMenuId={activeModuleId} />
               {/* Archivo */}
               {activeModuleId === 'periodo-trabajo' && <PeriodosView empresaId={empresaId} />}
@@ -909,93 +859,6 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         )}
       </main>
 
-      {/* 3. BARRA DE ESTADO INFERIOR RESPONSIVE */}
-      <footer className="relative z-[1] w-full flex-shrink-0 flex items-center justify-between px-2.5 h-6 text-[11px] bg-[#E8ECF1] border-t border-[#D1D5DB] select-none text-[#111827] overflow-hidden whitespace-nowrap">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <span className="font-mono shrink-0">
-            <strong>RUC:</strong> {empresaActual.ruc}
-          </span>
-          <span className="text-[#9CA3AF] shrink-0">|</span>
-          <button
-            type="button"
-            onClick={() => handleTopBarAction('Tributos › Cronograma de vencimientos', 'cronograma-vencimientos')}
-            className={`font-mono font-bold hover:underline shrink-0 ${alertaVencimiento.esVencido
-              ? 'text-[#DC2626] bg-[#FEF2F2] border border-[#FCA5A5] px-1.5 py-0.2 rounded'
-              : 'text-[#B45309]'
-              }`}
-            title={`Vencimiento tributario PDT 621 para RUC terminado en dígito ${alertaVencimiento.digito} (Período ${periodo})`}
-          >
-            Venc. PDT 621 [Díg. {alertaVencimiento.digito}]: {alertaVencimiento.fechaVencimiento} ({alertaVencimiento.etiquetaDias})
-          </button>
-          <span className="text-[#9CA3AF] shrink-0">|</span>
-          <button
-            type="button"
-            onClick={() => setIsModalTcGlobalOpen(true)}
-            className="font-mono hover:underline cursor-pointer shrink-0"
-            title={
-              tipoCambioGlobal
-                ? `Tipo de cambio fecha ${tipoCambioGlobal.fecha} (Fuente: ${tipoCambioGlobal.fuente}). Clic para actualizar.`
-                : 'Sin tipo de cambio cargado para la fecha. Clic para ingresar.'
-            }
-          >
-            {tipoCambioGlobal ? (
-              <span>
-                <strong>TC ({tipoCambioGlobal.fecha.slice(5)}):</strong> C: {tipoCambioGlobal.compra.toFixed(3)} / V: {tipoCambioGlobal.venta.toFixed(3)}
-              </span>
-            ) : (
-              <span className="text-[#D97706] font-bold bg-[#FEF3C7] border border-[#FCD34D] px-1 py-0.2 rounded">
-                TC: Sin tipo de cambio
-              </span>
-            )}
-          </button>
-          <span className="text-[#9CA3AF] shrink-0">|</span>
-          <span className="shrink-0 truncate max-w-[170px]" title={`Usuario en sesión: ${usuarioNombreVisible} (${rolActual})`}>
-            <strong>Usuario:</strong> {usuarioNombreVisible} <span className="text-[#4B5563]">({rolActual})</span>
-          </span>
-          <span className="text-[#9CA3AF] shrink-0 hidden md:inline">|</span>
-          {estadoConexionDesktop ? (
-            <>
-              <span
-                className={`font-bold shrink-0 hidden md:inline ${estadoConexionDesktop.online ? 'text-[#1E6F42]' : 'text-[#DC2626]'
-                  }`}
-                title={
-                  estadoConexionDesktop.servidorUrl
-                    ? `Destino: ${estadoConexionDesktop.servidorUrl}${estadoConexionDesktop.huellaCa ? ` · CA ${estadoConexionDesktop.huellaCa.slice(0, 12)}` : ''}`
-                    : undefined
-                }
-              >
-                {estadoConexionDesktop.online
-                  ? `● ${estadoConexionDesktop.modo === 'cliente' ? `Servidor LAN (${estadoConexionDesktop.host})` : 'PostgreSQL local'} · En línea`
-                  : '● Servidor desconectado'}
-              </span>
-              <button
-                type="button"
-                onClick={manejarReconfigurarServidorDesktop}
-                className="text-[#1E3A5F] hover:underline font-medium shrink-0 hidden lg:inline-flex items-center gap-1 cursor-pointer pr-1"
-                title="Cambiar dirección del servidor principal o certificado CA"
-              >
-                <Server className="w-3 h-3" />
-                <span>Cambiar servidor</span>
-              </button>
-            </>
-          ) : (
-            <span className="text-[#1E6F42] font-bold shrink-0 hidden md:inline">
-              ● En línea · Base aislada
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 flex-shrink-0 pl-2">
-          <span className="text-[#4B5563] truncate max-w-[140px] lg:max-w-[200px]" title={`Acción: ${ultimaAccion}`}>
-            Acción: <strong className="text-[#111827]">{ultimaAccion}</strong>
-          </span>
-          <span className="text-[#9CA3AF] hidden 2xl:inline">|</span>
-          <span className="text-[#4B5563] hidden 2xl:inline">
-            ATLOB ERP · Desarrollado por Jimmy Mayta
-          </span>
-        </div>
-      </footer>
-
       <ModalTipoCambioManual
         isOpen={isModalTcGlobalOpen}
         onClose={() => setIsModalTcGlobalOpen(false)}
@@ -1191,22 +1054,6 @@ function AplicacionConSesion() {
   const [estudio, setEstudio] = useState('ATLOB ERP');
   const [sesion, setSesion] = useState<{ usuario: UsuarioEstudio; empresas: EmpresaCliente[] } | null>(null);
   const [estadoDesktop, setEstadoDesktop] = useState<EstadoConexionDesktop | null>(null);
-
-  useEffect(() => {
-    const bridge = window.atlobDesktop;
-    if (!bridge) return;
-    let activo = true;
-    void bridge.obtenerEstadoConexion().then((infoSrv) => {
-      if (activo && infoSrv) setEstadoDesktop(infoSrv);
-    }).catch(() => { });
-    const desuscribir = bridge.suscribirEstadoConexion((infoSrv) => {
-      if (activo && infoSrv) setEstadoDesktop(infoSrv);
-    });
-    return () => {
-      activo = false;
-      desuscribir();
-    };
-  }, []);
 
   useEffect(() => {
     const bridge = window.atlobDesktop;

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export interface VentanaModalProps {
@@ -49,19 +50,19 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
 
   if (!visible) return null;
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
+      className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
     >
       <div
-        className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-black/[0.08] shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto rounded-xl`}
+        className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-black/[0.08] shadow-2xl flex flex-col max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl`}
       >
         {/* Barra de título sticky: siempre visible durante el scroll */}
         <div className="sticky top-0 z-20 shrink-0 flex items-center justify-between px-5 py-3.5 bg-white/95 backdrop-blur-md text-[#1D1D1F] border-b border-black/[0.08]">
-          <div className="flex items-center gap-2.5 truncate">
+          <div className="flex items-center gap-2.5 truncate min-w-0">
             <h2 className="text-[14px] font-medium tracking-[-0.01em] truncate">{titulo}</h2>
             {subtitulo && (
               <span className="text-[12px] text-[#6E6E73] font-normal truncate">
@@ -81,7 +82,7 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
         </div>
 
         {/* Cuerpo de la ventana con respiro */}
-        <div className="p-5 flex-1 text-[12.5px] text-[#1D1D1F] select-text bg-[#FFFFFF]">
+        <div className="p-5 flex-1 min-h-0 text-[12.5px] text-[#1D1D1F] select-text bg-[#FFFFFF]">
           {children}
         </div>
 
@@ -94,4 +95,6 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

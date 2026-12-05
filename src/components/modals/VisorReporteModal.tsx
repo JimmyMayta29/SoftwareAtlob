@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   Printer, 
@@ -84,15 +85,15 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
   const colorTextoFf = reportStyle === 'actual' ? 'text-[#0F172A]' : 'text-black';
   const borderColorFf = reportStyle === 'actual' ? 'border-[#0F172A]' : 'border-black';
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Vista previa de reporte ${tituloLimpio}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
     >
       <style>{`@media print { @page { size: A4 ${definicion.orientacion}; margin: 6mm; } }`}</style>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[94vh] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[calc(100dvh-1.5rem)] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Barra Superior de Control sticky: siempre visible durante el scroll (No imprimible) */}
         <div className="print:hidden sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-black/[0.08] gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -593,4 +594,6 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };

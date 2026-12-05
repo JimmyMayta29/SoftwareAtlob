@@ -45,6 +45,7 @@ import { EmptyStateInstructivo } from '../common/EmptyStateInstructivo';
 import { ImportadorSireView } from '../sire/ImportadorSireView';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { PestanasTexto } from '../ui/PestanasTexto';
+import { SelectorEntidadModal, type EntidadAnexo } from '../common/SelectorEntidadModal';
 
 interface RegistroVentasViewProps {
   ventas: Comprobante[];
@@ -53,49 +54,19 @@ interface RegistroVentasViewProps {
 }
 
 export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
-  ventas: legacyVentas,
   empresa,
   periodo
 }) => {
-  const { success, error } = useToast();
-  const [activeTab, setActiveTab] = useState<'LIBRO' | 'DIGITACION' | 'IMPORTAR'>('LIBRO');
-  const [modalEstandarOpen, setModalEstandarOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState<string>('TODOS');
-  const [filtroEstado, setFiltroEstado] = useState<string>('TODOS');
+  const { success } = useToast();
+  const [activeTab, setActiveTab] = useState<'DIGITACION' | 'IMPORTAR'>('DIGITACION');
+  const [registradosSesion, setRegistradosSesion] = useState<number>(0);
 
-  // Modal confirmación anular
-  const [modalAnular, setModalAnular] = useState<{ isOpen: boolean; id: string; serieNumero: string; motivo: string }>({
-    isOpen: false,
-    id: '',
-    serieNumero: '',
-    motivo: 'Anulación de venta por error de digitación'
-  });
-
-  // Modal Alta Rápida de Cliente
-  const [modalAltaCliente, setModalAltaCliente] = useState(false);
-  const [nuevoCliRuc, setNuevoCliRuc] = useState('');
-  const [nuevoCliRazon, setNuevoCliRazon] = useState('');
-  const [nuevoCliDireccion, setNuevoCliDireccion] = useState('');
-
-  // Hooks API
-  const { data: ventasApiData, refetch: refetchVentas } = useVentasList(empresa.id, {
-    periodoId: periodo
-  });
-  const { data: libroReporte, refetch: refetchLibro } = useRegistroVentasLibro(empresa.id, periodo);
+  // Hooks API (solo lo necesario para registro e importación; sin sobrecargar con consulta del libro)
   const { data: anexosList = [] } = useAnexosList(empresa.id, undefined, 'CLIENTE');
-
   const crearVentaMutation = useCrearVenta(empresa.id);
-  const anularVentaMutation = useAnularVenta(empresa.id);
-  const duplicarVentaMutation = useDuplicarVenta(empresa.id);
-  const crearAnexoMutation = useCrearAnexo(empresa.id);
-  const consultarRucMutation = useConsultarRuc(empresa.id);
 
-  // Estados de Consulta RUC en Tiempo Real (SUNAT + Caché PostgreSQL)
-  const [rucBusquedaDirecta, setRucBusquedaDirecta] = useState('');
-  const [resultadoConsultaRuc, setResultadoConsultaRuc] = useState<any | null>(null);
-  const [errorConsultaRuc, setErrorConsultaRuc] = useState<string | null>(null);
-  const [consultandoModalRuc, setConsultandoModalRuc] = useState(false);
+  // Cliente seleccionado (objeto completo para ficha tributaria inmediata)
+  const [clienteObjeto, setClienteObjeto] = useState<EntidadAnexo | null>(null);
 
   // Formulario Digitación Rápida
   const [formTipo, setFormTipo] = useState<'01' | '03' | '07' | '08' | '12'>('01');
@@ -155,7 +126,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
-  const clienteSeleccionado = anexosList.find((a: any) => a.id === formClienteId);
+  const clienteSeleccionado = clienteObjeto || anexosList.find((a: any) => a.id === formClienteId);
 
   // Cálculo automático y sincronización
   const recalcularTotales = (
@@ -375,155 +346,35 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
       });
 
       limpiarFormulario();
-      refetchVentas();
-      refetchLibro();
-      setActiveTab('LIBRO');
+      setRegistradosSesion((n) => n + 1);
+      success(
+        comoBorrador ? 'Comprobante de venta guardado como borrador.' : 'Comprobante de venta registrado y contabilizado.',
+        'Registro Exitoso'
+      );
     } catch (err: any) {
       setBannerError(err?.response?.data?.message || err.message);
     }
   };
 
-  const handleCrearClienteRapido = async () => {
-    if (!nuevoCliRuc || !nuevoCliRazon) return;
-    try {
-      const nuevo = await crearAnexoMutation.mutateAsync({
-        tipoDocumento: '6',
-        numeroDocumento: nuevoCliRuc,
-        razonSocial: nuevoCliRazon,
-        direccion: nuevoCliDireccion,
-        tipoEntidad: 'CLIENTE',
-        condicionSunat: 'HABIDO',
-        estadoSunat: 'ACTIVO'
-      });
-      setFormClienteId(nuevo.id);
-      setModalAltaCliente(false);
-      setNuevoCliRuc('');
-      setNuevoCliRazon('');
-      setNuevoCliDireccion('');
-      success('Cliente registrado exitosamente en el catálogo de anexos.', 'Cliente Guardado');
-    } catch (err: any) {
-      error('Error registrando cliente: ' + (err?.response?.data?.message || err.message), 'Fallo al Guardar');
-    }
-  };
-
-  const handleConsultarRucEnRegistro = async (forzar = false) => {
-    const ruc = rucBusquedaDirecta.trim().replace(/\D/g, '');
-    if (!ruc) {
-      setErrorConsultaRuc('Ingrese un RUC de 11 dígitos');
-      return;
-    }
-    if (ruc.length !== 11) {
-      setErrorConsultaRuc('El RUC debe tener exactamente 11 dígitos');
-      return;
-    }
-
-    setErrorConsultaRuc(null);
-    try {
-      const res = await consultarRucMutation.mutateAsync({ ruc, tipoEntidad: 'CLIENTE', forzar });
-      setResultadoConsultaRuc(res);
-      if (res.anexoId) {
-        setFormClienteId(res.anexoId);
-      }
-      if (res.condicion === 'NO_HABIDO') {
-        error(
-          'El cliente figura como NO HABIDO en SUNAT. Verifique la emisión de factura según Resolución SUNAT.',
-          'Alerta Tributaria SUNAT'
-        );
-      } else if (res.estado !== 'ACTIVO') {
-        error(
-          `El cliente figura en estado ${res.estado} en SUNAT. Compruebe la validez del comprobante.`,
-          'Alerta Tributaria SUNAT'
-        );
-      } else {
-        success(
-          `${res.razonSocial} (${res.origen === 'CACHE_LOCAL' ? 'Caché PostgreSQL' : 'SUNAT en Vivo'})`,
-          'Cliente Verificado'
-        );
-      }
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err.message || 'Error al consultar RUC';
-      setErrorConsultaRuc(msg);
-      error(msg, 'Error Consulta RUC');
-    }
-  };
-
-  const handleConsultarRucEnModal = async () => {
-    const ruc = nuevoCliRuc.trim().replace(/\D/g, '');
-    if (ruc.length !== 11) {
-      error('El RUC debe contener exactamente 11 dígitos', 'RUC Incompleto');
-      return;
-    }
-    setConsultandoModalRuc(true);
-    try {
-      const res = await consultarRucMutation.mutateAsync({ ruc, tipoEntidad: 'CLIENTE' });
-      setNuevoCliRazon(res.razonSocial);
-      setNuevoCliDireccion(res.direccion || '');
-      success(`Datos SUNAT cargados: ${res.razonSocial}`, 'Consulta Exitosa');
-    } catch (err: any) {
-      error(err?.response?.data?.message || err.message || 'Error consultando SUNAT', 'Fallo de Consulta');
-    } finally {
-      setConsultandoModalRuc(false);
-    }
-  };
-
-  const handleConfirmarAnular = async () => {
-    if (!modalAnular.id || !modalAnular.motivo) return;
-    try {
-      await anularVentaMutation.mutateAsync({ id: modalAnular.id, motivo: modalAnular.motivo });
-      setModalAnular({ isOpen: false, id: '', serieNumero: '', motivo: '' });
-      refetchVentas();
-      refetchLibro();
-      success('Comprobante de venta anulado conforme a normativa SUNAT.', 'Venta Anulada');
-    } catch (err: any) {
-      error('Error anulando venta: ' + (err?.response?.data?.message || err.message), 'Fallo de Anulación');
-    }
-  };
-
-  const itemsVentas = ventasApiData?.items && ventasApiData.items.length > 0
-    ? ventasApiData.items
-    : legacyVentas.map(v => ({
-        id: v.id,
-        tipoComprobante: (v as any).tipoComprobante || v.tipoDoc,
-        serie: v.serie,
-        numero: v.numero,
-        fechaEmision: v.fechaEmision,
-        clienteNombre: v.razonSocialReceptor,
-        clienteRuc: v.rucReceptor,
-        baseGravada: v.baseImponibleGravada,
-        igv: v.igv,
-        total: v.total,
-        estado: 'REGISTRADO',
-        asientoNumero: '02090001'
-      }));
-
-  const filtrados = itemsVentas.filter((v: any) => {
-    if (filtroTipo !== 'TODOS' && v.tipoComprobante !== filtroTipo) return false;
-    if (filtroEstado !== 'TODOS' && v.estado !== filtroEstado) return false;
-    if (!searchTerm) return true;
-    const q = searchTerm.toLowerCase();
-    return (
-      (v.clienteNombre && v.clienteNombre.toLowerCase().includes(q)) ||
-      (v.clienteRuc && v.clienteRuc.includes(q)) ||
-      `${v.serie}-${v.numero}`.toLowerCase().includes(q)
-    );
-  });
-
-  const cuadre = libroReporte?.cuadreLibroDiario;
-
   return (
     <div className="space-y-4 bg-[#FFFFFF] text-[#1D1D1F]">
-      {/* Header and Actions */}
+      {/* Encabezado limpio: solo Registro e Importación */}
       <div className="space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
               <TrendingUp className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
-              Registro de Ventas e Ingresos Electrónicos (RVIE) — Formato SIRE 14.4
+              Registro de Ventas (RVIE)
             </h2>
             <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Emisión y registro de comprobantes de ventas, débito fiscal del IGV, cuadre contable con cuentas 70/40111 y generación de cartera CxC.
+              Captura rápida de ventas con contabilización automática PCGE e importación masiva de registros.
             </p>
           </div>
+          {registradosSesion > 0 && (
+            <span className="text-[11.5px] text-emerald-800 bg-emerald-500/[0.08] px-2.5 py-1 rounded-md font-medium tabular-nums self-start sm:self-auto">
+              {registradosSesion} {registradosSesion === 1 ? 'venta registrada' : 'ventas registradas'} en esta sesión
+            </span>
+          )}
         </div>
 
         <PestanasTexto
@@ -532,60 +383,11 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
           onChange={setActiveTab}
           className="px-0"
           items={[
-            { id: 'LIBRO', label: 'Consulta Libro (14.4)' },
-            { id: 'DIGITACION', label: 'Digitación Rápida (Ctrl+N)' },
-            { id: 'IMPORTAR', label: 'Importar registros' },
+            { id: 'DIGITACION', label: 'Registro de Ventas (Ctrl+N)' },
+            { id: 'IMPORTAR', label: 'Importación Masiva' },
           ]}
-          derecha={
-            <button
-              type="button"
-              onClick={() => setModalEstandarOpen(true)}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition cursor-pointer"
-              title="Abrir vista previa y exportación del Registro de Ventas"
-            >
-              <FileText className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.7} />
-              <span>Reporte</span>
-            </button>
-          }
         />
       </div>
-
-      {/* Indicador de Cuadre con Libro Diario */}
-      {itemsVentas.length === 0 ? (
-        <AvisoBanner
-          variante="info"
-          titulo="Sin movimientos en el período"
-          className="rounded-lg border border-black/[0.06]"
-          accion={
-            <div className="flex items-center gap-3 font-mono text-[11.5px] text-[#6E6E73] tabular-nums">
-              <span>Periodo {periodo}</span>
-              <span className="opacity-40">|</span>
-              <span>Base Ventas: <strong className="text-[#1D1D1F] font-medium">S/ 0.00</strong></span>
-              <span className="opacity-40">|</span>
-              <span>Débito Fiscal (40111): <strong className="text-[#1D1D1F] font-medium">S/ 0.00</strong></span>
-            </div>
-          }
-        >
-          No se registran comprobantes de ventas en el período seleccionado.
-        </AvisoBanner>
-      ) : (
-        <AvisoBanner
-          variante={cuadre?.estaCuadrado !== false ? 'exito' : 'error'}
-          titulo={cuadre?.estaCuadrado !== false ? 'Ventas Cuadradas con Libro Diario' : 'Descuadre Detectado con Cuentas 70 y 40111'}
-          className="rounded-lg border border-black/[0.06]"
-          accion={
-            <div className="flex items-center gap-3 font-mono text-[11.5px] tabular-nums">
-              <span>Periodo {periodo}</span>
-              <span className="opacity-40">|</span>
-              <span>Base Ventas: <strong className="font-medium">S/ {libroReporte?.totales?.totalBaseGravada?.toFixed(2) || '0.00'}</strong></span>
-              <span className="opacity-40">|</span>
-              <span>Débito Fiscal (40111): <strong className="font-medium">S/ {libroReporte?.totales?.totalIgv?.toFixed(2) || '0.00'}</strong></span>
-            </div>
-          }
-        >
-          {cuadre?.mensaje || 'Las ventas y el débito fiscal coinciden exactamente con las cuentas 70 y 40111 al Haber.'}
-        </AvisoBanner>
-      )}
 
       {/* DIGITACIÓN RÁPIDA DE VENTAS */}
       {activeTab === 'DIGITACION' && (
@@ -705,165 +507,51 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
               </div>
             </div>
 
-            {/* Fila 3: Cliente con Validación SUNAT en Tiempo Real */}
+            {/* Fila 3: Cliente (Modal Emergente con Búsqueda y Consulta RUC SUNAT) */}
             <div className="p-4 rounded-lg bg-[#FFFFFF] border border-black/[0.08] space-y-3">
               <div className="flex items-center justify-between border-b border-black/[0.08] pb-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-[#6E6E73]">
                   <Building2 className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.7} />
-                  <span>Cliente y Validación SUNAT en Tiempo Real</span>
+                  <span>Cliente y Validación SUNAT</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setModalAltaCliente(true)}
-                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1 cursor-pointer transition"
-                >
-                  <Plus className="w-3.5 h-3.5" /> + Alta Rápida
-                </button>
               </div>
 
-              {/* Barra de Consulta RUC en Vivo */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="text"
-                    maxLength={11}
-                    value={rucBusquedaDirecta}
-                    onChange={(e) => {
-                      setRucBusquedaDirecta(e.target.value.replace(/\D/g, ''));
-                      if (errorConsultaRuc) setErrorConsultaRuc(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleConsultarRucEnRegistro();
-                      }
-                    }}
-                    placeholder="Consultar RUC Cliente (11 dígitos, ej. 20601234567)..."
-                    className="w-full h-9 text-[12px] font-mono font-medium pl-3 pr-14 border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                  />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10.5px] font-mono text-[#6E6E73]">
-                    {rucBusquedaDirecta.length}/11
-                  </span>
-                </div>
+              <SelectorEntidadModal
+                empresaId={empresa.id}
+                value={formClienteId}
+                onChange={(id, entidad) => {
+                  setFormClienteId(id);
+                  setClienteObjeto(entidad || null);
+                }}
+                tipoEntidad="CLIENTE"
+                anexos={anexosList}
+                placeholder="Clic para buscar cliente o consultar RUC en SUNAT..."
+                mostrarDetalleFiscal
+              />
 
-                <button
-                  type="button"
-                  onClick={() => handleConsultarRucEnRegistro(false)}
-                  disabled={consultarRucMutation.isPending || rucBusquedaDirecta.length !== 11}
-                  className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  title="Verificar estado del cliente en SUNAT y caché local"
-                >
-                  {consultarRucMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Verificando...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Consultar SUNAT (Simulado)</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {errorConsultaRuc && (
-                <AvisoBanner variante="error" className="rounded-md border border-black/[0.06]">
-                  {errorConsultaRuc}
-                </AvisoBanner>
-              )}
-
-              {/* Selector de lista de clientes guardados */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-[#6E6E73]">
-                  O seleccionar cliente del catálogo:
-                </label>
-                <select
-                  value={formClienteId}
-                  onChange={(e) => {
-                    setFormClienteId(e.target.value);
-                    const c = anexosList.find((a: any) => a.id === e.target.value);
-                    if (c) {
-                      setRucBusquedaDirecta(c.numeroDocumento);
-                      setResultadoConsultaRuc(null);
-                    }
-                  }}
-                  className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                >
-                  <option value="">-- Seleccionar cliente del catálogo --</option>
-                  {anexosList.map((a: any) => (
-                    <option key={a.id} value={a.id}>
-                      {a.numeroDocumento} - {a.razonSocial} {a.condicionSunat === 'NO_HABIDO' ? '[NO HABIDO]' : ''} ({a.estadoSunat})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Ficha de Estado Tributario del Cliente Seleccionado */}
-              {(clienteSeleccionado || resultadoConsultaRuc) && (
-                <div className="p-3 bg-black/[0.02] border border-black/[0.08] rounded-md space-y-2 text-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/[0.06] pb-2">
-                    <div>
-                      <div className="font-mono font-medium text-[#6E6E73] text-[11px]">
-                        RUC: {clienteSeleccionado?.numeroDocumento || resultadoConsultaRuc?.ruc}
-                      </div>
-                      <div className="font-medium text-[#1D1D1F] text-[12px] mt-0.5">
-                        {clienteSeleccionado?.razonSocial || resultadoConsultaRuc?.razonSocial}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {(() => {
-                        const estado = clienteSeleccionado?.estadoSunat || resultadoConsultaRuc?.estado;
-                        const esActivo = estado === 'ACTIVO';
-                        return (
-                          <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium flex items-center gap-1 bg-[#FFFFFF] border ${
-                            esActivo
-                              ? 'border-black/[0.10] text-[#1D1D1F]'
-                              : 'border-red-300 text-red-700 bg-red-50/40'
-                          }`}>
-                            {esActivo ? <ShieldCheck className="w-3 h-3 text-[#6E6E73]" /> : <ShieldAlert className="w-3 h-3 text-red-700" />}
-                            {estado}
-                          </span>
-                        );
-                      })()}
-
-                      {(() => {
-                        const condicion = clienteSeleccionado?.condicionSunat || resultadoConsultaRuc?.condicion;
-                        const esHabido = condicion === 'HABIDO';
-                        return (
-                          <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium flex items-center gap-1 bg-[#FFFFFF] border ${
-                            esHabido
-                              ? 'border-black/[0.10] text-[#1D1D1F]'
-                              : 'border-red-300 text-red-700 bg-red-50/40'
-                          }`}>
-                            {esHabido ? 'HABIDO' : 'NO HABIDO'}
-                          </span>
-                        );
-                      })()}
-
-                      {resultadoConsultaRuc?.origen && (
-                        <span className="px-2 py-0.5 rounded-md text-[10.5px] font-mono bg-[#FFFFFF] border border-black/[0.08] text-[#6E6E73]">
-                          {resultadoConsultaRuc.origen === 'CACHE_LOCAL' ? 'Caché DB' : 'Simulado / sin conexión'}
-                        </span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => handleConsultarRucEnRegistro(true)}
-                        disabled={consultarRucMutation.isPending}
-                        className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[11.5px] flex items-center gap-1 cursor-pointer transition"
-                        title="Forzar actualización en tiempo real desde SUNAT"
-                      >
-                        <RefreshCw className={`w-3 h-3 ${consultarRucMutation.isPending ? 'animate-spin' : ''}`} />
-                        <span>Revalidar</span>
-                      </button>
+              {clienteSeleccionado && (
+                <div className="p-3 bg-black/[0.02] border border-black/[0.06] rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] text-[#6E6E73] truncate">
+                      <span className="font-medium text-[#1D1D1F]">Dirección Fiscal: </span>
+                      {clienteSeleccionado.direccion || 'Sin dirección registrada en padrón'}
                     </div>
                   </div>
-
-                  <div className="text-[11.5px] text-[#6E6E73]">
-                    <span className="font-medium text-[#1D1D1F]">Dirección Fiscal: </span>
-                    {clienteSeleccionado?.direccion || resultadoConsultaRuc?.direccion || 'Sin dirección registrada en padrón'}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-medium ${
+                      (clienteSeleccionado.estadoSunat || 'ACTIVO') === 'ACTIVO'
+                        ? 'bg-emerald-500/[0.09] text-emerald-800'
+                        : 'bg-red-500/[0.10] text-red-700'
+                    }`}>
+                      {clienteSeleccionado.estadoSunat || 'ACTIVO'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-medium ${
+                      (clienteSeleccionado.condicionSunat || 'HABIDO') === 'HABIDO'
+                        ? 'bg-emerald-500/[0.09] text-emerald-800'
+                        : 'bg-red-500/[0.10] text-red-700'
+                    }`}>
+                      {clienteSeleccionado.condicionSunat || 'HABIDO'}
+                    </span>
                   </div>
                 </div>
               )}
@@ -1367,172 +1055,8 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
         </div>
       )}
 
-      {/* VISTA LIBRO 14.4 */}
-      {activeTab === 'LIBRO' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FFFFFF] p-3 border border-black/[0.08] rounded-lg">
-            <div className="relative flex-1 w-full">
-              <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por RUC cliente, razón social o serie-número..."
-                className="w-full h-8 pl-8 pr-3 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <select
-                value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value)}
-                className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              >
-                <option value="TODOS">Todos los tipos</option>
-                <option value="01">Factura (01)</option>
-                <option value="03">Boleta (03)</option>
-                <option value="07">Nota de Crédito (07)</option>
-              </select>
-
-              <select
-                value={filtroEstado}
-                onChange={(e) => setFiltroEstado(e.target.value)}
-                className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              >
-                <option value="TODOS">Todos los estados</option>
-                <option value="REGISTRADO">Registrados</option>
-                <option value="BORRADOR">Borradores</option>
-                <option value="ANULADO">Anulados</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
-            <div className="overflow-x-auto max-h-[500px]">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-[#FFFFFF] text-[#6E6E73] font-medium border-b border-black/[0.08] sticky top-0 z-10 text-[11px]">
-                  <tr>
-                    <th className="py-2.5 px-3 font-medium">Fecha</th>
-                    <th className="py-2.5 px-3 font-medium">Tipo</th>
-                    <th className="py-2.5 px-3 font-medium">Serie-Número</th>
-                    <th className="py-2.5 px-3 font-medium">RUC / DNI</th>
-                    <th className="py-2.5 px-3 font-medium">Cliente</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Base Gravada</th>
-                    <th className="py-2.5 px-3 font-medium text-right">IGV Débito</th>
-                    <th className="py-2.5 px-3 font-medium text-right">Total</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Estado</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Asiento</th>
-                    <th className="py-2.5 px-3 font-medium text-center">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono text-[11.5px] text-[#1D1D1F]">
-                  {filtrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={11} className="p-4 text-center font-sans">
-                        <EmptyStateInstructivo
-                          moduloNombre="Registro de Ventas (RVIE)"
-                          titulo="No hay comprobantes de venta en este periodo"
-                          descripcion="El Registro de Ventas e Ingresos Electrónico (RVIE) consolida la emisión de facturas y boletas con cálculo automático del débito fiscal IGV 18% y cuentas por cobrar (1212)."
-                          checklist={[
-                            { titulo: 'Identificación de Cliente', cumplido: false, descripcion: 'RUC para Facturas o DNI para Boletas de venta' },
-                            { titulo: 'Definición de Serie y Correlativo', cumplido: false, descripcion: 'Serie F001 / B001 con correlativo numérico de 8 dígitos' },
-                            { titulo: 'Asignación de Cuenta de Ingreso (70)', cumplido: false, descripcion: 'Cuenta 7012 (Mercaderías) o 7041 (Servicios prestados)' }
-                          ]}
-                          onRegistrarNuevo={() => setActiveTab('DIGITACION')}
-                          textoRegistrar="Emitir Primera Venta"
-                        />
-                      </td>
-                    </tr>
-                  ) : (
-                    filtrados.map((v: any) => (
-                      <tr
-                        key={v.id}
-                        className={`border-b border-black/[0.06] bg-[#FFFFFF] hover:bg-black/[0.025] transition-colors ${
-                          v.estado === 'ANULADO' ? 'text-[#6E6E73] line-through' : ''
-                        }`}
-                      >
-                        <td className="py-2.5 px-3 whitespace-nowrap">{v.fechaEmision}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">{v.tipoComprobante}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#1D1D1F] whitespace-nowrap">{v.serie}-{v.numero}</td>
-                        <td className="py-2.5 px-3 text-[#6E6E73]">{v.clienteRuc}</td>
-                        <td className="py-2.5 px-3 font-sans truncate max-w-[180px] text-[#1D1D1F]" title={v.clienteNombre}>
-                          {v.clienteNombre}
-                        </td>
-                        <td className="py-2.5 px-3 text-right text-[#1D1D1F] tabular-nums">{Number(v.baseGravada).toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-right text-[#1D1D1F] tabular-nums">{Number(v.igv).toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-right font-medium text-[#1D1D1F] tabular-nums">{Number(v.total).toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium border ${
-                            v.estado === 'ANULADO'
-                              ? 'border-red-300 text-red-700 bg-red-500/[0.06]'
-                              : 'border-black/[0.08] text-[#1D1D1F] bg-black/[0.02]'
-                          }`}>
-                            {v.estado}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-medium text-[#1D1D1F]">{v.asientoNumero || '-'}</td>
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormTipo(v.tipoComprobante);
-                                setFormSerie(v.serie);
-                                setFormNumero(`${parseInt(v.numero, 10) + 1 || 1}`);
-                                setFormBase(v.baseGravada);
-                                setFormIgv(v.igv);
-                                setFormTotal(v.total);
-                                setActiveTab('DIGITACION');
-                              }}
-                              className="p-1.5 rounded-md bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] transition cursor-pointer"
-                              title="Duplicar datos para nueva venta (Ctrl+D)"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
-                            {v.estado === 'REGISTRADO' && (
-                              <button
-                                type="button"
-                                onClick={() => setModalAnular({
-                                  isOpen: true,
-                                  id: v.id,
-                                  serieNumero: `${v.serie}-${v.numero}`,
-                                  motivo: 'Anulación de venta'
-                                })}
-                                className="p-1.5 rounded-md bg-transparent border border-black/[0.10] text-red-700 hover:bg-red-500/[0.06] transition cursor-pointer"
-                                title="Anular comprobante de venta"
-                              >
-                                <Ban className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-                <tfoot className="bg-black/[0.02] font-medium text-[11.5px] text-[#1D1D1F] sticky bottom-0">
-                  <tr className="border-t border-black/[0.10]">
-                    <td colSpan={5} className="py-2.5 px-3">Totales ({filtrados.length} ventas)</td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                      S/ {filtrados.reduce((acc: number, v: any) => acc + (v.estado !== 'ANULADO' ? Number(v.baseGravada) : 0), 0).toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                      S/ {filtrados.reduce((acc: number, v: any) => acc + (v.estado !== 'ANULADO' ? Number(v.igv) : 0), 0).toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                      S/ {filtrados.reduce((acc: number, v: any) => acc + (v.estado !== 'ANULADO' ? Number(v.total) : 0), 0).toFixed(2)}
-                    </td>
-                    <td colSpan={3}></td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ========================================================================= */}
-      {/* VISTA 3: IMPORTACIÓN ASISTIDA DE REGISTROS SIRE (RVIE)                    */}
+      {/* VISTA 2: IMPORTACIÓN ASISTIDA DE REGISTROS SIRE (RVIE)                    */}
       {/* ========================================================================= */}
       {activeTab === 'IMPORTAR' && (
         <ImportadorSireView
@@ -1540,139 +1064,9 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
           empresa={empresa}
           periodo={periodo}
           onFinalizado={() => {
-            refetchVentas();
-            refetchLibro();
-            setActiveTab('LIBRO');
+            setActiveTab('DIGITACION');
+            success('Lote de ventas importado correctamente.', 'Importación Completada');
           }}
-        />
-      )}
-
-      {/* Modal Alta Rápida de Cliente */}
-      {modalAltaCliente && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] rounded-lg p-5 border border-black/[0.10] shadow-xl max-w-md w-full space-y-4">
-            <h3 className="font-semibold text-[#1D1D1F] text-[14px] border-b border-black/[0.08] pb-2">
-              Alta Rápida de Cliente
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">RUC o DNI</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    maxLength={11}
-                    value={nuevoCliRuc}
-                    onChange={(e) => setNuevoCliRuc(e.target.value.replace(/\D/g, ''))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleConsultarRucEnModal();
-                      }
-                    }}
-                    placeholder="20XXXXXXXXX o DNI"
-                    className="flex-1 h-9 px-2.5 text-[12px] font-mono font-medium border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleConsultarRucEnModal}
-                    disabled={consultandoModalRuc || nuevoCliRuc.length !== 11}
-                    className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {consultandoModalRuc ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                    )}
-                    <span>Consultar</span>
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Razón Social o Nombre Completo</label>
-                <input
-                  type="text"
-                  value={nuevoCliRazon}
-                  onChange={(e) => setNuevoCliRazon(e.target.value.toUpperCase())}
-                  placeholder="CLIENTE S.A.C."
-                  className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Dirección (Opcional)</label>
-                <input
-                  type="text"
-                  value={nuevoCliDireccion}
-                  onChange={(e) => setNuevoCliDireccion(e.target.value)}
-                  placeholder="Av. Las Camelias 450, San Isidro"
-                  className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
-              <button
-                type="button"
-                onClick={() => setModalAltaCliente(false)}
-                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleCrearClienteRapido}
-                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
-              >
-                Guardar Cliente
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Confirmación Anular */}
-      {modalAnular.isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] rounded-lg p-5 border border-black/[0.10] shadow-xl max-w-md w-full space-y-4">
-            <div className="flex items-center gap-2 text-red-700 border-b border-black/[0.08] pb-2">
-              <Ban className="w-4 h-4" />
-              <h3 className="font-semibold text-[#1D1D1F] text-[14px]">Anular Comprobante de Venta</h3>
-            </div>
-            <p className="text-[12px] text-[#6E6E73]">
-              ¿Está seguro de anular el comprobante <strong className="text-[#1D1D1F]">{modalAnular.serieNumero}</strong>? Se generará un asiento contable de extorno y se anulará la cuenta por cobrar asociada.
-            </p>
-            <div>
-              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Motivo de Anulación</label>
-              <input
-                type="text"
-                value={modalAnular.motivo}
-                onChange={(e) => setModalAnular(prev => ({ ...prev, motivo: e.target.value }))}
-                className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-3 border-t border-black/[0.08]">
-              <button
-                type="button"
-                onClick={() => setModalAnular({ isOpen: false, id: '', serieNumero: '', motivo: '' })}
-                className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarAnular}
-                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer"
-              >
-                Confirmar Anulación
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Modal de Vista Previa Formato Estándar */}
-      {modalEstandarOpen && (
-        <VisorReporteModal
-          isOpen={modalEstandarOpen}
-          onClose={() => setModalEstandarOpen(false)}
-          definicion={construirDefinicionRegistroVentasEstandar(empresa, itemsVentas, periodo)}
         />
       )}
     </div>
