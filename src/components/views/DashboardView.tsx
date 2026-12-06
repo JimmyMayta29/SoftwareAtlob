@@ -20,7 +20,8 @@ import {
   MessageSquare,
   ChevronRight,
   Info,
-  CreditCard
+  CreditCard,
+  X
 } from 'lucide-react';
 import { Comprobante, AsientoContable, LiquidacionPDT621, EmpresaCliente } from '../../types';
 import { useLiquidacionIGV, useDetraccionesList } from '../../hooks/useOperaciones';
@@ -351,9 +352,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </h3>
               <button
                 onClick={() => setModalDetalleOpen(false)}
-                className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 border border-transparent hover:border-[#111827] font-bold cursor-pointer"
+                aria-label="Cerrar"
+                className="text-[#111827] hover:bg-[#F3F4F6] p-1 rounded cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
 

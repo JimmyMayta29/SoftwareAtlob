@@ -877,7 +877,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>
-                {conciliandoManual ? 'Conciliando...' : 'Conciliar Selección [Enter]'}
+                {conciliandoManual ? 'Conciliando…' : 'Conciliar selección'}
               </span>
             </button>
           </div>
@@ -933,48 +933,6 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
               </>
             )}
           </div>
-        )}
-      </div>
-
-      {/* Tira informativa discreta de atajos de teclado */}
-      <div
-        aria-label="Atajos de teclado disponibles"
-        className="px-3 py-1.5 bg-black/[0.02] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73] rounded-md"
-      >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium text-[#1D1D1F]">Atajos:</span>
-          <span className="inline-flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[10px] font-medium text-[#1D1D1F] rounded">
-              /
-            </kbd>
-            <span>Buscar</span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[10px] font-medium text-[#1D1D1F] rounded">
-              Esc
-            </kbd>
-            <span>Limpiar</span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[10px] font-medium text-[#1D1D1F] rounded">
-              Enter
-            </kbd>
-            <span>Conciliar</span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[10px] font-medium text-[#1D1D1F] rounded">
-              Alt+M
-            </kbd>
-            <span>Matching</span>
-          </span>
-        </div>
-        {(extractoVirt.isVirtualized || librosVirt.isVirtualized) && (
-          <span className="font-mono text-[10.5px] text-[#6E6E73]">
-            Modo alto rendimiento activo
-          </span>
         )}
       </div>
 

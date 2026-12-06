@@ -23,7 +23,8 @@ import {
   Check,
   Upload,
   Archive,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
@@ -194,11 +195,11 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={() => setIsSearchModalOpen(true)}
+              title="Buscar empresa (Ctrl+K)"
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 backdrop-blur-sm flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-blue-300" />
+              <Search className="w-3.5 h-3.5 text-blue-300" strokeWidth={1.6} />
               <span>Buscar</span>
-              <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-[10px] font-mono">Ctrl+K</kbd>
             </button>
 
             <button
@@ -496,9 +497,10 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
               </div>
               <button 
                 onClick={() => setSelectedParaRecordatorio(null)} 
-                className="text-slate-400 hover:text-slate-700 text-lg cursor-pointer"
+                aria-label="Cerrar"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-md cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
 
@@ -539,8 +541,8 @@ Mendoza & Asociados — Asesores Tributarios S.C.R.L.`}
               <h3 className="font-extrabold text-slate-900 text-base">
                 Registrar Nueva Empresa en el Estudio
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">
-                ✕
+              <button onClick={() => setIsModalOpen(false)} aria-label="Cerrar" className="text-slate-400 hover:text-slate-700 p-1 rounded-md cursor-pointer">
+                <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
 

@@ -344,7 +344,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                     Digitación de Recibo por Honorarios Electrónico (Tipo 02)
                   </h3>
                   <p className="text-[11.5px] text-[#6E6E73]">
-                    ESC-HON-6.01 y 6.02: Provisión del servicio, retención 8% y asiento automático de destino
+                    Provisión del servicio, retención 8% y asiento automático de destino
                   </p>
                 </div>
               </div>
@@ -636,7 +636,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 className="w-full bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <FileCheck className="w-3.5 h-3.5" />
-                Registrar y Contabilizar (Ctrl+Enter)
+                Registrar y contabilizar
               </button>
               <button
                 type="button"
@@ -649,7 +649,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 }}
                 className="w-full bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] transition text-center cursor-pointer"
               >
-                Limpiar Formulario (Ctrl+N)
+                Limpiar formulario
               </button>
             </div>
           </div>

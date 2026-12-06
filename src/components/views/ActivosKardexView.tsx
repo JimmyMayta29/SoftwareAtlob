@@ -17,7 +17,8 @@ import {
   CheckCircle2, 
   Scale, 
   Layers, 
-  Calendar 
+  Calendar,
+  X
 } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
 import { useToast } from '../../context/ToastContext';
@@ -631,7 +632,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
             <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1D1D1F]">Alta de Activo Fijo (Libro 7.1)</h3>
-              <button onClick={() => setIsModalActivoOpen(false)} className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2 py-1 rounded-md text-[12px] cursor-pointer">✕</button>
+              <button onClick={() => setIsModalActivoOpen(false)} aria-label="Cerrar" className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] p-1.5 rounded-md cursor-pointer"><X className="w-4 h-4" strokeWidth={1.6} /></button>
             </div>
             <form onSubmit={handleCrearActivo} className="p-4 space-y-4 text-[12px]">
               <div>
@@ -723,7 +724,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
             <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1D1D1F]">Nuevo Producto / Existencia (Libro 13.1)</h3>
-              <button onClick={() => setIsModalProdOpen(false)} className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2 py-1 rounded-md text-[12px] cursor-pointer">✕</button>
+              <button onClick={() => setIsModalProdOpen(false)} aria-label="Cerrar" className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] p-1.5 rounded-md cursor-pointer"><X className="w-4 h-4" strokeWidth={1.6} /></button>
             </div>
             <form onSubmit={handleCrearProducto} className="p-4 space-y-4 text-[12px]">
               <div>
@@ -791,7 +792,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
             <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1D1D1F]">Registrar Entrada / Salida en Kardex</h3>
-              <button onClick={() => setIsModalMovOpen(false)} className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2 py-1 rounded-md text-[12px] cursor-pointer">✕</button>
+              <button onClick={() => setIsModalMovOpen(false)} aria-label="Cerrar" className="text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] p-1.5 rounded-md cursor-pointer"><X className="w-4 h-4" strokeWidth={1.6} /></button>
             </div>
             <form onSubmit={handleRegistrarMovimiento} className="p-4 space-y-4 text-[12px]">
               <div>

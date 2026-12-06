@@ -81,9 +81,15 @@ export const SearchEmpresasModal: React.FC<SearchEmpresasModalProps> = ({
               <X className="w-4 h-4" />
             </button>
           )}
-          <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold bg-slate-100 text-slate-500 rounded border border-slate-200">
-            ESC
-          </kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar buscador"
+            title="Cerrar (Esc)"
+            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+          >
+            <X className="w-4 h-4" strokeWidth={1.6} />
+          </button>
         </div>
 
         {/* Content Body */}
@@ -138,7 +144,6 @@ export const SearchEmpresasModal: React.FC<SearchEmpresasModalProps> = ({
           <div className="p-3">
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
               <span>{query ? `Resultados (${filteredEmpresas.length})` : `Todas las Empresas (${empresas.length})`}</span>
-              <span className="text-[9px] text-slate-400">Ctrl+K / Cmd+K</span>
             </div>
 
             {filteredEmpresas.length === 0 ? (
@@ -199,12 +204,8 @@ export const SearchEmpresasModal: React.FC<SearchEmpresasModalProps> = ({
           </div>
         </div>
 
-        {/* Footer shortcuts */}
-        <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-          <div className="flex items-center gap-3">
-            <span>Presione <kbd className="px-1 bg-white border border-slate-200 rounded text-slate-600 font-mono">Enter</kbd> para seleccionar</span>
-            <span><kbd className="px-1 bg-white border border-slate-200 rounded text-slate-600 font-mono">Esc</kbd> para salir</span>
-          </div>
+        {/* Footer */}
+        <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end text-[11px] text-slate-400">
           <span className="font-medium text-blue-600">Aislamiento por Empresa Activo</span>
         </div>
       </div>

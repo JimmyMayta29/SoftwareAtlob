@@ -686,8 +686,8 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
           activa={modoEfectivo}
           onChange={setVistaModo}
           items={[
-            { id: 'CAPTURA', label: '[F10] Asistente de Registro' },
-            { id: 'HISTORIAL', label: '[F3] Lista de Asientos', contador: listaAsientos.length },
+            { id: 'CAPTURA', label: 'Asistente de Registro' },
+            { id: 'HISTORIAL', label: 'Lista de Asientos', contador: listaAsientos.length },
           ]}
           derecha={
             <div className="flex items-center gap-2.5 text-[11.5px] font-mono">
@@ -817,7 +817,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                 className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" strokeWidth={1.6} />
-                <span>Nuevo Asiento [F10]</span>
+                <span>Nuevo asiento</span>
               </button>
             </div>
           </div>
@@ -894,7 +894,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
               {listaAsientosFiltrados.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-[#6E6E73] font-sans">
-                    No se encontraron asientos con los filtros seleccionados. Haga clic en &quot;Nuevo Asiento [F10]&quot; para registrar operaciones.
+                    No se encontraron asientos con los filtros seleccionados. Haga clic en &quot;Nuevo asiento&quot; para registrar operaciones.
                   </td>
                 </tr>
               ) : (

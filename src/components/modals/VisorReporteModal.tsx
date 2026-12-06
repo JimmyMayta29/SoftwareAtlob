@@ -186,7 +186,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                     className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-black/[0.03] cursor-pointer font-normal text-[#1D1D1F] border-t border-black/[0.06]"
                   >
                     <Printer className="w-4 h-4 text-[#6E6E73]" />
-                    <span>Imprimir (Ctrl+P)</span>
+                    <span>Imprimir</span>
                   </button>
 
                   <button

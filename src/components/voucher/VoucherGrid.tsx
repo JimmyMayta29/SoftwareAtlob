@@ -272,8 +272,8 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     onKeyDown={(e) => handleKeyDown(e, rIdx, 'codigoCuenta')}
                     onFocus={() => onActiveCellChange({ rowIndex: rIdx, colKey: 'codigoCuenta' })}
                     disabled={readOnly}
-                    title={tieneErrorCuenta ? erroresFila.codigoCuenta : 'Presione [F2] para abrir el catálogo PCGE'}
-                    placeholder="F2: PCGE"
+                    title={tieneErrorCuenta ? erroresFila.codigoCuenta : 'Presione F2 para abrir el catálogo PCGE'}
+                    placeholder="Cuenta"
                     className={`w-full h-7 px-1.5 bg-transparent font-medium tracking-wider text-[11.5px] rounded-md focus:outline-none focus:bg-white focus:ring-1 focus:ring-black/[0.22] ${
                       tieneErrorCuenta ? 'border border-red-400 bg-red-500/[0.05] text-red-800' : 'border border-transparent hover:border-black/[0.08] text-[#1D1D1F]'
                     }`}
@@ -489,8 +489,8 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                   onClick={onAgregarFila}
                   className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#6E6E73]" />
-                  <span>Insertar líneas de asiento (Ctrl+Enter)</span>
+                  <Plus className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
+                  <span>Agregar línea</span>
                 </button>
               </td>
             </tr>
@@ -498,26 +498,18 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
         </tbody>
       </table>
 
-      {/* Barra de Productividad al pie de la Cuadrícula */}
+      {/* Acción para agregar línea (sin barra fija de atajos) */}
       {!readOnly && (
         <div className="sticky bottom-0 bg-[#FFFFFF] border-t border-black/[0.08] px-4 py-2 flex items-center justify-between z-10">
           <button
             type="button"
             onClick={onAgregarFila}
             className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-1.5 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            title="Agregar una nueva línea al voucher (Ctrl+Enter)"
+            title="Agregar una nueva línea al asiento (Ctrl+Enter)"
           >
             <Plus className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-            <span>+ Agregar nueva línea</span>
-            <kbd className="text-[10px] bg-black/[0.03] px-1 py-0.5 border border-black/[0.08] text-[#6E6E73] rounded ml-0.5">Ctrl+Enter</kbd>
+            <span>Agregar nueva línea</span>
           </button>
-          <div className="flex items-center gap-2.5 text-[11px] text-[#6E6E73] font-sans">
-            <span><kbd className="bg-black/[0.03] border border-black/[0.08] px-1.5 py-0.5 font-mono text-[#1D1D1F] rounded text-[10px]">F2</kbd> Catálogo PCGE</span>
-            <span>•</span>
-            <span><kbd className="bg-black/[0.03] border border-black/[0.08] px-1.5 py-0.5 font-mono text-[#1D1D1F] rounded text-[10px]">Tab / Enter</kbd> Siguiente celda</span>
-            <span>•</span>
-            <span><kbd className="bg-black/[0.03] border border-black/[0.08] px-1.5 py-0.5 font-mono text-[#1D1D1F] rounded text-[10px]">Ctrl+S</kbd> Guardar asiento</span>
-          </div>
         </div>
       )}
     </div>

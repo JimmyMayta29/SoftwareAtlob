@@ -131,7 +131,7 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
               <div className="flex justify-between items-center text-[11px] text-[#4B5563] pt-1 font-mono tabular-nums">
                 <span>Suma de porcentajes:</span>
                 <strong className={pctAdmin + pctVentas === 100 ? 'text-[#111827] font-bold' : 'text-[#B91C1C] font-bold'}>
-                  {pctAdmin + pctVentas}% {pctAdmin + pctVentas === 100 ? '✓' : '(Debe sumar 100%)'}
+                  {pctAdmin + pctVentas}% {pctAdmin + pctVentas === 100 ? '(Conforme)' : '(Debe sumar 100%)'}
                 </strong>
               </div>
             </div>

@@ -246,7 +246,8 @@ export const EmitirComprobanteView: React.FC = () => {
           },
           {
             id: 'emitir',
-            label: 'Emitir Comprobante [F3]',
+            label: 'Emitir comprobante',
+            title: 'Emitir comprobante electrónico (F3)',
             icono: Send,
             primario: true,
             onClick: emitirComprobante,

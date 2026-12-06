@@ -198,11 +198,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer"
           title="Buscar empresa instantáneamente (Ctrl+K)"
         >
-          <Search className="w-3.5 h-3.5 text-slate-500" />
+          <Search className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.6} />
           <span className="hidden xl:inline">Buscar</span>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.2 bg-white text-slate-500 text-[10px] font-mono rounded border border-slate-200">
-            Ctrl+K
-          </kbd>
         </button>
 
         {/* Background Jobs Indicator */}

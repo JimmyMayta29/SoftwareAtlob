@@ -170,7 +170,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
                 />
                 {ruc.length === 11 && (
                   <p className={`text-[11px] mt-1 font-medium ${rucValido ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {rucValido ? '✓ RUC válido (Módulo 11)' : '✗ RUC no supera Módulo 11'}
+                    {rucValido ? 'RUC válido (Módulo 11)' : 'RUC no supera Módulo 11'}
                   </p>
                 )}
               </div>

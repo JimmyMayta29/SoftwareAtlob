@@ -444,32 +444,32 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 >
                   {codigoSubdiarioActivo === '03' && (
                     <>
-                      <option value="COBRANZA_FACTURA">ESC-COB-3.01: Cobranza de Facturas / Boletas Comerciales (10411 / 1212)</option>
-                      <option value="COBRO_EFECTIVO">ESC-COB-3.02: Cobro en Efectivo a Caja Central (1011 / 1212)</option>
-                      <option value="COBRO_USD">ESC-COB-3.03: Cobro en Moneda Extranjera USD con Tipo de Cambio (10412 / 1212 / 776-676)</option>
-                      <option value="COBRO_CHEQUE">ESC-COB-3.04: Cobro con Cheque recibido en Cartera (1031 / 1212)</option>
-                      <option value="DEPOSITO_CHEQUE">ESC-COB-3.04B: Depósito Bancario de Cheque en Cartera (10411 / 1031)</option>
-                      <option value="ANTICIPO_CLIENTE">ESC-COB-3.05: Cobro de Anticipo de Clientes (10411 / 1221)</option>
-                      <option value="APERTURA_CAJA_CHICA">ESC-COB-3.06: Apertura y Constitución de Fondo Fijo Caja Chica (1021 / 10411)</option>
+                      <option value="COBRANZA_FACTURA">Cobranza de facturas / boletas comerciales (10411 / 1212)</option>
+                      <option value="COBRO_EFECTIVO">Cobro en efectivo a Caja Central (1011 / 1212)</option>
+                      <option value="COBRO_USD">Cobro en moneda extranjera USD con tipo de cambio (10412 / 1212)</option>
+                      <option value="COBRO_CHEQUE">Cobro con cheque recibido en cartera (1031 / 1212)</option>
+                      <option value="DEPOSITO_CHEQUE">Depósito bancario de cheque en cartera (10411 / 1031)</option>
+                      <option value="ANTICIPO_CLIENTE">Cobro de anticipo de clientes (10411 / 1221)</option>
+                      <option value="APERTURA_CAJA_CHICA">Apertura de fondo fijo Caja Chica (1021 / 10411)</option>
                     </>
                   )}
                   {codigoSubdiarioActivo === '04' && (
                     <>
-                      <option value="PAGO_PROVEEDOR">ESC-PAG-4.01: Pago a Proveedor con Transferencia Cta Cte (4212 / 10411)</option>
-                      <option value="PAGO_RETENCION_CRE">ESC-PAG-4.02: Pago con Retención Electrónica CRE 3% (4212 / 40114 / 10411)</option>
-                      <option value="PAGO_CAJA_CHICA">ESC-PAG-4.03: Pago de Compras Menores con Caja Chica (4212 / 1021)</option>
-                      <option value="PAGO_USD">ESC-PAG-4.04: Pago en Dólares USD con Tipo de Cambio (4212 / 10412 / 676-776)</option>
-                      <option value="PAGO_TRIBUTOS_1662">ESC-PAG-4.05: Pago de Tributos Guía Pago Fácil FV 1662 (40111-40171 / 10411)</option>
-                      <option value="TRANSFERENCIA_CUENTAS">ESC-PAG-4.06: Transferencia entre Cuentas Bancarias Propias (10412 / 10411)</option>
-                      <option value="REEMBOLSO_CAJA_CHICA">ESC-PAG-4.07: Rendición y Reembolso / Reposición de Caja Chica (1021 / 10411)</option>
+                      <option value="PAGO_PROVEEDOR">Pago a proveedor con transferencia (4212 / 10411)</option>
+                      <option value="PAGO_RETENCION_CRE">Pago con retención electrónica CRE 3% (4212 / 40114 / 10411)</option>
+                      <option value="PAGO_CAJA_CHICA">Pago de compras menores con Caja Chica (4212 / 1021)</option>
+                      <option value="PAGO_USD">Pago en dólares USD con tipo de cambio (4212 / 10412)</option>
+                      <option value="PAGO_TRIBUTOS_1662">Pago de tributos Guía Pago Fácil FV 1662 (40111-40171 / 10411)</option>
+                      <option value="TRANSFERENCIA_CUENTAS">Transferencia entre cuentas bancarias propias (10412 / 10411)</option>
+                      <option value="REEMBOLSO_CAJA_CHICA">Rendición y reposición de Caja Chica (1021 / 10411)</option>
                     </>
                   )}
                   {codigoSubdiarioActivo === '05' && (
                     <>
-                      <option value="DEPOSITO_DETRACCION">ESC-SPOT-5.01: Depósito de Detracción SPOT al Banco de la Nación Proveedor (4213 / 10411)</option>
-                      <option value="AUTODETRACCION">ESC-SPOT-5.02: Autodetracción Abonada en Cuenta BN del Titular (1071 / 1212)</option>
-                      <option value="PAGO_TRIBUTOS_DETRACCION">ESC-SPOT-5.03: Pago de Tributos con Fondos de Detracciones SPOT BN (40111 / 1071)</option>
-                      <option value="LIBERACION_DETRACCION">ESC-SPOT-5.04: Liberación y Traslado de Fondos SPOT a Cta Operativa (10411 / 1071)</option>
+                      <option value="DEPOSITO_DETRACCION">Depósito de detracción SPOT al Banco de la Nación (4213 / 10411)</option>
+                      <option value="AUTODETRACCION">Autodetracción abonada en cuenta BN del titular (1071 / 1212)</option>
+                      <option value="PAGO_TRIBUTOS_DETRACCION">Pago de tributos con fondos de detracciones SPOT (40111 / 1071)</option>
+                      <option value="LIBERACION_DETRACCION">Liberación y traslado de fondos SPOT a cuenta operativa (10411 / 1071)</option>
                     </>
                   )}
                 </select>
@@ -767,7 +767,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 className="w-full h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] disabled:cursor-not-allowed text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center justify-center gap-2 cursor-pointer"
               >
                 <FileCheck className="w-3.5 h-3.5" />
-                Registrar y Contabilizar (Ctrl+Enter)
+                Registrar y contabilizar
               </button>
               <button
                 type="button"
@@ -779,7 +779,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 }}
                 className="w-full h-7 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none text-center cursor-pointer"
               >
-                Limpiar Formulario (Ctrl+N)
+                Limpiar formulario
               </button>
             </div>
           </div>

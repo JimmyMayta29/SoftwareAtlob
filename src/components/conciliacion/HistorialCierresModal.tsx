@@ -278,7 +278,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
           onClick={onCerrar}
           className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827] focus-visible:outline-offset-2"
         >
-          Cerrar [Esc]
+          Cerrar
         </button>
       }
     >

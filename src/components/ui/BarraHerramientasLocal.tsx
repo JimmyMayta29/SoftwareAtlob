@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plus, Edit3, Ban, Printer, Download, RefreshCw } from 'lucide-react';
+import { MenuAccionesDropdown, ItemMenuAccion } from './MenuAccionesDropdown';
 
 export interface AccionBarraLocal {
   id: string;
@@ -7,6 +8,7 @@ export interface AccionBarraLocal {
   icono?: React.ComponentType<any>;
   primario?: boolean;
   disabled?: boolean;
+  title?: string;
   onClick: () => void;
 }
 
@@ -27,6 +29,7 @@ export interface BarraHerramientasLocalProps {
   accionesExtra?: React.ReactNode;
   derecha?: React.ReactNode;
   acciones?: AccionBarraLocal[];
+  accionesSecundarias?: ItemMenuAccion[];
 }
 
 export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
@@ -34,23 +37,40 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
   titulo,
   subtitulo,
   onNuevo,
-  labelNuevo = 'Nuevo [Ins]',
+  labelNuevo = 'Nuevo',
   onEditar,
   onAnular,
   onImprimir,
   onExportar,
-  labelExportar = 'Exportar TXT/CSV',
+  labelExportar = 'Exportar',
   onRefrescar,
   deshabilitarEscritura = false,
   motivoDeshabilitado = 'No disponible para el rol o estado del período actual',
   accionesExtra,
   derecha,
   acciones = [],
+  accionesSecundarias = [],
 }) => {
   const tituloMostrar = tituloModulo || titulo || '';
 
   const yaTienePrimarioEnAcciones = acciones.some((a) => a.primario);
   let primerPrimarioUsado = false;
+
+  // Máximo 3 acciones directas desde el array `acciones`; el exceso pasa al menú "Más acciones"
+  const accionesVisibles = acciones.length > 4 ? acciones.slice(0, 3) : acciones;
+  const accionesDesbordadas: ItemMenuAccion[] =
+    acciones.length > 4
+      ? acciones.slice(3).map((acc) => ({
+          id: acc.id,
+          label: acc.label,
+          icono: acc.icono,
+          disabled: acc.disabled || (acc.primario && deshabilitarEscritura),
+          title: acc.title,
+          onClick: acc.onClick,
+        }))
+      : [];
+
+  const itemsMenuMas: ItemMenuAccion[] = [...accionesDesbordadas, ...accionesSecundarias];
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] mb-3">
@@ -64,7 +84,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
-        {acciones.map((acc) => {
+        {accionesVisibles.map((acc) => {
           const Icono = acc.icono;
           const esPrimarioEfectivo = Boolean(acc.primario && !primerPrimarioUsado);
           if (esPrimarioEfectivo) primerPrimarioUsado = true;
@@ -73,6 +93,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
               key={acc.id}
               type="button"
               disabled={acc.disabled || (acc.primario && deshabilitarEscritura)}
+              title={acc.title || acc.label}
               onClick={acc.onClick}
               className={`py-2 px-3 text-[12px] inline-flex items-center gap-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 esPrimarioEfectivo
@@ -158,12 +179,13 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
             type="button"
             onClick={onRefrescar}
             title="Actualizar vista"
-            aria-label="Actualizar vista"
-            className="p-2 bg-transparent hover:bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] text-[12px] inline-flex items-center justify-center border border-black/[0.10] rounded-md transition-colors cursor-pointer"
+            className="py-2 px-2.5 bg-transparent hover:bg-black/[0.04] text-[#6E6E73] hover:text-[#1D1D1F] text-[12px] inline-flex items-center gap-1.5 border border-black/[0.10] rounded-md transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         )}
+
+        {itemsMenuMas.length > 0 && <MenuAccionesDropdown items={itemsMenuMas} />}
 
         {accionesExtra}
         {derecha}

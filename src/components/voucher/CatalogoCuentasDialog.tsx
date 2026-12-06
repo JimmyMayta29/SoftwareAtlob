@@ -239,18 +239,9 @@ export const CatalogoCuentasDialog: React.FC<CatalogoCuentasDialogProps> = ({
           )}
         </div>
 
-        {/* Pie con Teclas Rápidas */}
-        <div className="shrink-0 bg-[#FBFBFD] border-t border-black/[0.08] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73]">
-          <div className="flex items-center gap-3 font-mono">
-            <span>[▲/▼] Navegar</span>
-            <span>[Enter] Seleccionar</span>
-            <span>[Esc] Cerrar</span>
-          </div>
-          <div>
-            <span className="text-[#6E6E73]">
-              Solo cuentas imputables pueden registrar movimientos
-            </span>
-          </div>
+        {/* Nota informativa discreta */}
+        <div className="shrink-0 bg-[#FBFBFD] border-t border-black/[0.08] px-4 py-2 flex items-center justify-end text-[11px] text-[#6E6E73]">
+          <span>Solo cuentas imputables pueden registrar movimientos</span>
         </div>
       </div>
     </div>

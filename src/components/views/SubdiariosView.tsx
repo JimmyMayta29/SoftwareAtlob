@@ -345,10 +345,9 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
           )}
         </div>
 
-        {/* Pie de atajos */}
-        <div className="shrink-0 px-4 py-2 border-t border-black/[0.08] bg-[#FBFBFD] flex items-center justify-between text-[11px] text-[#6E6E73]">
-          <span className="font-mono">[▲/▼] Navegar · [Enter] Abrir registro</span>
-          <span className="text-[#6E6E73]">Para verificación o consulta use Reportes</span>
+        {/* Pie informativo discreto */}
+        <div className="shrink-0 px-4 py-2 border-t border-black/[0.08] bg-[#FBFBFD] flex items-center justify-end text-[11px] text-[#6E6E73]">
+          <span>Para verificación o consulta use Reportes</span>
         </div>
       </div>
     </div>

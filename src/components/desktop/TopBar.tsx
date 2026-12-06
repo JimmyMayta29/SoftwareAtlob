@@ -484,9 +484,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className="text-[12.5px] text-[#5B6675] flex-1 truncate">
               Buscar o ejecutar un comando
             </span>
-            <span className="text-[10.5px] text-[#5B6675] font-sans shrink-0 hidden sm:inline-flex items-center bg-white border border-[#E3E8EF] rounded px-1.5 py-0.5 leading-none">
-              Ctrl+Shift+P
-            </span>
           </button>
 
           {/* Perfil de Usuario con Menú Desplegable */}
@@ -906,9 +903,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <FilePlus className="w-4 h-4 text-[#2457D6] shrink-0" strokeWidth={1.7} />
           <span>Asiento nuevo</span>
-          <span className="text-[10.5px] text-[#5B6675] font-sans bg-white border border-[#E3E8EF] rounded px-1.5 py-0.5 leading-none">
-            F2
-          </span>
         </button>
 
         {/* 4. Consolidar mes */}
@@ -942,9 +936,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <ArrowLeftRight className="w-4 h-4 text-[#2457D6] shrink-0" strokeWidth={1.7} />
           <span>Conciliar SIRE</span>
-          <span className="text-[10.5px] text-[#5B6675] font-sans bg-white border border-[#E3E8EF] rounded px-1.5 py-0.5 leading-none">
-            F4
-          </span>
         </button>
 
         {/* Espacio flexible para empujar Cambiar empresa a la derecha */}
@@ -962,9 +953,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <Building2 className="w-4 h-4 text-[#2457D6] shrink-0" strokeWidth={1.7} />
           <span>Cambiar empresa</span>
-          <span className="text-[10.5px] text-[#5B6675] font-sans bg-white border border-[#E3E8EF] rounded px-1.5 py-0.5 leading-none">
-            Ctrl+K
-          </span>
         </button>
       </div>
     </header>

@@ -53,6 +53,7 @@ import { ImportadorSireView } from '../sire/ImportadorSireView';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { PestanasTexto } from '../ui/PestanasTexto';
 import { SelectorEntidadModal, type EntidadAnexo } from '../common/SelectorEntidadModal';
+import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
 
 interface RegistroComprasViewProps {
   compras: Comprobante[];
@@ -597,8 +598,8 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
           onChange={setActiveTab}
           className="px-0"
           items={[
-            { id: 'DIGITACION', label: 'Registro de Compras (Ctrl+N)' },
-            { id: 'IMPORTAR', label: 'Importación Masiva' },
+            { id: 'DIGITACION', label: 'Registro de compras' },
+            { id: 'IMPORTAR', label: 'Importación masiva' },
           ]}
         />
       </div>
@@ -624,14 +625,13 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-[10.5px] text-[#6E6E73] font-mono">
-                <span className="px-2 py-1 rounded-md bg-black/[0.03] border border-black/[0.08] font-medium text-[#1D1D1F]">
-                  Ctrl+Enter: Registrar
-                </span>
-                <span className="px-2 py-1 rounded-md bg-black/[0.03] border border-black/[0.08] font-medium text-[#1D1D1F]">
-                  Ctrl+N: Nuevo
-                </span>
-              </div>
+              <BotonAyudaAtajos
+                atajos={[
+                  { tecla: 'Ctrl+Enter', descripcion: 'Registrar y contabilizar' },
+                  { tecla: 'Ctrl+N', descripcion: 'Limpiar / nuevo comprobante' },
+                  { tecla: 'F2', descripcion: 'Abrir catálogo PCGE en cuenta' },
+                ]}
+              />
             </div>
 
             {bannerError && (
@@ -1370,7 +1370,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       value={formCuentaCompra}
                       onChange={(codigo) => setFormCuentaCompra(codigo)}
                       filtroPrefijo="6"
-                      placeholder="Escriba código o presione [F2]..."
+                      placeholder="Código o nombre de cuenta"
                       tamano="compacto"
                     />
                   </div>
@@ -1566,7 +1566,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                 onClick={limpiarFormulario}
                 className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] transition cursor-pointer"
               >
-                Limpiar (Ctrl+N)
+                Limpiar
               </button>
 
               <div className="flex items-center gap-2">
@@ -1585,7 +1585,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Registrar y Contabilizar (Ctrl+Enter)</span>
+                  <span>Registrar y contabilizar</span>
                 </button>
               </div>
             </div>

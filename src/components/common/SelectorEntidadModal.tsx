@@ -538,8 +538,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
             </div>
 
             {/* Pie informativo */}
-            <div className="shrink-0 px-4 py-2 border-t border-black/[0.08] bg-[#FBFBFD] flex items-center justify-between text-[11px] text-[#6E6E73]">
-              <span className="font-mono">[▲/▼] Navegar · [Enter] Seleccionar · [Esc] Cerrar</span>
+            <div className="shrink-0 px-4 py-2 border-t border-black/[0.08] bg-[#FBFBFD] flex items-center justify-end text-[11px] text-[#6E6E73]">
               <span className="tabular-nums">
                 Mostrando {visibles.length} de {filtrados.length}
               </span>

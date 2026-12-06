@@ -271,7 +271,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
                       : 'bg-white/80 text-red-800 border-red-300 font-medium'
                   }`}
                 >
-                  D = C: {controlesCuadre.montosCuadrados ? '✓ OK' : `Dif S/ ${controlesCuadre.diferenciaMontos.toFixed(2)}`}
+                  Sumas: {controlesCuadre.montosCuadrados ? 'Cuadrado' : `Dif S/ ${controlesCuadre.diferenciaMontos.toFixed(2)}`}
                 </span>
 
                 <span
@@ -281,7 +281,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
                       : 'bg-white/80 text-red-800 border-red-300 font-medium'
                   }`}
                 >
-                  Deudor = Acreedor: {controlesCuadre.saldosCuadrados ? '✓ OK' : `Dif S/ ${controlesCuadre.diferenciaSaldos.toFixed(2)}`}
+                  Saldos: {controlesCuadre.saldosCuadrados ? 'Cuadrado' : `Dif S/ ${controlesCuadre.diferenciaSaldos.toFixed(2)}`}
                 </span>
 
                 <span
@@ -291,7 +291,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
                       : 'bg-white/80 text-red-800 border-red-300 font-medium'
                   }`}
                 >
-                  Balance: {controlesCuadre.balanceCuadrado ? '✓ OK' : 'DESCUADRADO'}
+                  Balance: {controlesCuadre.balanceCuadrado ? 'Cuadrado' : 'Descuadrado'}
                 </span>
 
                 <span
@@ -301,7 +301,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
                       : 'bg-white/80 text-red-800 border-red-300 font-medium'
                   }`}
                 >
-                  Naturaleza = Función: {controlesCuadre.resultadosCoinciden ? '✓ OK' : `DIF: S/ ${controlesCuadre.diferenciaNaturalezaFuncion.toFixed(2)}`}
+                  Resultados: {controlesCuadre.resultadosCoinciden ? 'Cuadrado' : `Dif S/ ${controlesCuadre.diferenciaNaturalezaFuncion.toFixed(2)}`}
                 </span>
               </div>
             }

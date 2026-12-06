@@ -12,7 +12,8 @@ import {
   RefreshCw,
   Building2,
   Landmark,
-  BookOpen
+  BookOpen,
+  X
 } from 'lucide-react';
 import { subdiariosApi, SubdiarioItem, TipoOperacionSubdiario } from '../../api/subdiariosApi';
 import { useToast } from '../../context/ToastContext';
@@ -282,9 +283,10 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
               </div>
               <button
                 onClick={() => setModalCrearOpen(false)}
-                className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 cursor-pointer"
+                aria-label="Cerrar"
+                className="text-[#111827] hover:bg-[#F3F4F6] p-1 rounded cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
 
@@ -387,9 +389,10 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
               </div>
               <button
                 onClick={() => setSubdiarioEditando(null)}
-                className="text-[#111827] hover:bg-[#F3F4F6] px-1.5 py-0.5 cursor-pointer"
+                aria-label="Cerrar"
+                className="text-[#111827] hover:bg-[#F3F4F6] p-1 rounded cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
 

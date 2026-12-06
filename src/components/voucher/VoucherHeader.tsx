@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { SUBDIARIOS_SISTEMA } from '../../data/sunatCatalogos';
 import { PlantillaAsiento } from './plantillasAsientos';
+import { MenuAccionesDropdown, ItemMenuAccion } from '../ui/MenuAccionesDropdown';
+import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
 
 interface VoucherHeaderProps {
   empresaRazonSocial: string;
@@ -134,7 +136,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
             </span>
           ) : (
             <span className="bg-black/[0.03] text-[#1D1D1F] font-medium px-2 py-0.5 text-[10.5px] tracking-wide border border-black/[0.08] rounded-md">
-              Borrador (Pendiente de contabilizar)
+              Borrador
             </span>
           )}
 
@@ -144,113 +146,99 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
         </div>
       </div>
 
-      {/* 2. Barra de Herramientas de Escritorio con Atajos de Teclado (1 primario + resto ghost) */}
+      {/* 2. Barra de Herramientas limpia (3 acciones principales + menú Más acciones + ayuda bajo demanda) */}
       <div className="bg-[#FFFFFF] border-b border-black/[0.08] px-4 py-2 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          {/* F10 Nuevo */}
-          <button
-            type="button"
-            onClick={onNuevo}
-            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            title="Crear nuevo voucher contable (F10)"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-            <span>Nuevo <kbd className="text-[10px] bg-black/[0.03] px-1 py-0.5 border border-black/[0.08] text-[#6E6E73] rounded ml-0.5">F10</kbd></span>
-          </button>
-
-          {/* Ctrl+S Guardar Asiento */}
-          <button
-            type="button"
-            onClick={onGuardarBorrador}
-            disabled={esContabilizado || isPeriodoCerrado}
-            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:cursor-not-allowed"
-            title="Guardar asiento en base de datos (Ctrl+S)"
-          >
-            <Save className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-            <span>Guardar asiento <kbd className="text-[10px] bg-black/[0.03] px-1 py-0.5 border border-black/[0.08] text-[#6E6E73] rounded ml-0.5">Ctrl+S</kbd></span>
-          </button>
-
-          {/* F8 Contabilizar (Botón Primario Único) */}
+          {/* Contabilizar (Acción Primaria Única) */}
           <button
             type="button"
             onClick={onContabilizar}
             disabled={esContabilizado || isPeriodoCerrado || !puedeContabilizar}
             className="bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:cursor-not-allowed"
-            title="Validar partida doble y asentar con correlativo inmutable (F8)"
+            title="Validar partida doble y contabilizar (F8)"
           >
             <CheckCircle className="w-3.5 h-3.5 text-white" strokeWidth={1.6} />
-            <span>Contabilizar <kbd className="text-[10px] bg-white/15 px-1 py-0.5 border border-white/25 text-white rounded ml-0.5">F8</kbd></span>
+            <span>Contabilizar</span>
           </button>
 
-          <span className="text-black/[0.12] mx-0.5">|</span>
+          {/* Guardar borrador */}
+          <button
+            type="button"
+            onClick={onGuardarBorrador}
+            disabled={esContabilizado || isPeriodoCerrado}
+            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:cursor-not-allowed"
+            title="Guardar borrador (Ctrl+S)"
+          >
+            <Save className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
+            <span>Guardar</span>
+          </button>
 
-          {/* Duplicar */}
-          {onDuplicar && (
-            <button
-              type="button"
-              onClick={onDuplicar}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Duplicar asiento en nuevo borrador"
-            >
-              <Copy className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              <span>Duplicar</span>
-            </button>
-          )}
+          {/* Nuevo voucher */}
+          <button
+            type="button"
+            onClick={onNuevo}
+            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Nuevo asiento (F10)"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
+            <span>Nuevo</span>
+          </button>
 
-          {/* Extornar */}
-          {onExtornar && esContabilizado && (
-            <button
-              type="button"
-              onClick={onExtornar}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Generar asiento de extorno inverso"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              <span>Extornar</span>
-            </button>
-          )}
-
-          {/* Anular */}
-          {onAnular && esContabilizado && (
-            <button
-              type="button"
-              onClick={onAnular}
-              className="bg-transparent border border-black/[0.10] text-red-700 hover:bg-red-500/[0.06] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Anular asiento contabilizado (genera extorno formal)"
-            >
-              <Ban className="w-3.5 h-3.5 text-red-700" strokeWidth={1.6} />
-              <span>Anular</span>
-            </button>
-          )}
-
-          {/* Imprimir */}
-          {onImprimirVoucher && (
-            <button
-              type="button"
-              onClick={onImprimirVoucher}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Imprimir comprobante de voucher en formato estándar"
-            >
-              <Printer className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              <span>Imprimir</span>
-            </button>
-          )}
-
-          {/* Buscar */}
-          {onBuscar && (
-            <button
-              type="button"
-              onClick={onBuscar}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Buscar vouchers registrados (F3)"
-            >
-              <Search className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              <span>Buscar <kbd className="text-[10px] bg-black/[0.03] px-1 py-0.5 border border-black/[0.08] text-[#6E6E73] rounded ml-0.5">F3</kbd></span>
-            </button>
-          )}
+          {/* Acciones secundarias agrupadas */}
+          {(() => {
+            const secundarias: ItemMenuAccion[] = [];
+            if (onBuscar) {
+              secundarias.push({
+                id: 'buscar-voucher',
+                label: 'Buscar asientos',
+                icono: Search,
+                title: 'Buscar asientos registrados (F3)',
+                onClick: onBuscar,
+              });
+            }
+            if (onImprimirVoucher) {
+              secundarias.push({
+                id: 'imprimir-voucher',
+                label: 'Imprimir comprobante',
+                icono: Printer,
+                title: 'Vista previa e impresión',
+                onClick: onImprimirVoucher,
+              });
+            }
+            if (onDuplicar) {
+              secundarias.push({
+                id: 'duplicar-voucher',
+                label: 'Duplicar asiento',
+                icono: Copy,
+                onClick: onDuplicar,
+              });
+            }
+            if (onExtornar && esContabilizado) {
+              secundarias.push({
+                id: 'extornar-voucher',
+                label: 'Extornar asiento',
+                icono: RotateCcw,
+                separadorAntes: true,
+                onClick: onExtornar,
+              });
+            }
+            if (onAnular && esContabilizado) {
+              secundarias.push({
+                id: 'anular-voucher',
+                label: 'Anular asiento',
+                icono: Ban,
+                destructor: true,
+                separadorAntes: !onExtornar,
+                onClick: onAnular,
+              });
+            }
+            return secundarias.length > 0 ? (
+              <MenuAccionesDropdown items={secundarias} alineacion="left" />
+            ) : null;
+          })()}
         </div>
 
-        {/* Navegación de Vouchers Anterior / Siguiente */}
+        {/* Navegación Anterior / Siguiente + Ayuda colapsable de atajos */}
         <div className="flex items-center gap-1.5">
           {onAnteriorVoucher && (
             <button
@@ -259,7 +247,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
               className="p-2 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] text-[#1D1D1F] rounded-md cursor-pointer transition-colors"
               title="Voucher anterior"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           )}
           {onSiguienteVoucher && (
@@ -269,9 +257,21 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
               className="p-2 bg-transparent hover:bg-black/[0.04] border border-black/[0.10] text-[#1D1D1F] rounded-md cursor-pointer transition-colors"
               title="Voucher siguiente"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           )}
+          <BotonAyudaAtajos
+            atajos={[
+              { tecla: 'F2', descripcion: 'Abrir catálogo PCGE' },
+              { tecla: 'Tab / Enter', descripcion: 'Avanzar a la siguiente celda' },
+              { tecla: 'Ctrl+Enter', descripcion: 'Agregar nueva línea' },
+              { tecla: 'Ctrl+S', descripcion: 'Guardar borrador' },
+              { tecla: 'F8', descripcion: 'Contabilizar asiento' },
+              { tecla: 'F10', descripcion: 'Nuevo asiento' },
+              { tecla: 'F3', descripcion: 'Buscar asientos' },
+              { tecla: 'Esc', descripcion: 'Cerrar modal o cancelar' },
+            ]}
+          />
         </div>
       </div>
 
@@ -400,7 +400,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
             value={glosaGeneral}
             onChange={(e) => onGlosaGeneralChange(e.target.value)}
             disabled={esContabilizado}
-            placeholder="Ingrese la descripción de la operación contable..."
+            placeholder="Glosa general"
             className="flex-1 py-1.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] px-2.5 text-[#1D1D1F] placeholder-[#6E6E73] text-[12px] rounded-md focus:outline-none"
           />
         </div>

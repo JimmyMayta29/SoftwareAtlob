@@ -5,10 +5,12 @@ import {
   BookOpen,
   CheckCircle2,
   CreditCard,
+  Download,
   FileCode2,
   FileSpreadsheet,
   FileText,
   History,
+  Info,
   Link2,
   Lock,
   Settings,
@@ -67,6 +69,8 @@ import { PerfilesYReglasModal } from '../conciliacion/PerfilesYReglasModal';
 import { SugerenciasMatchingBanner } from '../conciliacion/SugerenciasMatchingBanner';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
+import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
+import { MenuAccionesDropdown } from '../ui/MenuAccionesDropdown';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
 import { VentanaModal } from '../ui/VentanaModal';
 
@@ -579,8 +583,8 @@ export const ConciliacionBancariaV2View: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
-        titulo="Conciliación Bancaria V2"
-        subtitulo="Panel Dual Extracto vs. Libros, Motor de Matching y Trazabilidad Mayor 104x"
+        titulo="Conciliación Bancaria"
+        subtitulo="Extracto bancario vs. libros contables"
         onRefrescar={handleRefrescar}
         acciones={[
           {
@@ -591,64 +595,18 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             onClick: () => setModalImportarAbierto(true),
           },
           {
-            id: 'perfiles-reglas-v2',
-            label: 'Perfiles y reglas',
-            icono: SlidersHorizontal,
-            onClick: () => setModalPerfilesAbierto(true),
+            id: 'ejecutar-matching-v2',
+            label: ejecutarMatchingMutation.isPending ? 'Ejecutando…' : 'Ejecutar matching',
+            icono: Wand2,
+            disabled: !puedeEjecutarMatching || ejecutarMatchingMutation.isPending,
+            title: `${tooltipEjecutarMatching} (Alt+M)`,
+            onClick: () => void handleEjecutarMatching(),
           },
-          {
-            id: 'historial-importaciones-v2',
-            label: 'Historial importaciones',
-            icono: History,
-            disabled: !cuentaSeleccionada,
-            onClick: () => setModalHistorialAbierto(true),
-          },
-          ...(tieneCuentaYPeriodo
-            ? [
-                {
-                  id: 'historial-cierres-v2',
-                  label: 'Historial Cierres',
-                  icono: ShieldCheck,
-                  onClick: () => setModalHistorialCierresAbierto(true),
-                },
-                {
-                  id: 'reporte-oficial-pdf-v2',
-                  label: generandoPdf ? 'Generando PDF...' : 'Reporte PDF',
-                  icono: FileText,
-                  disabled: generandoPdf,
-                  onClick: () => void handleDescargarReportePdf(),
-                },
-                {
-                  id: 'reporte-oficial-excel-v2',
-                  label: descargandoExcel ? 'Generando Excel...' : 'Reporte Excel',
-                  icono: FileSpreadsheet,
-                  disabled: descargandoExcel,
-                  onClick: () => void handleDescargarReporteExcel(),
-                },
-                {
-                  id: 'exportar-ple-010200-v2',
-                  label: exportandoPle ? 'Exportando PLE...' : 'Exportar PLE 1.2',
-                  icono: FileCode2,
-                  disabled: exportandoPle,
-                  onClick: () => void handleExportarPle(),
-                },
-              ]
-            : []),
-          ...(esAdministrador
-            ? [
-                {
-                  id: 'config-v2',
-                  label: 'Configuración V2',
-                  icono: Settings,
-                  onClick: () => setModalConfigAbierto(true),
-                },
-              ]
-            : []),
           ...(!conciliacionCerrada
             ? [
                 {
                   id: 'cerrar-conciliacion',
-                  label: cerrarMutation.isPending ? 'Cerrando...' : 'Cerrar Conciliación',
+                  label: cerrarMutation.isPending ? 'Cerrando…' : 'Cerrar conciliación',
                   icono: Lock,
                   primario: true,
                   disabled: !puedeEjecutarCierre || cerrarMutation.isPending,
@@ -660,38 +618,114 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             ? [
                 {
                   id: 'reabrir-conciliacion',
-                  label: 'Reabrir Conciliación',
+                  label: 'Reabrir conciliación',
                   icono: Unlock,
+                  primario: true,
                   onClick: () => setModalReabrirAbierto(true),
                 },
               ]
             : []),
         ]}
+        accionesSecundarias={[
+          {
+            id: 'sugerencias-v2',
+            label: `Sugerencias (${gruposSugeridos.length})`,
+            icono: Sparkles,
+            onClick: () => setSugerenciasAbierto((prev) => !prev),
+          },
+          {
+            id: 'cheques-alertas-v2',
+            label: `Cheques y alertas (${totalAlertas})`,
+            icono: CreditCard,
+            disabled: !cuentaSeleccionada,
+            onClick: () => setModalChequesAlertasAbierto(true),
+          },
+          {
+            id: 'perfiles-reglas-v2',
+            label: 'Perfiles y reglas',
+            icono: SlidersHorizontal,
+            separadorAntes: true,
+            onClick: () => setModalPerfilesAbierto(true),
+          },
+          {
+            id: 'historial-reglas-v2',
+            label: 'Historial y reglas aprendidas',
+            icono: BookOpen,
+            onClick: () => {
+              setTabHistorialReglas('HISTORIAL');
+              setModalHistorialReglasAbierto(true);
+            },
+          },
+          {
+            id: 'historial-importaciones-v2',
+            label: 'Historial de importaciones',
+            icono: History,
+            disabled: !cuentaSeleccionada,
+            onClick: () => setModalHistorialAbierto(true),
+          },
+          ...(tieneCuentaYPeriodo
+            ? [
+                {
+                  id: 'historial-cierres-v2',
+                  label: 'Historial de cierres',
+                  icono: ShieldCheck,
+                  onClick: () => setModalHistorialCierresAbierto(true),
+                },
+              ]
+            : []),
+          ...(esAdministrador
+            ? [
+                {
+                  id: 'config-v2',
+                  label: 'Configuración',
+                  icono: Settings,
+                  separadorAntes: true,
+                  onClick: () => setModalConfigAbierto(true),
+                },
+              ]
+            : []),
+        ]}
         accionesExtra={
-          <button
-            type="button"
-            disabled={!cuentaSeleccionada}
-            onClick={() => setModalChequesAlertasAbierto(true)}
-            aria-label={`Cheques y alertas (${totalAlertas})`}
-            title="Gestión de cheques bancarios, alertas tributarias (ITF / Ley 28194) y plantillas de asiento"
-            className={`py-2 px-3 text-[12px] inline-flex items-center gap-1.5 border rounded-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F] ${
-              totalAlertas > 0 && tieneAlertasCriticas
-                ? 'bg-red-500/[0.06] hover:bg-red-500/[0.10] text-red-800 border-red-300 font-medium'
-                : 'bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] border-black/[0.10] font-normal'
-            }`}
-          >
-            <CreditCard className="w-3.5 h-3.5" strokeWidth={1.6} />
-            <span>Cheques y Alertas</span>
-            <span
-              className={`px-1.5 py-0.5 text-[10.5px] font-mono font-medium rounded ${
-                totalAlertas > 0 && tieneAlertasCriticas
-                  ? 'bg-red-500/[0.12] text-red-900'
-                  : 'bg-black/[0.05] text-[#1D1D1F]'
-              }`}
-            >
-              {totalAlertas}
-            </span>
-          </button>
+          <div className="inline-flex items-center gap-1.5">
+            {tieneCuentaYPeriodo && (
+              <MenuAccionesDropdown
+                label="Exportar"
+                icono={Download}
+                items={[
+                  {
+                    id: 'reporte-oficial-pdf-v2',
+                    label: generandoPdf ? 'Generando PDF…' : 'Reporte PDF',
+                    icono: FileText,
+                    disabled: generandoPdf,
+                    onClick: () => void handleDescargarReportePdf(),
+                  },
+                  {
+                    id: 'reporte-oficial-excel-v2',
+                    label: descargandoExcel ? 'Generando Excel…' : 'Reporte Excel (XLSX)',
+                    icono: FileSpreadsheet,
+                    disabled: descargandoExcel,
+                    onClick: () => void handleDescargarReporteExcel(),
+                  },
+                  {
+                    id: 'exportar-ple-010200-v2',
+                    label: exportandoPle ? 'Exportando PLE…' : 'Exportar PLE 1.2 (TXT)',
+                    icono: FileCode2,
+                    disabled: exportandoPle,
+                    separadorAntes: true,
+                    onClick: () => void handleExportarPle(),
+                  },
+                ]}
+              />
+            )}
+            <BotonAyudaAtajos
+              atajos={[
+                { tecla: '/', descripcion: 'Buscar en extracto y libros' },
+                { tecla: 'Enter', descripcion: 'Conciliar selección manual' },
+                { tecla: 'Alt+M', descripcion: 'Ejecutar matching automático' },
+                { tecla: 'Esc', descripcion: 'Limpiar selección' },
+              ]}
+            />
+          </div>
         }
         derecha={
           <SelectorPeriodo
@@ -704,11 +738,11 @@ export const ConciliacionBancariaV2View: React.FC = () => {
         }
       />
 
-      {/* Barra selectora de cuenta bancaria + acciones Fase 3 + estado del periodo */}
-      <div className="mx-3 mb-2 px-3.5 py-2.5 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-lg">
+      {/* Barra selectora de cuenta bancaria + estado compacto */}
+      <div className="mx-3 mb-2 px-3.5 py-2 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-lg">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <label htmlFor="select-cuenta-v2" className="font-medium text-[#6E6E73] shrink-0">
-            Cuenta Bancaria:
+            Cuenta bancaria:
           </label>
           <select
             id="select-cuenta-v2"
@@ -719,7 +753,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           >
             {cuentas.length === 0 ? (
               <option value="">
-                {cuentasQuery.isLoading ? 'Cargando cuentas...' : 'Sin cuentas financieras registradas'}
+                {cuentasQuery.isLoading ? 'Cargando cuentas…' : 'Sin cuentas financieras registradas'}
               </option>
             ) : (
               cuentas.map((c) => (
@@ -727,7 +761,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                   {c.banco} ({c.moneda}) · N° {c.numero}
                   {c.cci ? ` · CCI ${c.cci}` : ''}
                   {c.requiereVinculacionContable
-                    ? ' [FALTA VINCULAR PCGE]'
+                    ? ' [Falta vincular PCGE]'
                     : ` [PCGE ${c.cuentaContableCodigo}]`}
                 </option>
               ))
@@ -756,9 +790,9 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                 }`}
               >
                 {conciliacionCerrada ? (
-                  <Lock className="w-3 h-3" />
+                  <Lock className="w-3 h-3" strokeWidth={1.6} />
                 ) : (
-                  <CheckCircle2 className="w-3 h-3" />
+                  <CheckCircle2 className="w-3 h-3" strokeWidth={1.6} />
                 )}
                 {periodoEstado}
               </span>
@@ -766,59 +800,12 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           )}
         </div>
 
-        {/* Acciones principales Fase 3 */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span title={tooltipEjecutarMatching} className="inline-flex">
-            <button
-              type="button"
-              disabled={!puedeEjecutarMatching || ejecutarMatchingMutation.isPending}
-              onClick={() => void handleEjecutarMatching()}
-              aria-label="Ejecutar matching automático (Alt+M)"
-              title={`${tooltipEjecutarMatching} [Alt+M]`}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
-            >
-              <Wand2 className="w-3.5 h-3.5 text-[#6E6E73]" />
-              <span>
-                {ejecutarMatchingMutation.isPending
-                  ? 'Ejecutando Matching...'
-                  : 'Ejecutar Matching Automático'}
-              </span>
-            </button>
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setSugerenciasAbierto((prev) => !prev)}
-            aria-expanded={sugerenciasAbierto}
-            aria-label={`Mostrar u ocultar bandeja de sugerencias (${gruposSugeridos.length})`}
-            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#6E6E73]" />
-            <span>Sugerencias</span>
-            <span
-              className={`px-1.5 py-0.5 text-[10.5px] font-mono font-medium rounded ${
-                gruposSugeridos.length > 0
-                  ? 'bg-[#1D1D1F] text-white'
-                  : 'bg-black/[0.05] text-[#6E6E73]'
-              }`}
-            >
-              {gruposSugeridos.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setTabHistorialReglas('HISTORIAL');
-              setModalHistorialReglasAbierto(true);
-            }}
-            aria-label="Abrir historial de desconciliaciones y reglas aprendidas"
-            className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition focus-visible:outline-2 focus-visible:outline-[#1D1D1F]"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#6E6E73]" />
-            <span>Historial y Reglas Aprendidas</span>
-          </button>
-        </div>
+        {resumen && (
+          <div className="text-[11px] text-[#6E6E73] font-mono shrink-0">
+            Extracto: {resumen.conteos.conciliadasExtracto}/{resumen.conteos.totalExtracto} · Libros:{' '}
+            {resumen.conteos.conciliadosLibros}/{resumen.conteos.totalLibros}
+          </div>
+        )}
       </div>
 
       {/* Resumen de última exportación PLE 1.2 (010200) */}
@@ -1049,6 +1036,13 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             }`}>
               <div className="text-[11px] font-medium text-[#6E6E73] flex items-center justify-between gap-1">
                 <span>Diferencia y Semáforo</span>
+                <span
+                  title={`Banco ajustado: Extracto (${resumen.saldoFinalExtracto ?? 'Sin extracto'}) + Depósitos tránsito (${formatearMonedaExacta(resumen.depositosEnTransito, monedaCuenta)}) − Cheques no cobrados (${formatearMonedaExacta(resumen.chequesNoCobrados, monedaCuenta)}) = ${resumen.saldoAjustadoBanco !== null ? formatearMonedaExacta(resumen.saldoAjustadoBanco, monedaCuenta) : '—'} | Libros ajustados: Libros (${formatearMonedaExacta(resumen.saldoLibros, monedaCuenta)}) + Abonos no reg. (${formatearMonedaExacta(resumen.abonosNoRegistrados, monedaCuenta)}) − Cargos no reg. (${formatearMonedaExacta(resumen.cargosNoRegistrados, monedaCuenta)}) = ${formatearMonedaExacta(resumen.saldoAjustadoLibros, monedaCuenta)}`}
+                  className="text-[#6E6E73] hover:text-[#1D1D1F] cursor-help inline-flex items-center"
+                  aria-label="Detalle del cálculo de conciliación"
+                >
+                  <Info className="w-3.5 h-3.5" strokeWidth={1.6} />
+                </span>
               </div>
               <div className={`font-mono font-semibold tabular-nums mt-1 ${
                 resumen.semaforo === 'ROJO' ? 'text-red-700' : 'text-[#1D1D1F]'
@@ -1064,50 +1058,6 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                   {semaforoInfo.etiqueta}
                 </span>
               )}
-            </div>
-          </div>
-
-          {/* Fórmula acordada explícita */}
-          <div className="px-3.5 py-2 bg-black/[0.02] border border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11.5px] rounded-lg">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-medium text-[#1D1D1F]">Fórmula:</span>
-              <span className="font-mono text-[#1D1D1F]">
-                Extracto ({resumen.saldoFinalExtracto ?? 'Sin extracto'})
-              </span>
-              <span className="text-[#1D1D1F] font-mono">
-                (+ Depósitos en tránsito:{' '}
-                {formatearMonedaExacta(resumen.depositosEnTransito, monedaCuenta)})
-              </span>
-              <span className="text-[#6E6E73] font-mono">
-                (− Cheques no cobrados:{' '}
-                {formatearMonedaExacta(resumen.chequesNoCobrados, monedaCuenta)})
-              </span>
-              <span className="font-semibold text-[#1D1D1F] font-mono tabular-nums">
-                ={' '}
-                {resumen.saldoAjustadoBanco !== null
-                  ? formatearMonedaExacta(resumen.saldoAjustadoBanco, monedaCuenta)
-                  : '—'}
-              </span>
-              <span className="px-1 font-medium text-[#6E6E73]">vs</span>
-              <span className="font-mono text-[#1D1D1F]">
-                Libros ({formatearMonedaExacta(resumen.saldoLibros, monedaCuenta)})
-              </span>
-              <span className="text-[#1D1D1F] font-mono">
-                (+ Abonos no registrados:{' '}
-                {formatearMonedaExacta(resumen.abonosNoRegistrados, monedaCuenta)})
-              </span>
-              <span className="text-[#6E6E73] font-mono">
-                (− Cargos no registrados:{' '}
-                {formatearMonedaExacta(resumen.cargosNoRegistrados, monedaCuenta)})
-              </span>
-              <span className="font-semibold text-[#1D1D1F] font-mono tabular-nums">
-                = {formatearMonedaExacta(resumen.saldoAjustadoLibros, monedaCuenta)}
-              </span>
-            </div>
-
-            <div className="text-[11px] text-[#6E6E73] font-mono">
-              Extracto: {resumen.conteos.conciliadasExtracto}/{resumen.conteos.totalExtracto} conc. ·
-              Libros: {resumen.conteos.conciliadosLibros}/{resumen.conteos.totalLibros} conc.
             </div>
           </div>
         </div>

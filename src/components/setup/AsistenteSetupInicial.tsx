@@ -179,7 +179,7 @@ export const AsistenteSetupInicial: React.FC<AsistenteSetupInicialProps> = ({
               />
               {rucIngresado.length > 0 && (
                 <p className={`text-[11px] mt-1 ${rucEsValido ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {rucEsValido ? '✓ RUC válido' : 'Ingrese 11 dígitos válidos o déjelo vacío'}
+                  {rucEsValido ? 'RUC válido' : 'Ingrese 11 dígitos válidos o déjelo vacío'}
                 </p>
               )}
             </div>
@@ -307,7 +307,7 @@ export const AsistenteSetupInicial: React.FC<AsistenteSetupInicialProps> = ({
             </div>
             <p className="text-[11px] text-slate-600">
               {fortaleza.valida
-                ? '✓ Contraseña segura. La verificación en dos pasos (2FA) es opcional y puede activarse después en Usuarios y permisos.'
+                ? 'Contraseña segura. La verificación en dos pasos (2FA) es opcional y puede activarse después en Usuarios y permisos.'
                 : fortaleza.mensaje}
             </p>
           </div>
