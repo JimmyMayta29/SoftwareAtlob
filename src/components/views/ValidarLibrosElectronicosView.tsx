@@ -1,95 +1,193 @@
 import React, { useState } from 'react';
-import { CheckCircle2, AlertTriangle, Play } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import { FileCheck2, Upload, ShieldCheck } from 'lucide-react';
+import { apiClient } from '../../api/client';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
+import { AvisoBanner } from '../ui/AvisoBanner';
+import { TablaDensa } from '../ui/TablaDensa';
+import { useToast } from '../../context/ToastContext';
+
+interface HallazgoPle {
+  linea?: number;
+  campo?: number;
+  severidad?: string;
+  mensaje: string;
+}
 
 interface ResultadoValidacionPle {
-  linea: number;
-  campo: string;
-  reglaAnexo2: string;
-  valorEvaluado: string;
-  estado: 'VALIDO' | 'ERROR';
+  valido: boolean;
+  codigoLibroDetectado?: string;
+  totalLineas?: number;
+  errores?: HallazgoPle[];
+  advertencias?: HallazgoPle[];
+  resumen?: string;
 }
 
 export const ValidarLibrosElectronicosView: React.FC = () => {
-  const { notify } = useAppContext();
-  const [nombreArchivo, setNombreArchivo] = useState('LE2060123456720260300050100001111.txt');
-  const [validaciones, setValidaciones] = useState<ResultadoValidacionPle[]>([
-    { linea: 0, campo: 'Longitud de nombre (33 chars)', reglaAnexo2: 'Exactamente 33 caracteres antes de .txt', valorEvaluado: '33 caracteres (OK)', estado: 'VALIDO' },
-    { linea: 1, campo: 'Campo 1: Período (AAAAMM00)', reglaAnexo2: 'Formato 8 dígitos numéricos', valorEvaluado: '20260300', estado: 'VALIDO' },
-    { linea: 1, campo: 'Campo 2: CUO (Código Único Operación)', reglaAnexo2: 'Alfanumérico hasta 40 caracteres sin pipes', valorEvaluado: 'CUO-202603-0001', estado: 'VALIDO' },
-    { linea: 1, campo: 'Campo 3: Correlativo Asiento (M/A/C)', reglaAnexo2: 'Inicia con A (Apertura), M (Movimiento) o C (Cierre)', valorEvaluado: 'M0001', estado: 'VALIDO' },
-    { linea: 1, campo: 'Campo 21: Estado de Operación', reglaAnexo2: 'Valores permitidos: 1, 8 o 9', valorEvaluado: '1', estado: 'VALIDO' },
-  ]);
+  const { success, error } = useToast();
+  const [codigoLibro, setCodigoLibro] = useState<string>('050100');
+  const [nombreArchivo, setNombreArchivo] = useState<string>('');
+  const [contenidoTxt, setContenidoTxt] = useState<string>('');
+  const [validando, setValidando] = useState(false);
+  const [resultado, setResultado] = useState<ResultadoValidacionPle | null>(null);
 
-  const ejecutarValidador = () => {
-    const base = nombreArchivo.replace(/\.txt$/i, '');
-    const es33 = base.length === 33 && base.startsWith('LE');
-    setValidaciones((prev) => [
-      {
-        linea: 0,
-        campo: 'Longitud de nombre (33 chars)',
-        reglaAnexo2: 'Exactamente 33 caracteres antes de .txt',
-        valorEvaluado: `${base.length} caracteres (${es33 ? 'OK' : 'OBSERVADO'})`,
-        estado: es33 ? 'VALIDO' : 'ERROR',
-      },
-      ...prev.slice(1),
-    ]);
-    notify(es33 ? 'Estructura PLE 5.2 validada sin errores de formato' : 'Observación en longitud del nombre PLE', es33 ? 'success' : 'warning');
+  const handleArchivo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNombreArchivo(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setContenidoTxt(String(reader.result || ''));
+      setResultado(null);
+    };
+    reader.readAsText(file, 'utf-8');
   };
 
-  const columnas: ColumnaTablaDensa<ResultadoValidacionPle>[] = [
-    { key: 'linea', header: 'Línea', width: '65px', align: 'right', render: (r) => r.linea },
-    { key: 'campo', header: 'Campo / Posición Anexo 2', width: '240px', render: (r) => <span className="font-bold text-[#111827]">{r.campo}</span> },
-    { key: 'reglaAnexo2', header: 'Regla Técnica PLE 5.2', render: (r) => r.reglaAnexo2 },
-    { key: 'valorEvaluado', header: 'Valor Detectado', width: '210px', render: (r) => <span className="font-mono">{r.valorEvaluado}</span> },
-    {
-      key: 'estado',
-      header: 'Estado',
-      width: '95px',
-      align: 'center',
-      render: (r) => (
-        <span className={`font-bold text-[11px] ${r.estado === 'VALIDO' ? 'text-[#1E6F42]' : 'text-[#B91C1C]'}`}>
-          {r.estado}
-        </span>
-      ),
-    },
+  const handleValidar = async () => {
+    if (!contenidoTxt.trim()) {
+      error('Cargue o pegue el contenido del archivo TXT PLE para validar.');
+      return;
+    }
+    setValidando(true);
+    try {
+      const res: any = await apiClient.post('/ple/validar-txt', {
+        contenidoTxt,
+        codigoLibro: codigoLibro || undefined,
+        nombreArchivo: nombreArchivo || undefined,
+      });
+      const data = res?.data ?? res;
+      setResultado(data);
+      if (data?.valido) {
+        success('Estructura PLE 5.2 validada sin errores.');
+      } else {
+        error(`Se detectaron ${(data?.errores || []).length} observación(es) en el archivo TXT.`);
+      }
+    } catch (err: any) {
+      error(err?.message || 'Error ejecutando validador PLE en backend.');
+    } finally {
+      setValidando(false);
+    }
+  };
+
+  const filasHallazgos: HallazgoPle[] = [
+    ...(Array.isArray(resultado?.errores)
+      ? resultado!.errores.map((e: any) =>
+          typeof e === 'string'
+            ? { severidad: 'ERROR', mensaje: e }
+            : { ...e, severidad: e.severidad || 'ERROR' }
+        )
+      : []),
+    ...(Array.isArray(resultado?.advertencias)
+      ? resultado!.advertencias.map((w: any) =>
+          typeof w === 'string'
+            ? { severidad: 'ADVERTENCIA', mensaje: w }
+            : { ...w, severidad: w.severidad || 'ADVERTENCIA' }
+        )
+      : []),
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
+    <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        titulo="Validador Preventivo de Estructura de Libros Electrónicos (PLE 5.2)"
-        subtitulo="Verificación de nomenclatura de 33 caracteres, separadores pipe (|), CUO, correlativos A/M/C y estados 1, 8, 9"
+        tituloModulo="Validador de Estructura TXT — Libros Electrónicos PLE 5.2"
+        subtitulo="Conectado al motor normativo backend (/api/ple/validar-txt — archivoValidadorService)"
         acciones={[
           {
-            id: 'validar',
-            label: 'Validar Estructura PLE',
-            icono: Play,
+            id: 'validar-ple-btn',
+            label: validando ? 'Validando…' : 'Validar Estructura TXT',
+            icono: ShieldCheck,
             primario: true,
-            onClick: ejecutarValidador,
+            disabled: validando || !contenidoTxt.trim(),
+            onClick: handleValidar,
           },
         ]}
+        derecha={
+          <select
+            value={codigoLibro}
+            onChange={(e) => setCodigoLibro(e.target.value)}
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white"
+          >
+            <option value="010100">010100 — Caja y Bancos Efectivo (1.1)</option>
+            <option value="010200">010200 — Caja y Bancos Cta. Cte. (1.2)</option>
+            <option value="050100">050100 — Libro Diario (5.1)</option>
+            <option value="060100">060100 — Libro Mayor (6.1)</option>
+            <option value="080100">080100 — Registro de Compras (8.1)</option>
+            <option value="140100">140100 — Registro de Ventas (14.1)</option>
+          </select>
+        }
       />
 
-      <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] flex items-center gap-3 text-[12px]">
-        <label className="text-[11px] text-[#4B5563]">Nombre de archivo a verificar:</label>
-        <input
-          type="text"
-          value={nombreArchivo}
-          onChange={(e) => setNombreArchivo(e.target.value)}
-          className="w-96 h-6 px-2 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+      <div className="p-4 rounded-xl border border-black/[0.08] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-black/[0.12] bg-white hover:bg-black/[0.03] text-xs font-medium cursor-pointer">
+            <Upload className="w-3.5 h-3.5" />
+            <span>Cargar archivo .TXT</span>
+            <input type="file" accept=".txt" onChange={handleArchivo} className="hidden" />
+          </label>
+          {nombreArchivo && (
+            <span className="text-xs font-mono text-[#6E6E73] flex items-center gap-1.5">
+              <FileCheck2 className="w-3.5 h-3.5" /> {nombreArchivo}
+            </span>
+          )}
+        </div>
+
+        <textarea
+          rows={7}
+          value={contenidoTxt}
+          onChange={(e) => setContenidoTxt(e.target.value)}
+          placeholder="Pegue aquí las líneas separadas por pipe (|) del libro electrónico PLE 5.2 o cargue un archivo .txt…"
+          className="w-full p-3 border border-black/[0.12] rounded-lg font-mono text-[11px] bg-slate-50/40 text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
         />
       </div>
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
-        <TablaDensa
-          columnas={columnas}
-          datos={validaciones}
-          rowKey={(r, i) => `${r.linea}-${i}`}
-        />
-      </div>
+      {resultado && (
+        <div className="space-y-3">
+          <AvisoBanner variante={resultado.valido ? 'exito' : 'error'}>
+            {resultado.valido
+              ? `VALIDACIÓN CONFORME — ${resultado.totalLineas ?? 0} línea(s) verificadas para libro ${resultado.codigoLibroDetectado || codigoLibro}.`
+              : `VALIDACIÓN CON OBSERVACIONES — ${(resultado.errores || []).length} error(es) en ${resultado.totalLineas ?? 0} línea(s).`}
+          </AvisoBanner>
+
+          {filasHallazgos.length > 0 && (
+            <TablaDensa
+              datos={filasHallazgos}
+              rowKey={(_, idx) => String(idx)}
+              columnas={[
+                {
+                  key: 'severidad',
+                  header: 'Severidad',
+                  width: '120px',
+                  render: (h) => (
+                    <span className={`font-medium text-[11px] ${h.severidad === 'ERROR' ? 'text-rose-700' : 'text-amber-700'}`}>
+                      {h.severidad}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'linea',
+                  header: 'Línea',
+                  width: '80px',
+                  align: 'right',
+                  numeric: true,
+                  render: (h) => <span className="font-mono">{h.linea ?? '—'}</span>,
+                },
+                {
+                  key: 'campo',
+                  header: 'Campo',
+                  width: '80px',
+                  align: 'right',
+                  numeric: true,
+                  render: (h) => <span className="font-mono">{h.campo ?? '—'}</span>,
+                },
+                {
+                  key: 'mensaje',
+                  header: 'Detalle de Observación Normativa',
+                  render: (h) => <span>{h.mensaje}</span>,
+                },
+              ]}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };

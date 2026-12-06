@@ -28,6 +28,8 @@ import {
   Check
 } from 'lucide-react';
 import { useSistemaMapa, useSistemaDiagnostico } from '../../hooks/useSistemaAudit';
+import { useAuditoriaList } from '../../hooks/useAsientos';
+import type { FiltroOrigenAuditoria, RegistroAuditoriaDto } from '../../api/asientosApi';
 import { EmpresaCliente } from '../../types';
 import { useToast } from '../../context/ToastContext';
 
@@ -35,7 +37,7 @@ interface MapaAuditoriaSistemaViewProps {
   empresa: EmpresaCliente;
 }
 
-type TabAudit = 'arquitectura' | 'base_datos' | 'normativa_sunat' | 'diagnostico' | 'seguridad_rbac' | 'dossier_export';
+type TabAudit = 'arquitectura' | 'base_datos' | 'normativa_sunat' | 'diagnostico' | 'seguridad_rbac' | 'eventos_sha256' | 'dossier_export';
 
 export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> = ({ empresa }) => {
   const { success, info } = useToast();
@@ -44,13 +46,48 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
   const [filtroTabla, setFiltroTabla] = useState('');
   const [copied, setCopied] = useState(false);
 
+  // Libro de Auditoría Inmutable SHA-256 (fusionado desde AuditoriaView)
+  const [filtroOrigenAudit, setFiltroOrigenAudit] = useState<FiltroOrigenAuditoria>('TODOS');
+  const [busquedaAudit, setBusquedaAudit] = useState('');
+  const [registroAuditDetalle, setRegistroAuditDetalle] = useState<RegistroAuditoriaDto | null>(null);
+  const [hashCopiado, setHashCopiado] = useState<'actual' | 'anterior' | null>(null);
+
   // Queries
   const { data: mapa, isLoading: isMapaLoading, refetch: refetchMapa } = useSistemaMapa();
+  const {
+    data: registrosAuditoria = [],
+    isLoading: isAuditoriaLoading,
+    refetch: refetchAuditoria,
+  } = useAuditoriaList(empresa.id, filtroOrigenAudit);
   const { 
     data: diagnostico, 
     isDiagnosticoLoading, 
     ejecutarDiagnostico 
   } = useSistemaDiagnostico(empresa.id);
+
+  const registrosAuditFiltrados = (Array.isArray(registrosAuditoria) ? registrosAuditoria : []).filter((r) => {
+    if (!busquedaAudit.trim()) return true;
+    const term = busquedaAudit.toLowerCase().trim();
+    return (
+      (r.tablaAfectada || '').toLowerCase().includes(term) ||
+      (r.accion || '').toLowerCase().includes(term) ||
+      (r.usuarioEmail || '').toLowerCase().includes(term) ||
+      (r.registroId || '').toLowerCase().includes(term) ||
+      (r.hashActual || '').toLowerCase().includes(term)
+    );
+  });
+
+  const handleCopiarHashAudit = async (tipo: 'actual' | 'anterior', valor: string) => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(valor);
+        setHashCopiado(tipo);
+        setTimeout(() => setHashCopiado((prev) => (prev === tipo ? null : prev)), 1800);
+      }
+    } catch {
+      // Clipboard no disponible
+    }
+  };
 
   const handleCopiarDossier = () => {
     if (!mapa) return;
@@ -159,6 +196,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           { id: 'normativa_sunat', label: 'Normativa & Reglas SUNAT', icon: FileCheck2 },
           { id: 'diagnostico', label: 'Diagnóstico en Vivo', icon: ShieldCheck, badge: diagnostico?.dictamen === 'CONFORME_SIN_OBSERVACIONES' ? '100% OK' : 'Atención' },
           { id: 'seguridad_rbac', label: 'Seguridad & Hash Chain', icon: Lock },
+          { id: 'eventos_sha256', label: 'Eventos Inmutables (SHA-256)', icon: ShieldCheck, badge: String(registrosAuditFiltrados.length) },
           { id: 'dossier_export', label: 'Dossier de Auditoría', icon: FileText }
         ].map(tab => {
           const Icon = tab.icon;
@@ -702,6 +740,162 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
               </p>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* PESTAÑA 5B: EVENTOS INMUTABLES SHA-256 (FUSIONADO DESDE AUDITORIA DUAL) */}
+      {activeTab === 'eventos_sha256' && (
+        <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.08] pb-3">
+            <div>
+              <h3 className="text-[13px] font-semibold text-[#1D1D1F]">
+                Libro de Auditoría Inmutable (Trazabilidad Dual SHA-256)
+              </h3>
+              <p className="text-[11px] text-[#6E6E73]">
+                Registro cronológico de eventos operativos y cadena criptográfica SHA-256 con usuario, tabla, acción, IP y detalle de cambios.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {(['TODOS', 'ENCADENADA', 'OPERATIVA'] as FiltroOrigenAuditoria[]).map((orig) => (
+                <button
+                  key={orig}
+                  type="button"
+                  onClick={() => setFiltroOrigenAudit(orig)}
+                  className={`px-2.5 py-1 text-[11px] rounded-md border transition-colors cursor-pointer ${
+                    filtroOrigenAudit === orig
+                      ? 'bg-[#1D1D1F] text-white border-[#1D1D1F] font-medium'
+                      : 'bg-white text-[#1D1D1F] border-black/[0.12] hover:bg-black/[0.03]'
+                  }`}
+                >
+                  {orig === 'TODOS' ? 'Todos' : orig === 'ENCADENADA' ? 'Encadenada SHA-256' : 'Operativa'}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => refetchAuditoria()}
+                className="px-2.5 py-1 text-[11px] rounded-md border border-black/[0.12] bg-white hover:bg-black/[0.03] text-[#1D1D1F] flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isAuditoriaLoading ? 'animate-spin' : ''}`} />
+                Actualizar
+              </button>
+            </div>
+          </div>
+
+          <div className="relative max-w-md">
+            <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={busquedaAudit}
+              onChange={(e) => setBusquedaAudit(e.target.value)}
+              placeholder="Filtrar por tabla, acción, usuario, registro o hash…"
+              className="w-full pl-8 pr-3 py-1.5 text-[11.5px] rounded-lg border border-black/[0.12] bg-white text-[#1D1D1F]"
+            />
+          </div>
+
+          <div className="overflow-x-auto border border-black/[0.08] rounded-lg max-h-[420px]">
+            <table className="w-full text-left border-collapse text-[11px]">
+              <thead className="sticky top-0 bg-slate-50 border-b border-black/[0.08] text-[#6E6E73]">
+                <tr>
+                  <th className="py-2 px-3 font-medium">Fecha / Hora</th>
+                  <th className="py-2 px-3 font-medium">Origen</th>
+                  <th className="py-2 px-3 font-medium">Tabla</th>
+                  <th className="py-2 px-3 font-medium">Acción</th>
+                  <th className="py-2 px-3 font-medium">Usuario</th>
+                  <th className="py-2 px-3 font-medium">Hash SHA-256</th>
+                  <th className="py-2 px-3 font-medium text-right">Detalle</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/[0.06]">
+                {isAuditoriaLoading ? (
+                  <tr>
+                    <td colSpan={7} className="py-6 text-center text-[#6E6E73]">Cargando eventos de auditoría…</td>
+                  </tr>
+                ) : registrosAuditFiltrados.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-6 text-center text-[#6E6E73]">Sin eventos registrados para el filtro seleccionado.</td>
+                  </tr>
+                ) : (
+                  registrosAuditFiltrados.map((reg) => (
+                    <tr key={reg.id} className="hover:bg-slate-50/70">
+                      <td className="py-2 px-3 font-mono whitespace-nowrap">{String(reg.createdAt || '').replace('T', ' ').slice(0, 19) || '—'}</td>
+                      <td className="py-2 px-3 whitespace-nowrap">{reg.origen || (reg.hashActual ? 'ENCADENADA' : 'OPERATIVA')}</td>
+                      <td className="py-2 px-3 font-mono">{reg.tablaAfectada || '—'}</td>
+                      <td className="py-2 px-3 font-medium">{reg.accion || '—'}</td>
+                      <td className="py-2 px-3">{reg.usuarioEmail || 'Sistema'}</td>
+                      <td className="py-2 px-3 font-mono text-[10px] text-[#6E6E73]">
+                        {reg.hashActual ? `${reg.hashActual.slice(0, 16)}…` : '—'}
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setRegistroAuditDetalle(reg)}
+                          className="px-2 py-1 text-[11px] rounded border border-black/[0.12] hover:bg-black/[0.04] cursor-pointer"
+                        >
+                          Ver JSON
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {registroAuditDetalle && (
+            <div className="p-3 rounded-lg border border-black/[0.10] bg-slate-50/60 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="text-[12px] font-semibold text-[#1D1D1F]">
+                  Detalle Evento: {registroAuditDetalle.tablaAfectada} › {registroAuditDetalle.accion}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRegistroAuditDetalle(null)}
+                  className="px-2 py-0.5 text-[11px] rounded border border-black/[0.12] bg-white hover:bg-black/[0.04] cursor-pointer"
+                >
+                  Cerrar
+                </button>
+              </div>
+              {registroAuditDetalle.hashActual && (
+                <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono">
+                  <span className="text-[#6E6E73]">Hash actual:</span>
+                  <span className="break-all">{registroAuditDetalle.hashActual}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopiarHashAudit('actual', registroAuditDetalle.hashActual || '')}
+                    className="px-1.5 py-0.5 rounded border border-black/[0.12] bg-white cursor-pointer"
+                  >
+                    {hashCopiado === 'actual' ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
+              )}
+              {registroAuditDetalle.hashAnterior && (
+                <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono">
+                  <span className="text-[#6E6E73]">Hash anterior:</span>
+                  <span className="break-all">{registroAuditDetalle.hashAnterior}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopiarHashAudit('anterior', registroAuditDetalle.hashAnterior || '')}
+                    className="px-1.5 py-0.5 rounded border border-black/[0.12] bg-white cursor-pointer"
+                  >
+                    {hashCopiado === 'anterior' ? 'Copiado' : 'Copiar'}
+                  </button>
+                </div>
+              )}
+              <pre className="p-2.5 bg-white border border-black/[0.08] rounded text-[10.5px] font-mono overflow-x-auto max-h-56">
+                {JSON.stringify(
+                  {
+                    id: registroAuditDetalle.id,
+                    registroId: registroAuditDetalle.registroId,
+                    direccionIp: registroAuditDetalle.direccionIp,
+                    datosAnteriores: registroAuditDetalle.datosAnteriores,
+                    datosNuevos: registroAuditDetalle.datosNuevos,
+                  },
+                  null,
+                  2
+                )}
+              </pre>
+            </div>
+          )}
         </div>
       )}
 

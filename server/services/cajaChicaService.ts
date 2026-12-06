@@ -98,6 +98,31 @@ export const cajaChicaService = {
     return CAJAS_CHICAS_MEMORIA.find(c => c.id === cajaId && c.empresaId === empresaId) || null;
   },
 
+  async listarRendiciones(empresaId: string, cajaChicaId?: string): Promise<RendicionCajaChicaModel[]> {
+    if (db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
+      try {
+        const sql = cajaChicaId && UUID_REGEX.test(cajaChicaId)
+          ? 'SELECT * FROM rendiciones_caja_chica WHERE empresa_id = $1 AND caja_chica_id = $2 ORDER BY fecha DESC, created_at DESC'
+          : 'SELECT * FROM rendiciones_caja_chica WHERE empresa_id = $1 ORDER BY fecha DESC, created_at DESC';
+        const params = cajaChicaId && UUID_REGEX.test(cajaChicaId) ? [empresaId, cajaChicaId] : [empresaId];
+        const res = await db.query(sql, params);
+        return res.rows.map((row: any) => ({
+          id: String(row.id),
+          cajaChicaId: String(row.caja_chica_id),
+          empresaId: String(row.empresa_id),
+          fecha: toFechaIso(row.fecha),
+          totalRendido: Number(row.total_rendido),
+          glosa: String(row.glosa),
+          estado: row.estado as 'PENDIENTE' | 'REPUERTA' | 'ANULADA',
+          asientoReposicionId: row.asiento_reposicion_id ? String(row.asiento_reposicion_id) : undefined,
+        }));
+      } catch {}
+    }
+    return RENDICIONES_MEMORIA.filter(
+      (r) => r.empresaId === empresaId && (!cajaChicaId || r.cajaChicaId === cajaChicaId)
+    );
+  },
+
   async obtenerRendicionPorId(empresaId: string, rendicionId: string): Promise<RendicionCajaChicaModel | null> {
     if (db.isPostgresConnected()) {
       try {

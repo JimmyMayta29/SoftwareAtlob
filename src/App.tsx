@@ -78,14 +78,12 @@ import { SireAjustesReemplazoView } from './components/views/SireAjustesReemplaz
 import { LibrosElectronicosView } from './components/views/LibrosElectronicosView';
 import { ValidarLibrosElectronicosView } from './components/views/ValidarLibrosElectronicosView';
 import { ConciliacionBancariaView } from './components/views/ConciliacionBancariaView';
-import { MovimientosBancariosView } from './components/views/MovimientosBancariosView';
 import { FlujoCajaProyectadoView } from './components/views/FlujoCajaProyectadoView';
 import { CuentasPorCobrarView } from './components/views/CuentasPorCobrarView';
 import { CuentasPorPagarView } from './components/views/CuentasPorPagarView';
-import { AntiguedadSaldosView } from './components/views/AntiguedadSaldosView';
-import { CajaChicaAperturaView } from './components/views/CajaChicaAperturaView';
-import { CajaChicaGastosView } from './components/views/CajaChicaGastosView';
-import { CajaChicaReposicionView } from './components/views/CajaChicaReposicionView';
+import { CajaChicaGestionView } from './components/views/CajaChicaGestionView';
+import { ActivosKardexView } from './components/views/ActivosKardexView';
+import { ReglasContabilizacionView } from './components/views/ReglasContabilizacionView';
 import { HojaTrabajo10ColumnasView } from './components/views/HojaTrabajo10ColumnasView';
 import { BalanceGeneralView } from './components/views/BalanceGeneralView';
 import { EstadoResultadosView } from './components/views/EstadoResultadosView';
@@ -622,6 +620,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   empresa={empresaActual}
                   usuarioNombre={usuarioNombreVisible}
                   usuarioRol={rolActual}
+                  soloRegistro
                 />
               )}
               {activeModuleId === 'subdiarios-registro' && (
@@ -743,6 +742,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   empresa={empresaActual}
                   periodo={periodo}
                   honorarios={dataState.honorarios}
+                  soloResumen
                 />
               )}
               {activeModuleId === 'boletas-pago' && <BoletasPagoView />}
@@ -768,14 +768,23 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
               {/* Tesorería */}
               {activeModuleId === 'conciliacion-bancaria' && <ConciliacionBancariaView />}
-              {(activeModuleId === 'mov-bancarios' || activeModuleId === 'movimientos-bancarios') && <MovimientosBancariosView />}
               {activeModuleId === 'flujo-caja-proyectado' && <FlujoCajaProyectadoView />}
               {(activeModuleId === 'cxc' || activeModuleId === 'cuentas-por-cobrar') && <CuentasPorCobrarView />}
               {(activeModuleId === 'cxp' || activeModuleId === 'cuentas-por-pagar') && <CuentasPorPagarView />}
-              {activeModuleId === 'antiguedad-saldos' && <AntiguedadSaldosView />}
-              {(activeModuleId === 'caja-apertura-cierre' || activeModuleId === 'caja-chica-apertura') && <CajaChicaAperturaView />}
-              {(activeModuleId === 'caja-gastos' || activeModuleId === 'caja-chica-gastos') && <CajaChicaGastosView />}
-              {(activeModuleId === 'caja-reposicion' || activeModuleId === 'caja-chica-reposicion') && <CajaChicaReposicionView />}
+              {activeModuleId === 'caja-chica' && (
+                <CajaChicaGestionView
+                  empresaId={empresaId}
+                  periodo={periodo}
+                />
+              )}
+
+              {/* Inventarios y Activos */}
+              {activeModuleId === 'activos-kardex' && (
+                <ActivosKardexView
+                  empresa={empresaActual}
+                  periodo={periodo}
+                />
+              )}
 
               {/* Estados Financieros */}
               {(activeModuleId === 'hoja-trabajo' || activeModuleId === 'hoja-trabajo-10-col') && (
@@ -852,6 +861,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {(activeModuleId === 'tbl-tipo-cambio' || activeModuleId === 'maestro-tipo-cambio') && <TipoCambioView />}
               {(activeModuleId === 'tbl-bancos' || activeModuleId === 'maestro-bancos') && <BancosView />}
               {(activeModuleId === 'tbl-unidades-medida' || activeModuleId === 'maestro-unidades-medida') && <UnidadesMedidaView />}
+              {activeModuleId === 'reglas-contabilizacion' && <ReglasContabilizacionView empresaId={empresaId} />}
               {(activeModuleId === 'usuarios-permisos' || activeModuleId === 'usuarios-roles') && <UsuariosPermisosView />}
               {(activeModuleId === 'estado-conexion-sunat' || activeModuleId === 'conexion-sunat') && <SunatSyncView empresa={empresaActual} />}
               {activeModuleId === 'auditoria-sistema' && (

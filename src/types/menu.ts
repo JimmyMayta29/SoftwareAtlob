@@ -110,7 +110,7 @@ export const MENU_DATA: MenuGroup[] = [
       },
       {
         id: 'asientos',
-        label: 'Consulta de asientos',
+        label: 'Asiento manual rápido',
         shortcut: 'F2',
         estado: 'activo',
         vista: 'VouchersView'
@@ -440,12 +440,6 @@ export const MENU_DATA: MenuGroup[] = [
         vista: 'ConciliacionBancariaView'
       },
       {
-        id: 'mov-bancarios',
-        label: 'Movimientos bancarios',
-        estado: 'activo',
-        vista: 'MovimientosBancariosView'
-      },
-      {
         id: 'flujo-caja-proyectado',
         label: 'Flujo de caja proyectado',
         estado: 'activo',
@@ -465,12 +459,6 @@ export const MENU_DATA: MenuGroup[] = [
         vista: 'CuentasPorPagarView'
       },
       {
-        id: 'antiguedad-saldos',
-        label: 'Antigüedad de saldos',
-        estado: 'activo',
-        vista: 'AntiguedadSaldosView'
-      },
-      {
         id: 'letras-pagares',
         label: 'Letras y pagarés',
         estado: 'proximamente',
@@ -478,28 +466,10 @@ export const MENU_DATA: MenuGroup[] = [
       },
       { id: 'sep-tes-2', label: '—', separator: true },
       {
-        id: 'caja-chica-menu',
-        label: 'Caja chica',
-        children: [
-          {
-            id: 'caja-apertura-cierre',
-            label: 'Apertura y cierre',
-            estado: 'activo',
-            vista: 'CajaChicaAperturaView'
-          },
-          {
-            id: 'caja-gastos',
-            label: 'Gastos',
-            estado: 'activo',
-            vista: 'CajaChicaGastosView'
-          },
-          {
-            id: 'caja-reposicion',
-            label: 'Reposición',
-            estado: 'activo',
-            vista: 'CajaChicaReposicionView'
-          }
-        ]
+        id: 'caja-chica',
+        label: 'Caja chica (Fondo fijo)',
+        estado: 'activo',
+        vista: 'CajaChicaGestionView'
       }
     ]
   },
@@ -508,29 +478,10 @@ export const MENU_DATA: MenuGroup[] = [
     label: 'Inventarios y Activos',
     items: [
       {
-        id: 'kardex',
-        label: 'Kardex',
-        estado: 'proximamente',
-        vista: 'KardexView'
-      },
-      {
-        id: 'existencias',
-        label: 'Existencias',
-        estado: 'proximamente',
-        vista: 'ExistenciasView'
-      },
-      { id: 'sep-inv-1', label: '—', separator: true },
-      {
-        id: 'activos-fijos',
-        label: 'Activos fijos',
-        estado: 'proximamente',
-        vista: 'ActivosFijosView'
-      },
-      {
-        id: 'depreciacion-mensual',
-        label: 'Depreciación mensual',
-        estado: 'proximamente',
-        vista: 'DepreciacionMensualView'
+        id: 'activos-kardex',
+        label: 'Activos fijos y Kardex',
+        estado: 'activo',
+        vista: 'ActivosKardexView'
       }
     ]
   },
@@ -668,6 +619,13 @@ export const MENU_DATA: MenuGroup[] = [
         rolesPermitidos: ['ADMIN_ESTUDIO', 'ADMINISTRADOR']
       },
       { id: 'sep-herr-2', label: '—', separator: true },
+      {
+        id: 'reglas-contabilizacion',
+        label: 'Reglas de contabilización',
+        estado: 'activo',
+        vista: 'ReglasContabilizacionView',
+        rolesPermitidos: ['ADMIN_ESTUDIO', 'ADMINISTRADOR']
+      },
       {
         id: 'usuarios-permisos',
         label: 'Usuarios y permisos',

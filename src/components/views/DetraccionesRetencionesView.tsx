@@ -1,166 +1,274 @@
-import React, { useState } from 'react';
-import { Plus, Download, CheckCircle2 } from 'lucide-react';
-import { useAppContext } from '../../context/AppContext';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
+import { apiClient } from '../../api/client';
+import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
-import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { TablaDensa } from '../ui/TablaDensa';
+import { VentanaModal } from '../ui/VentanaModal';
+import { AvisoBanner } from '../ui/AvisoBanner';
+import { useToast } from '../../context/ToastContext';
 
-interface OperacionSujetaTributo {
+interface DetraccionItem {
   id: string;
-  regimen: 'DETRACCION_SPOT' | 'RETENCION_IGV' | 'PERCEPCION_IGV';
-  fechaPago: string;
-  rucProveedor: string;
-  razonSocial: string;
-  comprobante: string;
-  codigoBienServicio: string;
-  tasaPorcentaje: number;
-  importeOperacionPen: number;
-  importeTributoPen: number;
-  constanciaNumero: string;
+  codigoBien: string;
+  descripcionBien?: string;
+  porcentaje: number;
+  monto: number;
+  cuentaBancoNacion?: string;
+  numeroConstancia?: string;
+  fechaDeposito?: string;
+  estado: 'PENDIENTE' | 'DEPOSITADA' | 'NO_APLICA';
+  permiteCreditoFiscal: boolean;
 }
 
-const REGISTROS_INICIALES: OperacionSujetaTributo[] = [
-  {
-    id: 'sp-1',
-    regimen: 'DETRACCION_SPOT',
-    fechaPago: '2026-03-10',
-    rucProveedor: '20512345678',
-    razonSocial: 'SERVICIOS LOGISTICOS DEL SUR S.A.C.',
-    comprobante: 'F001-0001842',
-    codigoBienServicio: '027 - Transporte de carga',
-    tasaPorcentaje: 4.0,
-    importeOperacionPen: 4500.0,
-    importeTributoPen: 180.0,
-    constanciaNumero: '98451203',
-  },
-  {
-    id: 'sp-2',
-    regimen: 'DETRACCION_SPOT',
-    fechaPago: '2026-03-14',
-    rucProveedor: '20601122334',
-    razonSocial: 'ASESORIA EMPRESARIAL INTEGRAL S.A.C.',
-    comprobante: 'E001-0000419',
-    codigoBienServicio: '022 - Otros servicios empresariales',
-    tasaPorcentaje: 12.0,
-    importeOperacionPen: 3540.0,
-    importeTributoPen: 425.0,
-    constanciaNumero: '98459910',
-  },
-  {
-    id: 'sp-3',
-    regimen: 'RETENCION_IGV',
-    fechaPago: '2026-03-18',
-    rucProveedor: '20100055237',
-    razonSocial: 'CORPORACION INDUSTRIAL LIMA S.A.',
-    comprobante: '20-0001-000812',
-    codigoBienServicio: 'Régimen de Retenciones IGV (3%)',
-    tasaPorcentaje: 3.0,
-    importeOperacionPen: 8260.0,
-    importeTributoPen: 247.8,
-    constanciaNumero: 'E001-00812',
-  },
-];
-
 export const DetraccionesRetencionesView: React.FC = () => {
-  const { state, notify } = useAppContext();
-  const [periodo, setPeriodo] = useState(state.activePeriodo || '2026-03');
-  const [filtroRegimen, setFiltroRegimen] = useState<string>('TODOS');
-  const [registros] = useState<OperacionSujetaTributo[]>(REGISTROS_INICIALES);
+  const { success, error } = useToast();
+  const { empresaId } = useEmpresaPeriodo();
+  const queryClient = useQueryClient();
 
-  const filtrados = registros.filter((r) => filtroRegimen === 'TODOS' || r.regimen === filtroRegimen);
+  const [filtroEstado, setFiltroEstado] = useState<'TODOS' | 'PENDIENTE' | 'DEPOSITADA'>('TODOS');
+  const [modalDeposito, setModalDeposito] = useState<{
+    open: boolean;
+    item: DetraccionItem | null;
+    numeroConstancia: string;
+    fechaDeposito: string;
+  }>({
+    open: false,
+    item: null,
+    numeroConstancia: '',
+    fechaDeposito: new Date().toISOString().slice(0, 10),
+  });
 
-  const exportarLoteSpot = () => {
-    const lineas = filtrados
-      .filter((r) => r.regimen === 'DETRACCION_SPOT')
-      .map((r) => `${r.rucProveedor}|${r.codigoBienServicio.slice(0, 3)}|${r.importeTributoPen.toFixed(2)}|${periodo.replace('-', '')}|01|${r.comprobante}`)
-      .join('\n');
-    const blob = new Blob([lineas], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `D${state.activeEmpresaRuc || '20601234567'}${periodo.slice(2, 4)}0001.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    notify('Archivo plano de lote masivo SPOT (Banco de la Nación) descargado', 'success');
-  };
-
-  const columnas: ColumnaTablaDensa<OperacionSujetaTributo>[] = [
-    { key: 'fechaPago', header: 'Fecha Depósito', width: '95px', render: (r) => <span className="font-mono tabular-nums">{r.fechaPago}</span> },
-    {
-      key: 'regimen',
-      header: 'Régimen',
-      width: '125px',
-      render: (r) => (
-        <span className="font-mono font-bold text-[11px] text-[#111827]">
-          {r.regimen === 'DETRACCION_SPOT' ? 'SPOT Detracción' : r.regimen === 'RETENCION_IGV' ? 'Retención 3%' : 'Percepción'}
-        </span>
-      ),
+  const { data: detracciones = [], isLoading, refetch } = useQuery<DetraccionItem[]>({
+    queryKey: ['detracciones', empresaId],
+    queryFn: async () => {
+      const res: any = await apiClient.get(`/empresas/${empresaId}/detracciones`);
+      const data = res?.data ?? res ?? [];
+      return Array.isArray(data) ? data : [];
     },
-    { key: 'rucProveedor', header: 'RUC', width: '95px', render: (r) => <span className="font-mono tabular-nums">{r.rucProveedor}</span> },
-    { key: 'razonSocial', header: 'Proveedor / Agente', render: (r) => r.razonSocial },
-    { key: 'comprobante', header: 'Comprobante', width: '115px', render: (r) => <span className="font-mono">{r.comprobante}</span> },
-    { key: 'codigoBienServicio', header: 'Anexo SPOT / Concepto', width: '210px', render: (r) => <span className="text-[11px]">{r.codigoBienServicio}</span> },
-    { key: 'tasaPorcentaje', header: 'Tasa %', width: '65px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.tasaPorcentaje.toFixed(2)}%</span> },
-    { key: 'importeOperacionPen', header: 'Importe Op. S/', width: '105px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.importeOperacionPen.toFixed(2)}</span> },
-    { key: 'importeTributoPen', header: 'Depósito/Ret. S/', width: '110px', align: 'right', numeric: true, render: (r) => <span className="font-bold text-[#111827] tabular-nums">{r.importeTributoPen.toFixed(2)}</span> },
-    { key: 'constanciaNumero', header: 'N° Constancia', width: '105px', render: (r) => <span className="font-mono text-[#111827] font-bold tabular-nums">{r.constanciaNumero}</span> },
-  ];
+    enabled: Boolean(empresaId),
+  });
 
-  const totalOperacion = filtrados.reduce((s, r) => s + r.importeOperacionPen, 0);
-  const totalTributo = filtrados.reduce((s, r) => s + r.importeTributoPen, 0);
+  const depositarMutation = useMutation({
+    mutationFn: async (payload: { id: string; numeroConstancia: string; fechaDeposito: string }) => {
+      const res: any = await apiClient.post(`/detracciones/${payload.id}/deposito`, {
+        numeroConstancia: payload.numeroConstancia,
+        fechaDeposito: payload.fechaDeposito,
+      });
+      return res?.data ?? res;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['detracciones', empresaId] });
+      setModalDeposito({ open: false, item: null, numeroConstancia: '', fechaDeposito: new Date().toISOString().slice(0, 10) });
+      success('Depósito de detracción SPOT registrado y crédito fiscal habilitado.');
+    },
+    onError: (err: any) => error(err?.message || 'Error registrando depósito SPOT.'),
+  });
+
+  const filtradas = useMemo(
+    () => detracciones.filter((d) => filtroEstado === 'TODOS' || d.estado === filtroEstado),
+    [detracciones, filtroEstado]
+  );
+
+  const totalPendiente = useMemo(
+    () => detracciones.filter((d) => d.estado === 'PENDIENTE').reduce((acc, d) => acc + Number(d.monto || 0), 0),
+    [detracciones]
+  );
+
+  const totalDepositado = useMemo(
+    () => detracciones.filter((d) => d.estado === 'DEPOSITADA').reduce((acc, d) => acc + Number(d.monto || 0), 0),
+    [detracciones]
+  );
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        titulo="Control de Detracciones (SPOT - D.Leg. N° 940), Retenciones y Percepciones de IGV"
-        subtitulo="Verificación de constancias de depósito Banco de la Nación para ejercicio del crédito fiscal"
+        tituloModulo="Control de Detracciones SPOT y Habilitación de Crédito Fiscal"
+        subtitulo="Datos en vivo desde PostgreSQL (/api/empresas/:id/detracciones)"
         acciones={[
           {
-            id: 'exportar-spot',
-            label: 'Exportar TXT Lote SPOT',
-            icono: Download,
-            primario: true,
-            onClick: exportarLoteSpot,
+            id: 'refrescar-detr',
+            label: 'Actualizar',
+            icono: RefreshCw,
+            onClick: () => {
+              void refetch();
+            },
           },
         ]}
-        derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
+        derecha={
+          <select
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value as any)}
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white"
+          >
+            <option value="TODOS">Todas ({detracciones.length})</option>
+            <option value="PENDIENTE">Pendientes</option>
+            <option value="DEPOSITADA">Depositadas</option>
+          </select>
+        }
       />
 
-      <div className="px-3 py-1.5 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2 flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] text-[#4B5563]">Filtrar por régimen:</span>
-          {(['TODOS', 'DETRACCION_SPOT', 'RETENCION_IGV', 'PERCEPCION_IGV'] as const).map((reg) => (
-            <button
-              key={reg}
-              type="button"
-              onClick={() => setFiltroRegimen(reg)}
-              className={`h-6 px-2.5 text-[11px] border rounded-none cursor-pointer ${
-                filtroRegimen === reg
-                  ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
-              }`}
-            >
-              {reg === 'TODOS' ? 'Todos' : reg === 'DETRACCION_SPOT' ? 'Detracciones SPOT (Redondeo S/ entero)' : reg === 'RETENCION_IGV' ? 'Retenciones IGV (3%)' : 'Percepciones IGV'}
-            </button>
-          ))}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="p-3.5 rounded-xl border border-black/[0.08]">
+          <div className="text-[11px] text-[#6E6E73]">Detracciones Pendientes</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-amber-700 mt-1">
+            S/ {totalPendiente.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+          </div>
         </div>
-        <span className="text-[11px] text-[#4B5563]">
-          R.S. N° 183-2004/SUNAT: el depósito SPOT se redondea a enteros (≥ 0.50 al entero superior).
-        </span>
+        <div className="p-3.5 rounded-xl border border-black/[0.08]">
+          <div className="text-[11px] text-[#6E6E73]">Detracciones Depositadas</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-emerald-700 mt-1">
+            S/ {totalDepositado.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+          </div>
+        </div>
+        <div className="p-3.5 rounded-xl border border-black/[0.08]">
+          <div className="text-[11px] text-[#6E6E73]">Total Registros SPOT</div>
+          <div className="text-lg font-semibold font-mono tabular-nums mt-1">{detracciones.length}</div>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-hidden flex flex-col">
+      {isLoading ? (
+        <div className="py-8 text-center text-[#6E6E73]">Consultando detracciones desde PostgreSQL…</div>
+      ) : filtradas.length === 0 ? (
+        <AvisoBanner variante="info">
+          No existen detracciones registradas para esta empresa con el filtro seleccionado.
+        </AvisoBanner>
+      ) : (
         <TablaDensa
-          columnas={columnas}
-          datos={filtrados}
-          rowKey={(r) => r.id}
-          totales={{
-            codigoBienServicio: <span className="font-bold">TOTAL DEL PERÍODO ({filtrados.length} constancias)</span>,
-            importeOperacionPen: totalOperacion.toFixed(2),
-            importeTributoPen: totalTributo.toFixed(2),
-          }}
+          datos={filtradas}
+          rowKey={(d) => d.id}
+          columnas={[
+            {
+              key: 'codigoBien',
+              header: 'Código Bien/Serv.',
+              width: '120px',
+              render: (d) => <span className="font-mono font-semibold">{d.codigoBien}</span>,
+            },
+            {
+              key: 'descripcionBien',
+              header: 'Descripción SPOT',
+              render: (d) => <span>{d.descripcionBien || 'Bien o servicio sujeto a SPOT'}</span>,
+            },
+            {
+              key: 'porcentaje',
+              header: '%',
+              width: '70px',
+              align: 'right',
+              numeric: true,
+              render: (d) => <span className="font-mono">{Number(d.porcentaje || 0).toFixed(1)}%</span>,
+            },
+            {
+              key: 'monto',
+              header: 'Monto SPOT (S/)',
+              width: '130px',
+              align: 'right',
+              numeric: true,
+              render: (d) => <span className="font-mono font-semibold">{Number(d.monto || 0).toFixed(2)}</span>,
+            },
+            {
+              key: 'numeroConstancia',
+              header: 'Constancia BN',
+              width: '140px',
+              render: (d) => <span className="font-mono">{d.numeroConstancia || '—'}</span>,
+            },
+            {
+              key: 'estado',
+              header: 'Estado',
+              width: '120px',
+              render: (d) => (
+                <span className={`text-[11px] font-medium ${d.estado === 'DEPOSITADA' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {d.estado}
+                </span>
+              ),
+            },
+            {
+              key: 'acciones',
+              header: 'Acción',
+              width: '145px',
+              align: 'center',
+              render: (d) =>
+                d.estado === 'PENDIENTE' ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModalDeposito({
+                        open: true,
+                        item: d,
+                        numeroConstancia: '',
+                        fechaDeposito: new Date().toISOString().slice(0, 10),
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#1D1D1F] text-white text-[11px] cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3 h-3" /> Registrar Depósito
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-[#6E6E73]">{d.fechaDeposito?.slice(0, 10) || 'Acreditado'}</span>
+                ),
+            },
+          ]}
         />
-      </div>
+      )}
+
+      <VentanaModal
+        isOpen={modalDeposito.open}
+        onClose={() => setModalDeposito((prev) => ({ ...prev, open: false }))}
+        titulo="Registrar Constancia de Depósito SPOT"
+        ancho="sm"
+      >
+        <div className="space-y-3 text-[12px]">
+          <p className="text-[#6E6E73]">
+            Monto a depositar:{' '}
+            <strong className="font-mono text-[#1D1D1F]">
+              S/ {Number(modalDeposito.item?.monto || 0).toFixed(2)}
+            </strong>
+          </p>
+          <div>
+            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">N° Constancia Banco de la Nación</label>
+            <input
+              type="text"
+              value={modalDeposito.numeroConstancia}
+              onChange={(e) => setModalDeposito((prev) => ({ ...prev, numeroConstancia: e.target.value }))}
+              placeholder="Ej. 142589631"
+              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fecha de Depósito</label>
+            <input
+              type="date"
+              value={modalDeposito.fechaDeposito}
+              onChange={(e) => setModalDeposito((prev) => ({ ...prev, fechaDeposito: e.target.value }))}
+              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
+            <button
+              type="button"
+              onClick={() => setModalDeposito((prev) => ({ ...prev, open: false }))}
+              className="px-3.5 py-2 rounded-lg border border-black/[0.12] bg-white cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={depositarMutation.isPending || !modalDeposito.numeroConstancia.trim()}
+              onClick={() => {
+                if (!modalDeposito.item) return;
+                depositarMutation.mutate({
+                  id: modalDeposito.item.id,
+                  numeroConstancia: modalDeposito.numeroConstancia.trim(),
+                  fechaDeposito: modalDeposito.fechaDeposito,
+                });
+              }}
+              className="px-4 py-2 rounded-lg bg-[#1D1D1F] text-white font-medium disabled:opacity-50 cursor-pointer"
+            >
+              Confirmar Depósito
+            </button>
+          </div>
+        </div>
+      </VentanaModal>
     </div>
   );
 };

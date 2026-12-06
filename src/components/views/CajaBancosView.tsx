@@ -29,18 +29,10 @@ import { MovimientoCajaBanco } from '../../types';
 import { obtenerRangoMesPeriodo } from '../../utils/periodoFecha';
 import { 
   useCuentasFinancieras, 
-  useMovimientosTesoreria, 
-  useRegistrarMovimientoTesoreria,
-  useAnularMovimientoTesoreria,
-  useConciliacionBancaria,
-  useImportarExtracto,
-  useConciliarPartida,
-  useDesconciliarPartida,
-  useCerrarConciliacion
+  useRegistrarMovimientoTesoreria
 } from '../../hooks/useTesoreriaPlanilla';
 import { useCuentasPorCobrar, useCuentasPorPagar, useAnexosList } from '../../hooks/useOperaciones';
 import { useToast } from '../../context/ToastContext';
-import { PestanasTexto } from '../ui/PestanasTexto';
 import { SelectorEntidadModal } from '../common/SelectorEntidadModal';
 
 interface CajaBancosViewProps {
@@ -61,29 +53,12 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
   onAddMovimiento
 }) => {
   const { success, error } = useToast();
-  const [activeSubTab, setActiveSubTab] = useState<'digitacion' | 'movimientos' | 'conciliacion'>(
-    soloRegistro || subdiarioCodigo ? 'digitacion' : 'movimientos'
-  );
-  const subTabEfectivo = soloRegistro ? 'digitacion' : activeSubTab;
+  const subTabEfectivo = 'digitacion';
   const [cuentaSeleccionadaId, setCuentaSeleccionadaId] = useState<string>('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState<string>('TODOS');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isModalExtractoOpen, setIsModalExtractoOpen] = useState(false);
-  const [modalAnular, setModalAnular] = useState<{ open: boolean; id: string; motivo: string }>({
-    open: false,
-    id: '',
-    motivo: 'Anulación de movimiento bancario por error operativo'
-  });
 
   // Queries
-  const { data: cuentas = [], isLoading: loadingCuentas } = useCuentasFinancieras(empresaId);
+  const { data: cuentas = [] } = useCuentasFinancieras(empresaId);
   const ctaActiva = cuentas.find(c => c.id === cuentaSeleccionadaId) || cuentas[0];
-
-  const { data: movsData, isLoading: loadingMovs } = useMovimientosTesoreria(empresaId, {
-    cuentaFinancieraId: ctaActiva?.id,
-    tipo: filtroTipo !== 'TODOS' ? filtroTipo : undefined
-  });
 
   const { data: cxcList = [] } = useCuentasPorCobrar(empresaId);
   const { data: cxpList = [] } = useCuentasPorPagar(empresaId);
@@ -91,33 +66,18 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
   // Mutations
   const regMovMutation = useRegistrarMovimientoTesoreria(empresaId);
-  const anularMovMutation = useAnularMovimientoTesoreria(empresaId);
-  const importarExtractoMutation = useImportarExtracto(empresaId);
-  const conciliarMutation = useConciliarPartida(empresaId);
-  const desconciliarMutation = useDesconciliarPartida(empresaId);
-  const cerrarConcilMutation = useCerrarConciliacion(empresaId);
 
-  // Conciliación Query
-  const { data: conciliacionData, refetch: refetchConciliacion } = useConciliacionBancaria(
-    empresaId,
-    ctaActiva?.id || '',
-    `per-${periodo}`,
-    /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? obtenerRangoMesPeriodo(periodo).fechaFin : ''
-  );
+  // Guarda B3 segura sobre periodo para fecha de corte contable
+  const fechaCortePeriodo = /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? obtenerRangoMesPeriodo(periodo).fechaFin : '';
 
   // Form Movimiento State
-  const [formTipo, setFormTipo] = useState<'INGRESO' | 'EGRESO'>('INGRESO');
-  const [formFecha, setFormFecha] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [formFecha, setFormFecha] = useState<string>(fechaCortePeriodo || new Date().toISOString().split('T')[0]);
   const [formMonto, setFormMonto] = useState<number>(0);
   const [formGlosa, setFormGlosa] = useState<string>('');
   const [formOperacion, setFormOperacion] = useState<string>('');
   const [formAnexoId, setFormAnexoId] = useState<string>('');
   const [docSeleccionadoId, setDocSeleccionadoId] = useState<string>('');
   const [montoAplicar, setMontoAplicar] = useState<number>(0);
-
-  // Form Extracto State
-  const [extractoCsvTexto, setExtractoCsvTexto] = useState<string>('');
-  const [nombreArchivoExtracto, setNombreArchivoExtracto] = useState<string>('extracto_banco.csv');
 
   // Contexto y Estado para Digitación Rápida de Tesorería por Subdiario
   const codigoSubdiarioActivo = subdiarioCodigo || (ctaActiva?.tipo === 'CAJA' ? '03' : '04');
@@ -386,163 +346,30 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
   };
 
   // Documentos pendientes filtrados por anexo seleccionado y sentido de tesorería
-  const esModoIngreso = activeSubTab === 'digitacion'
-    ? (codigoSubdiarioActivo === '03' || formModo.startsWith('COBRO') || formModo.startsWith('COBRANZA') || formModo === 'AUTODETRACCION' || formModo === 'LIBERACION_DETRACCION')
-    : formTipo === 'INGRESO';
+  const esModoIngreso =
+    codigoSubdiarioActivo === '03' ||
+    formModo.startsWith('COBRO') ||
+    formModo.startsWith('COBRANZA') ||
+    formModo === 'AUTODETRACCION' ||
+    formModo === 'LIBERACION_DETRACCION';
 
   const docsDisponibles = esModoIngreso
     ? cxcList.filter((d: any) => d.estado !== 'CANCELADO' && (!formAnexoId || d.clienteId === formAnexoId || d.anexoId === formAnexoId))
     : cxpList.filter((d: any) => d.estado !== 'CANCELADO' && (!formAnexoId || d.proveedorId === formAnexoId || d.anexoId === formAnexoId));
 
-  const itemsMovimientos = movsData?.items || [];
-
-  const handleCrearMovimiento = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ctaActiva || formMonto <= 0 || !formGlosa) return;
-
-    try {
-      const aplicaciones = docSeleccionadoId && montoAplicar > 0
-        ? [{ documentoId: docSeleccionadoId, importeAplicado: Math.min(montoAplicar, formMonto) }]
-        : undefined;
-
-      await regMovMutation.mutateAsync({
-        periodoId: `per-${periodo}`,
-        cuentaFinancieraId: ctaActiva.id,
-        fecha: formFecha,
-        tipo: formTipo,
-        medioPago: '003',
-        numeroOperacion: formOperacion || `OP-${Date.now().toString().slice(-6)}`,
-        anexoId: formAnexoId || undefined,
-        importe: formMonto,
-        glosa: formGlosa,
-        aplicaciones
-      });
-
-      setIsModalOpen(false);
-      setFormMonto(0);
-      setFormGlosa('');
-      setFormOperacion('');
-      setDocSeleccionadoId('');
-      setMontoAplicar(0);
-      success('Movimiento de tesorería registrado y contabilizado con éxito.', 'Operación Exitosa');
-    } catch (err: any) {
-      error('Error registrando movimiento: ' + (err?.response?.data?.error || err.message), 'Fallo al Guardar');
-    }
-  };
-
-  const handleSolicitarAnular = (id: string) => {
-    setModalAnular({ open: true, id, motivo: 'Anulación de movimiento bancario por error operativo' });
-  };
-
-  const handleConfirmarAnular = async () => {
-    if (!modalAnular.id || !modalAnular.motivo) return;
-    try {
-      await anularMovMutation.mutateAsync({ id: modalAnular.id, motivo: modalAnular.motivo });
-      setModalAnular({ open: false, id: '', motivo: '' });
-      success('Movimiento de tesorería anulado conforme a auditoría.', 'Movimiento Anulado');
-    } catch (err: any) {
-      error('Error anulando movimiento: ' + (err?.response?.data?.error || err.message), 'Fallo al Anular');
-    }
-  };
-
-  const handleImportarExtracto = async () => {
-    if (!ctaActiva) return;
-    try {
-      // Parsear líneas CSV de ejemplo o pegadas (Fecha, Descripción, Referencia, Monto, Saldo)
-      const filas = extractoCsvTexto.trim().split('\n');
-      const lineas: any[] = [];
-
-      for (const fila of filas) {
-        const partes = fila.split(',').map(s => s.trim());
-        if (partes.length >= 4) {
-          lineas.push({
-            fecha: partes[0],
-            descripcion: partes[1],
-            referencia: partes[2],
-            monto: parseFloat(partes[3]),
-            saldo: partes[4] ? parseFloat(partes[4]) : undefined
-          });
-        }
-      }
-
-      if (lineas.length === 0) {
-        // Cargar lote demostrativo si el campo estaba vacío
-        lineas.push(
-          { fecha: `${periodo}-05`, descripcion: 'TRANSF BANCARIA COBRO', referencia: 'OP-10291', monto: 3500.00, saldo: 53500.00 },
-          { fecha: `${periodo}-12`, descripcion: 'PAGO PROVEEDOR SERVICIOS', referencia: 'TRANS-8891', monto: -1200.00, saldo: 52300.00 },
-          { fecha: `${periodo}-18`, descripcion: 'ABONO CLIENTE MAYORISTA', referencia: 'DEP-9988', monto: 4500.00, saldo: 56800.00 },
-          { fecha: `${periodo}-25`, descripcion: 'CARGO MANTENIMIENTO CTA', referencia: 'COM-001', monto: -45.00, saldo: 56755.00 }
-        );
-      }
-
-      await importarExtractoMutation.mutateAsync({
-        cuentaFinancieraId: ctaActiva.id,
-        nombreArchivo: nombreArchivoExtracto,
-        lineas
-      });
-
-      setIsModalExtractoOpen(false);
-      setExtractoCsvTexto('');
-      refetchConciliacion();
-      success('Extracto bancario importado exitosamente.', 'Extracto Bancario');
-    } catch (err: any) {
-      error('Error importando extracto: ' + (err?.response?.data?.error || err.message), 'Error');
-    }
-  };
-
   return (
     <div className="space-y-3.5 bg-[#FFFFFF] text-[#1D1D1F] p-2 sm:p-3">
-      {/* Cabecera y navegación en texto plano (ocultas cuando se abre en modo soloRegistro desde Registro por Subdiario) */}
+      {/* Cabecera simple de registro por subdiario (la consulta está en Reportes › Libro Caja y Bancos y la conciliación en Tesorería › Conciliación bancaria) */}
       {!soloRegistro && (
-      <div className="space-y-2">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
-              <Landmark className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
-              Tesorería, Caja y Bancos (Libro 1.1 y 1.2)
-            </h2>
-            <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Seleccione una cuenta financiera abajo; las operaciones y conciliaciones usan automáticamente la cuenta activa.
-            </p>
-          </div>
+        <div className="border-b border-black/[0.08] pb-2">
+          <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
+            <Landmark className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
+            Registro de Caja y Bancos — Subdiario {codigoSubdiarioActivo}
+          </h2>
+          <p className="text-[12px] text-[#6E6E73] mt-0.5">
+            Seleccione la cuenta financiera y registre la operación. Para consultas y exportación use Reportes › Libro Caja y Bancos; para conciliación use Tesorería › Conciliación bancaria.
+          </p>
         </div>
-
-        <PestanasTexto
-          ariaLabel="Secciones de Tesorería"
-          activa={subTabEfectivo}
-          onChange={(id) => setActiveSubTab(id as typeof activeSubTab)}
-          className="px-0"
-          items={[
-            { id: 'digitacion', label: 'Digitación Rápida' },
-            { id: 'movimientos', label: 'Movimientos en Libros' },
-            { id: 'conciliacion', label: 'Conciliación Bancaria' },
-          ]}
-          derecha={
-            <>
-              {subTabEfectivo === 'movimientos' && (
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(true)}
-                  className="py-2 px-3.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] rounded-md text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Nuevo Movimiento
-                </button>
-              )}
-              {subTabEfectivo === 'conciliacion' && (
-                <button
-                  type="button"
-                  onClick={() => setIsModalExtractoOpen(true)}
-                  className="py-2 px-3.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] rounded-md text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  Importar Extracto Bancario
-                </button>
-              )}
-            </>
-          }
-        />
-      </div>
       )}
 
       {/* Selector único de cuenta financiera / caja (sin duplicar dropdown debajo) */}
@@ -953,471 +780,6 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 className="w-full h-7 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none text-center cursor-pointer"
               >
                 Limpiar Formulario (Ctrl+N)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {activeSubTab === 'movimientos' && (
-        <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
-          {/* Filters Bar */}
-          <div className="p-2.5 border-b border-[#111827] flex flex-wrap items-center justify-between gap-3 bg-[#FFFFFF]">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#111827]">Filtro de Tipo:</span>
-              <select
-                value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value)}
-                className="h-6 text-[11px] border border-[#111827] rounded-none px-2 bg-[#FFFFFF] text-[#111827] focus:outline-none"
-              >
-                <option value="TODOS">Todos los tipos</option>
-                <option value="INGRESO">Ingresos (+)</option>
-                <option value="EGRESO">Egresos (-)</option>
-                <option value="DEPOSITO_DETRACCION">Depósito Detracción SPOT</option>
-                <option value="COMISION">Comisiones Bancarias</option>
-              </select>
-            </div>
-
-            <div className="text-[11px] text-[#4B5563] font-medium">
-              Cuenta activa: <strong className="text-[#111827]">{ctaActiva?.banco} - {ctaActiva?.numero}</strong>
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="tabla-densa">
-              <thead>
-                <tr>
-                  <th className="text-left">Fecha</th>
-                  <th className="text-left">Tipo</th>
-                  <th className="text-left">N° Operación</th>
-                  <th className="text-left">Glosa / Concepto</th>
-                  <th className="text-right tabular-nums">Importe</th>
-                  <th className="text-left">Estado</th>
-                  <th className="text-left">Conciliado</th>
-                  <th className="text-center">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {itemsMovimientos.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="p-6 text-center text-[#4B5563]">
-                      No hay movimientos registrados para esta cuenta financiera en el período.
-                    </td>
-                  </tr>
-                ) : (
-                  itemsMovimientos.map(m => {
-                    const isIngreso = m.tipo === 'INGRESO';
-                    const isAnulado = m.estado === 'ANULADO';
-                    return (
-                      <tr key={m.id} className={isAnulado ? 'bg-[#FFFFFF] text-[#9CA3AF] line-through' : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'}>
-                        <td className="font-mono">{m.fecha}</td>
-                        <td>
-                          <span className="px-1.5 py-0.5 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] text-[10px] font-bold">
-                            {m.tipo}
-                          </span>
-                        </td>
-                        <td className="font-mono">{m.numeroOperacion || '-'}</td>
-                        <td className="max-w-xs truncate">{m.glosa}</td>
-                        <td className="text-right font-mono font-bold tabular-nums text-[#111827]">
-                          {isIngreso ? '+' : '-'} {m.moneda === 'USD' ? '$' : 'S/'} {m.importe.toFixed(2)}
-                        </td>
-                        <td>
-                          <span className={`px-1.5 py-0.5 rounded-none border text-[10px] font-bold bg-[#FFFFFF] ${
-                            isAnulado ? 'border-[#B91C1C] text-[#B91C1C]' : 'border-[#111827] text-[#111827]'
-                          }`}>
-                            {m.estado}
-                          </span>
-                        </td>
-                        <td>
-                          {m.conciliado ? (
-                            <span className="text-[#111827] font-bold flex items-center gap-1 text-[11px]">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Conciliado
-                            </span>
-                          ) : (
-                            <span className="text-[#4B5563] text-[11px]">En tránsito</span>
-                          )}
-                        </td>
-                        <td className="text-center">
-                          {!isAnulado && (
-                            <button
-                              type="button"
-                              onClick={() => handleSolicitarAnular(m.id)}
-                              className="h-5 px-2 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#111827] rounded-none text-[11px] cursor-pointer"
-                            >
-                              Anular
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* SUB-TAB 2: CONCILIACIÓN BANCARIA */}
-      {activeSubTab === 'conciliacion' && (
-        <div className="space-y-3">
-          {/* Summary Box */}
-          {conciliacionData && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
-              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
-                <span className="text-[11px] text-[#4B5563] font-bold">1. Saldo Según Libros</span>
-                <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums mt-0.5">
-                  S/ {conciliacionData.resumen.saldoSegunLibros.toFixed(2)}
-                </div>
-              </div>
-              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
-                <span className="text-[11px] text-[#4B5563] font-bold">2. Saldo Según Banco</span>
-                <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums mt-0.5">
-                  S/ {conciliacionData.resumen.saldoSegunBanco.toFixed(2)}
-                </div>
-              </div>
-              <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827]">
-                <span className="text-[11px] text-[#4B5563] font-bold">3. Partidas en Tránsito</span>
-                <div className="text-[16px] font-bold text-[#111827] font-mono tabular-nums mt-0.5">
-                  S/ {conciliacionData.resumen.partidasEnTransito.toFixed(2)}
-                </div>
-              </div>
-              <div className={`p-2.5 rounded-none border bg-[#FFFFFF] ${
-                conciliacionData.resumen.cuadrado ? 'border-[#111827]' : 'border-[#B91C1C]'
-              }`}>
-                <span className="text-[11px] font-bold text-[#4B5563]">Diferencia de Cuadre</span>
-                <div className={`text-[16px] font-bold font-mono tabular-nums mt-0.5 ${
-                  conciliacionData.resumen.cuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'
-                }`}>
-                  S/ {conciliacionData.resumen.diferencia.toFixed(2)}
-                </div>
-                <div className={`text-[10px] font-bold mt-0.5 ${
-                  conciliacionData.resumen.cuadrado ? 'text-[#111827]' : 'text-[#B91C1C]'
-                }`}>
-                  {conciliacionData.resumen.cuadrado ? 'VERDE / CUADRADO' : 'ROJO / DESCUADRE'}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Coincidencias Sugeridas */}
-          {conciliacionData?.coincidenciasSugeridas && conciliacionData.coincidenciasSugeridas.length > 0 && (
-            <div className="bg-[#FFFFFF] border border-[#111827] rounded-none p-3">
-              <h3 className="text-[12px] font-bold text-[#111827] flex items-center gap-1.5 mb-2 border-b border-[#111827] pb-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#111827]" />
-                Coincidencias Automáticas Sugeridas ({conciliacionData.coincidenciasSugeridas.length})
-              </h3>
-              <div className="space-y-1.5">
-                {conciliacionData.coincidenciasSugeridas.map((cs, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 bg-[#FFFFFF] rounded-none border border-[#111827] text-[11px]">
-                    <span className="text-[#111827] font-medium">{cs.motivo}</span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await conciliarMutation.mutateAsync({ extractoLineaId: cs.lineaExtractoId, movimientoId: cs.movimientoId });
-                        refetchConciliacion();
-                      }}
-                      className="h-6 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none font-semibold text-[11px] cursor-pointer"
-                    >
-                      Aceptar y Conciliar
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Two-Column Comparison View */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {/* Extracto Bancario */}
-            <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
-              <div className="px-3 py-1.5 bg-[#FFFFFF] font-bold text-[12px] text-[#111827] border-b border-[#111827] flex items-center justify-between">
-                <span>Extracto Bancario (Importado)</span>
-                <span className="text-[10.5px] font-mono text-[#4B5563]">
-                  {conciliacionData?.extractoLineas?.length || 0} líneas
-                </span>
-              </div>
-              <div className="max-h-96 overflow-y-auto divide-y divide-[#E5E7EB] text-[11px]">
-                {conciliacionData?.extractoLineas?.map(l => (
-                  <div key={l.id} className="p-2.5 flex items-center justify-between bg-[#FFFFFF] hover:bg-[#F8FAFC]">
-                    <div>
-                      <div className="font-mono text-[10.5px] text-[#4B5563]">{l.fecha} | Ref: {l.referencia || '-'}</div>
-                      <div className="font-medium text-[#111827]">{l.descripcion}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-mono font-bold tabular-nums text-[#111827]">
-                        S/ {l.monto.toFixed(2)}
-                      </div>
-                      <span className={`text-[10px] font-bold ${l.conciliada ? 'text-[#111827]' : 'text-[#4B5563]'}`}>
-                        {l.conciliada ? 'Conciliada' : 'Pendiente'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Libros de la Empresa */}
-            <div className="bg-[#FFFFFF] rounded-none border border-[#111827] overflow-hidden">
-              <div className="px-3 py-1.5 bg-[#FFFFFF] font-bold text-[12px] text-[#111827] border-b border-[#111827] flex items-center justify-between">
-                <span>Libros de Tesorería (Registrados)</span>
-                <span className="text-[10.5px] font-mono text-[#4B5563]">
-                  {conciliacionData?.movimientosLibros?.length || 0} movimientos
-                </span>
-              </div>
-              <div className="max-h-96 overflow-y-auto divide-y divide-[#E5E7EB] text-[11px]">
-                {conciliacionData?.movimientosLibros?.map(m => (
-                  <div key={m.id} className="p-2.5 flex items-center justify-between bg-[#FFFFFF] hover:bg-[#F8FAFC]">
-                    <div>
-                      <div className="font-mono text-[10.5px] text-[#4B5563]">{m.fecha} | Op: {m.numeroOperacion || '-'}</div>
-                      <div className="font-medium text-[#111827] truncate max-w-xs">{m.glosa}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-mono font-bold tabular-nums text-[#111827]">
-                        {m.tipo === 'INGRESO' ? '+' : '-'} S/ {m.importe.toFixed(2)}
-                      </div>
-                      <span className={`text-[10px] font-bold ${m.conciliado ? 'text-[#111827]' : 'text-[#4B5563]'}`}>
-                        {m.conciliado ? 'Conciliado' : 'En tránsito'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL NUEVO MOVIMIENTO CON APLICACIÓN A CARTERA */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none border border-[#111827] max-w-lg w-full p-4 space-y-3 text-[11px]">
-            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2 flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-[#111827]" />
-              Registrar Movimiento de Tesorería
-            </h3>
-
-            <form onSubmit={handleCrearMovimiento} className="space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-bold text-[#111827]">Tipo de Movimiento</label>
-                  <select
-                    value={formTipo}
-                    onChange={(e: any) => setFormTipo(e.target.value)}
-                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 bg-[#FFFFFF] text-[#111827]"
-                  >
-                    <option value="INGRESO">INGRESO (Cobro a Clientes)</option>
-                    <option value="EGRESO">EGRESO (Pago a Proveedores)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-[#111827]">Fecha Operación</label>
-                  <input
-                    type="date"
-                    value={formFecha}
-                    onChange={(e) => setFormFecha(e.target.value)}
-                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 bg-[#FFFFFF] text-[#111827]"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-bold text-[#111827]">Importe Total ({ctaActiva?.moneda})</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={formMonto || ''}
-                    onChange={(e) => setFormMonto(parseFloat(e.target.value) || 0)}
-                    placeholder="0.00"
-                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 font-mono text-right font-bold text-[#111827] tabular-nums"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-[#111827]">N° de Operación / Voucher</label>
-                  <input
-                    type="text"
-                    value={formOperacion}
-                    onChange={(e) => setFormOperacion(e.target.value)}
-                    placeholder="Ej: OP-982182"
-                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 font-mono text-[#111827]"
-                  />
-                </div>
-              </div>
-
-              {/* Selector de Anexo (Modal Emergente con Consulta RUC) */}
-              <SelectorEntidadModal
-                empresaId={empresaId}
-                value={formAnexoId}
-                onChange={(id) => {
-                  setFormAnexoId(id);
-                  setDocSeleccionadoId('');
-                }}
-                tipoEntidad={formTipo === 'INGRESO' ? 'CLIENTE' : 'PROVEEDOR'}
-                anexos={anexos}
-                label={`${formTipo === 'INGRESO' ? 'Cliente' : 'Proveedor'} (Anexo)`}
-                placeholder="Buscar o consultar RUC..."
-              />
-
-              {/* Selector de Documento de Cartera */}
-              {docsDisponibles.length > 0 && (
-                <div className="p-2.5 bg-[#FFFFFF] rounded-none border border-[#111827] space-y-2">
-                  <span className="text-[11px] font-bold text-[#111827] block">
-                    Aplicar directamente a factura pendiente en cartera:
-                  </span>
-                  <select
-                    value={docSeleccionadoId}
-                    onChange={(e) => {
-                      setDocSeleccionadoId(e.target.value);
-                      const d = docsDisponibles.find((x: any) => x.id === e.target.value);
-                      if (d) setMontoAplicar(Math.min(d.saldo, formMonto || d.saldo));
-                    }}
-                    className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 bg-[#FFFFFF] text-[#111827]"
-                  >
-                    <option value="">-- No aplicar a documento (dejar como anticipo) --</option>
-                    {docsDisponibles.map((d: any) => (
-                      <option key={d.id} value={d.id}>
-                        {d.serieNumero} (Saldo: S/ {d.saldo.toFixed(2)}) - Vence: {d.fechaVencimiento}
-                      </option>
-                    ))}
-                  </select>
-
-                  {docSeleccionadoId && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-[#111827] font-medium">Monto a aplicar:</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        max={formMonto}
-                        value={montoAplicar || ''}
-                        onChange={(e) => setMontoAplicar(parseFloat(e.target.value) || 0)}
-                        className="w-32 h-7 text-[11px] border border-[#111827] rounded-none px-2 font-mono text-right font-bold bg-[#FFFFFF] text-[#111827]"
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div>
-                <label className="text-[11px] font-bold text-[#111827]">Glosa / Concepto Contable</label>
-                <input
-                  type="text"
-                  value={formGlosa}
-                  onChange={(e) => setFormGlosa(e.target.value)}
-                  placeholder="Ej: Cobranza factura F001-209 en BCP Soles"
-                  className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 text-[#111827]"
-                  required
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#111827]">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="h-7 px-3 border border-[#111827] bg-[#FFFFFF] rounded-none text-[11px] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={regMovMutation.isPending}
-                  className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                >
-                  {regMovMutation.isPending ? 'Contabilizando...' : 'Registrar y Contabilizar'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL IMPORTAR EXTRACTO */}
-      {isModalExtractoOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none border border-[#111827] max-w-lg w-full p-4 space-y-3 text-[11px]">
-            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2 flex items-center gap-2">
-              <Upload className="w-4 h-4 text-[#111827]" />
-              Importar Extracto Bancario CSV
-            </h3>
-            <p className="text-[11px] text-[#4B5563]">
-              Pegue las líneas del extracto emitido por su banco (Fecha, Descripción, Referencia, Monto, Saldo) o use las filas de prueba por defecto.
-            </p>
-
-            <div>
-              <label className="text-[11px] font-bold text-[#111827]">Nombre del Archivo</label>
-              <input
-                type="text"
-                value={nombreArchivoExtracto}
-                onChange={(e) => setNombreArchivoExtracto(e.target.value)}
-                className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 mt-1 text-[#111827] font-mono"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] font-bold text-[#111827]">Líneas CSV (opcional, deje vacío para demo)</label>
-              <textarea
-                value={extractoCsvTexto}
-                onChange={(e) => setExtractoCsvTexto(e.target.value)}
-                placeholder="2026-09-10, PAGO SERVICIOS, OP-99182, -450.00, 49550.00"
-                rows={5}
-                className="w-full text-[11px] border border-[#111827] rounded-none p-2 mt-1 font-mono text-[#111827]"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#111827]">
-              <button
-                type="button"
-                onClick={() => setIsModalExtractoOpen(false)}
-                className="h-7 px-3 border border-[#111827] bg-[#FFFFFF] rounded-none text-[11px] text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleImportarExtracto}
-                disabled={importarExtractoMutation.isPending}
-                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-              >
-                {importarExtractoMutation.isPending ? 'Importando...' : 'Importar Extracto'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Anular Movimiento */}
-      {modalAnular.open && (
-        <div className="fixed inset-0 bg-[#111827]/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full p-4 space-y-3 border border-[#111827] text-[11px]">
-            <h3 className="text-[12px] font-bold text-[#111827] border-b border-[#111827] pb-2">Anular Movimiento de Tesorería</h3>
-            <p className="text-[11px] text-[#4B5563]">
-              Indique el motivo que quedará registrado en la pista de auditoría contable:
-            </p>
-            <input
-              type="text"
-              value={modalAnular.motivo}
-              onChange={(e) => setModalAnular({ ...modalAnular, motivo: e.target.value })}
-              placeholder="Ej: Cheque devuelto, error en importe..."
-              className="w-full h-7 text-[11px] border border-[#111827] rounded-none px-2 text-[#111827] focus:outline-none"
-            />
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
-              <button
-                type="button"
-                onClick={() => setModalAnular({ open: false, id: '', motivo: '' })}
-                className="h-7 px-3 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarAnular}
-                disabled={anularMovMutation.isPending}
-                className="h-7 px-3 text-[11px] font-semibold bg-[#FFFFFF] text-[#B91C1C] border border-[#111827] hover:bg-[#FEF2F2] rounded-none cursor-pointer"
-              >
-                {anularMovMutation.isPending ? 'Anulando...' : 'Confirmar Anulación'}
               </button>
             </div>
           </div>

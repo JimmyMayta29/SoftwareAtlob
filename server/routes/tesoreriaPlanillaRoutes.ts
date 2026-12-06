@@ -19,6 +19,8 @@ router.post('/empresas/:id/transferencias', tesoreriaPlanillaController.registra
 // Caja Chica
 router.get('/empresas/:id/caja-chica', tesoreriaPlanillaController.listarCajasChicas);
 router.post('/empresas/:id/caja-chica/apertura', tesoreriaPlanillaController.aperturaCajaChica);
+router.get('/empresas/:id/caja-chica/rendiciones', tesoreriaPlanillaController.listarRendicionesCajaChica);
+router.post('/empresas/:id/caja-chica/:cajaId/rendiciones', tesoreriaPlanillaController.registrarRendicionCajaChica);
 router.post('/empresas/:id/caja-chica/reponer', tesoreriaPlanillaController.reponerCajaChica);
 
 // Extractos y Conciliación Bancaria

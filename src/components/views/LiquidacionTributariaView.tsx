@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { apiClient } from '../../api/client';
 import {
   Calculator,
   Printer,
@@ -76,14 +77,64 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
   const [tipoDeclaracion, setTipoDeclaracion] = useState<'ORIGINAL' | 'RECTIFICATORIA'>('ORIGINAL');
   const [estadoDeclaracion, setEstadoDeclaracion] = useState<EstadoDeclaracionPdt621>('BORRADOR');
   const [asientoDeterminacion, setAsientoDeterminacion] = useState<string | null>(null);
-  const [numeroOrdenPresentado, setNumeroOrdenPresentado] = useState<string>('1212488542');
-  const [fechaPresentacionManual, setFechaPresentacionManual] = useState<string>('21/10/2026');
+  const [numeroOrdenPresentado, setNumeroOrdenPresentado] = useState<string>('');
+  const [fechaPresentacionManual, setFechaPresentacionManual] = useState<string>('');
   const [historialVersiones, setHistorialVersiones] = useState<VersionHistoricaPdt621[]>([]);
+  const [guardandoPdt, setGuardandoPdt] = useState(false);
 
   // Modal de presentación manual
   const [modalPresentarOpen, setModalPresentarOpen] = useState(false);
-  const [inputNumeroOrden, setInputNumeroOrden] = useState('1212488542');
-  const [inputFechaPresentacion, setInputFechaPresentacion] = useState('21/10/2026');
+  const [inputNumeroOrden, setInputNumeroOrden] = useState('');
+  const [inputFechaPresentacion, setInputFechaPresentacion] = useState(new Date().toISOString().slice(0, 10));
+
+  const normalizarFechaIso = (val: string): string => {
+    const clean = val.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+    const match = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (match) return `${match[3]}-${match[2]}-${match[1]}`;
+    return new Date().toISOString().slice(0, 10);
+  };
+
+  // Hidratar estado persistido e historial desde PostgreSQL (/api/tributos/pdt621)
+  useEffect(() => {
+    let cancelado = false;
+    const cargarEstadoPersistido = async () => {
+      if (!empresa?.id || !/^\d{4}-\d{2}$/.test(periodo)) return;
+      try {
+        const res: any = await apiClient.get('/tributos/pdt621', { params: { periodo } });
+        if (cancelado) return;
+        const payload = res?.data ?? res;
+        const hist = Array.isArray(payload?.historial) ? payload.historial : [];
+        if (hist.length > 0) {
+          const mapeado: VersionHistoricaPdt621[] = hist.map((h: any) => ({
+            version: Number(h.version || 1),
+            tipoDeclaracion: h.esRectificatoria ? 'RECTIFICATORIA' : 'ORIGINAL',
+            estado: (h.estado || 'BORRADOR') as EstadoDeclaracionPdt621,
+            numeroOrden: h.numeroOrden || undefined,
+            fechaPresentacion: h.fechaPresentacion || undefined,
+            asientoNumero: h.asientoDeterminacionId || h.asientoNumero || undefined,
+            igvPorPagar: Number(h.igvPorPagar ?? h.totalDeudaIgv ?? 0),
+            pagoCuentaRenta: Number(h.pagoCuentaRenta ?? 0),
+            totalDeudaTributaria: Number(h.totalPagarSunat ?? h.totalDeudaTributaria ?? 0),
+          }));
+          setHistorialVersiones(mapeado);
+          const vigente = hist[0];
+          setVersionActual(Number(vigente.version || 1));
+          setTipoDeclaracion(vigente.esRectificatoria ? 'RECTIFICATORIA' : 'ORIGINAL');
+          setEstadoDeclaracion((vigente.estado || 'BORRADOR') as EstadoDeclaracionPdt621);
+          setAsientoDeterminacion(vigente.asientoDeterminacionId || vigente.asientoNumero || null);
+          setNumeroOrdenPresentado(vigente.numeroOrden || '');
+          setFechaPresentacionManual(vigente.fechaPresentacion || '');
+        }
+      } catch {
+        // Mantiene cálculo local en curso si no existe declaración previa
+      }
+    };
+    void cargarEstadoPersistido();
+    return () => {
+      cancelado = true;
+    };
+  }, [empresa?.id, periodo]);
 
   // Parámetros y tributos aplicables del mes
   const [regimenSeleccionado, setRegimenSeleccionado] = useState<string>(
@@ -390,62 +441,111 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
     onUpdateSaldoAnterior(val);
   };
 
-  const handlePreliquidar = () => {
+  const handlePreliquidar = async () => {
     if (esRolAuditor) {
       error('PERMISO_DENEGADO: El rol AUDITOR solo tiene permisos de lectura.', 'Acceso Restringido');
       return;
     }
-    const numeroVoucher = `06-000${versionActual}`;
-    setEstadoDeclaracion('PRELIQUIDADO');
-    setAsientoDeterminacion(numeroVoucher);
-    success(
-      `Declaración PDT 621 (${periodo} v${versionActual}) preliquidada con éxito. Asiento ${numeroVoucher} generado en Subdiario 06.`,
-      'Preliquidación Contabilizada'
-    );
+    setGuardandoPdt(true);
+    try {
+      const regimenValido = ['MYPE_TRIBUTARIO', 'REGIMEN_GENERAL', 'REGIMEN_ESPECIAL', 'NRUS'].includes(regimenSeleccionado)
+        ? regimenSeleccionado
+        : 'MYPE_TRIBUTARIO';
+      const res: any = await apiClient.post('/tributos/pdt621/preliquidar', {
+        periodo,
+        saldoAnteriorAFavor: Math.max(0, Number(saldoAnteriorInput) || 0),
+        retencionesPeriodo: Math.max(0, Number(retencionesPeriodoInput) || 0),
+        percepcionesPeriodo: Math.max(0, Number(percepcionesPeriodoInput) || 0),
+        regimenOverride: regimenValido,
+        coeficienteRentaOverride: Math.min(1, Math.max(0, (Number(coeficienteRentaInput) || 1) / 100)),
+        saldoFavorRentaAnterior: Math.max(0, Number(saldoFavorRentaAnteriorInput) || 0),
+        porcentajeProrrataOverride: Math.min(100, Math.max(0, Number(proporcionProrrataPct) || 100)),
+      });
+      const data = res?.data ?? res;
+      const numeroVoucher = data?.asientoDeterminacionId || data?.asientoNumero || `06-000${versionActual}`;
+      setEstadoDeclaracion('PRELIQUIDADO');
+      setAsientoDeterminacion(String(numeroVoucher));
+      success(
+        `Declaración PDT 621 (${periodo} v${data?.version || versionActual}) guardada y preliquidada en PostgreSQL.`,
+        'Preliquidación Persistida'
+      );
+    } catch (err: any) {
+      error(err?.message || 'Error al persistir la preliquidación PDT 621.', 'Error PDT 621');
+    } finally {
+      setGuardandoPdt(false);
+    }
   };
 
-  const handleConfirmarPresentacion = () => {
+  const handleConfirmarPresentacion = async () => {
     if (!inputNumeroOrden.trim() || !inputFechaPresentacion.trim()) {
       error('Ingrese el Número de Orden SUNAT y la Fecha de Presentación.', 'Datos Requeridos');
       return;
     }
-    setEstadoDeclaracion('PRESENTADO');
-    setNumeroOrdenPresentado(inputNumeroOrden.trim());
-    setFechaPresentacionManual(inputFechaPresentacion.trim());
-    setModalPresentarOpen(false);
-    success(
-      `Declaración PDT 621 registrada como PRESENTADA (N° Orden ${inputNumeroOrden.trim()}).`,
-      'Declaración Presentada'
-    );
+    setGuardandoPdt(true);
+    try {
+      const fechaIso = normalizarFechaIso(inputFechaPresentacion);
+      await apiClient.post('/tributos/pdt621/presentar', {
+        periodo,
+        numeroOrden: inputNumeroOrden.trim(),
+        fechaPresentacion: fechaIso,
+      });
+      setEstadoDeclaracion('PRESENTADO');
+      setNumeroOrdenPresentado(inputNumeroOrden.trim());
+      setFechaPresentacionManual(fechaIso);
+      setModalPresentarOpen(false);
+      success(
+        `Declaración PDT 621 guardada como PRESENTADA en PostgreSQL (N° Orden ${inputNumeroOrden.trim()}).`,
+        'Declaración Presentada'
+      );
+    } catch (err: any) {
+      error(err?.message || 'Error registrando presentación PDT 621 en el servidor.', 'Error PDT 621');
+    } finally {
+      setGuardandoPdt(false);
+    }
   };
 
-  const handleGenerarRectificatoria = () => {
+  const handleGenerarRectificatoria = async () => {
     if (esRolAuditor) {
       error('PERMISO_DENEGADO: El rol AUDITOR no puede generar rectificatorias.', 'Acceso Restringido');
       return;
     }
-    setHistorialVersiones((prev) => [
-      {
-        version: versionActual,
-        tipoDeclaracion,
-        estado: 'SUSTITUIDA',
-        numeroOrden: numeroOrdenPresentado || undefined,
-        fechaPresentacion: fechaPresentacionManual || undefined,
-        asientoNumero: asientoDeterminacion || undefined,
-        igvPorPagar: calculo.cas188.toNumber(),
-        pagoCuentaRenta: calculo.cas324.toNumber(),
-        totalDeudaTributaria: calculo.totalDeudaGeneral.toNumber(),
-      },
-      ...prev,
-    ]);
-    const nuevaVer = versionActual + 1;
-    setVersionActual(nuevaVer);
-    setTipoDeclaracion('RECTIFICATORIA');
-    setEstadoDeclaracion('BORRADOR');
-    setAsientoDeterminacion(null);
-    setNumeroOrdenPresentado('');
-    setFechaPresentacionManual('');
-    info(`Iniciada Declaración Rectificatoria v${nuevaVer} en estado BORRADOR.`, 'Rectificatoria');
+    setGuardandoPdt(true);
+    try {
+      const res: any = await apiClient.post('/tributos/pdt621/rectificar', {
+        periodo,
+        motivoRectificatoria: `Rectificatoria iniciada desde PDT 621 período ${periodo}`,
+        saldoAnteriorAFavor: Math.max(0, Number(saldoAnteriorInput) || 0),
+        retencionesPeriodo: Math.max(0, Number(retencionesPeriodoInput) || 0),
+        percepcionesPeriodo: Math.max(0, Number(percepcionesPeriodoInput) || 0),
+      });
+      const data = res?.data ?? res;
+      setHistorialVersiones((prev) => [
+        {
+          version: versionActual,
+          tipoDeclaracion,
+          estado: 'SUSTITUIDA',
+          numeroOrden: numeroOrdenPresentado || undefined,
+          fechaPresentacion: fechaPresentacionManual || undefined,
+          asientoNumero: asientoDeterminacion || undefined,
+          igvPorPagar: calculo.cas188.toNumber(),
+          pagoCuentaRenta: calculo.cas324.toNumber(),
+          totalDeudaTributaria: calculo.totalDeudaGeneral.toNumber(),
+        },
+        ...prev,
+      ]);
+      const nuevaVer = Number(data?.version || versionActual + 1);
+      setVersionActual(nuevaVer);
+      setTipoDeclaracion('RECTIFICATORIA');
+      setEstadoDeclaracion((data?.estado || 'BORRADOR') as EstadoDeclaracionPdt621);
+      setAsientoDeterminacion(data?.asientoDeterminacionId || null);
+      setNumeroOrdenPresentado('');
+      setFechaPresentacionManual('');
+      info(`Declaración Rectificatoria v${nuevaVer} registrada en PostgreSQL.`, 'Rectificatoria');
+    } catch (err: any) {
+      error(err?.message || 'Error generando rectificatoria PDT 621.', 'Error PDT 621');
+    } finally {
+      setGuardandoPdt(false);
+    }
   };
 
   const construirParamsPdt621 = (): Pdt621ResumenPdfParams => ({

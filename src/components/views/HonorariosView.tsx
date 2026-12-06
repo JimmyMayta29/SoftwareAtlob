@@ -35,6 +35,7 @@ interface HonorariosViewProps {
   empresa?: EmpresaCliente;
   periodo?: string;
   soloRegistro?: boolean;
+  soloResumen?: boolean;
   onAddHonorario?: (honorario: ReciboHonorario) => void;
   onGenerarAsientoHonorario?: (honorario: ReciboHonorario) => void;
 }
@@ -43,6 +44,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   empresa = { id: '00000000-0000-0000-0000-000000000001', razonSocial: 'Empresa Principal' } as any,
   periodo = '2026-09',
   soloRegistro = false,
+  soloResumen = false,
   honorarios: legacyHonorarios = [],
   onAddHonorario,
   onGenerarAsientoHonorario
@@ -68,7 +70,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const [serie, setSerie] = useState('E001');
   const [numero, setNumero] = useState('');
   const [proveedorId, setProveedorId] = useState('');
-  const [activeSubTab, setActiveSubTab] = useState<'digitacion' | 'lista'>('digitacion');
+  const [activeSubTab, setActiveSubTab] = useState<'digitacion' | 'lista'>(soloResumen ? 'lista' : 'digitacion');
   const [profesionOcupacion, setProfesionOcupacion] = useState('');
   const [fechaEmision, setFechaEmision] = useState(`${periodo}-15`);
   const [fechaPago, setFechaPago] = useState(`${periodo}-20`);
@@ -297,15 +299,19 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
           <div>
             <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
               <FileText className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
-              Subdiario 06: Recibos por Honorarios Electrónicos (4ta Categoría)
+              {soloResumen
+                ? 'Resumen de 4ta Categoría — Recibos por Honorarios (PLAME)'
+                : 'Subdiario 06: Recibos por Honorarios Electrónicos (4ta Categoría)'}
             </h2>
             <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Registro de honorarios con cálculo automático de retención 8%, destinos PCGE y comprobantes electrónicos SUNAT.
+              {soloResumen
+                ? 'Vista de verificación laboral y tributaria (retenciones 8% y suspensiones). El registro de nuevos recibos se realiza en Contabilidad › Registro por subdiario (Subdiario 06).'
+                : 'Registro de honorarios con cálculo automático de retención 8%, destinos PCGE y comprobantes electrónicos SUNAT.'}
             </p>
           </div>
         </div>
 
-      {!soloRegistro && (
+      {!soloRegistro && !soloResumen && (
         <PestanasTexto
           ariaLabel="Secciones de Recibos por Honorarios"
           activa={activeSubTab}
@@ -326,7 +332,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       </div>
 
       {/* MODO 1: DIGITACIÓN RÁPIDA (DUAL PANEL CON PREVISUALIZACIÓN PCGE) */}
-      {(soloRegistro || activeSubTab === 'digitacion') && (
+      {!soloResumen && (soloRegistro || activeSubTab === 'digitacion') && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Columna Izquierda: Formulario de RH */}
           <div className="lg:col-span-7 bg-[#FFFFFF] rounded-lg border border-black/[0.08] p-4 space-y-4">
@@ -651,7 +657,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       )}
 
       {/* MODO 2: LISTA DE HONORARIOS Y REPORTES */}
-      {!soloRegistro && activeSubTab === 'lista' && (
+      {!soloRegistro && (soloResumen || activeSubTab === 'lista') && (
         <div className="space-y-4">
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

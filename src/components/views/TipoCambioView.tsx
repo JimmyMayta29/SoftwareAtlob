@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { TIPOS_CAMBIO_SBS_DEMO } from '../../data/maestros';
-import { TipoCambioSbs } from '../../types';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { tipoCambioApi, TipoCambioDTO } from '../../api/tipoCambioApi';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa } from '../ui/TablaDensa';
 import { VentanaModal } from '../ui/VentanaModal';
@@ -8,48 +8,72 @@ import { CampoNumerico } from '../ui/CampoNumerico';
 import { useToast } from '../../context/ToastContext';
 
 export const TipoCambioView: React.FC = () => {
-  const { success } = useToast();
-  const [tiposCambio, setTiposCambio] = useState<TipoCambioSbs[]>(TIPOS_CAMBIO_SBS_DEMO);
+  const { success, error } = useToast();
+  const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [fecha, setFecha] = useState('2026-09-26');
-  const [compra, setCompra] = useState(3.748);
-  const [venta, setVenta] = useState(3.758);
+  const hoy = new Date().toISOString().slice(0, 10);
+  const [fecha, setFecha] = useState(hoy);
+  const [compra, setCompra] = useState(3.75);
+  const [venta, setVenta] = useState(3.76);
+  const [fuente, setFuente] = useState<'SBS' | 'SUNAT' | 'MANUAL'>('SBS');
 
-  const handleGuardar = (e: React.FormEvent) => {
+  const { data: tiposCambio = [], isLoading, refetch } = useQuery<TipoCambioDTO[]>({
+    queryKey: ['tipoCambioLista'],
+    queryFn: () => tipoCambioApi.listar(60),
+  });
+
+  const guardarMutation = useMutation({
+    mutationFn: tipoCambioApi.guardar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tipoCambioLista'] });
+      queryClient.invalidateQueries({ queryKey: ['tipoCambioVigente'] });
+    },
+  });
+
+  const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    const nuevo: TipoCambioSbs = {
-      fecha,
-      compra,
-      venta,
-      fuente: 'SBS'
-    };
-    setTiposCambio([nuevo, ...tiposCambio.filter((t) => t.fecha !== fecha)]);
-    setModalOpen(false);
-    success(`Tipo de cambio del ${fecha} registrado (Compra: ${compra.toFixed(3)} / Venta: ${venta.toFixed(3)}).`, 'Tipo de Cambio SBS');
+    if (compra <= 0 || venta <= 0) {
+      error('Los valores de compra y venta deben ser mayores a 0.');
+      return;
+    }
+    try {
+      await guardarMutation.mutateAsync({ fecha, compra, venta, fuente });
+      setModalOpen(false);
+      success(
+        `Tipo de cambio del ${fecha} guardado en PostgreSQL (Compra: ${compra.toFixed(3)} / Venta: ${venta.toFixed(3)}).`,
+        'Tipo de Cambio SBS'
+      );
+    } catch (err: any) {
+      error(err?.response?.data?.error || err?.message || 'No se pudo guardar el tipo de cambio.');
+    }
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
         tituloModulo="Tipo de Cambio Diario SBS / SUNAT (USD - PEN)"
-        subtitulo="Tipo de cambio promedio ponderado publicado por la Superintendencia de Banca, Seguros y AFP"
+        subtitulo={
+          isLoading
+            ? 'Cargando histórico desde PostgreSQL…'
+            : `${tiposCambio.length} registros persistidos en la tabla tipos_cambio`
+        }
         onNuevo={() => setModalOpen(true)}
         labelNuevo="Registrar TC del Día"
-        onRefrescar={() =>
-          success('Tipos de cambio sincronizados con el catálogo SBS del período.', 'SBS Actualizado')
-        }
+        onRefrescar={() => {
+          void refetch();
+        }}
       />
 
       <TablaDensa
         datos={tiposCambio}
-        rowKey={(tc) => tc.fecha}
+        rowKey={(tc) => tc.id || tc.fecha}
         columnas={[
           {
             key: 'fecha',
             header: 'Fecha Publicación',
             width: '140px',
-            render: (tc) => <span className="font-mono font-bold">{tc.fecha}</span>
+            render: (tc) => <span className="font-mono font-medium">{String(tc.fecha).slice(0, 10)}</span>,
           },
           {
             key: 'compra',
@@ -57,7 +81,7 @@ export const TipoCambioView: React.FC = () => {
             width: '150px',
             align: 'right',
             numeric: true,
-            render: (tc) => <span className="font-mono font-bold text-[#1D4ED8]">{tc.compra.toFixed(3)}</span>
+            render: (tc) => <span className="font-mono font-medium text-[#1D1D1F]">{Number(tc.compra).toFixed(3)}</span>,
           },
           {
             key: 'venta',
@@ -65,55 +89,72 @@ export const TipoCambioView: React.FC = () => {
             width: '150px',
             align: 'right',
             numeric: true,
-            render: (tc) => <span className="font-mono font-bold text-[#16A34A]">{tc.venta.toFixed(3)}</span>
+            render: (tc) => <span className="font-mono font-medium text-[#1D1D1F]">{Number(tc.venta).toFixed(3)}</span>,
           },
           {
             key: 'fuente',
             header: 'Fuente Normativa',
-            render: (tc) => <span>{tc.fuente} — Publicación Oficial</span>
-          }
+            render: (tc) => <span className="text-[#6E6E73]">{tc.fuente || 'SBS'} — Registro persistido</span>,
+          },
         ]}
       />
 
       <VentanaModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        titulo="Registrar Tipo de Cambio SBS"
+        titulo="Registrar Tipo de Cambio SBS / SUNAT"
         ancho="sm"
       >
-        <form onSubmit={handleGuardar} className="space-y-3">
+        <form onSubmit={handleGuardar} className="space-y-3 text-[12px]">
           <div>
-            <label className="block text-[11px] text-[#475569] mb-0.5">Fecha</label>
+            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fecha</label>
             <input
               type="date"
               required
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="w-full px-2 py-1 border border-[#CBD5E1] font-mono text-[12px]"
+              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono text-[#1D1D1F]"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <CampoNumerico
-              label="TC Compra (3 decimales)"
-              valor={compra}
-              decimales={3}
-              monedaPrefijo="S/"
-              onChange={(v) => setCompra(v)}
-            />
-            <CampoNumerico
-              label="TC Venta (3 decimales)"
-              valor={venta}
-              decimales={3}
-              monedaPrefijo="S/"
-              onChange={(v) => setVenta(v)}
-            />
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">TC Compra</label>
+              <CampoNumerico value={compra} onChange={setCompra} decimales={3} />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">TC Venta</label>
+              <CampoNumerico value={venta} onChange={setVenta} decimales={3} />
+            </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#CBD5E1]">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-3 py-1 border border-[#CBD5E1]">
+
+          <div>
+            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fuente</label>
+            <select
+              value={fuente}
+              onChange={(e) => setFuente(e.target.value as 'SBS' | 'SUNAT' | 'MANUAL')}
+              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white text-[#1D1D1F]"
+            >
+              <option value="SBS">SBS (Oficial)</option>
+              <option value="SUNAT">SUNAT</option>
+              <option value="MANUAL">Manual</option>
+            </select>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="px-3.5 py-2 rounded-lg border border-black/[0.12] bg-white hover:bg-black/[0.04] text-[#1D1D1F] cursor-pointer"
+            >
               Cancelar
             </button>
-            <button type="submit" className="px-3 py-1 bg-[#1D4ED8] text-white font-bold">
-              Guardar TC
+            <button
+              type="submit"
+              disabled={guardarMutation.isPending}
+              className="px-4 py-2 rounded-lg bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium disabled:opacity-50 cursor-pointer"
+            >
+              {guardarMutation.isPending ? 'Guardando…' : 'Guardar Tipo de Cambio'}
             </button>
           </div>
         </form>

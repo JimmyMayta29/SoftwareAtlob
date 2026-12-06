@@ -286,6 +286,29 @@ export const tesoreriaPlanillaController = {
     }
   },
 
+  async listarRendicionesCajaChica(req: Request, res: Response) {
+    try {
+      const empresaId = req.params.id;
+      const cajaChicaId = typeof req.query.cajaChicaId === 'string' ? req.query.cajaChicaId : undefined;
+      const rendiciones = await cajaChicaService.listarRendiciones(empresaId, cajaChicaId);
+      return successResponse(res, rendiciones);
+    } catch (err: any) {
+      return errorResponse(res, err.message);
+    }
+  },
+
+  async registrarRendicionCajaChica(req: Request, res: Response) {
+    try {
+      const empresaId = req.params.id;
+      const cajaChicaId = req.params.cajaId;
+      const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
+      const rendicion = await cajaChicaService.registrarRendicion(empresaId, cajaChicaId, req.body, userId);
+      return successResponse(res, rendicion, 'Rendición registrada', 201);
+    } catch (err: any) {
+      return errorResponse(res, err.message);
+    }
+  },
+
   async reponerCajaChica(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;

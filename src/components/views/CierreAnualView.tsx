@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Play, CheckCircle2, FileText } from 'lucide-react';
+import { Play, RotateCcw, Search } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
+import { useSimularCierreAnual, useRevertirCierreAnual } from '../../hooks/useTributarioAnual';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
+import { AvisoBanner } from '../ui/AvisoBanner';
 
 interface PasoCierreAnual {
   paso: number;
@@ -17,6 +19,10 @@ export const CierreAnualView: React.FC = () => {
   const { state, notify } = useAppContext();
   const [ejercicio, setEjercicio] = useState((state.activePeriodo || '2026-03').slice(0, 4));
   const [ejecutando, setEjecutando] = useState(false);
+  const [mostrarSimulacion, setMostrarSimulacion] = useState(false);
+  const empresaId = state.activeEmpresa || '';
+  const simulacionQuery = useSimularCierreAnual(empresaId, Number(ejercicio));
+  const revertirMutation = useRevertirCierreAnual(empresaId);
   const [pasos, setPasos] = useState<PasoCierreAnual[]>([
     {
       paso: 1,
@@ -87,6 +93,26 @@ export const CierreAnualView: React.FC = () => {
     }
   };
 
+  const handleSimularCierre = async () => {
+    setMostrarSimulacion(true);
+    try {
+      await simulacionQuery.refetch();
+      notify(`Simulación preliminar del cierre anual ${ejercicio} actualizada.`, 'info');
+    } catch (err: any) {
+      notify(`No se pudo simular el cierre anual: ${err?.message || 'Error'}`, 'error');
+    }
+  };
+
+  const handleRevertirCierre = async () => {
+    try {
+      await revertirMutation.mutateAsync(Number(ejercicio));
+      setPasos((prev) => prev.map((p) => ({ ...p, estado: 'PENDIENTE' })));
+      notify(`Cierre anual ${ejercicio} revertido correctamente.`, 'success');
+    } catch (err: any) {
+      notify(`No se pudo revertir el cierre anual: ${err?.response?.data?.error || err?.message || 'Error'}`, 'error');
+    }
+  };
+
   const columnas: ColumnaTablaDensa<PasoCierreAnual>[] = [
     { key: 'paso', header: 'Sec.', width: '50px', align: 'center', render: (r) => <span className="font-mono font-bold">{r.paso}</span> },
     { key: 'subdiario', header: 'Subdiario', width: '105px', render: (r) => <span className="font-mono text-[#1E3A5F] font-bold">{r.subdiario}</span> },
@@ -113,6 +139,20 @@ export const CierreAnualView: React.FC = () => {
         subtitulo="Secuencia ordenada de cancelación de cuentas de gestión, traslado a resultados acumulados y reapertura"
         acciones={[
           {
+            id: 'simular-cierre',
+            label: simulacionQuery.isFetching ? 'Simulando...' : 'Simular cierre',
+            icono: Search,
+            disabled: simulacionQuery.isFetching,
+            onClick: handleSimularCierre,
+          },
+          {
+            id: 'revertir-cierre',
+            label: revertirMutation.isPending ? 'Revirtiendo...' : 'Revertir cierre',
+            icono: RotateCcw,
+            disabled: revertirMutation.isPending,
+            onClick: handleRevertirCierre,
+          },
+          {
             id: 'ejecutar-cierre',
             label: ejecutando ? 'Generando secuencia...' : `Ejecutar cierre anual ${ejercicio}`,
             icono: Play,
@@ -137,7 +177,15 @@ export const CierreAnualView: React.FC = () => {
         }
       />
 
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
+      <div className="flex-1 p-3 overflow-auto flex flex-col gap-3">
+        {mostrarSimulacion && simulacionQuery.data && (
+          <AvisoBanner variante="info">
+            Simulación ejercicio {ejercicio}: {(simulacionQuery.data as any)?.asientosPropuestos?.length ?? (simulacionQuery.data as any)?.pasos?.length ?? 5} pasos evaluados — Utilidad/Resultado estimado:{' '}
+            <strong>
+              S/ {Number((simulacionQuery.data as any)?.utilidadAntesImpuesto ?? (simulacionQuery.data as any)?.resultadoEjercicio ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}
+            </strong>
+          </AvisoBanner>
+        )}
         <TablaDensa
           columnas={columnas}
           datos={pasos}
