@@ -50,6 +50,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
 }) => {
   const { success, error, warning } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const analisisActivo = useRef<AbortController | null>(null);
 
   // Estados de carga y análisis
   const [archivoSeleccionado, setArchivoSeleccionado] = useState<File | null>(null);
@@ -76,6 +77,16 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
   const [contabilizando, setContabilizando] = useState(false);
   const [resultadoContabilizacion, setResultadoContabilizacion] = useState<ResultadoContabilizacionSire | null>(null);
 
+  useEffect(() => {
+    setArchivoSeleccionado(null);
+    setResultado(null);
+    setFilas([]);
+    setErrorCarga(null);
+    setResultadoContabilizacion(null);
+    setAnalizando(false);
+    return () => analisisActivo.current?.abort();
+  }, [empresa.id, tipo, periodo]);
+
   // Cargar reglas iniciales
   useEffect(() => {
     let activo = true;
@@ -93,6 +104,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
 
   // Manejador de selección de archivo
   const handleSeleccionarArchivo = (file: File) => {
+    if (analizando || contabilizando) return;
     if (!file.name.toLowerCase().endsWith('.zip')) {
       setErrorCarga('El archivo debe ser un paquete ZIP (.zip) descargado directamente desde SUNAT SIRE.');
       setArchivoSeleccionado(null);
@@ -103,14 +115,28 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
     ejecutarAnalisis(file);
   };
 
-  const ejecutarAnalisis = async (file: File) => {
+  const ejecutarAnalisis = async (file?: File) => {
+    analisisActivo.current?.abort();
+    const cancelacion = new AbortController();
+    analisisActivo.current = cancelacion;
     setAnalizando(true);
     setErrorCarga(null);
     setResultado(null);
     setResultadoContabilizacion(null);
+    setFilas([]);
+    if (!file) setArchivoSeleccionado(null);
 
     try {
-      const data = await sireImportacionApi.analizarZip(empresa.id, tipo, periodo, file);
+      let data: ResultadoAnalisisSire;
+      if (file) {
+        data = await sireImportacionApi.analizarZip(empresa.id, tipo, periodo, file, cancelacion.signal);
+      } else {
+        const descarga = await sireImportacionApi.sincronizarDesdeSunat(empresa.id, tipo, periodo, cancelacion.signal);
+        if (cancelacion.signal.aborted) return;
+        setArchivoSeleccionado(descarga.archivo);
+        data = descarga.resultado;
+      }
+      if (cancelacion.signal.aborted) return;
       setResultado(data);
       setFilas(data.filas || []);
       success(
@@ -118,11 +144,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
         'Análisis Exitoso'
       );
     } catch (err: any) {
+      if (cancelacion.signal.aborted) return;
       const msg = err?.message || 'Error al procesar el archivo ZIP de SIRE.';
       setErrorCarga(msg);
       error(msg, 'Error de Análisis');
     } finally {
-      setAnalizando(false);
+      if (!cancelacion.signal.aborted) setAnalizando(false);
     }
   };
 
@@ -346,14 +373,22 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                   Importación Asistida SIRE — {tipo === 'COMPRAS' ? 'RCE (Compras)' : 'RVIE (Ventas)'}
                 </h2>
                 <p className="text-[11px] text-[#6E6E73]">
-                  Carga el archivo ZIP oficial descargado desde SUNAT SIRE. Los registros serán analizados
-                  aritméticamente, validados contra el Plan Contable y preparados para su contabilización.
+                  Carga el ZIP oficial o sincroniza desde SUNAT. Revisa los registros y sus cuentas antes de contabilizarlos.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => ejecutarAnalisis()}
+              disabled={analizando || contabilizando || guardandoReglas}
+              className="px-3 py-1.5 text-[11px] font-semibold text-[#1D1D1F] bg-[#FFFFFF] border border-black/[0.10] hover:bg-black/[0.04] rounded-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${analizando ? 'animate-spin' : ''}`} />
+              <span>Sincronizar desde SUNAT</span>
+            </button>
             <button
               onClick={() => setMostrarReglas(!mostrarReglas)}
               className="px-3 py-1.5 text-[11px] font-semibold text-[#1D1D1F] bg-[#FFFFFF] border border-black/[0.10] hover:bg-black/[0.04] rounded-md transition flex items-center gap-1.5 cursor-pointer"
@@ -367,7 +402,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             {resultado && (
               <button
                 onClick={reanalizar}
-                disabled={analizando}
+                disabled={analizando || contabilizando || guardandoReglas}
                 className="px-3 py-1.5 text-[11px] font-semibold text-[#1D1D1F] bg-[#FFFFFF] border border-black/[0.10] hover:bg-black/[0.04] rounded-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${analizando ? 'animate-spin' : ''}`} />
@@ -389,7 +424,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
               </div>
               <button
                 onClick={handleGuardarReglas}
-                disabled={guardandoReglas}
+                disabled={guardandoReglas || analizando || contabilizando}
                 className="px-3 py-1.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {guardandoReglas ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
@@ -580,6 +615,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             type="file"
             ref={fileInputRef}
             accept=".zip"
+            disabled={analizando || contabilizando}
             className="hidden"
             onChange={(e) => {
               if (e.target.files && e.target.files[0]) {
@@ -593,7 +629,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
               <div className="space-y-3">
                 <Loader2 className="w-12 h-12 text-[#1D1D1F] animate-spin mx-auto" />
                 <h3 className="text-base font-bold text-[#1D1D1F]">
-                  Descomprimiendo y analizando comprobantes SIRE...
+                  {archivoSeleccionado ? 'Analizando comprobantes SIRE...' : 'Descargando y analizando propuesta SIRE...'}
                 </h3>
                 <p className="text-[11px] text-[#6E6E73]">
                   Extrayendo layout oficial, validando integridad aritmética y verificando cuentas contra el Plan PCGE.

@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
+import path from 'node:path';
 import AdmZip from 'adm-zip';
+import { z } from 'zod';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
 import { pcgeService, CuentaPCGEItem } from './pcgeService';
@@ -8,6 +11,7 @@ import { compraService } from './compraService';
 import { ventaService } from './ventaService';
 import { periodoService } from './periodoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
+import { cryptoService } from './cryptoService';
 
 export interface FilaSireAnalizada {
   indice: number;
@@ -111,6 +115,10 @@ const REGLAS_MAPEO_POR_EMPRESA = new Map<string, ReglasMapeoSire>();
 // Registro de CAR importados para evitar duplicados en memoria y pruebas
 export const CAR_IMPORTADOS_MEMORIA = new Set<string>();
 
+const descargasSunatActivas = new Set<string>();
+// shortcut: el enfriamiento dura hasta reiniciar el ERP; persistirlo si debe sobrevivir a reinicios.
+const esperaCredencialesSunat = new Map<string, number>();
+
 function obtenerReglasMapeoDefault(): ReglasMapeoSire {
   return {
     compras: {
@@ -164,6 +172,106 @@ function obtenerNombreTipoComprobante(tipo: string): string {
 }
 
 export const sireImportacionService = {
+  async sincronizarDesdeSunat(
+    empresaId: string,
+    tipo: 'COMPRAS' | 'VENTAS',
+    periodo: string,
+    signal?: AbortSignal
+  ): Promise<ResultadoAnalisisSire & { archivoBase64: string }> {
+    if (!/^\d{4}-?(0[1-9]|1[0-2])$/.test(periodo)) throw new Error('PERIODO_INVALIDO');
+    if ((esperaCredencialesSunat.get(empresaId) || 0) > Date.now()) {
+      throw new Error('SUNAT_ESPERA_SEGURIDAD: Espere 15 minutos después de un rechazo de credenciales antes de volver a intentar.');
+    }
+    if (!db.isPostgresConnected()) {
+      throw new Error('POSTGRESQL_REQUERIDO: Conecte la base de datos para leer las credenciales SUNAT.');
+    }
+    const { rows } = await db.query(`
+      SELECT c.ruc, e.ruc AS ruc_empresa, c.modo_simulado,
+             c.usuario_sol_encrypted, c.clave_sol_encrypted,
+             c.client_id_encrypted, c.client_secret_encrypted
+      FROM sunat_conexiones c JOIN empresas e ON e.id = c.empresa_id
+      WHERE c.empresa_id = $1
+    `, [empresaId]);
+    const conexion = rows[0];
+    if (!conexion) throw new Error('CREDENCIALES_NO_CONFIGURADAS: Configure la conexión SUNAT de esta empresa.');
+    if (conexion.modo_simulado !== false) throw new Error('MODO_SIMULADO: Configure una conexión real para sincronizar desde SUNAT.');
+    if (!/^\d{11}$/.test(conexion.ruc) || conexion.ruc !== conexion.ruc_empresa) {
+      throw new Error('RUC_INCOMPATIBLE: La conexión SUNAT no corresponde a la empresa autorizada.');
+    }
+    let credenciales: { RUC: string; UsuarioSOL: string; ClaveSOL: string; ClientID: string; ClientSecret: string };
+    try {
+      credenciales = {
+        RUC: conexion.ruc,
+        UsuarioSOL: cryptoService.descifrar(conexion.usuario_sol_encrypted),
+        ClaveSOL: cryptoService.descifrar(conexion.clave_sol_encrypted),
+        ClientID: cryptoService.descifrar(conexion.client_id_encrypted || ''),
+        ClientSecret: cryptoService.descifrar(conexion.client_secret_encrypted || '')
+      };
+    } catch {
+      throw new Error('CREDENCIALES_INVALIDAS: Guarde nuevamente las credenciales SUNAT de esta empresa.');
+    }
+    if (Object.values(credenciales).some(valor => !valor.trim())) {
+      throw new Error('CREDENCIALES_INCOMPLETAS: Configure usuario y clave SOL, Client ID y Client Secret SIRE.');
+    }
+    const periodoSunat = periodo.replace('-', '');
+    const ejecutable = process.env.SIRE_CONNECTOR_BIN || path.resolve('build', `sire-importacion${process.platform === 'win32' ? '.exe' : ''}`);
+    if (descargasSunatActivas.has(empresaId)) throw new Error('SUNAT_DESCARGA_EN_CURSO: Ya hay una descarga de esta empresa en curso.');
+    let salida: string;
+    descargasSunatActivas.add(empresaId);
+    try {
+      salida = await new Promise<string>((resolve, reject) => {
+        const fallo = () => reject(new Error('SUNAT_DESCARGA_FALLIDA: No se pudo ejecutar la descarga. Verifique el conector local y vuelva a intentar.'));
+        const proceso = execFile(ejecutable, [], {
+          windowsHide: true, timeout: 15 * 60 * 1000, maxBuffer: 72 * 1024 * 1024, signal
+        }, (err, stdout) => err ? fallo() : resolve(stdout));
+        proceso.stdin!.on('error', fallo);
+        proceso.stdin!.end(JSON.stringify({ tipo, periodo: periodoSunat, credenciales }));
+      });
+    } finally {
+      descargasSunatActivas.delete(empresaId);
+    }
+    const mensajes: Record<string, string> = {
+      credenciales: 'Credenciales SOL o API SIRE inválidas o vencidas.',
+      red: 'No se pudo establecer la conexión con SUNAT.',
+      gateway_sire: 'SUNAT rechazó el acceso a SIRE. Verifique la habilitación de la aplicación.',
+      sunat_5xx: 'SUNAT no está disponible temporalmente.',
+      sin_registros: 'SUNAT no tiene una propuesta con comprobantes para este período.'
+    };
+    let descarga: { ruc: string; tipo: 'COMPRAS' | 'VENTAS'; periodo: string; nombreArchivo: string; archivoBase64: string };
+    try {
+      const respuesta = JSON.parse(salida);
+      if (respuesta.codigoError) {
+        // El proceso termina en cada descarga; conservar aquí el enfriamiento del conector.
+        if (respuesta.codigoError === 'credenciales') esperaCredencialesSunat.set(empresaId, Date.now() + 15 * 60 * 1000);
+        throw new Error(mensajes[respuesta.codigoError] || 'SUNAT devolvió una respuesta inesperada.');
+      }
+      descarga = z.object({
+        ruc: z.literal(conexion.ruc), tipo: z.literal(tipo), periodo: z.literal(periodoSunat),
+        nombreArchivo: z.string().min(1),
+        archivoBase64: z.string().min(4).max(70 * 1024 * 1024).regex(/^[A-Za-z0-9+/]+={0,2}$/).refine(valor => valor.length % 4 === 0)
+      }).parse(respuesta);
+    } catch (err) {
+      if (err instanceof Error && Object.values(mensajes).includes(err.message)) throw err;
+      throw new Error('SUNAT_RESPUESTA_INVALIDA: La descarga no contiene una propuesta válida para esta empresa y período.');
+    }
+    const archivo = Buffer.from(descarga.archivoBase64, 'base64');
+    if (archivo.length > 50 * 1024 * 1024) throw new Error('SUNAT_ARCHIVO_DEMASIADO_GRANDE');
+    let zip: AdmZip;
+    try {
+      zip = new AdmZip(archivo);
+      if (zip.getEntries().reduce((total, entrada) => total + entrada.header.size, 0) > 50 * 1024 * 1024) throw new Error();
+    } catch {
+      throw new Error('SUNAT_ARCHIVO_INVALIDO: La propuesta debe ser un ZIP válido de hasta 50 MB descomprimidos.');
+    }
+    if (signal?.aborted) throw new Error('DESCARGA_CANCELADA');
+    const nombreArchivo = path.basename(descarga.nombreArchivo);
+    const resultado = await this.analizarArchivoZip(empresaId, tipo, periodo, archivo, nombreArchivo);
+    if (resultado.rucEmisor !== conexion.ruc || resultado.periodo.replace('-', '') !== periodoSunat) {
+      throw new Error('SUNAT_PROPUESTA_INCOMPATIBLE: El contenido no corresponde a la empresa y período solicitados.');
+    }
+    return { ...resultado, archivoBase64: descarga.archivoBase64 };
+  },
+
   /**
    * Obtiene las reglas de mapeo configuradas para la empresa
    */

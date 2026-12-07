@@ -123,11 +123,28 @@ export function convertirArchivoABase64(archivo: File): Promise<string> {
 }
 
 export const sireImportacionApi = {
+  async sincronizarDesdeSunat(
+    empresaId: string,
+    tipo: 'COMPRAS' | 'VENTAS',
+    periodo: string,
+    signal?: AbortSignal
+  ): Promise<{ resultado: ResultadoAnalisisSire; archivo: File }> {
+    const res: any = await apiClient.post(`/empresas/${empresaId}/sire/importar/analizar`, {
+      origen: 'SUNAT', tipo, periodo
+    }, { signal });
+    const { archivoBase64, ...resultado } = res.data;
+    const bytes = Uint8Array.from(atob(archivoBase64), c => c.charCodeAt(0));
+    // Conservar el ZIP permite reanalizar sin repetir la descarga de SUNAT.
+    const archivo = new File([bytes], resultado.nombreArchivo, { type: 'application/zip' });
+    return { resultado, archivo };
+  },
+
   async analizarZip(
     empresaId: string,
     tipo: 'COMPRAS' | 'VENTAS',
     periodo: string,
-    archivo: File
+    archivo: File,
+    signal?: AbortSignal
   ): Promise<ResultadoAnalisisSire> {
     const archivoBase64 = await convertirArchivoABase64(archivo);
     const res: any = await apiClient.post(`/empresas/${empresaId}/sire/importar/analizar`, {
@@ -135,7 +152,7 @@ export const sireImportacionApi = {
       periodo,
       nombreArchivo: archivo.name,
       archivoBase64
-    });
+    }, { signal });
     return res.data;
   },
 
