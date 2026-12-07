@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { SincronizacionLaboralSunat, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
 import { 
   FileText, 
   Plus, 
@@ -59,7 +60,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   });
 
   // Queries
-  const { data: apiHonorarios = [], isLoading } = useHonorarios(empresa.id);
+  const { data: apiHonorarios = [], isLoading, isError: errorHonorarios } = useHonorarios(empresa.id);
   const { data: anexos = [] } = useAnexosList(empresa.id);
 
   // Mutations
@@ -75,6 +76,10 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const [fechaEmision, setFechaEmision] = useState(`${periodo}-15`);
   const [fechaPago, setFechaPago] = useState(`${periodo}-20`);
   const [montoTotal, setMontoTotal] = useState<number>(0);
+  const [moneda,setMoneda]=useState<'PEN'|'USD'>('PEN');
+  const [tipoCambio,setTipoCambio]=useState(1);
+  const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
+  useEffect(()=>{setRevisionSunat(null);setMontoTotal(0);setNumero('');setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
   const [cuentaGasto, setCuentaGasto] = useState('63211');
   const [pctAdmin, setPctAdmin] = useState<number>(60);
   const [pctVentas, setPctVentas] = useState<number>(40);
@@ -89,7 +94,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const topeRetencionParam = 1500.00;
 
   // Cálculo en vivo
-  const retencionCalculada = !suspensionCuarta && montoTotal > topeRetencionParam
+  const retencionCalculada = !suspensionCuarta && montoTotal * (moneda==='USD'?tipoCambio:1) > topeRetencionParam
     ? Number((montoTotal * tasaRetencionParam).toFixed(2))
     : 0;
   const netoPagar = Number((montoTotal - retencionCalculada).toFixed(2));
@@ -108,7 +113,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       return { lineas: [], totalDebe: 0, totalHaber: 0, cuadrado: false, diferencia: 0 };
     }
 
-    const retencion = (!suspensionCuarta && bruto > topeRetencionParam)
+    const retencion = (!suspensionCuarta && bruto * (moneda==='USD'?tipoCambio:1) > topeRetencionParam)
       ? Number((bruto * tasaRetencionParam).toFixed(2))
       : 0;
     const neto = Number((bruto - retencion).toFixed(2));
@@ -197,31 +202,9 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       cuadrado: Math.abs(dif) < 0.001,
       diferencia: dif
     };
-  }, [montoTotal, suspensionCuarta, cuentaGasto, pctAdmin, pctVentas]);
+  }, [montoTotal, suspensionCuarta, cuentaGasto, pctAdmin, pctVentas,moneda,tipoCambio]);
 
-  const items = apiHonorarios.length > 0 ? apiHonorarios : legacyHonorarios.map(h => ({
-    id: h.id,
-    serie: h.numeroRecibo.split('-')[0] || 'E001',
-    numero: h.numeroRecibo.split('-')[1] || '01',
-    proveedorId: 'prv-legacy',
-    proveedorNombre: h.razonSocialEmisor,
-    proveedorRuc: h.rucEmisor,
-    fechaEmision: h.fechaEmision,
-    fechaPago: h.fechaPago,
-    moneda: 'PEN' as const,
-    tipoCambio: 1.0,
-    importeBruto: h.montoTotalHonorario,
-    aplicaRetencion: h.sujetoARetencionRenta,
-    tasaRetencion: 8.00,
-    retencion: h.retencionMonto,
-    netoPagar: h.netoCobrado,
-    suspensionCuarta: false,
-    cuentaGasto: h.cuentaGasto,
-    glosa: h.glosa,
-    estado: 'REGISTRADO' as const,
-    version: 1,
-    origenParametroTasa: 'Parámetro vigente: 8% (Tope S/ 1,500.00)'
-  }));
+  const items = apiHonorarios.filter(h=>h.fechaEmision.startsWith(periodo));
 
   const filtered = items.filter(h => 
     (h.proveedorNombre || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -229,14 +212,14 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     `${h.serie}-${h.numero}`.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const totalBruto = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.importeBruto : 0), 0);
-  const totalRetenciones = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.retencion : 0), 0);
-  const totalNeto = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.netoPagar : 0), 0);
+  const totalBruto = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.importeBruto * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
+  const totalRetenciones = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.retencion * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
+  const totalNeto = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.netoPagar * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
 
   const handleCrear = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!serie || !numero || !proveedorId || montoTotal <= 0) {
-      error('Complete la serie, número correlativo, prestador del servicio y monto mayor a 0.', 'Campos Requeridos');
+    if (!serie || !numero || !proveedorId || montoTotal <= 0 || tipoCambio <= 0) {
+      error('Complete la serie, número correlativo, prestador del servicio y monto y tipo de cambio mayores a 0.', 'Campos Requeridos');
       return;
     }
 
@@ -252,9 +235,11 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
         serie,
         numero,
         fechaEmision,
-        fechaPago,
-        moneda: 'PEN',
-        tipoCambio: 1.0,
+        fechaPago:fechaPago || undefined,
+        moneda,
+        tipoCambio,
+        descargaSunatId:revisionSunat?.id,
+        descargaSunatHash:revisionSunat?.hash,
         importeBruto: montoTotal,
         cuentaGasto: ctaGasto5,
         glosa: glosa || `Honorarios profesionales ${serie}-${numero} - ${proveedor?.razonSocial || ''}`,
@@ -265,6 +250,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       });
 
       setIsModalOpen(false);
+      setRevisionSunat(null);
       setNumero('');
       setMontoTotal(0);
       setGlosa('');
@@ -293,6 +279,18 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
   return (
     <div className="space-y-4 bg-[#FFFFFF] text-[#1D1D1F]">
+      <SincronizacionLaboralSunat empresaId={empresa.id} tipo="HONORARIOS" periodo={periodo} onRevisar={soloResumen ? undefined : r=>{
+        const d=r.datos;setRevisionSunat(r);setActiveSubTab('digitacion');setSerie(d.serie);setNumero(d.numero);
+        setFechaEmision(d.fecha_emision);setFechaPago('');setMontoTotal(d.renta_bruta);setMoneda(d.moneda);setTipoCambio(d.moneda==='PEN'?1:0);
+        setGlosa(d.descripcion);setSuspensionCuarta(false);setNumResolucion('');
+        setProveedorId(anexos.find((a:any)=>a.numeroDocumento===d.nro_doc_emisor)?.id || '');
+      }}/>
+      {revisionSunat && <div className="p-3 border border-black/10 rounded-md text-[12px] space-y-2">
+        <p>Revisión de SUNAT: {revisionSunat.datos.razon_emisor} · RUC {revisionSunat.datos.nro_doc_emisor}. Retención informada: {revisionSunat.datos.moneda} {revisionSunat.datos.impuesto_renta.toFixed(2)}. Confirme prestador, cuenta de gasto y suspensión antes de registrar y contabilizar.</p>
+        <label>Moneda: {moneda}{moneda==='USD' && <> · Tipo de cambio S/ <input aria-label="Tipo de cambio del honorario" type="number" min="0.001" step="0.001" value={tipoCambio || ''} onChange={e=>setTipoCambio(Number(e.target.value))} className="border border-black/10 rounded px-2 py-1 w-24"/></>}</label>
+        <button type="button" className="ml-4 underline" onClick={()=>{setRevisionSunat(null);setNumero('');setMontoTotal(0);setMoneda('PEN');setTipoCambio(1);}}>Volver a digitación manual</button>
+      </div>}
+      {errorHonorarios && <p role="alert" className="text-[12px] text-red-700">No se pudo consultar el registro contable. Revise la conexión antes de confirmar los totales.</p>}
       {/* Top Header & Sub-tabs Switcher */}
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -429,7 +427,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             <div className="bg-black/[0.015] p-3.5 rounded-lg border border-black/[0.08] space-y-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
-                  Importe Total Bruto (S/)
+                  Importe Total Bruto ({moneda})
                 </label>
                 <input
                   type="number"
@@ -473,15 +471,15 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <div className="grid grid-cols-3 gap-2.5 pt-1 text-center text-[12px] font-mono">
                 <div className="p-2.5 bg-[#FFFFFF] rounded-md border border-black/[0.08]">
                   <span className="text-[10.5px] text-[#6E6E73] font-sans block">Total Bruto</span>
-                  <span className="font-semibold text-[#1D1D1F] tabular-nums">S/ {montoTotal.toFixed(2)}</span>
+                  <span className="font-semibold text-[#1D1D1F] tabular-nums">{moneda} {montoTotal.toFixed(2)}</span>
                 </div>
                 <div className="p-2.5 bg-[#FFFFFF] rounded-md border border-black/[0.08]">
                   <span className="text-[10.5px] text-[#6E6E73] font-sans block">Retención 8%</span>
-                  <span className="font-semibold text-[#1D1D1F] tabular-nums">- S/ {retencionCalculada.toFixed(2)}</span>
+                  <span className="font-semibold text-[#1D1D1F] tabular-nums">- {moneda} {retencionCalculada.toFixed(2)}</span>
                 </div>
                 <div className="p-2.5 bg-[#FFFFFF] rounded-md border border-black/[0.08]">
                   <span className="text-[10.5px] text-[#6E6E73] font-sans block">Neto a Pagar</span>
-                  <span className="font-semibold text-[#1D1D1F] tabular-nums">S/ {netoPagar.toFixed(2)}</span>
+                  <span className="font-semibold text-[#1D1D1F] tabular-nums">{moneda} {netoPagar.toFixed(2)}</span>
                 </div>
               </div>
             </div>
@@ -754,13 +752,13 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums">
-                            S/ {h.importeBruto.toFixed(2)}
+                            {h.moneda} {h.importeBruto.toFixed(2)}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#1D1D1F]">
-                            {h.retencion > 0 ? `S/ ${h.retencion.toFixed(2)}` : 'S/ 0.00'}
+                            {h.moneda} {h.retencion.toFixed(2)}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono font-medium tabular-nums text-[#1D1D1F]">
-                            S/ {h.netoPagar.toFixed(2)}
+                            {h.moneda} {h.netoPagar.toFixed(2)}
                           </td>
                           <td className="py-2.5 px-3">
                             <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium border ${
@@ -877,7 +875,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               </div>
 
               <div>
-                <label className="text-[11px] font-medium text-[#6E6E73]">Importe Total Bruto (S/)</label>
+                <label className="text-[11px] font-medium text-[#6E6E73]">Importe Total Bruto ({moneda})</label>
                 <input
                   type="number"
                   step="0.01"
@@ -922,15 +920,15 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <div className="p-3 bg-black/[0.02] rounded-md border border-black/[0.08] space-y-1 text-[12px] font-mono">
                 <div className="flex justify-between text-[#1D1D1F]">
                   <span>Importe Bruto:</span>
-                  <span className="font-medium tabular-nums">S/ {montoTotal.toFixed(2)}</span>
+                  <span className="font-medium tabular-nums">{moneda} {montoTotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-[#6E6E73]">
                   <span>Retención 4ta (8% si &gt; S/ 1,500):</span>
-                  <span className="font-medium tabular-nums text-[#1D1D1F]">- S/ {retencionCalculada.toFixed(2)}</span>
+                  <span className="font-medium tabular-nums text-[#1D1D1F]">- {moneda} {retencionCalculada.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-[#1D1D1F] font-semibold border-t border-black/[0.08] pt-1.5">
                   <span>Neto por Pagar:</span>
-                  <span className="tabular-nums">S/ {netoPagar.toFixed(2)}</span>
+                  <span className="tabular-nums">{moneda} {netoPagar.toFixed(2)}</span>
                 </div>
               </div>
 

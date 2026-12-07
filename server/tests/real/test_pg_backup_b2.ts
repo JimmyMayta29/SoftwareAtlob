@@ -41,7 +41,7 @@ async function ejecutar() {
     // -------------------------------------------------------------------------
     // CRITERIO B2.1: 100% de tablas y archivos incluidos según política aprobada
     // -------------------------------------------------------------------------
-    console.log('--- 1. Verificación de Política Declarativa de Respaldo (98 Tablas, 7 Carpetas) ---');
+    console.log('--- 1. Verificación de Política Declarativa de Respaldo (100 Tablas, 7 Carpetas) ---');
     const { rows: tablasReales } = await client.query<{ table_name: string }>(`
       SELECT table_name FROM information_schema.tables 
       WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
@@ -56,8 +56,9 @@ async function ejecutar() {
     const tablasEmpresa = REGISTRO_DATOS_EMPRESA.filter(t => t.exportar && t.ambito === 'empresa');
     console.log(`✔ Catálogo verificado: ${REGISTRO_DATOS_EMPRESA.length} tablas totales, ${tablasEmpresa.length} tablas exportables por empresa.`);
     console.log(`✔ Estructura de archivos físicos: ${REGISTRO_ARCHIVOS_EMPRESA.length} carpetas declaradas.`);
-    assert.equal(REGISTRO_DATOS_EMPRESA.length, 98, 'Deben registrarse exactamente 98 tablas');
-    assert.equal(tablasEmpresa.length, 74, 'Deben existir 74 tablas exportables de ámbito empresa');
+    assert.equal(REGISTRO_DATOS_EMPRESA.length, 100, 'Deben registrarse exactamente 100 tablas');
+    assert.equal(tablasEmpresa.length, 76, 'Deben existir 76 tablas exportables de ámbito empresa');
+    assert.deepEqual(new Set(REGISTRO_DATOS_EMPRESA.map(t=>t.tabla)),nombresReales,'El catálogo real debe coincidir íntegramente con el registro');
 
     // -------------------------------------------------------------------------
     // Configuración de Datos Operativos para Empresa A y Empresa B
@@ -306,6 +307,10 @@ async function ejecutar() {
           )
         `, [crypto.randomUUID(), empId, concilId, ctaFinId, perId, periodoStr, 'a'.repeat(64)]);
 
+        await client.query(`INSERT INTO sunat_laboral_registros(empresa_id,tipo,periodo,clave,datos,contenido_hash,revision_hash)
+          VALUES($1,'TREGISTRO','','01:87654319','{"nombres":"PRUEBA DE RESPALDO"}', $2,$2)`,[empId,'a'.repeat(64)]);
+        await client.query(`INSERT INTO sunat_laboral_sincronizaciones(empresa_id,tipo,periodo,estado,consultado_en,proxima_consulta,total)
+          VALUES($1,'TREGISTRO','','COMPLETADO',now(),now(),1)`,[empId]);
         await client.query('COMMIT');
         return { perId, ast1Id, ast2Id, cmpId, vtaId };
       } catch (err) {
@@ -445,6 +450,8 @@ async function ejecutar() {
     // 5.2. Simular pérdida catastrófica en Empresa A: Borrar todos sus datos en PostgreSQL y archivos
     console.log('Simulando desastre: eliminando registros de Empresa A en PostgreSQL real...');
     await client.query("SELECT set_config('app.empresa_id', $1, false), set_config('app.current_empresa_id', $1, false), set_config('app.restaurando_backup', 'true', false)", [empresaA_id]);
+    await client.query('DELETE FROM sunat_laboral_registros WHERE empresa_id=$1',[empresaA_id]);
+    await client.query('DELETE FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaA_id]);
     await client.query('DELETE FROM conciliacion_cierres_historial WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM conciliaciones_bancarias WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM conciliacion_plantillas_asiento WHERE empresa_id = $1', [empresaA_id]);
@@ -496,6 +503,9 @@ async function ejecutar() {
 
     // 5.4. Verificar Restauración de Datos en Empresa A
     await client.query("SELECT set_config('app.empresa_id', $1, false), set_config('app.current_empresa_id', $1, false)", [empresaA_id]);
+    const {rows: laboralRestaurado}=await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaA_id]);
+    assert.deepEqual(laboralRestaurado,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
+    assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaA_id])).rows,[{estado:'COMPLETADO',total:1}]);
 
     const { rows: [restauradoA] } = await client.query(`
       SELECT 
@@ -572,6 +582,8 @@ async function ejecutar() {
     assert.equal(estadoPostB.total_ventas, estadoPrevioB.total_ventas, 'Ventas de Empresa B deben ser idénticas');
     assert.equal(Number(estadoPostB.suma_debe), Number(estadoPrevioB.suma_debe), 'Suma Debe de Empresa B no debe haber cambiado');
     assert.equal(Number(estadoPostB.suma_haber), Number(estadoPrevioB.suma_haber), 'Suma Haber de Empresa B no debe haber cambiado');
+    assert.deepEqual((await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaB_id])).rows,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
+    assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaB_id])).rows,[{estado:'COMPLETADO',total:1}]);
     console.log('✔ Aislamiento verificado: Empresa B registró exactamente 0 modificaciones o pérdidas durante la restauración de Empresa A.');
 
     // -------------------------------------------------------------------------
@@ -589,6 +601,8 @@ async function ejecutar() {
     client = await pool.connect();
     console.log('✔ Nueva conexión PostgreSQL establecida tras reinicio.');
     await client.query("SELECT set_config('app.empresa_id', $1, false), set_config('app.current_empresa_id', $1, false)", [empresaA_id]);
+    assert.deepEqual((await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaA_id])).rows,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
+    assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaA_id])).rows,[{estado:'COMPLETADO',total:1}]);
 
     const { rows: [postReinicioA] } = await client.query(`
       SELECT 

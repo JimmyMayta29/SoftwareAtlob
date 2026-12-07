@@ -464,7 +464,7 @@ export interface PlanillaLineaModel {
   centroCosto: string;
   detalleCalculo?: {
     revisado?: boolean;
-    trabajador?: Pick<TrabajadorModel, 'tipoDocumento' | 'numeroDocumento' | 'nombres' | 'apellidos' | 'cargo' | 'fechaIngreso' | 'regimenLaboral' | 'sistemaPensiones' | 'afpAdministradora' | 'afpTipoComision' | 'cuspp'>;
+    trabajador?: Pick<TrabajadorModel, 'tipoDocumento' | 'numeroDocumento' | 'nombres' | 'apellidos' | 'cargo' | 'fechaIngreso' | 'activo' | 'regimenLaboral' | 'sistemaPensiones' | 'afpAdministradora' | 'afpTipoComision' | 'cuspp'>;
     novedades?: Omit<NovedadTrabajadorMes, 'trabajadorId'>;
     construccion?: ReturnType<typeof calcularConstruccionCivil>;
     camposManuales?: string[];
@@ -1832,7 +1832,7 @@ export const planillaService = {
         netoPagar: Money.toNumber(netoPagar),
         centroCosto: trab.centroCosto || 'ADMINISTRACION',
         otrosAportesEmpleador,
-        detalleCalculo: { novedades: novedadesPersistidas, revisado: false, construccion, trabajador: { tipoDocumento: trab.tipoDocumento, numeroDocumento: trab.numeroDocumento, nombres: trab.nombres, apellidos: trab.apellidos, cargo: trab.cargo, fechaIngreso: trab.fechaIngreso, regimenLaboral: trab.regimenLaboral, sistemaPensiones: trab.sistemaPensiones, afpAdministradora: trab.afpAdministradora, afpTipoComision: trab.afpTipoComision, cuspp: trab.cuspp } },
+        detalleCalculo: { novedades: novedadesPersistidas, revisado: false, construccion, trabajador: { tipoDocumento: trab.tipoDocumento, numeroDocumento: trab.numeroDocumento, nombres: trab.nombres, apellidos: trab.apellidos, cargo: trab.cargo, fechaIngreso: trab.fechaIngreso, activo: trab.activo, regimenLaboral: trab.regimenLaboral, sistemaPensiones: trab.sistemaPensiones, afpAdministradora: trab.afpAdministradora, afpTipoComision: trab.afpTipoComision, cuspp: trab.cuspp } },
         proyeccionQuinta
       });
     }

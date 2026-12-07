@@ -30,4 +30,5 @@ export const MIGRATION_FILES = [
   'schema_fase25_conciliacion_v2_cartera_asientos.sql',
   'schema_fase26_conciliacion_v2_cierres.sql',
   'schema_planilla_revision.sql',
+  'schema_sunat_laboral.sql',
 ] as const;

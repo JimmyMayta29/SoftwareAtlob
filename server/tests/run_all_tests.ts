@@ -14,6 +14,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Boleta R08: vista previa y conceptos compartidos con PDF', path: 'src/components/planillas/BoletaPagoR08.test.tsx' },
   { name: 'Sesión del cliente y renovación concurrente', path: 'src/api/session.test.ts' },
   { name: 'Contexto SQL de empresa y usuario', path: 'server/config/database.test.ts' },
   { name: 'Construcción civil y revisión de planilla', path: 'server/services/construccionCivil.test.ts' },

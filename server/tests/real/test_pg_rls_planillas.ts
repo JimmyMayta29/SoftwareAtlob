@@ -163,6 +163,8 @@ async function ejecutarPruebaComportamientoPostgresReal(databaseUrl: string) {
       ON CONFLICT (id) DO NOTHING
     `, [empA]);
     await ownerClient.query('COMMIT');
+    const { probarSunatLaboral }=await import('./probar_sunat_laboral');
+    await probarSunatLaboral(ownerPool,tenantId,usrAdmin);
 
     // 5. Demostración de aislamiento RLS con el mismo rol que usa la aplicación.
     console.log('5. Demostrando aislamiento RLS con contabilidad_app...');

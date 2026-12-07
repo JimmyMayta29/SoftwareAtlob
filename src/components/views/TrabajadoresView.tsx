@@ -1,4 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '../../api/client';
+import { SincronizacionLaboralSunat, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
 import { Plus, Edit3, UserX, Settings, ShieldCheck } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
@@ -46,6 +49,15 @@ export const TrabajadoresView: React.FC = () => {
   const { data: trabajadores = [], isLoading } = useTrabajadores(empresaId);
   const crearMutation = useCrearTrabajador(empresaId);
   const actualizarMutation = useActualizarTrabajador(empresaId);
+  const queryClient=useQueryClient();
+  const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
+  const aplicarSunat=useMutation({mutationFn:async(datos:any)=>{
+    if(!revisionSunat) throw new Error('Seleccione la ficha descargada.');
+    return apiClient.post(`/empresas/${empresaId}/laboral-sunat/registros/${revisionSunat.id}/aplicar`,{hash:revisionSunat.hash,datos});
+  },onSuccess:()=>{
+    queryClient.invalidateQueries({queryKey:['trabajadores',empresaId]});
+    queryClient.invalidateQueries({queryKey:['laboralSunat',empresaId]});
+  }});
 
   const { data: todosParametros = [] } = useParametrosLaborales();
   const guardarParametroMutation = useGuardarParametroLaboral();
@@ -66,6 +78,7 @@ export const TrabajadoresView: React.FC = () => {
   }, [parametrosLaborales]);
 
   const [modalAbierto, setModalAbierto] = useState(false);
+  useEffect(()=>{setModalAbierto(false);setRevisionSunat(null);},[empresaId]);
   const [modoEdicionId, setModoEdicionId] = useState<string | null>(null);
   const [modalBajaAbierto, setModalBajaAbierto] = useState(false);
   const [trabajadorBaja, setTrabajadorBaja] = useState<any | null>(null);
@@ -117,6 +130,7 @@ export const TrabajadoresView: React.FC = () => {
   const [paramHasta, setParamHasta] = useState('');
 
   const abrirNuevo = () => {
+    setRevisionSunat(null);
     setModoEdicionId(null);
     setTipoDocumento('1');
     setNumeroDocumento('');
@@ -145,6 +159,7 @@ export const TrabajadoresView: React.FC = () => {
   };
 
   const abrirEdicion = (t: any) => {
+    setRevisionSunat(null);
     setModoEdicionId(t.id);
     setTipoDocumento(t.tipoDocumento || '1');
     setNumeroDocumento(t.numeroDocumento || '');
@@ -177,7 +192,25 @@ export const TrabajadoresView: React.FC = () => {
     setModalAbierto(true);
   };
 
+  const revisarDesdeSunat = (r: RegistroLaboralSunat) => {
+    const d=r.datos;
+    const existente=trabajadores.find(t=>t.id===r.trabajador_id);
+    if(existente) abrirEdicion(existente); else abrirNuevo();
+    setRevisionSunat(r);
+    setTipoDocumento(d.tip_doc==='01'?'1':d.tip_doc==='04'?'4':'7');
+    setNumeroDocumento(d.num_doc); setNombres(d.nombres); setApellidos(`${d.ape_pat} ${d.ape_mat}`.trim());
+    setFechaIngreso(d.fecha_ingreso || existente?.fechaIngreso || '');
+    if(d.cargo) setCargo(d.cargo);
+    if(!existente) {
+      setSueldoBase(d.sueldo_basico>0?String(d.sueldo_basico):'');
+      if(['INTEGRA','PRIMA','PROFUTURO','HABITAT'].includes(d.regimen_pensionario)) {
+        setSistemaPensiones('AFP'); setAfpAdministradora(d.regimen_pensionario); setCuspp(d.cuspp);
+      }
+    }
+  };
+
   const guardarTrabajador = async () => {
+    if (!(Number(sueldoBase)>0)) { notify('Confirme la remuneración del trabajador antes de guardar.','warning'); return; }
     if (!numeroDocumento.trim() || !nombres.trim() || !apellidos.trim()) {
       notify('Complete Número de documento, Nombres y Apellidos del trabajador', 'warning');
       return;
@@ -199,7 +232,7 @@ export const TrabajadoresView: React.FC = () => {
       fechaFinContrato: fechaFinContrato.trim() || undefined,
       regimenLaboral,
       construccion: regimenLaboral === 'CONSTRUCCION' ? { categoria: categoriaCc, regimenGenericoAfp, sctrSaludProveedor, sctrPensionProveedor, hijosEscolaridad: Number(hijosEscolaridad), sctrSaludPct: Number(sctrSaludPct), sctrPensionPct: Number(sctrPensionPct) } : undefined,
-      sueldoBase: Number(sueldoBase) || rmvActual,
+      sueldoBase: Number(sueldoBase),
       cargasFamiliares: numCargas,
       tieneAsignacionFamiliar: tieneAsignacionFamiliar || numCargas > 0,
       sistemaPensiones,
@@ -215,7 +248,11 @@ export const TrabajadoresView: React.FC = () => {
     };
 
     try {
-      if (modoEdicionId) {
+      if (revisionSunat) {
+        await aplicarSunat.mutateAsync(payload);
+        notify('Ficha SUNAT revisada y aplicada al padrón. Las planillas históricas se conservan.','success');
+        setRevisionSunat(null);
+      } else if (modoEdicionId) {
         await actualizarMutation.mutateAsync({ trabajadorId: modoEdicionId, datos: payload });
         notify(`Ficha de ${payload.apellidos}, ${payload.nombres} actualizada en el padrón local`, 'success');
       } else {
@@ -410,6 +447,7 @@ export const TrabajadoresView: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
+      <div className="p-4 shrink-0"><SincronizacionLaboralSunat empresaId={empresaId} tipo="TREGISTRO" onRevisar={revisarDesdeSunat}/></div>
       <BarraHerramientasLocal
         titulo="Padrón Maestro de Trabajadores (T-Registro SUNAT)"
         subtitulo={`General / MYPE / Construcción civil, ONP/AFP y parámetros vigentes (RMV: S/ ${rmvActual.toFixed(2)})`}
@@ -484,14 +522,19 @@ export const TrabajadoresView: React.FC = () => {
             <button
               type="button"
               onClick={guardarTrabajador}
-              disabled={crearMutation.isPending || actualizarMutation.isPending}
+              disabled={crearMutation.isPending || actualizarMutation.isPending || aplicarSunat.isPending}
               className="py-2 px-4 text-[12px] font-medium bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] rounded-md transition-colors cursor-pointer disabled:opacity-40"
             >
-              {modoEdicionId ? 'Guardar Cambios' : 'Registrar Alta'}
+              {aplicarSunat.isPending ? 'Guardando…' : revisionSunat ? 'Aplicar ficha revisada' : modoEdicionId ? 'Guardar Cambios' : 'Registrar Alta'}
             </button>
           </>
         }
       >
+        {revisionSunat && <div className="mb-4 p-3 bg-black/[0.03] text-[12px] rounded-md">
+          Fuente SUNAT: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
+          Confirme remuneración, régimen laboral y pensión antes de aplicar. La descarga puede omitirlos; se conservan los valores locales existentes.
+          Pensión informada: {revisionSunat.datos.regimen_pensionario || 'Sin dato'} · CUSPP: {revisionSunat.datos.cuspp || 'Sin dato'}.
+        </div>}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-3 text-[12px] text-[#1D1D1F]">
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Tipo Doc. (Tabla 03)</label>

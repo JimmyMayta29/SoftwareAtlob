@@ -4,6 +4,7 @@ import { tesoreriaService } from '../services/tesoreriaService';
 import { conciliacionService } from '../services/conciliacionService';
 import { cajaChicaService } from '../services/cajaChicaService';
 import { honorariosService } from '../services/honorariosService';
+import { laboralSunatService } from '../services/laboralSunatService';
 import { planillaService } from '../services/planillaService';
 import { successResponse, errorResponse } from '../utils/response';
 
@@ -404,6 +405,37 @@ export const tesoreriaPlanillaController = {
   },
 
   // HONORARIOS (4TA CATEGORÍA)
+  async listarLaboralSunat(req: Request, res: Response) {
+    try {
+      const tipo=z.enum(['TREGISTRO','HONORARIOS']).parse(req.params.tipo);
+      return successResponse(res,await laboralSunatService.listar(req.params.id,tipo,String(req.query.periodo || '')));
+    } catch { return errorResponse(res,'No se pudo leer la descarga laboral. Revise el período y la conexión PostgreSQL.'); }
+  },
+  async sincronizarLaboralSunat(req: Request, res: Response) {
+    try {
+      const tipo=z.enum(['TREGISTRO','HONORARIOS']).parse(req.params.tipo);
+      return successResponse(res,await laboralSunatService.sincronizar(req.params.id,tipo,String(req.body.periodo || ''),(req as any).user.id));
+    } catch(err) {
+      const mensajes: Record<string,string>={
+        CAPTCHA_REQUERIDO:'SUNAT solicita CAPTCHA. Ingrese manualmente al portal SOL y vuelva a intentar después de 10 minutos.',
+        CREDENCIALES_RECHAZADAS:'SUNAT rechazó las credenciales SOL. Revise la conexión de la empresa. Reintento disponible en 10 minutos.',
+        NAVEGADOR_NO_ENCONTRADO:'Instale Microsoft Edge o Google Chrome para realizar esta consulta SOL.',
+        CONSULTA_FALLIDA:'No se pudo descargar desde SUNAT. Revise la red, los permisos SOL y vuelva a intentar después de 10 minutos.',
+        RESPUESTA_INVALIDA:'La respuesta SUNAT no pudo validarse. Se conservaron los datos anteriores.',
+        RESPUESTA_DUPLICADA:'SUNAT devolvió documentos repetidos. Se conservaron los datos anteriores.'
+      };
+      const codigo=err instanceof Error ? err.message : '';
+      return errorResponse(res,mensajes[codigo] || (/^(CONSULTA_EN_ESPERA|CONEXION_REAL_REQUERIDA|CREDENCIALES_NO_DISPONIBLES|PERIODO_INVALIDO|POSTGRESQL_REQUERIDO)/.test(codigo) ? codigo : 'No se pudo completar la descarga SUNAT.'));
+    }
+  },
+  async aplicarTrabajadorSunat(req: Request, res: Response) {
+    try {
+      const data=trabajadorSchema.parse(req.body.datos);
+      const hash=z.string().regex(/^[a-f0-9]{64}$/).parse(req.body.hash);
+      const id=z.string().uuid().parse(req.params.registroId);
+      return successResponse(res,await laboralSunatService.aplicarTrabajador(req.params.id,id,hash,data,(req as any).user.id));
+    } catch(err) { return errorResponse(res,err instanceof Error ? err.message : 'No se pudo aplicar la ficha revisada.'); }
+  },
   async listarHonorarios(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
@@ -425,7 +457,12 @@ export const tesoreriaPlanillaController = {
       const empresaId = req.params.id;
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const data = reciboHonorarioSchema.parse(req.body);
-      const recibo = await honorariosService.registrarRecibo(empresaId, data as any, userId);
+      const registroId=req.body.descargaSunatId ? z.string().uuid().parse(req.body.descargaSunatId) : undefined;
+      const recibo = registroId ? await laboralSunatService.conRevisionExclusiva(empresaId,registroId,userId,async()=>{
+        const retencionEsperada=await laboralSunatService.validarHonorario(empresaId,
+          registroId,z.string().regex(/^[a-f0-9]{64}$/).parse(req.body.descargaSunatHash),data);
+        return honorariosService.registrarRecibo(empresaId,{...data,retencionEsperada} as any,userId);
+      }) : await honorariosService.registrarRecibo(empresaId,data as any,userId);
       return successResponse(res, recibo, 'Recibo por honorarios registrado y contabilizado', 201);
     } catch (err: any) {
       return errorResponse(res, err.message);

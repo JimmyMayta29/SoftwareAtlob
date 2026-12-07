@@ -68,7 +68,6 @@ export const honorariosService = {
     estado?: string;
   }): Promise<ReciboHonorarioModel[]> {
     if (db.isPostgresConnected()) {
-      try {
         let sql = `
           SELECT r.*, a.razon_social as prov_nombre, a.numero_documento as prov_ruc
           FROM recibos_honorarios r
@@ -95,7 +94,6 @@ export const honorariosService = {
         }
         sql += ' ORDER BY r.fecha_emision DESC';
         const res = await db.query(sql, params);
-        if (res.rows.length > 0) {
           return res.rows.map(row => ({
             id: String(row.id),
             empresaId: String(row.empresa_id),
@@ -125,10 +123,6 @@ export const honorariosService = {
             cuentaPorPagarId: row.cuenta_por_pagar_id ? String(row.cuenta_por_pagar_id) : undefined,
             version: Number(row.version || 1)
           }));
-        }
-      } catch {
-        // fallback a memoria
-      }
     }
 
     let items = HONORARIOS_MEMORIA.filter(h => h.empresaId === empresaId);
@@ -156,6 +150,7 @@ export const honorariosService = {
       moneda?: 'PEN' | 'USD';
       tipoCambio?: number;
       importeBruto: number;
+      retencionEsperada?: number;
       cuentaGasto?: string;
       glosa?: string;
       suspensionCuarta?: boolean;
@@ -192,12 +187,15 @@ export const honorariosService = {
     if (tieneSuspensionValida) {
       retencion = Money.create(0);
       aplicaRetencion = false;
-    } else if (bruto.greaterThan(topeMonto)) {
+    } else if (bruto.times(datos.moneda === 'USD' ? datos.tipoCambio || 1 : 1).greaterThan(topeMonto)) {
       retencion = Money.round(bruto.times(tasaRetencionDecimal));
       aplicaRetencion = true;
     }
 
     const neto = Money.sub(bruto, retencion);
+    if(datos.retencionEsperada!==undefined && Math.round(Money.toNumber(retencion)*100)!==Math.round(datos.retencionEsperada*100)) {
+      throw new Error('RETENCION_DIFIERE: La retención calculada difiere de SUNAT. Revise el tipo de cambio y la suspensión de cuarta antes de contabilizar.');
+    }
 
     // 3. Generar Asiento Contable a través de ContabilizacionService y AsientoService
     const propuesta = await contabilizacionService.generar(empresaId, 'HONORARIO', {

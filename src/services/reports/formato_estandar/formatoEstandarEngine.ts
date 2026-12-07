@@ -2889,6 +2889,12 @@ export function exportarResumenPdt621EstandarPdf(params: Pdt621ResumenPdfParams)
  * En Formato estándar Atlob (monocromo / corporativo limpio).
  */
 export interface BoletaPagoPdfItem {
+  tipoDocumento?: string;
+  situacionLaboral?: string;
+  diasSubsidiados?: number;
+  diasSuspensionPerfecta?: number;
+  otrosEmpleadoresQuinta?: boolean;
+  domiciliado?: boolean;
   detalleConstruccion?: Record<string, number>;
   otrosDescuentos?: number;
   trabajadorNombre: string;
@@ -2926,93 +2932,12 @@ export interface BoletaPagoPdfItem {
   netoPagar: number;
 }
 
-function renderizarBoletaEnPagina(
-  doc: jsPDF,
-  empresa: { ruc: string; razonSocial: string; regimenTributario?: string },
-  periodo: string,
-  boleta: BoletaPagoPdfItem,
-  offsetY: number = 10
-): void {
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const marginX = 12;
+export function totalAportesBoleta(boleta: BoletaPagoPdfItem): number {
+  const cc=boleta.detalleConstruccion;
+  return boleta.aporteEssalud + (cc ? cc.sctrSalud + cc.sctrPension + cc.fondoCapacitacion + (cc.afpComplementarioEmpleador || 0) : 0);
+}
 
-  // Cabecera Empleador y Título Oficial D.S. 001-98-TR / D.S. 009-2011-TR
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  const nombreEmpresa = doc.splitTextToSize(empresa.razonSocial.toUpperCase(), pageWidth - marginX * 2 - 56);
-  doc.text(nombreEmpresa, marginX, offsetY);
-  const yIdentificacion = offsetY + nombreEmpresa.length * 4;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.text(`R.U.C.: ${empresa.ruc}`, marginX, yIdentificacion);
-  doc.text('Formato estándar Atlob - D.S. N° 001-98-TR / D.S. N° 009-2011-TR', marginX, yIdentificacion + 4);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('BOLETA DE PAGO DE REMUNERACIONES', pageWidth / 2, yIdentificacion + 11, { align: 'center' });
-  doc.setFontSize(8);
-  doc.text(`PERÍODO DE PAGO: ${periodo}`, pageWidth / 2, yIdentificacion + 16, { align: 'center' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.text('MONEDA: SOLES (S/)', pageWidth - marginX, offsetY, { align: 'right' });
-  doc.text(`C. COSTO: ${boleta.centroCosto || 'ADMINISTRACION'}`, pageWidth - marginX, offsetY + 4, { align: 'right' });
-  doc.setLineWidth(0.3);
-  doc.line(marginX, yIdentificacion + 20, pageWidth - marginX, yIdentificacion + 20);
-
-  const yDatos = yIdentificacion + 24;
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'bold');
-  doc.text('TRABAJADOR:', marginX, yDatos);
-  doc.setFont('helvetica', 'normal');
-  doc.text(boleta.trabajadorNombre.toUpperCase(), marginX + 24, yDatos);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('DOC. IDENTIDAD:', pageWidth / 2 + 10, yDatos);
-  doc.setFont('helvetica', 'normal');
-  doc.text(boleta.trabajadorDocumento, pageWidth / 2 + 36, yDatos);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('CARGO / OCUP.:', marginX, yDatos + 4.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text((boleta.cargo || 'COLABORADOR').toUpperCase(), marginX + 24, yDatos + 4.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('F. INGRESO:', pageWidth / 2 + 10, yDatos + 4.5);
-  doc.setFont('helvetica', 'normal');
-  doc.text(boleta.fechaIngreso || '-', pageWidth / 2 + 36, yDatos + 4.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('SIST. PENSIÓN:', marginX, yDatos + 9);
-  doc.setFont('helvetica', 'normal');
-  const pensionTexto =
-    boleta.sistemaPensiones === 'AFP'
-      ? `AFP ${boleta.afpAdministradora || ''} (${boleta.afpTipoComision || 'FLUJO'}) — CUSPP: ${boleta.cuspp || '-'}`
-      : 'ONP - D.L. 19990 (13%)';
-  doc.text(pensionTexto, marginX + 24, yDatos + 9);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('RÉGIMEN LAB.:', pageWidth / 2 + 10, yDatos + 9);
-  doc.setFont('helvetica', 'normal');
-  doc.text(boleta.regimenLaboral || 'GENERAL (D.L. 728)', pageWidth / 2 + 36, yDatos + 9);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('JORNADA MES:', marginX, yDatos + 13.5);
-  doc.setFont('helvetica', 'normal');
-  const hExtras = (boleta.horasExtras25 || 0) + (boleta.horasExtras35 || 0);
-  doc.text(
-    `${boleta.diasTrabajados} días lab. | ${boleta.diasFaltas || 0} faltas | ${boleta.horasOrdinarias} hrs ord. | ${hExtras} hrs extras`,
-    marginX + 24,
-    yDatos + 13.5
-  );
-
-  if (boleta.bancoSueldo || boleta.cuentaBancoSueldo) {
-    doc.setFont('helvetica', 'bold');
-    doc.text('ABONO BANCO:', pageWidth / 2 + 10, yDatos + 13.5);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`${boleta.bancoSueldo || ''} ${boleta.cuentaBancoSueldo || ''}`.trim(), pageWidth / 2 + 36, yDatos + 13.5);
-  }
-
+export function construirConceptosBoleta(boleta: BoletaPagoPdfItem): string[][] {
   // Construcción de filas de Conceptos PLAME
   const filasConceptos: string[][] = [];
   filasConceptos.push([
@@ -3165,67 +3090,85 @@ function renderizarBoletaEnPagina(
     ]);
   }
 
-  autoTable(doc, {
-    startY: yDatos + 17,
-    margin: { left: marginX, right: marginX },
-    head: [[
-      'CÓD. PLAME',
-      'CONCEPTO REMUNERATIVO / DESCUENTO / APORTE',
-      'INGRESOS (S/)',
-      'DESCUENTOS (S/)',
-      'APORTES EMP. (S/)'
-    ]],
-    body: filasConceptos,
-    foot: [[
-      '',
-      'TOTALES BOLETA DE PAGO',
-      formatearImporteEstandar(boleta.totalRemuneracion),
-      formatearImporteEstandar(boleta.totalDescuentos),
-      formatearImporteEstandar(boleta.aporteEssalud + (cc ? cc.sctrSalud + cc.sctrPension + cc.fondoCapacitacion + (cc.afpComplementarioEmpleador || 0) : 0))
-    ]],
-    theme: 'plain',
-    styles: {
-      font: 'helvetica',
-      fontSize: 7.5,
-      cellPadding: 1.4,
-      textColor: [0, 0, 0],
-      lineColor: [180, 180, 180],
-      lineWidth: 0.1
-    },
-    headStyles: {
-      fontStyle: 'bold',
-      fillColor: [235, 238, 242],
-      textColor: [0, 0, 0],
-      lineColor: [0, 0, 0],
-      lineWidth: 0.25
-    },
-    footStyles: {
-      fontStyle: 'bold',
-      fillColor: [243, 244, 246],
-      textColor: [0, 0, 0],
-      lineColor: [0, 0, 0],
-      lineWidth: 0.25
-    },
-    columnStyles: {
-      0: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
-      1: { cellWidth: 86 },
-      2: { cellWidth: 26, halign: 'right' },
-      3: { cellWidth: 26, halign: 'right' },
-      4: { cellWidth: 26, halign: 'right' }
-    }
+  return filasConceptos;
+}
+
+function renderizarBoletaEnPagina(
+  doc: jsPDF,
+  empresa: { ruc: string; razonSocial: string; regimenTributario?: string },
+  periodo: string,
+  boleta: BoletaPagoPdfItem,
+  offsetY: number = 10
+): void {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const marginX = 12;
+
+  const ancho = pageWidth - marginX * 2;
+  doc.setTextColor(29,29,31);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  const nombre = doc.splitTextToSize(empresa.razonSocial.toUpperCase(), ancho - 45);
+  doc.text(nombre,marginX,offsetY);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8);
+  const y = offsetY + nombre.length * 4;
+  doc.text(`RUC ${empresa.ruc}`,marginX,y);
+  doc.text(`PERÍODO: ${periodo.slice(5,7)}/${periodo.slice(0,4)}`,pageWidth-marginX,offsetY,{align:'right'});
+  doc.text('MONEDA: SOLES (S/)',pageWidth-marginX,offsetY+5,{align:'right'});
+  doc.setFont('helvetica','bold'); doc.setFontSize(9);
+  doc.text('R08: TRABAJADOR - DATOS DE BOLETA DE PAGO',pageWidth/2,y+9,{align:'center'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(7);
+  doc.text('PDT PLAME 0601 · Formato estándar ATLOB',pageWidth/2,y+13,{align:'center'});
+  const pension = boleta.sistemaPensiones==='AFP' ? `AFP ${boleta.afpAdministradora || ''}` : 'ONP - D.L. 19990';
+  const horasMinutos=(horas:number) => { const m=Math.round(horas*60); return [`${Math.floor(m/60)} h`,`${m%60} m`]; };
+  const jornada=horasMinutos(boleta.horasOrdinarias),sobretiempo=horasMinutos((boleta.horasExtras25 || 0)+(boleta.horasExtras35 || 0));
+  const motivos=[boleta.diasFaltas?`07 - Inasistencias (${boleta.diasFaltas} días)`:null,boleta.diasSuspensionPerfecta?`05 - Suspensión perfecta (${boleta.diasSuspensionPerfecta} días)`:null].filter(Boolean);
+  const documento=({'1':'DNI','01':'DNI','4':'CE','04':'CE','7':'PAS','07':'PAS'} as Record<string,string>)[boleta.tipoDocumento || ''] || 'DOC.';
+  const cab = (text: string, span=1) => ({content:text,colSpan:span,styles:{fillColor:[244,244,245] as [number,number,number],fontStyle:'bold' as const}});
+  const valor = (text: string, span=1) => ({content:text,colSpan:span});
+  autoTable(doc,{
+    startY:y+17,margin:{left:marginX,right:marginX},theme:'grid',
+    styles:{fontSize:7,cellPadding:1.3,textColor:[29,29,31],lineColor:[190,190,193],lineWidth:0.15},
+    columnStyles:Object.fromEntries(Array.from({length:8},(_,i)=>[i,{cellWidth:ancho/8}])),
+    body:[
+      [cab('DOCUMENTO DE IDENTIDAD',2),cab('APELLIDOS Y NOMBRES',4),cab('SITUACIÓN',2)],
+      [valor(`${documento} ${boleta.trabajadorDocumento}`,2),valor(boleta.trabajadorNombre.toUpperCase(),4),valor(boleta.situacionLaboral || 'No consignada',2)],
+      [cab('FECHA DE INGRESO',2),cab('TIPO / RÉGIMEN LABORAL',2),cab('RÉGIMEN PENSIONARIO',2),cab('CUSPP',2)],
+      [valor(boleta.fechaIngreso || '-',2),valor(boleta.regimenLaboral || '-',2),valor(pension,2),valor(boleta.cuspp || '-',2)],
+      [cab('DÍAS LAB.'),cab('DÍAS NO LAB.'),cab('DÍAS SUBS.'),cab('CONDICIÓN'),cab('JORNADA ORDINARIA\n(HRS / MIN)',2),cab('SOBRETIEMPO\n(HRS / MIN)',2)],
+      [valor(String(boleta.diasTrabajados)),valor(String((boleta.diasFaltas || 0)+(boleta.diasSuspensionPerfecta || 0))),valor(boleta.diasSubsidiados===undefined?'-':String(boleta.diasSubsidiados)),valor(boleta.domiciliado===undefined?'-':boleta.domiciliado?'Domiciliado':'No domiciliado'),valor(jornada[0]),valor(jornada[1]),valor(sobretiempo[0]),valor(sobretiempo[1])],
+      [cab('MOTIVO DE SUSPENSIÓN DE LABORES (TIPO / MOTIVO / N.º DÍAS)',6),cab('OTROS EMPLEADORES 5TA',2)],
+      [valor(motivos.join(' · ') || 'Sin suspensiones registradas',6),valor(boleta.otrosEmpleadoresQuinta===undefined?'-':boleta.otrosEmpleadoresQuinta?'Sí tiene':'No tiene',2)],
+    ]
   });
+  const yDatos = (doc as any).lastAutoTable.finalY;
 
-  const finalY = ((doc as any).lastAutoTable?.finalY || yDatos + 60) + 5;
-  doc.setFillColor(235, 238, 242);
-  doc.rect(marginX, finalY, pageWidth - marginX * 2, 8, 'F');
-  doc.setDrawColor(0, 0, 0);
-  doc.setLineWidth(0.25);
-  doc.rect(marginX, finalY, pageWidth - marginX * 2, 8, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.text('NETO A PAGAR AL TRABAJADOR:', marginX + 4, finalY + 5.5);
-  doc.text(`S/ ${formatearImporteEstandar(boleta.netoPagar)}`, pageWidth - marginX - 4, finalY + 5.5, { align: 'right' });
+  const filasConceptos=construirConceptosBoleta(boleta);
+  const ingresos=filasConceptos.filter(f=>f[2]);
+  const aportesTrabajador=filasConceptos.filter(f=>f[3] && ['0601','0606','0607','0608','0611'].includes(f[0]));
+  const descuentos=filasConceptos.filter(f=>f[3] && !aportesTrabajador.includes(f));
+  const empleador=filasConceptos.filter(f=>f[4]);
+  const bloque=(texto:string)=>[{content:texto,colSpan:5,styles:{fontStyle:'bold' as const,fillColor:[244,244,245] as [number,number,number]}}];
+  const estilos={font:'helvetica',fontSize:7,cellPadding:1.1,textColor:[29,29,31] as [number,number,number],lineColor:[190,190,193] as [number,number,number],lineWidth:0.12};
+  autoTable(doc, {
+    startY:yDatos+4,margin:{left:marginX,right:marginX,bottom:20},theme:'grid',styles:estilos,
+    head:[['Código','Conceptos','Ingresos S/.','Descuentos S/.','Neto S/.']],
+    headStyles:{fontStyle:'bold',fillColor:[29,29,31],textColor:[255,255,255]},
+    body:[bloque('Ingresos'),...ingresos.map(f=>[f[0],f[1],f[2],'','']),
+      bloque('Descuentos'),...descuentos.map(f=>[f[0],f[1],'',f[3],'']),
+      bloque('Aportes del trabajador'),...aportesTrabajador.map(f=>[f[0],f[1],'',f[3],''])],
+    foot:[['','NETO A PAGAR',formatearImporteEstandar(boleta.totalRemuneracion),formatearImporteEstandar(boleta.totalDescuentos),formatearImporteEstandar(boleta.netoPagar)]],
+    footStyles:{fillColor:[244,244,245],textColor:[29,29,31],fontStyle:'bold'},showFoot:'lastPage',
+    columnStyles:{0:{cellWidth:16,halign:'center'},1:{cellWidth:92},2:{cellWidth:26,halign:'right'},3:{cellWidth:26,halign:'right'},4:{cellWidth:26,halign:'right'}}
+  });
+  autoTable(doc,{
+    startY:(doc as any).lastAutoTable.finalY+4,margin:{left:marginX,right:marginX,bottom:20},theme:'grid',styles:estilos,
+    head:[['Código','Aportes del empleador','Importe S/.']],headStyles:{fillColor:[244,244,245],textColor:[29,29,31]},
+    body:empleador.map(f=>[f[0],f[1],f[4]]),
+    foot:[['','TOTAL APORTES DEL EMPLEADOR',formatearImporteEstandar(totalAportesBoleta(boleta))]],
+    footStyles:{fillColor:[244,244,245],textColor:[29,29,31]},showFoot:'lastPage',
+    columnStyles:{0:{cellWidth:16,halign:'center'},1:{cellWidth:144},2:{cellWidth:26,halign:'right'}}
+  });
+  let finalY = (doc as any).lastAutoTable.finalY;
+  if(finalY+34>doc.internal.pageSize.getHeight()-12){doc.addPage();finalY=12;}
 
   // Líneas de firma Empleador / Trabajador
   const yFirma = finalY + 24;

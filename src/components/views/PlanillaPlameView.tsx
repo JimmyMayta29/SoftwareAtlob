@@ -459,11 +459,15 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
     const ficha = l.detalleCalculo?.trabajador || trab;
     return {
+      tipoDocumento:ficha?.tipoDocumento,
+      situacionLaboral:ficha?.activo===undefined ? undefined : ficha.activo ? 'ACTIVO O SUBSIDIADO' : 'BAJA / CESADO',
+      diasSubsidiados:l.detalleCalculo?.novedades?.diasSubsidiados,
+      diasSuspensionPerfecta:l.detalleCalculo?.novedades?.diasSuspensionPerfecta,
       trabajadorNombre: l.trabajadorNombre,
       trabajadorDocumento: l.trabajadorDocumento,
       cargo: ficha?.cargo || l.trabajadorCargo || 'COLABORADOR',
       regimenLaboral: ficha?.regimenLaboral || l.regimenLaboral || 'GENERAL',
-      fechaIngreso: ficha?.fechaIngreso || '2024-01-01',
+      fechaIngreso: ficha?.fechaIngreso,
       cuspp: ficha?.cuspp || l.cuspp,
       sistemaPensiones: l.sistemaPensiones,
       afpAdministradora: ficha?.afpAdministradora || l.afpAdministradora,
@@ -473,7 +477,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       cuentaBancoSueldo: trab?.cuentaBancoSueldo,
       diasTrabajados: l.diasTrabajados ?? l.diasLaborados ?? 30,
       diasFaltas: l.diasFaltas || 0,
-      horasOrdinarias: l.horasOrdinarias || 240,
+      horasOrdinarias: l.horasOrdinarias ?? 0,
       horasExtras25: l.horasExtras25 || 0,
       horasExtras35: l.horasExtras35 || 0,
       sueldoBasico: l.sueldoBasico || 0,

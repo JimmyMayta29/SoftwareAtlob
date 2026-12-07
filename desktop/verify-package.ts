@@ -19,6 +19,7 @@ const required = new Set([
   ...MIGRATION_FILES.map(name => generated + name),
   generated + 'server.mjs',
   generated + 'sire-importacion.exe',
+  generated + 'laboral-sunat.exe',
   generated + 'dist/index.html',
 ]);
 const assets = new Set([...extensionesEscaneables, '.woff', '.woff2', '.png', '.jpg', '.jpeg', '.webp', '.ico']);
