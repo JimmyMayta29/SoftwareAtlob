@@ -102,7 +102,7 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
         <div className="min-w-0">
           <div className="truncate font-medium">{r.nombreArchivo}</div>
           {r.bancoPerfilCodigo && (
-            <div className="text-[10px] font-mono text-[#4B5563]">
+            <div className="text-[10px] font-mono text-[#6E6E73]">
               Perfil: {r.bancoPerfilCodigo}
             </div>
           )}
@@ -138,8 +138,8 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
       align: 'center',
       render: (r) => (
         <span className="font-mono text-[11px] tabular-nums">
-          <strong className="text-[#111827]">{r.filasNuevas}</strong> /{' '}
-          <span className="text-[#4B5563]">{r.filasDuplicadas}</span>
+          <strong className="text-[#1D1D1F]">{r.filasNuevas}</strong> /{' '}
+          <span className="text-[#6E6E73]">{r.filasDuplicadas}</span>
         </span>
       ),
     },
@@ -150,7 +150,7 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
       align: 'right',
       numeric: true,
       render: (r) => (
-        <span className="font-mono text-[11px] text-[#111827] tabular-nums">
+        <span className="font-mono text-[11px] text-[#1D1D1F] tabular-nums">
           {formatearDecimal(r.saldoInicial, moneda)} → {formatearDecimal(r.saldoFinal, moneda)}
         </span>
       ),
@@ -162,9 +162,9 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
       align: 'center',
       render: (r) => (
         <span
-          className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold border rounded-none bg-[#FFFFFF] ${
+          className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold border rounded-md bg-[#FFFFFF] ${
             r.estado === 'ACTIVO'
-              ? 'text-[#111827] border-[#111827]'
+              ? 'text-[#1D1D1F] border-black/[0.10]'
               : 'text-[#B91C1C] border-[#B91C1C]'
           }`}
         >
@@ -192,13 +192,13 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
                 ? 'Revertir lote importado'
                 : 'Requiere rol ADMINISTRADOR o CONTADOR'
             }
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] border border-[#111827] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed rounded-none"
+            className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#B91C1C] border border-black/[0.10] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed rounded-md"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Revertir</span>
           </button>
         ) : (
-          <span className="text-[10px] text-[#4B5563]">Revertido</span>
+          <span className="text-[10px] text-[#6E6E73]">Revertido</span>
         ),
     },
   ];
@@ -216,7 +216,7 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
         <button
           type="button"
           onClick={onCerrar}
-          className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+          className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer rounded-md"
         >
           Cerrar
         </button>
@@ -226,11 +226,11 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
         {loteARevertir && (
           <form
             onSubmit={handleConfirmarReversion}
-            className="p-3 bg-[#FFFFFF] border border-[#B91C1C] space-y-2 rounded-none"
+            className="p-3 bg-[#FFFFFF] border border-[#B91C1C] space-y-2 rounded-md"
           >
             <div className="flex items-start gap-2 text-[#B91C1C]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <div className="text-[11px] text-[#111827]">
+              <div className="text-[11px] text-[#1D1D1F]">
                 <strong className="text-[#B91C1C]">Confirmar Reversión de Lote:</strong>{' '}
                 {loteARevertir.nombreArchivo} ({loteARevertir.filasNuevas} líneas nuevas). Se
                 eliminarán las partidas no conciliadas del lote y se dejará traza en auditoría.
@@ -243,7 +243,7 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
 
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[260px]">
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Motivo obligatorio de reversión (mín. 5 caracteres) *
                 </label>
                 <input
@@ -254,14 +254,14 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
                   value={motivoReversion}
                   onChange={(e) => setMotivoReversion(e.target.value)}
                   placeholder="Ej. Archivo importado con periodo o cuenta incorrecta..."
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setLoteARevertir(null)}
-                className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+                className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer rounded-md"
               >
                 Cancelar
               </button>
@@ -269,7 +269,7 @@ export const HistorialImportacionesModal: React.FC<HistorialImportacionesModalPr
               <button
                 type="submit"
                 disabled={revertirMutation.isPending || motivoReversion.trim().length < 5}
-                className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#B91C1C] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#B91C1C] border border-black/[0.10] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{revertirMutation.isPending ? 'Revirtiendo...' : 'Confirmar Reversión'}</span>

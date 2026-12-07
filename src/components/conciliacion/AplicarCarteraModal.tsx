@@ -90,9 +90,9 @@ function parsearDecimalNoNegativoTexto(texto: string): Decimal | null {
 }
 
 function badgeScoreClase(score: number): string {
-  if (score >= 0.75) return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
-  if (score >= 0.45) return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
-  return 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]';
+  if (score >= 0.75) return 'bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10]';
+  if (score >= 0.45) return 'bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10]';
+  return 'bg-[#FFFFFF] text-[#6E6E73] border-black/[0.10]';
 }
 
 export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
@@ -480,7 +480,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
             type="button"
             onClick={onCerrar}
             disabled={aplicarMutation.isPending}
-            className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+            className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer rounded-md"
           >
             Cancelar
           </button>
@@ -488,7 +488,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
             type="submit"
             form="form-aplicar-cartera-v2"
             disabled={!puedeConfirmar}
-            className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none"
+            className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-md"
           >
             <FileCheck2 className="w-3.5 h-3.5" />
             <span>
@@ -503,42 +503,42 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
       {linea && (
         <form id="form-aplicar-cartera-v2" onSubmit={handleConfirmar} className="space-y-3">
           {/* Resumen de la partida del extracto */}
-          <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none">
+          <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-md">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] text-[#111827] border-[#111827] rounded-none">
+                <span className="px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10] rounded-md">
                   {esAbono ? 'ABONO · COBRANZA CxC' : 'CARGO · PAGO CxP'}
                 </span>
-                <span className="font-mono text-[11px] text-[#4B5563]">{linea.fecha}</span>
+                <span className="font-mono text-[11px] text-[#6E6E73]">{linea.fecha}</span>
                 {linea.referencia && (
-                  <span className="font-mono text-[11px] text-[#111827]">
+                  <span className="font-mono text-[11px] text-[#1D1D1F]">
                     Ref: {linea.referencia}
                   </span>
                 )}
                 {linea.rucExtraido && (
-                  <span className="font-mono text-[11px] text-[#4B5563]">
+                  <span className="font-mono text-[11px] text-[#6E6E73]">
                     RUC: {linea.rucExtraido}
                   </span>
                 )}
                 {linea.docExtraido && (
-                  <span className="font-mono text-[11px] text-[#111827] font-bold">
+                  <span className="font-mono text-[11px] text-[#1D1D1F] font-bold">
                     Doc: {linea.docExtraido}
                   </span>
                 )}
               </div>
-              <div className="mt-1 font-medium text-[#111827]">{linea.descripcion}</div>
+              <div className="mt-1 font-medium text-[#1D1D1F]">{linea.descripcion}</div>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-[10px] text-[#4B5563] uppercase">Importe Extracto</div>
-              <div className="font-mono font-bold text-[14px] text-[#111827] tabular-nums">
+              <div className="text-[10px] text-[#6E6E73] uppercase">Importe Extracto</div>
+              <div className="font-mono font-bold text-[14px] text-[#1D1D1F] tabular-nums">
                 {formatearMonedaExacta(linea.monto, moneda)}
               </div>
             </div>
           </div>
 
           {observacionPrevia && (
-            <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] flex items-start gap-2 rounded-none">
-              <AlertTriangle className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
+            <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] flex items-start gap-2 rounded-md">
+              <AlertTriangle className="w-4 h-4 text-[#1D1D1F] shrink-0 mt-0.5" />
               <span>
                 Esta partida tiene observación de conciliación previa ({observacionPrevia}).
                 Verifique en Libros si ya existe un movimiento o asiento registrado antes de crear
@@ -548,17 +548,17 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
           )}
 
           {errorValidacion && (
-            <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-start gap-2 rounded-none">
+            <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-start gap-2 rounded-md">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorValidacion}</span>
             </div>
           )}
 
           {/* Selector de Caso Peruano */}
-          <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none">
+          <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] space-y-2.5 rounded-md">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end">
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Tipo de Operación / Caso Peruano
                 </label>
                 <select
@@ -566,7 +566,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   onChange={(e) =>
                     handleCambiarTipoOperacion(e.target.value as TipoOperacionCarteraEspecialV2)
                   }
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 >
                   {TIPOS_OPERACION_CARTERA_ESPECIAL_V2.map((op) => {
                     const disabled = op === 'COMISION_POS' && !esAbono;
@@ -581,7 +581,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Medio de Pago SUNAT
                 </label>
                 <select
@@ -593,7 +593,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                       setEsDepositoCheque(esAbono);
                     }
                   }}
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 >
                   <option value="003">003 - Transferencia de fondos</option>
                   <option value="001">001 - Depósito en cuenta</option>
@@ -607,7 +607,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
               <div className="flex flex-wrap items-center gap-3 pb-1">
                 {tipoOperacionEspecial === 'DETRACCION_SPOT' && (
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#111827] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1D1D1F] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={modoOtroPeruano}
@@ -619,7 +619,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                 )}
 
                 {!modoOtroPeruano && (
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#111827] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1D1D1F] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={esAnticipo}
@@ -634,9 +634,9 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
             {/* Campos condicionales: RETENCION_IGV */}
             {tipoOperacionEspecial === 'RETENCION_IGV' && (
-              <div className="p-2 bg-[#FFFFFF] border border-[#111827] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end text-[11px] rounded-none">
+              <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end text-[11px] rounded-md">
                 <div>
-                  <label className="block font-bold text-[#111827] mb-1">% Retención IGV</label>
+                  <label className="block font-bold text-[#1D1D1F] mb-1">% Retención IGV</label>
                   <input
                     type="number"
                     min={0}
@@ -644,11 +644,11 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                     step={0.5}
                     value={porcentajeRetencion}
                     onChange={(e) => setPorcentajeRetencion(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-right tabular-nums focus:outline-none rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono text-right tabular-nums focus:outline-none rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#111827] mb-1">
+                  <label className="block font-bold text-[#1D1D1F] mb-1">
                     Monto Retención ({moneda})
                   </label>
                   <input
@@ -656,20 +656,20 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                     inputMode="decimal"
                     value={montoRetencionInput}
                     onChange={(e) => setMontoRetencionInput(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-right tabular-nums focus:outline-none rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono text-right tabular-nums focus:outline-none rounded-md"
                   />
                 </div>
                 <div>
                   <button
                     type="button"
                     onClick={handleCalcularRetencionAuto}
-                    className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-none"
+                    className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-md"
                   >
                     <Calculator className="w-3.5 h-3.5" />
                     <span>Calcular {porcentajeRetencion || 3}%</span>
                   </button>
                 </div>
-                <div className="text-[11px] text-[#111827]">
+                <div className="text-[11px] text-[#1D1D1F]">
                   Total operación (Banco + Ret.):{' '}
                   <strong className="font-mono tabular-nums">
                     {formatearCentavos(totalOperacionCentavos, moneda)}
@@ -680,9 +680,9 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
             {/* Campos condicionales: COMISION_POS */}
             {tipoOperacionEspecial === 'COMISION_POS' && (
-              <div className="p-2 bg-[#FFFFFF] border border-[#111827] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end text-[11px] rounded-none">
+              <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end text-[11px] rounded-md">
                 <div>
-                  <label className="block font-bold text-[#111827] mb-1">
+                  <label className="block font-bold text-[#1D1D1F] mb-1">
                     Comisión POS ({moneda})
                   </label>
                   <input
@@ -690,11 +690,11 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                     inputMode="decimal"
                     value={comisionPosInput}
                     onChange={(e) => setComisionPosInput(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-right tabular-nums focus:outline-none rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono text-right tabular-nums focus:outline-none rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-[#111827] mb-1">
+                  <label className="block font-bold text-[#1D1D1F] mb-1">
                     Cuenta Comisión POS (Opcional)
                   </label>
                   <input
@@ -703,11 +703,11 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                     value={cuentaComisionPosCodigo}
                     onChange={(e) => setCuentaComisionPosCodigo(e.target.value)}
                     placeholder="Default Config (6391)"
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono focus:outline-none rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono focus:outline-none rounded-md"
                   />
                 </div>
                 <div className="flex items-center gap-2 pb-1">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-[#111827]">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-[#1D1D1F]">
                     <input
                       type="checkbox"
                       checked={generarAsientoComisionPos}
@@ -722,7 +722,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                     type="button"
                     onClick={handleCalcularComisionPosDesdeDocs}
                     disabled={totalAplicadoCentavos <= bancoAbsCentavos}
-                    className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#111827] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                    className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] disabled:opacity-50 text-[#1D1D1F] border border-black/[0.10] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
                   >
                     <Calculator className="w-3.5 h-3.5" />
                     <span>Calcular dif. Docs</span>
@@ -733,9 +733,9 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
             {/* Campos condicionales: DETRACCION_SPOT o OTRO_PERUANO */}
             {(tipoOperacionEspecial === 'DETRACCION_SPOT' || modoOtroPeruano) && (
-              <div className="p-2 bg-[#FFFFFF] border border-[#111827] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] rounded-none">
+              <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] rounded-md">
                 <div>
-                  <label className="block font-bold text-[#111827] mb-1">
+                  <label className="block font-bold text-[#1D1D1F] mb-1">
                     Cuenta Contrapartida PCGE {modoOtroPeruano ? '*' : '(Opcional)'}
                   </label>
                   <div className="flex gap-1">
@@ -749,14 +749,14 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                           ? `Ej. ${CUENTA_DEFAULT_ESPECIAL[tipoOperacionEspecial]}`
                           : 'Ej. 40111 / 4031 / 4111'
                       }
-                      className="w-36 h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-36 h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono focus:outline-none rounded-md"
                     />
                     <select
                       value=""
                       onChange={(e) => {
                         if (e.target.value) setCuentaContrapartidaCodigo(e.target.value);
                       }}
-                      className="flex-1 h-7 px-2 bg-[#FFFFFF] border border-[#111827] focus:outline-none rounded-none"
+                      className="flex-1 h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] focus:outline-none rounded-md"
                     >
                       <option value="">
                         {cuentasContablesQuery.isLoading
@@ -774,7 +774,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
                 {tipoOperacionEspecial === 'DETRACCION_SPOT' && (
                   <div>
-                    <label className="block font-bold text-[#111827] mb-1">
+                    <label className="block font-bold text-[#1D1D1F] mb-1">
                       ID Detracción SPOT (UUID opcional)
                     </label>
                     <input
@@ -782,7 +782,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                       value={detraccionId}
                       onChange={(e) => setDetraccionId(e.target.value)}
                       placeholder="UUID de registro SPOT (opcional)"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                 )}
@@ -792,8 +792,8 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
           {/* Lista de Sugerencias CxC/CxP */}
           {!modoOtroPeruano && (
-            <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
-              <div className="px-2.5 py-1.5 bg-[#FFFFFF] text-[#111827] border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="border border-black/[0.10] bg-[#FFFFFF] rounded-md">
+              <div className="px-2.5 py-1.5 bg-[#FFFFFF] text-[#1D1D1F] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex items-center gap-1.5 font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>
@@ -802,13 +802,13 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   </span>
                 </div>
                 <div className="relative flex items-center">
-                  <Search className="w-3 h-3 text-[#4B5563] absolute left-2 pointer-events-none" />
+                  <Search className="w-3 h-3 text-[#6E6E73] absolute left-2 pointer-events-none" />
                   <input
                     type="text"
                     value={busquedaDoc}
                     onChange={(e) => setBusquedaDoc(e.target.value)}
                     placeholder="Filtrar RUC, razón social o serie-N°..."
-                    className="h-6 pl-6 pr-2 w-60 bg-[#FFFFFF] text-[#111827] border border-[#111827] text-[11px] focus:outline-none rounded-none"
+                    className="h-6 pl-6 pr-2 w-60 bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] text-[11px] focus:outline-none rounded-md"
                   />
                 </div>
               </div>
@@ -816,20 +816,20 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
               <div className="max-h-60 overflow-auto">
                 <table className="tabla-densa">
                   <thead>
-                    <tr className="bg-[#FFFFFF] border-b border-[#111827]">
-                      <th className="w-8 text-center text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Sel</th>
-                      <th className="w-28 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Comprobante</th>
-                      <th className="text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Anexo / RUC / Motivos</th>
-                      <th className="w-20 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Vencim.</th>
-                      <th className="w-16 text-center text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Score</th>
-                      <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Saldo Pend.</th>
-                      <th className="w-36 text-right text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Monto a Aplicar</th>
+                    <tr className="bg-[#FFFFFF] border-b border-black/[0.08]">
+                      <th className="w-8 text-center text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Sel</th>
+                      <th className="w-28 text-left text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Comprobante</th>
+                      <th className="text-left text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Anexo / RUC / Motivos</th>
+                      <th className="w-20 text-left text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Vencim.</th>
+                      <th className="w-16 text-center text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Score</th>
+                      <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Saldo Pend.</th>
+                      <th className="w-36 text-right text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Monto a Aplicar</th>
                     </tr>
                   </thead>
                   <tbody>
                     {sugerenciasQuery.isLoading ? (
                       <tr>
-                        <td colSpan={7} className="text-center py-4 text-[11px] text-[#4B5563]">
+                        <td colSpan={7} className="text-center py-4 text-[11px] text-[#6E6E73]">
                           Buscando comprobantes pendientes en cartera...
                         </td>
                       </tr>
@@ -844,7 +844,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                       </tr>
                     ) : sugerenciasFiltradas.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="text-center py-4 text-[11px] text-[#4B5563]">
+                        <td colSpan={7} className="text-center py-4 text-[11px] text-[#6E6E73]">
                           No hay documentos pendientes compatibles. Puede marcar "Registrar como
                           Anticipo" o usar un caso especial.
                         </td>
@@ -863,7 +863,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                             key={doc.documentoId}
                             className={`border-b border-[#E5E7EB] ${
                               seleccionado
-                                ? 'bg-[#F3F4F6] text-[#111827] font-semibold'
+                                ? 'bg-[#F3F4F6] text-[#1D1D1F] font-semibold'
                                 : 'bg-[#FFFFFF] hover:bg-[#F8FAFC]'
                             }`}
                           >
@@ -876,14 +876,14 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                                 className="w-3.5 h-3.5 accent-[#111827] cursor-pointer"
                               />
                             </td>
-                            <td className="font-mono text-[11px] font-bold text-[#111827] whitespace-nowrap">
+                            <td className="font-mono text-[11px] font-bold text-[#1D1D1F] whitespace-nowrap">
                               {doc.tipoComprobante} {doc.serie}-{doc.numero}
                             </td>
                             <td>
-                              <div className="text-[11px] font-medium text-[#111827] leading-tight">
+                              <div className="text-[11px] font-medium text-[#1D1D1F] leading-tight">
                                 {doc.anexoNombre || 'Sin nombre'}
                                 {doc.anexoRuc ? (
-                                  <span className="ml-1.5 font-mono text-[#4B5563]">
+                                  <span className="ml-1.5 font-mono text-[#6E6E73]">
                                     ({doc.anexoRuc})
                                   </span>
                                 ) : null}
@@ -893,7 +893,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                                   {doc.motivos.map((mot, i) => (
                                     <span
                                       key={i}
-                                      className="px-1 py-0 text-[9px] bg-[#FFFFFF] text-[#4B5563] border border-[#111827] rounded-none"
+                                      className="px-1 py-0 text-[9px] bg-[#FFFFFF] text-[#6E6E73] border border-black/[0.10] rounded-md"
                                     >
                                       {mot}
                                     </span>
@@ -901,19 +901,19 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td className="font-mono text-[11px] text-[#111827] whitespace-nowrap">
+                            <td className="font-mono text-[11px] text-[#1D1D1F] whitespace-nowrap">
                               {doc.fechaVencimiento}
                             </td>
                             <td className="text-center">
                               <span
-                                className={`inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold border rounded-none ${badgeScoreClase(
+                                className={`inline-block px-1.5 py-0.5 text-[10px] font-mono font-semibold border rounded-md ${badgeScoreClase(
                                   doc.score
                                 )}`}
                               >
                                 {pctScore}%
                               </span>
                             </td>
-                            <td className="text-right font-mono font-bold text-[11px] text-[#111827] tabular-nums whitespace-nowrap">
+                            <td className="text-right font-mono font-bold text-[11px] text-[#1D1D1F] tabular-nums whitespace-nowrap">
                               {formatearMonedaExacta(doc.saldoPendiente, doc.moneda)}
                             </td>
                             <td className="text-right">
@@ -929,19 +929,19 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                                         [doc.documentoId]: e.target.value,
                                       }))
                                     }
-                                    className="w-24 h-6 px-1.5 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] text-right tabular-nums focus:outline-none rounded-none"
+                                    className="w-24 h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[11px] text-[#1D1D1F] text-right tabular-nums focus:outline-none rounded-md"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => asignarSaldoCompleto(doc)}
                                     title="Aplicar saldo completo"
-                                    className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[10px] text-[#111827] cursor-pointer rounded-none"
+                                    className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] border border-black/[0.10] text-[10px] text-[#1D1D1F] cursor-pointer rounded-md"
                                   >
                                     Total
                                   </button>
                                 </div>
                               ) : (
-                                <span className="text-[10px] text-[#4B5563]">—</span>
+                                <span className="text-[10px] text-[#6E6E73]">—</span>
                               )}
                             </td>
                           </tr>
@@ -955,10 +955,10 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
           )}
 
           {/* Opciones adicionales: Cheque, TC / Dif Cambio, Glosa */}
-          <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] grid grid-cols-1 md:grid-cols-4 gap-2 text-[11px] rounded-none">
+          <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] grid grid-cols-1 md:grid-cols-4 gap-2 text-[11px] rounded-md">
             <div className="flex flex-col justify-end gap-1">
               <div className="flex items-center gap-3">
-                <label className="inline-flex items-center gap-1 cursor-pointer text-[#111827]">
+                <label className="inline-flex items-center gap-1 cursor-pointer text-[#1D1D1F]">
                   <input
                     type="checkbox"
                     checked={esCheque}
@@ -968,7 +968,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   />
                   <span>Cheque girado</span>
                 </label>
-                <label className="inline-flex items-center gap-1 cursor-pointer text-[#111827]">
+                <label className="inline-flex items-center gap-1 cursor-pointer text-[#1D1D1F]">
                   <input
                     type="checkbox"
                     checked={esDepositoCheque}
@@ -985,12 +985,12 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                 value={numeroCheque}
                 onChange={(e) => setNumeroCheque(e.target.value)}
                 placeholder="N° Cheque / Operación (opc.)"
-                className="h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] focus:outline-none rounded-none"
+                className="h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
               />
             </div>
 
             <div>
-              <label className="block font-bold text-[#111827] mb-1">
+              <label className="block font-bold text-[#1D1D1F] mb-1">
                 Tipo de Cambio (Opcional)
               </label>
               <input
@@ -999,12 +999,12 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                 value={tipoCambio}
                 onChange={(e) => setTipoCambio(e.target.value)}
                 placeholder={moneda === 'USD' ? 'TC SUNAT automático' : '1.000'}
-                className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827] text-right tabular-nums focus:outline-none rounded-none"
+                className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[11px] text-[#1D1D1F] text-right tabular-nums focus:outline-none rounded-md"
               />
             </div>
 
             <div>
-              <label className="block font-bold text-[#111827] mb-1">
+              <label className="block font-bold text-[#1D1D1F] mb-1">
                 Diferencia de Cambio (Opcional)
               </label>
               <div className="flex gap-1">
@@ -1013,7 +1013,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   onChange={(e) =>
                     setTipoDiferencia(e.target.value as 'NINGUNA' | 'GANANCIA' | 'PERDIDA')
                   }
-                  className="h-7 px-1.5 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="h-7 px-1.5 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 >
                   <option value="NINGUNA">Ninguna</option>
                   <option value="GANANCIA">Ganancia</option>
@@ -1026,48 +1026,48 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   value={diferenciaCambio}
                   onChange={(e) => setDiferenciaCambio(e.target.value)}
                   placeholder="0.00"
-                  className="flex-1 min-w-0 h-7 px-2 bg-[#FFFFFF] disabled:bg-[#F3F4F6] border border-[#111827] font-mono text-[11px] text-[#111827] text-right tabular-nums focus:outline-none rounded-none"
+                  className="flex-1 min-w-0 h-7 px-2 bg-[#FFFFFF] disabled:bg-[#F3F4F6] border border-black/[0.10] font-mono text-[11px] text-[#1D1D1F] text-right tabular-nums focus:outline-none rounded-md"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-bold text-[#111827] mb-1">Glosa (Opcional)</label>
+              <label className="block font-bold text-[#1D1D1F] mb-1">Glosa (Opcional)</label>
               <input
                 type="text"
                 maxLength={250}
                 value={glosa}
                 onChange={(e) => setGlosa(e.target.value)}
                 placeholder="Glosa automática si queda vacía"
-                className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
               />
             </div>
           </div>
 
           {/* Resumen exacto en centavos / Decimal */}
           <div
-            className={`p-2.5 border bg-[#FFFFFF] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none ${
-              saldoSinAplicarCentavos < 0 ? 'border-[#B91C1C]' : 'border-[#111827]'
+            className={`p-2.5 border bg-[#FFFFFF] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-md ${
+              saldoSinAplicarCentavos < 0 ? 'border-[#B91C1C]' : 'border-black/[0.10]'
             }`}
           >
             <div className="flex flex-wrap items-center gap-4">
               <div>
-                <span className="text-[11px] text-[#4B5563]">Total Operación: </span>
-                <strong className="font-mono text-[#111827] tabular-nums">
+                <span className="text-[11px] text-[#6E6E73]">Total Operación: </span>
+                <strong className="font-mono text-[#1D1D1F] tabular-nums">
                   {formatearCentavos(totalOperacionCentavos, moneda)}
                 </strong>
               </div>
               <div>
-                <span className="text-[11px] text-[#4B5563]">Total Aplicado: </span>
-                <strong className="font-mono text-[#111827] tabular-nums">
+                <span className="text-[11px] text-[#6E6E73]">Total Aplicado: </span>
+                <strong className="font-mono text-[#1D1D1F] tabular-nums">
                   {formatearCentavos(totalAplicadoCentavos, moneda)}
                 </strong>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-[#4B5563]">Anticipo / Saldo sin aplicar: </span>
+                <span className="text-[11px] text-[#6E6E73]">Anticipo / Saldo sin aplicar: </span>
                 <strong
                   className={`font-mono tabular-nums ${
-                    saldoSinAplicarCentavos < 0 ? 'text-[#B91C1C]' : 'text-[#111827]'
+                    saldoSinAplicarCentavos < 0 ? 'text-[#B91C1C]' : 'text-[#1D1D1F]'
                   }`}
                 >
                   {formatearCentavos(saldoSinAplicarCentavos, moneda)}
@@ -1077,7 +1077,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
 
             <div className="flex items-center gap-2 text-[11px]">
               {saldoSinAplicarCentavos === 0 && totalAplicadoCentavos > 0 && (
-                <span className="inline-flex items-center gap-1 font-semibold text-[#111827]">
+                <span className="inline-flex items-center gap-1 font-semibold text-[#1D1D1F]">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Aplicación cuadrada</span>
                 </span>
@@ -1086,7 +1086,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setEsAnticipo(true)}
-                  className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold cursor-pointer rounded-none"
+                  className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] font-semibold cursor-pointer rounded-md"
                 >
                   Marcar saldo como Anticipo
                 </button>

@@ -30,8 +30,8 @@ function formatearScore(score: number): string {
 
 function claseBadgeScore(score: number): string {
   const pct = score <= 1 ? score * 100 : score;
-  if (pct >= 75) return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
-  return 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]';
+  if (pct >= 75) return 'bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10]';
+  return 'bg-[#FFFFFF] text-[#6E6E73] border-black/[0.10]';
 }
 
 export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps> = ({
@@ -87,19 +87,19 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
   };
 
   return (
-    <div className="mx-3 mb-2 border border-[#111827] bg-[#FFFFFF] rounded-none">
+    <div className="mx-3 mb-2 border border-black/[0.10] bg-[#FFFFFF] rounded-md">
       {/* Cabecera colapsable de la bandeja */}
-      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="px-3 py-1.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-[#111827] shrink-0" strokeWidth={1.5} />
-          <span className="font-bold text-[#111827]">
+          <Sparkles className="w-4 h-4 text-[#1D1D1F] shrink-0" strokeWidth={1.5} />
+          <span className="font-bold text-[#1D1D1F]">
             Bandeja de Sugerencias de Matching
           </span>
-          <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#111827] text-[#FFFFFF] font-mono">
+          <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#1D1D1F] text-[#FFFFFF] font-mono">
             {sugerencias.length} pendiente{sugerencias.length === 1 ? '' : 's'}
           </span>
           {seleccionados.length > 0 && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10]">
               {seleccionados.length} seleccionada{seleccionados.length === 1 ? '' : 's'}
             </span>
           )}
@@ -114,7 +114,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                   disabled={operacionesBloqueadas || aceptando || Boolean(rechazandoId)}
                   onClick={() => void handleAceptarSeleccionadas()}
                   title={operacionesBloqueadas ? motivoBloqueo : 'Aceptar sugerencias seleccionadas'}
-                  className="h-6 px-2.5 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                  className="h-8 px-2.5 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
                 >
                   <Check className="w-3 h-3" />
                   <span>
@@ -132,7 +132,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                     ? motivoBloqueo
                     : 'Aceptar todas las sugerencias mostradas'
                 }
-                className="h-6 px-2.5 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-8 px-2.5 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>
@@ -147,7 +147,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
           <button
             type="button"
             onClick={onToggleAbierto}
-            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1 cursor-pointer rounded-none"
+            className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] inline-flex items-center gap-1 cursor-pointer rounded-md"
           >
             {abierto ? (
               <>
@@ -167,7 +167,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
       {abierto && (
         <div className="max-h-72 overflow-y-auto">
           {sugerencias.length === 0 ? (
-            <div className="p-3 text-center text-[11px] text-[#4B5563]">
+            <div className="p-3 text-center text-[11px] text-[#6E6E73]">
               No hay sugerencias de matching pendientes de revisión en este período.
             </div>
           ) : (
@@ -218,7 +218,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                       </td>
                       <td>
                         <div className="flex items-center gap-1 flex-wrap">
-                          <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono bg-[#FFFFFF] text-[#111827] border border-[#111827]">
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10]">
                             {g.tipoMatch}
                           </span>
                           <span
@@ -231,10 +231,10 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                         </div>
                       </td>
                       <td>
-                        <div className="text-[11px] font-bold text-[#111827]">
+                        <div className="text-[11px] font-bold text-[#1D1D1F]">
                           Capa {g.capaMatching}
                         </div>
-                        <div className="text-[10px] text-[#4B5563] truncate max-w-[180px]" title={g.reglaAplicada}>
+                        <div className="text-[10px] text-[#6E6E73] truncate max-w-[180px]" title={g.reglaAplicada}>
                           {g.reglaAplicada}
                         </div>
                       </td>
@@ -242,18 +242,18 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                         <div className="space-y-1">
                           {g.itemsBanco.map((item) => (
                             <div key={item.id} className="text-[11px] leading-tight">
-                              <span className="font-mono text-[#4B5563]">
+                              <span className="font-mono text-[#6E6E73]">
                                 {item.fecha ?? '—'}
                               </span>{' '}
                               {item.referencia && (
-                                <span className="font-mono text-[#111827]">
+                                <span className="font-mono text-[#1D1D1F]">
                                   [{item.referencia}]
                                 </span>
                               )}{' '}
-                              <span className="text-[#111827]">
+                              <span className="text-[#1D1D1F]">
                                 {item.descripcion ?? 'Línea de extracto'}
                               </span>{' '}
-                              <span className="font-mono font-bold text-[#111827] tabular-nums">
+                              <span className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                                 ({formatearMonedaExacta(item.montoImputado, moneda)})
                               </span>
                             </div>
@@ -264,23 +264,23 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                         <div className="space-y-1">
                           {g.itemsLibro.map((item) => (
                             <div key={item.id} className="text-[11px] leading-tight">
-                              <span className="font-mono text-[#4B5563]">
+                              <span className="font-mono text-[#6E6E73]">
                                 {item.fecha ?? '—'}
                               </span>{' '}
                               {item.origenLibro === 'ASIENTO_MANUAL' && (
-                                <span className="inline-block px-1 py-0 text-[10px] font-bold bg-[#FFFFFF] text-[#111827] border border-[#111827] mr-1">
+                                <span className="inline-block px-1 py-0 text-[10px] font-bold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] mr-1">
                                   Asiento Manual 104x
                                 </span>
                               )}
                               {item.referencia && (
-                                <span className="font-mono text-[#111827]">
+                                <span className="font-mono text-[#1D1D1F]">
                                   [{item.referencia}]
                                 </span>
                               )}{' '}
-                              <span className="text-[#111827]">
+                              <span className="text-[#1D1D1F]">
                                 {item.descripcion ?? 'Partida en libros'}
                               </span>{' '}
-                              <span className="font-mono font-bold text-[#111827] tabular-nums">
+                              <span className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                                 ({formatearMonedaExacta(item.montoImputado, moneda)})
                               </span>
                             </div>
@@ -290,7 +290,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                       <td className="text-right tabular-nums">
                         <span
                           className={`font-mono font-bold ${
-                            difCentavos === 0 ? 'text-[#111827]' : 'text-[#B91C1C]'
+                            difCentavos === 0 ? 'text-[#1D1D1F]' : 'text-[#B91C1C]'
                           }`}
                         >
                           {formatearMonedaExacta(g.diferenciaMonto, moneda)}
@@ -305,7 +305,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                             title={
                               operacionesBloqueadas ? motivoBloqueo : 'Aceptar sugerencia'
                             }
-                            className="h-6 px-2 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                            className="h-8 px-2.5 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
                           >
                             <Check className="w-3 h-3" />
                             <span>Aceptar</span>
@@ -317,7 +317,7 @@ export const SugerenciasMatchingBanner: React.FC<SugerenciasMatchingBannerProps>
                             title={
                               operacionesBloqueadas ? motivoBloqueo : 'Rechazar sugerencia'
                             }
-                            className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#FFFFFF] text-[#B91C1C] disabled:text-[#9CA3AF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                            className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#FFFFFF] text-[#B91C1C] disabled:text-[#9CA3AF] border border-black/[0.10] disabled:border-[#CBD5E1] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
                           >
                             <X className="w-3 h-3" />
                             <span>{rechazandoId === g.id ? '...' : 'Rechazar'}</span>

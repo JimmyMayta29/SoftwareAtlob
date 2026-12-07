@@ -158,7 +158,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
   };
 
   return (
-    <div className="space-y-2 bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="space-y-2 bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
       <BarraHerramientasLocal
         tituloModulo="Plan Contable General Empresarial (PCGE)"
         subtitulo={`${cuentas.length} cuentas en catálogo — ${puedeEditar ? 'Modo Administración' : 'Solo Consulta (Contador / Auditor)'}`}
@@ -170,10 +170,10 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
               type="button"
               onClick={handleCompletarPlan}
               disabled={isCompletando}
-              className="h-6 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] rounded-md text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
               title="Agrega las cuentas oficiales del catálogo base PCGE que falten en el plan de la empresa"
             >
-              <Sparkles className="w-3 h-3 text-[#111827]" strokeWidth={1.5} />
+              <Sparkles className="w-3 h-3 text-[#1D1D1F]" strokeWidth={1.5} />
               <span>{isCompletando ? 'Completando...' : 'Completar plan con el catálogo base'}</span>
             </button>
           ) : undefined
@@ -181,20 +181,20 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
         onExportar={() => success('Catálogo PCGE exportado.', 'Exportación')}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF] border border-[#111827] rounded-none px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-1.5">
         <div className="relative w-full max-w-md">
-          <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-2" strokeWidth={1.5} />
+          <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-2" strokeWidth={1.5} />
           <input
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Filtrar por código o denominación (ej. 1041, 191, 391, 701)..."
-            className="w-full pl-8 pr-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
+            className="w-full pl-8 pr-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] placeholder-[#6B7280] focus:outline-none"
           />
         </div>
 
         <div className="flex items-center gap-3 text-[11px] flex-wrap">
-          <label className="flex items-center gap-1.5 cursor-pointer text-[#111827] select-none">
+          <label className="flex items-center gap-1.5 cursor-pointer text-[#1D1D1F] select-none">
             <input
               type="checkbox"
               checked={incluirInactivas}
@@ -204,7 +204,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             <span>Mostrar cuentas inactivas</span>
           </label>
 
-          <label className="flex items-center gap-1.5 cursor-pointer text-[#111827] select-none font-semibold">
+          <label className="flex items-center gap-1.5 cursor-pointer text-[#1D1D1F] select-none font-semibold">
             <input
               type="checkbox"
               checked={soloPendientes}
@@ -215,16 +215,16 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
           </label>
 
           <div className="flex items-center gap-1 flex-wrap">
-            <span className="text-[#4B5563]">Elemento:</span>
+            <span className="text-[#6E6E73]">Elemento:</span>
             {['TODOS', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((el) => (
               <button
                 key={el}
                 type="button"
                 onClick={() => setElementoFiltro(el)}
-                className={`px-2 py-0.5 border rounded-none text-[11px] cursor-pointer ${
+                className={`px-2 py-0.5 border rounded-md text-[11px] cursor-pointer ${
                   elementoFiltro === el
-                    ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
-                    : 'bg-[#FFFFFF] text-[#111827] border-[#111827] hover:bg-[#F3F4F6]'
+                    ? 'bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border-[#1D1D1F] font-semibold'
+                    : 'bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10] hover:bg-black/[0.04]'
                 }`}
               >
                 {el === 'TODOS' ? 'Todos' : `El. ${el}`}
@@ -244,9 +244,9 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             width: '110px',
             render: (c) => (
               <div className="flex items-center gap-1.5">
-                <span className="font-mono font-bold text-[#111827]">{c.codigo}</span>
+                <span className="font-mono font-bold text-[#1D1D1F]">{c.codigo}</span>
                 {c.esInactiva && (
-                  <span className="px-1 py-0.5 bg-[#FFFFFF] text-[#4B5563] border border-[#111827] text-[9px] rounded-none font-bold">INACTIVA</span>
+                  <span className="px-1 py-0.5 bg-[#FFFFFF] text-[#6E6E73] border border-black/[0.10] text-[9px] rounded-md font-bold">INACTIVA</span>
                 )}
               </div>
             )
@@ -258,12 +258,12 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
               <div className="flex items-center gap-2">
                 <span>{c.nombre}</span>
                 {c.esCorrectora && (
-                  <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#B91C1C] border border-[#111827] text-[10px] rounded-none font-bold" title="Cuenta correctora del Activo con signo negativo">
+                  <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#B91C1C] border border-black/[0.10] text-[10px] rounded-md font-bold" title="Cuenta correctora del Activo con signo negativo">
                     Correctora (-)
                   </span>
                 )}
                 {(c as any).estadoClasificacion === 'PENDIENTE_CONTADOR' && (
-                  <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#111827] border border-[#111827] text-[10px] rounded-none font-bold" title="Clasificación pendiente de validación por el contador">
+                  <span className="px-1.5 py-0.5 bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] text-[10px] rounded-md font-bold" title="Clasificación pendiente de validación por el contador">
                     Pendiente Validación
                   </span>
                 )}
@@ -283,7 +283,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             width: '100px',
             align: 'center',
             render: (c) => (
-              <span className="px-1.5 py-0.5 text-[10px] font-bold border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none">
+              <span className="px-1.5 py-0.5 text-[10px] font-bold border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md">
                 {c.naturalezaSaldo || 'DEUDORA'}
               </span>
             )
@@ -293,7 +293,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             header: 'Clasificación EE.FF.',
             width: '140px',
             render: (c) => (
-              <span className="text-[11px] text-[#4B5563] font-mono">
+              <span className="text-[11px] text-[#6E6E73] font-mono">
                 {c.clasificacionEeff || 'NO_APLICA'}
               </span>
             )
@@ -304,7 +304,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             width: '65px',
             align: 'center',
             render: (c) => (
-              <span className={`font-mono font-bold text-[11px] tabular-nums ${c.signoEeff === -1 ? 'text-[#B91C1C]' : 'text-[#111827]'}`}>
+              <span className={`font-mono font-bold text-[11px] tabular-nums ${c.signoEeff === -1 ? 'text-[#B91C1C]' : 'text-[#1D1D1F]'}`}>
                 {c.signoEeff === -1 ? '(-1)' : '(+1)'}
               </span>
             )
@@ -320,15 +320,15 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleToggleInactiva(c)}
-                    className="p-1 hover:bg-[#F3F4F6] rounded-none border border-transparent hover:border-[#111827] text-[#111827] cursor-pointer"
+                    className="p-1 hover:bg-black/[0.04] rounded-md border border-transparent hover:border-black/25 text-[#1D1D1F] cursor-pointer"
                     title={c.esInactiva ? "Activar cuenta" : "Marcar como inactiva"}
                   >
-                    <PowerOff className={`w-3.5 h-3.5 ${c.esInactiva ? 'text-[#111827]' : 'text-[#4B5563]'}`} strokeWidth={1.5} />
+                    <PowerOff className={`w-3.5 h-3.5 ${c.esInactiva ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}`} strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleEliminarCuenta(c)}
-                    className="p-1 hover:bg-[#FEF2F2] rounded-none border border-transparent hover:border-[#111827] text-[#B91C1C] cursor-pointer"
+                    className="p-1 hover:bg-[#FEF2F2] rounded-md border border-transparent hover:border-black/25 text-[#B91C1C] cursor-pointer"
                     title="Eliminar cuenta (solo si no tiene movimientos)"
                   >
                     <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -348,7 +348,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
       >
         <form onSubmit={handleGuardarSubcuenta} className="space-y-3 text-[11px]">
           {errorValidacion && (
-            <div className="p-2 rounded-none bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center gap-2">
+            <div className="p-2 rounded-md bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0" strokeWidth={1.5} />
               <span>{errorValidacion}</span>
             </div>
@@ -356,23 +356,23 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Código de Subcuenta (ej: 10411, 63211)</label>
+              <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-0.5">Código de Subcuenta (ej: 10411, 63211)</label>
               <input
                 type="text"
                 required
                 value={codigo}
                 onChange={(e) => setCodigo(e.target.value)}
                 placeholder="Ej: 10411"
-                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none font-mono text-[11px] text-[#111827] focus:outline-none"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md font-mono text-[11px] text-[#1D1D1F] focus:outline-none"
               />
-              <span className="text-[10px] text-[#4B5563]">Debe tener una cuenta padre en el plan.</span>
+              <span className="text-[10px] text-[#6E6E73]">Debe tener una cuenta padre en el plan.</span>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Naturaleza del Saldo</label>
+              <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-0.5">Naturaleza del Saldo</label>
               <select
                 value={naturaleza}
                 onChange={(e) => setNaturaleza(e.target.value as any)}
-                className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
+                className="w-full px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
               >
                 <option value="DEUDORA">DEUDORA (Activo / Gasto)</option>
                 <option value="ACREEDORA">ACREEDORA (Pasivo / Patrimonio / Ingreso)</option>
@@ -382,23 +382,23 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Denominación Oficial</label>
+            <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-0.5">Denominación Oficial</label>
             <input
               type="text"
               required
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Ej: Cuentas corrientes operativas en moneda nacional"
-              className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
+              className="w-full px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#111827] mb-0.5">Clasificación Estados Financieros</label>
+            <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-0.5">Clasificación Estados Financieros</label>
             <select
               value={clasificacionEeff}
               onChange={(e) => setClasificacionEeff(e.target.value)}
-              className="w-full px-2 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
+              className="w-full px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
             >
               <option value="ACTIVO_CORRIENTE">ACTIVO_CORRIENTE</option>
               <option value="ACTIVO_NO_CORRIENTE">ACTIVO_NO_CORRIENTE</option>
@@ -411,17 +411,17 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             </select>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
             <button
               type="button"
               onClick={() => setModalNuevaOpen(false)}
-              className="px-3 py-1 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] rounded-none text-[11px] cursor-pointer"
+              className="px-3 py-1 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] rounded-md text-[11px] cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-3 py-1 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold cursor-pointer"
+              className="px-3 py-1 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold cursor-pointer"
             >
               Guardar Subcuenta
             </button>

@@ -569,10 +569,10 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             </div>
 
             {/* Importe y Parámetros Específicos */}
-            <div className="bg-[#FFFFFF] p-2.5 rounded-none border border-[#111827] space-y-2.5">
+            <div className="bg-[#FFFFFF] p-2.5 rounded-md border border-black/[0.10] space-y-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Importe Principal ({formMoneda})
                   </label>
                   <input
@@ -582,18 +582,18 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                     placeholder="0.00"
                     value={formMonto || ''}
                     onChange={(e) => setFormMonto(Number(e.target.value))}
-                    className="w-full h-7 px-2 text-[12px] font-mono text-right font-bold border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] tabular-nums focus:outline-none"
+                    className="w-full h-7 px-2 text-[12px] font-mono text-right font-bold border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] tabular-nums focus:outline-none"
                   />
                 </div>
 
                 {/* Tributo si es pago de impuestos */}
                 {(formModo === 'PAGO_TRIBUTOS_1662' || formModo === 'PAGO_TRIBUTOS_DETRACCION') && (
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">Tributo a Cancelar</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">Tributo a Cancelar</label>
                     <select
                       value={formTipoTributo}
                       onChange={(e) => setFormTipoTributo(e.target.value as any)}
-                      className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
+                      className="w-full h-7 px-2 text-[11px] font-medium border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]"
                     >
                       <option value="IGV">IGV Cuenta Propia (Cta 40111)</option>
                       <option value="RENTA">Impuesto a la Renta 3ra Cat (Cta 40171)</option>
@@ -606,16 +606,16 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 {/* Retención si es pago con CRE */}
                 {formModo === 'PAGO_RETENCION_CRE' && (
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">Retención CRE (3%)</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">Retención CRE (3%)</label>
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
                         step="0.01"
                         value={formMontoRetencion || Number((formMonto * 0.03).toFixed(2))}
                         onChange={(e) => setFormMontoRetencion(Number(e.target.value))}
-                        className="w-full h-7 px-2 text-[11px] font-mono text-right font-bold border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
+                        className="w-full h-7 px-2 text-[11px] font-mono text-right font-bold border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]"
                       />
-                      <span className="text-[11px] text-[#4B5563] whitespace-nowrap tabular-nums">Neto: S/ {(formMonto - (formMontoRetencion || Number((formMonto * 0.03).toFixed(2)))).toFixed(2)}</span>
+                      <span className="text-[11px] text-[#6E6E73] whitespace-nowrap tabular-nums">Neto: S/ {(formMonto - (formMontoRetencion || Number((formMonto * 0.03).toFixed(2)))).toFixed(2)}</span>
                     </div>
                   </div>
                 )}
@@ -623,12 +623,12 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 {/* Diferencia de cambio si es USD */}
                 {(formModo === 'COBRO_USD' || formModo === 'PAGO_USD') && (
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">Ajuste por Diferencia de Cambio</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">Ajuste por Diferencia de Cambio</label>
                     <div className="flex items-center gap-2">
                       <select
                         value={formTipoDiferencia}
                         onChange={(e) => setFormTipoDiferencia(e.target.value as any)}
-                        className="h-7 px-2 text-[11px] border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
+                        className="h-7 px-2 text-[11px] border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]"
                       >
                         <option value="NINGUNA">Sin diferencia</option>
                         <option value="GANANCIA">Ganancia (776)</option>
@@ -641,7 +641,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                           placeholder="Monto dif."
                           value={formDiferenciaCambio || ''}
                           onChange={(e) => setFormDiferenciaCambio(Number(e.target.value))}
-                          className="w-28 h-7 px-2 text-[11px] font-mono text-right font-bold border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827]"
+                          className="w-28 h-7 px-2 text-[11px] font-mono text-right font-bold border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]"
                         />
                       )}
                     </div>
@@ -652,40 +652,40 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
             {/* Glosa */}
             <div>
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">Glosa Contable</label>
+              <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">Glosa Contable</label>
               <input
                 type="text"
                 placeholder="Descripción concisa de la operación contable"
                 value={formGlosa}
                 onChange={(e) => setFormGlosa(e.target.value)}
-                className="w-full h-7 px-2 text-[11px] font-medium border border-[#111827] rounded-none bg-[#FFFFFF] text-[#111827] focus:outline-none"
+                className="w-full h-7 px-2 text-[11px] font-medium border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Columna Derecha: Panel de Previsualización Contable PCGE */}
-          <div className="lg:col-span-5 bg-[#FFFFFF] rounded-none border border-[#111827] p-4 flex flex-col justify-between">
+          <div className="lg:col-span-5 bg-[#FFFFFF] rounded-md border border-black/[0.10] p-4 flex flex-col justify-between">
             <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-[#111827] pb-2">
-                <span className="text-[12px] font-bold text-[#111827] flex items-center gap-1.5">
-                  <Coins className="w-4 h-4 text-[#111827]" />
+              <div className="flex items-center justify-between border-b border-black/[0.08] pb-2">
+                <span className="text-[12px] font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                  <Coins className="w-4 h-4 text-[#1D1D1F]" />
                   Previsualización de Asiento PCGE
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-none border border-[#111827] bg-[#FFFFFF] text-[#111827] uppercase">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] uppercase">
                   Partida Doble
                 </span>
               </div>
 
               {/* Glosa Automática */}
-              <div className="bg-[#FFFFFF] p-2 rounded-none border border-[#111827]">
-                <div className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider">Glosa Automática</div>
-                <div className="text-[11px] text-[#111827] font-medium truncate mt-0.5">
+              <div className="bg-[#FFFFFF] p-2 rounded-md border border-black/[0.10]">
+                <div className="text-[10px] font-bold text-[#6E6E73] uppercase tracking-wider">Glosa Automática</div>
+                <div className="text-[11px] text-[#1D1D1F] font-medium truncate mt-0.5">
                   {formGlosa || `${formModo} - Operación ${formOperacion || 'SD' + codigoSubdiarioActivo}`}
                 </div>
               </div>
 
               {/* Grilla de Cuentas */}
-              <div className="overflow-x-auto border border-[#111827] rounded-none">
+              <div className="overflow-x-auto border border-black/[0.10] rounded-md">
                 <table className="tabla-densa">
                   <thead>
                     <tr>
@@ -697,7 +697,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                   <tbody>
                     {previsualizacion.lineas.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="p-4 text-center text-[#4B5563] text-[11px]">
+                        <td colSpan={3} className="p-4 text-center text-[#6E6E73] text-[11px]">
                           Ingrese el importe y seleccione la operación para ver el asiento contable.
                         </td>
                       </tr>
@@ -705,8 +705,8 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       previsualizacion.lineas.map((l) => (
                         <tr key={l.linea} className="bg-[#FFFFFF] hover:bg-[#F8FAFC]">
                           <td>
-                            <span className="font-mono font-bold text-[#111827]">{l.codigoCuenta}</span>
-                            <div className="text-[10.5px] text-[#4B5563] truncate max-w-[200px]">
+                            <span className="font-mono font-bold text-[#1D1D1F]">{l.codigoCuenta}</span>
+                            <div className="text-[10.5px] text-[#6E6E73] truncate max-w-[200px]">
                               {l.denominacionCuenta}
                             </div>
                           </td>
@@ -737,16 +737,16 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
               </div>
 
               {/* Estado de Partida Doble */}
-              <div className="flex items-center justify-between p-2.5 rounded-none border bg-[#FFFFFF] border-[#111827]">
-                <span className="text-[11px] font-bold text-[#111827]">Partida Doble:</span>
+              <div className="flex items-center justify-between p-2.5 rounded-md border bg-[#FFFFFF] border-black/[0.10]">
+                <span className="text-[11px] font-bold text-[#1D1D1F]">Partida Doble:</span>
                 {formMonto <= 0 || previsualizacion.lineas.length === 0 ? (
-                  <span className="text-[11px] font-medium text-[#4B5563] flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#4B5563]" />
+                  <span className="text-[11px] font-medium text-[#6E6E73] flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#6E6E73]" />
                     Pendiente de datos (ingrese importe y contrapartida)
                   </span>
                 ) : previsualizacion.cuadrado ? (
-                  <span className="text-[11px] font-bold text-[#111827] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#111827]" />
+                  <span className="text-[11px] font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#1D1D1F]" />
                     CUADRADO (Dif: S/ 0.00)
                   </span>
                 ) : (
@@ -759,12 +759,12 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             </div>
 
             {/* Acciones de Registro */}
-            <div className="pt-3 border-t border-[#111827] flex flex-col gap-1.5 mt-3">
+            <div className="pt-3 border-t border-black/[0.08] flex flex-col gap-1.5 mt-3">
               <button
                 type="button"
                 onClick={handleRegistrarDigitacion}
                 disabled={!previsualizacion.cuadrado || previsualizacion.lineas.length === 0}
-                className="w-full h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] disabled:cursor-not-allowed text-[#FFFFFF] border border-[#111827] font-semibold text-[11px] rounded-none flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] disabled:border-[#CBD5E1] disabled:cursor-not-allowed text-[#FFFFFF] border border-[#1D1D1F] font-semibold text-[11px] rounded-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <FileCheck className="w-3.5 h-3.5" />
                 Registrar y contabilizar
@@ -777,7 +777,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                   setFormOperacion('');
                   setDocSeleccionadoId('');
                 }}
-                className="w-full h-7 text-[11px] bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none text-center cursor-pointer"
+                className="w-full h-7 text-[11px] bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] hover:bg-black/[0.04] rounded-md text-center cursor-pointer"
               >
                 Limpiar formulario
               </button>

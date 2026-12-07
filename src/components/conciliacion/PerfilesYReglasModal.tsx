@@ -306,7 +306,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
       key: 'codigo',
       header: 'Código',
       width: '140px',
-      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigo}</span>,
+      render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.codigo}</span>,
     },
     { key: 'banco', header: 'Banco', width: '125px' },
     { key: 'nombre', header: 'Nombre del Perfil' },
@@ -324,11 +324,11 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
       align: 'center',
       render: (r) =>
         r.esSistema || r.predefinido ? (
-          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#4B5563] border border-[#111827] rounded-none">
+          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#6E6E73] border border-black/[0.10] rounded-md">
             PREDEFINIDO
           </span>
         ) : (
-          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
+          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] rounded-md">
             EMPRESA
           </span>
         ),
@@ -348,7 +348,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                 disabled={!puedeEditar}
                 onClick={() => abrirEditarPerfil(r, true)}
                 title="Duplicar como perfil personalizado"
-                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 rounded-none"
+                className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 rounded-md"
               >
                 <Copy className="w-3 h-3" />
                 <span>Copiar</span>
@@ -361,7 +361,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                   disabled={!puedeEditar}
                   onClick={() => abrirEditarPerfil(r, false)}
                   title="Editar perfil"
-                  className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] cursor-pointer disabled:opacity-40 rounded-none"
+                  className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] cursor-pointer disabled:opacity-40 rounded-md"
                 >
                   <Edit3 className="w-3 h-3" />
                 </button>
@@ -372,7 +372,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                     if (r.id) void eliminarPerfilMut.mutateAsync(r.id);
                   }}
                   title="Eliminar perfil personalizado"
-                  className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] border border-[#111827] cursor-pointer disabled:opacity-40 rounded-none"
+                  className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#B91C1C] border border-black/[0.10] cursor-pointer disabled:opacity-40 rounded-md"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -404,7 +404,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
       header: 'Clasificación',
       width: '140px',
       render: (r) => (
-        <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
+        <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] rounded-md">
           {r.tipoClasificacion}
         </span>
       ),
@@ -414,7 +414,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
       header: 'Patrón / Coincidencia',
       render: (r) => (
         <div className="font-mono text-[11px] truncate">
-          <span className="text-[#4B5563]">[{r.tipoCoincidencia} · {r.sentidoMonto}]</span>{' '}
+          <span className="text-[#6E6E73]">[{r.tipoCoincidencia} · {r.sentidoMonto}]</span>{' '}
           {r.patronTexto}
         </div>
       ),
@@ -426,11 +426,11 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
       align: 'center',
       render: (r) =>
         r.esSistema ? (
-          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#4B5563] border border-[#111827] rounded-none">
+          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#6E6E73] border border-black/[0.10] rounded-md">
             BASE
           </span>
         ) : (
-          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
+          <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] rounded-md">
             EMPRESA
           </span>
         ),
@@ -448,7 +448,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
               disabled={!puedeEditar}
               onClick={() => abrirEditarRegla(r)}
               title="Editar regla"
-              className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] cursor-pointer disabled:opacity-40 rounded-none"
+              className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] cursor-pointer disabled:opacity-40 rounded-md"
             >
               <Edit3 className="w-3 h-3" />
             </button>
@@ -459,13 +459,13 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                 if (r.id) void eliminarReglaMut.mutateAsync(r.id);
               }}
               title="Eliminar regla"
-              className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] border border-[#111827] cursor-pointer disabled:opacity-40 rounded-none"
+              className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#B91C1C] border border-black/[0.10] cursor-pointer disabled:opacity-40 rounded-md"
             >
               <Trash2 className="w-3 h-3" />
             </button>
           </div>
         ) : (
-          <span className="text-[10px] text-[#4B5563]">Sistema</span>
+          <span className="text-[10px] text-[#6E6E73]">Sistema</span>
         ),
     },
   ];
@@ -481,7 +481,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
         <button
           type="button"
           onClick={onCerrar}
-          className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+          className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer rounded-md"
         >
           Cerrar
         </button>
@@ -489,7 +489,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
     >
       <div className="space-y-3">
         {!puedeEditar && (
-          <div className="p-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] flex items-center gap-2 rounded-none">
+          <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] flex items-center gap-2 rounded-md">
             <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>
               Modo solo lectura. Crear, editar o eliminar perfiles y reglas está reservado a
@@ -498,15 +498,15 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 border-b border-[#111827] pb-2">
+        <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setTab('PERFILES')}
-              className={`h-7 px-3 text-[11px] border border-[#111827] cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-black/[0.10] cursor-pointer rounded-md ${
                 tab === 'PERFILES'
-                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
+                  ? 'bg-[#1D1D1F] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04]'
               }`}
             >
               Perfiles Bancarios ({perfilesQuery.data?.length ?? 0})
@@ -514,10 +514,10 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('REGLAS')}
-              className={`h-7 px-3 text-[11px] border border-[#111827] cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-black/[0.10] cursor-pointer rounded-md ${
                 tab === 'REGLAS'
-                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
+                  ? 'bg-[#1D1D1F] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04]'
               }`}
             >
               Reglas de Clasificación ({reglasQuery.data?.length ?? 0})
@@ -528,7 +528,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
             <button
               type="button"
               onClick={abrirNuevoPerfil}
-              className="h-7 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-none"
+              className="h-7 px-2.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-md"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nuevo Perfil</span>
@@ -539,7 +539,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
             <button
               type="button"
               onClick={abrirNuevaRegla}
-              className="h-7 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-none"
+              className="h-7 px-2.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-md"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nueva Regla</span>
@@ -553,30 +553,30 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
             {formPerfilVisible && (
               <form
                 onSubmit={handleGuardarPerfil}
-                className="p-3 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none"
+                className="p-3 bg-[#FFFFFF] border border-black/[0.10] space-y-2.5 rounded-md"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#111827] text-[11.5px]">
+                  <span className="font-bold text-[#1D1D1F] text-[11.5px]">
                     {editandoPerfilId ? 'Editar Perfil Personalizado' : 'Crear Perfil Personalizado'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setFormPerfilVisible(false)}
-                    className="text-[11px] text-[#4B5563] hover:text-[#111827] cursor-pointer"
+                    className="text-[11px] text-[#6E6E73] hover:text-[#111827] cursor-pointer"
                   >
                     Cancelar edición
                   </button>
                 </div>
 
                 {errorFormPerfil && (
-                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
+                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-md">
                     {errorFormPerfil}
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Código *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Código *</label>
                     <input
                       type="text"
                       required
@@ -584,37 +584,37 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                       value={perfilCodigo}
                       onChange={(e) => setPerfilCodigo(e.target.value)}
                       placeholder="BCP_CUSTOM"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Banco *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Banco *</label>
                     <input
                       type="text"
                       required
                       value={perfilBanco}
                       onChange={(e) => setPerfilBanco(e.target.value)}
                       placeholder="BCP"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Nombre *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Nombre *</label>
                     <input
                       type="text"
                       required
                       value={perfilNombre}
                       onChange={(e) => setPerfilNombre(e.target.value)}
                       placeholder="BCP Cuenta Corriente"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Formato *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Formato *</label>
                     <select
                       value={perfilFormato}
                       onChange={(e) => setPerfilFormato(e.target.value as FormatoExtractoV2)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     >
                       {FORMATOS_EXTRACTO_V2.map((fmt) => (
                         <option key={fmt} value={fmt}>
@@ -627,126 +627,126 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
 
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Delimitador</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Delimitador</label>
                     <input
                       type="text"
                       maxLength={5}
                       value={perfilDelimitador}
                       onChange={(e) => setPerfilDelimitador(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Fila Encab.</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Fila Encab.</label>
                     <input
                       type="number"
                       min={1}
                       value={perfilFilaEncabezado}
                       onChange={(e) => setPerfilFilaEncabezado(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Formato Fecha</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Formato Fecha</label>
                     <input
                       type="text"
                       value={perfilFormatoFecha}
                       onChange={(e) => setPerfilFormatoFecha(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Sep. Decimal</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Sep. Decimal</label>
                     <select
                       value={perfilSeparadorDecimal}
                       onChange={(e) => setPerfilSeparadorDecimal(e.target.value as '.' | ',')}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     >
                       <option value=".">Punto (.)</option>
                       <option value=",">Coma (,)</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Codificación</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Codificación</label>
                     <input
                       type="text"
                       value={perfilCodificacion}
                       onChange={(e) => setPerfilCodificacion(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Fecha *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Fecha *</label>
                     <input
                       type="text"
                       value={colFecha}
                       onChange={(e) => setColFecha(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Descripción *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Descripción *</label>
                     <input
                       type="text"
                       value={colDescripcion}
                       onChange={(e) => setColDescripcion(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Referencia</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Referencia</label>
                     <input
                       type="text"
                       value={colReferencia}
                       onChange={(e) => setColReferencia(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Saldo</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Saldo</label>
                     <input
                       type="text"
                       value={colSaldo}
                       onChange={(e) => setColSaldo(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Monto (única)</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Monto (única)</label>
                     <input
                       type="text"
                       value={colMonto}
                       onChange={(e) => setColMonto(e.target.value)}
                       placeholder="Opcional si usa Abono/Cargo"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Abono</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Abono</label>
                     <input
                       type="text"
                       value={colAbono}
                       onChange={(e) => setColAbono(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Col. Cargo</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Col. Cargo</label>
                     <input
                       type="text"
                       value={colCargo}
                       onChange={(e) => setColCargo(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#111827] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1D1D1F] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={signoCargoNegativo}
@@ -758,7 +758,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                     <button
                       type="submit"
                       disabled={crearPerfilMut.isPending || actualizarPerfilMut.isPending}
-                      className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                      className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>Guardar</span>
@@ -793,57 +793,57 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
             {formReglaVisible && (
               <form
                 onSubmit={handleGuardarRegla}
-                className="p-3 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none"
+                className="p-3 bg-[#FFFFFF] border border-black/[0.10] space-y-2.5 rounded-md"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#111827] text-[11.5px]">
+                  <span className="font-bold text-[#1D1D1F] text-[11.5px]">
                     {editandoReglaId ? 'Editar Regla de Clasificación' : 'Nueva Regla de Clasificación'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setFormReglaVisible(false)}
-                    className="text-[11px] text-[#4B5563] hover:text-[#111827] cursor-pointer"
+                    className="text-[11px] text-[#6E6E73] hover:text-[#111827] cursor-pointer"
                   >
                     Cancelar edición
                   </button>
                 </div>
 
                 {errorFormRegla && (
-                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
+                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-md">
                     {errorFormRegla}
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Nombre *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Nombre *</label>
                     <input
                       type="text"
                       required
                       value={reglaNombre}
                       onChange={(e) => setReglaNombre(e.target.value)}
                       placeholder="Comisión mantenimiento BCP"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Banco (opcional)</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Banco (opcional)</label>
                     <input
                       type="text"
                       value={reglaBanco}
                       onChange={(e) => setReglaBanco(e.target.value)}
                       placeholder="Todos si vacío"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Tipo Clasificación *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Tipo Clasificación *</label>
                     <select
                       value={reglaTipoClasificacion}
                       onChange={(e) =>
                         setReglaTipoClasificacion(e.target.value as TipoClasificacionExtracto)
                       }
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     >
                       {TIPOS_CLASIFICACION_EXTRACTO.map((t) => (
                         <option key={t} value={t}>
@@ -853,38 +853,38 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Prioridad (1-9999)</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Prioridad (1-9999)</label>
                     <input
                       type="number"
                       min={1}
                       max={9999}
                       value={reglaPrioridad}
                       onChange={(e) => setReglaPrioridad(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Patrón de Texto *</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Patrón de Texto *</label>
                     <input
                       type="text"
                       required
                       value={reglaPatron}
                       onChange={(e) => setReglaPatron(e.target.value)}
                       placeholder="COMISION MANTENIMIENTO"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Coincidencia</label>
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Coincidencia</label>
                     <select
                       value={reglaTipoCoincidencia}
                       onChange={(e) =>
                         setReglaTipoCoincidencia(e.target.value as TipoCoincidenciaRegla)
                       }
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     >
                       {TIPOS_COINCIDENCIA_REGLA.map((tc) => (
                         <option key={tc} value={tc}>
@@ -895,11 +895,11 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                   </div>
                   <div className="flex items-end gap-2">
                     <div className="flex-1">
-                      <label className="block text-[11px] font-bold text-[#111827] mb-0.5">Sentido Monto</label>
+                      <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Sentido Monto</label>
                       <select
                         value={reglaSentidoMonto}
                         onChange={(e) => setReglaSentidoMonto(e.target.value as SentidoMontoRegla)}
-                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                       >
                         {SENTIDOS_MONTO_REGLA.map((sm) => (
                           <option key={sm} value={sm}>
@@ -911,7 +911,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                     <button
                       type="submit"
                       disabled={crearReglaMut.isPending || actualizarReglaMut.isPending}
-                      className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed shrink-0 rounded-none"
+                      className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed shrink-0 rounded-md"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>Guardar</span>

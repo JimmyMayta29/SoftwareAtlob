@@ -58,8 +58,8 @@ export const CierreMensualView: React.FC = () => {
   };
 
   const columnas: ColumnaTablaDensa<ValidacionPreCierre>[] = [
-    { key: 'id', header: 'Cód.', width: '60px', render: (r) => <span className="font-mono text-[#4B5563]">{r.id.toUpperCase()}</span> },
-    { key: 'control', header: 'Verificación de Control Contable Pre-Cierre', render: (r) => <span className="font-bold text-[#111827]">{r.control}</span> },
+    { key: 'id', header: 'Cód.', width: '60px', render: (r) => <span className="font-mono text-[#6E6E73]">{r.id.toUpperCase()}</span> },
+    { key: 'control', header: 'Verificación de Control Contable Pre-Cierre', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.control}</span> },
     { key: 'modulo', header: 'Módulo Origen', width: '180px', render: (r) => r.modulo },
     {
       key: 'estado',
@@ -67,17 +67,17 @@ export const CierreMensualView: React.FC = () => {
       width: '110px',
       align: 'center',
       render: (r) => (
-        <span className={`inline-flex items-center gap-1 font-bold text-[11px] ${r.estado === 'OK' ? 'text-[#111827]' : 'text-[#B91C1C]'}`}>
+        <span className={`inline-flex items-center gap-1 font-bold text-[11px] ${r.estado === 'OK' ? 'text-[#1D1D1F]' : 'text-[#B91C1C]'}`}>
           <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
           {r.estado}
         </span>
       ),
     },
-    { key: 'detalle', header: 'Detalle de Auditoría', render: (r) => <span className="text-[#4B5563]">{r.detalle}</span> },
+    { key: 'detalle', header: 'Detalle de Auditoría', render: (r) => <span className="text-[#6E6E73]">{r.detalle}</span> },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
       <BarraHerramientasLocal
         titulo="Cierre Contable Mensual y Bloqueo de Período"
         subtitulo="Verificación de consistencia antes de bloquear el registro de vouchers en el mes"
@@ -101,21 +101,21 @@ export const CierreMensualView: React.FC = () => {
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
-      <div className="px-3 py-2 bg-[#FFFFFF] border border-[#111827] rounded-none mb-2 flex items-center justify-between flex-wrap gap-2">
+      <div className="px-3 py-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md mb-2 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3 text-[11px]">
-          <span className="text-[#4B5563]">Período seleccionado:</span>
-          <span className="font-mono font-bold text-[#111827] tabular-nums">{periodo}</span>
+          <span className="text-[#6E6E73]">Período seleccionado:</span>
+          <span className="font-mono font-bold text-[#1D1D1F] tabular-nums">{periodo}</span>
           <span className="text-[#CBD5E1]">|</span>
-          <span className="text-[#4B5563]">Estado actual:</span>
-          <span className={`px-2 py-0.5 font-bold text-[10px] border rounded-none bg-[#FFFFFF] ${
+          <span className="text-[#6E6E73]">Estado actual:</span>
+          <span className={`px-2 py-0.5 font-bold text-[10px] border rounded-md bg-[#FFFFFF] ${
             estadoPeriodo === 'CERRADO'
               ? 'text-[#B91C1C] border-[#B91C1C]'
-              : 'text-[#111827] border-[#111827]'
+              : 'text-[#1D1D1F] border-black/[0.10]'
           }`}>
             {estadoPeriodo}
           </span>
         </div>
-        <div className="text-[11px] text-[#4B5563]">
+        <div className="text-[11px] text-[#6E6E73]">
           Al cerrar el período se bloquea la inserción, edición y anulación de asientos en el mes.
         </div>
       </div>

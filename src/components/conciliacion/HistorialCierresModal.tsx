@@ -117,8 +117,8 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
       align: 'center',
       render: (r) => (
         <div className="font-mono">
-          <div className="font-bold text-[#111827]">#{r.numeroSecuencia}</div>
-          <div className="text-[10px] text-[#4B5563]">{r.codigoPeriodo}</div>
+          <div className="font-bold text-[#1D1D1F]">#{r.numeroSecuencia}</div>
+          <div className="text-[10px] text-[#6E6E73]">{r.codigoPeriodo}</div>
         </div>
       ),
     },
@@ -128,8 +128,8 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
       width: '140px',
       render: (r) => (
         <div className="font-mono text-[11px]">
-          <div className="text-[#111827]">{formatearFechaHora(r.createdAt)}</div>
-          <div className="text-[10px] text-[#4B5563]">Corte: {r.fechaCorte}</div>
+          <div className="text-[#1D1D1F]">{formatearFechaHora(r.createdAt)}</div>
+          <div className="text-[10px] text-[#6E6E73]">Corte: {r.fechaCorte}</div>
         </div>
       ),
     },
@@ -142,7 +142,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
         const esCierre = r.tipoEvento === 'CIERRE';
         return (
           <span
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold border bg-[#FFFFFF] text-[#111827] border-[#111827]"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold border bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10]"
           >
             {esCierre ? (
               <Lock className="w-3 h-3" strokeWidth={1.75} />
@@ -175,7 +175,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
       align: 'right',
       numeric: true,
       render: (r) => (
-        <span className="font-mono text-[11px] font-bold text-[#111827]">
+        <span className="font-mono text-[11px] font-bold text-[#1D1D1F]">
           {formatearMonedaExacta(r.saldoLibros, moneda)}
         </span>
       ),
@@ -187,7 +187,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
       align: 'right',
       numeric: true,
       render: (r) => (
-        <span className="font-mono text-[11px] font-bold text-[#111827]">
+        <span className="font-mono text-[11px] font-bold text-[#1D1D1F]">
           {formatearMonedaExacta(r.diferencia, moneda)}
         </span>
       ),
@@ -197,9 +197,9 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
       header: 'Motivo',
       render: (r) =>
         r.motivo ? (
-          <span className="text-[11px] text-[#111827] break-words">{r.motivo}</span>
+          <span className="text-[11px] text-[#1D1D1F] break-words">{r.motivo}</span>
         ) : (
-          <span className="text-[11px] text-[#4B5563]">—</span>
+          <span className="text-[11px] text-[#6E6E73]">—</span>
         ),
     },
     {
@@ -207,7 +207,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
       header: 'Usuario',
       width: '165px',
       render: (r) => (
-        <span className="text-[11px] font-mono text-[#4B5563] break-all">
+        <span className="text-[11px] font-mono text-[#6E6E73] break-all">
           {r.usuarioEmail ?? r.usuarioId ?? 'Sistema'}
         </span>
       ),
@@ -225,7 +225,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
           <div className="flex items-center justify-between gap-1.5">
             <code
               title={hash}
-              className="font-mono text-[10px] text-[#111827] bg-[#FFFFFF] px-1.5 py-0.5 border border-[#111827] select-all"
+              className="font-mono text-[10px] text-[#1D1D1F] bg-[#FFFFFF] px-1.5 py-0.5 border border-black/[0.10] select-all"
             >
               {resumenHash}
             </code>
@@ -235,10 +235,10 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
                 onClick={() => void handleCopiarHash(r)}
                 aria-label={`Copiar hash SHA-256 de evento #${r.numeroSecuencia}`}
                 title={`Copiar hash completo: ${hash}`}
-                className={`h-6 px-1.5 text-[10px] border inline-flex items-center gap-1 shrink-0 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827] ${
+                className={`h-8 px-2.5 text-[10px] border inline-flex items-center gap-1 shrink-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-[#111827] ${
                   copiado
-                    ? 'bg-[#111827] text-[#FFFFFF] border-[#111827] font-bold'
-                    : 'bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border-[#111827]'
+                    ? 'bg-[#1D1D1F] text-[#FFFFFF] border-[#1D1D1F] font-bold'
+                    : 'bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border-black/[0.10]'
                 }`}
               >
                 {copiado ? (
@@ -276,7 +276,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
           ref={botonCerrarRef}
           type="button"
           onClick={onCerrar}
-          className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827] focus-visible:outline-offset-2"
+          className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-[#111827] focus-visible:outline-offset-2"
         >
           Cerrar
         </button>
@@ -284,8 +284,8 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
     >
       <div className="space-y-2.5">
         {/* Encabezado informativo y controles de filtro */}
-        <div className="p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none">
-          <div className="flex items-center gap-2 text-[#111827]">
+        <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-md">
+          <div className="flex items-center gap-2 text-[#1D1D1F]">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>
               Registro inmutable de auditoría criptográfica (SHA-256) para eventos{' '}
@@ -294,7 +294,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#111827] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1D1D1F] cursor-pointer">
               <input
                 type="checkbox"
                 checked={soloPeriodoActual}
@@ -304,7 +304,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
               <span>Solo período {periodo}</span>
             </label>
 
-            <span className="px-2 py-0.5 bg-[#FFFFFF] border border-[#111827] font-mono text-[11px] text-[#111827]">
+            <span className="px-2 py-0.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[11px] text-[#1D1D1F]">
               {eventos.length} evento(s)
             </span>
 
@@ -313,7 +313,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
               onClick={() => void historialQuery.refetch()}
               disabled={!cuenta || historialQuery.isFetching}
               aria-label="Actualizar historial de cierres"
-              className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
+              className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] disabled:opacity-50 text-[#1D1D1F] border border-black/[0.10] text-[11px] inline-flex items-center gap-1 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-[#111827]"
             >
               <RefreshCw
                 className={`w-3 h-3 ${historialQuery.isFetching ? 'animate-spin' : ''}`}
@@ -327,7 +327,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
         {historialQuery.error && (
           <div
             role="alert"
-            className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center justify-between gap-2 rounded-none"
+            className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center justify-between gap-2 rounded-md"
           >
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -341,7 +341,7 @@ export const HistorialCierresModal: React.FC<HistorialCierresModalProps> = ({
             <button
               type="button"
               onClick={() => void historialQuery.refetch()}
-              className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#B91C1C] text-[11px] font-semibold cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-[#111827]"
+              className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#B91C1C] text-[11px] font-semibold cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-[#111827]"
             >
               Reintentar
             </button>

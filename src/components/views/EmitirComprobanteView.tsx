@@ -127,7 +127,7 @@ export const EmitirComprobanteView: React.FC = () => {
           type="text"
           value={r.codigo}
           onChange={(e) => actualizarItem(r.id, 'codigo', e.target.value.toUpperCase())}
-          className="w-full h-5 px-1 text-[12px] font-mono border border-[#D1D5DB]"
+          className="w-full h-7 px-2 text-[12px] font-mono border border-black/[0.10] rounded-md"
         />
       ),
     },
@@ -139,7 +139,7 @@ export const EmitirComprobanteView: React.FC = () => {
           type="text"
           value={r.descripcion}
           onChange={(e) => actualizarItem(r.id, 'descripcion', e.target.value)}
-          className="w-full h-5 px-1 text-[12px] border border-[#D1D5DB]"
+          className="w-full h-7 px-2 text-[12px] border border-black/[0.10] rounded-md"
         />
       ),
     },
@@ -186,7 +186,7 @@ export const EmitirComprobanteView: React.FC = () => {
           type="text"
           value={r.cantidad}
           onChange={(e) => actualizarItem(r.id, 'cantidad', e.target.value)}
-          className="w-full h-5 px-1 text-right font-mono text-[12px] border border-[#D1D5DB]"
+          className="w-full h-7 px-2 text-right font-mono text-[12px] border border-black/[0.10] rounded-md"
         />
       ),
     },
@@ -200,7 +200,7 @@ export const EmitirComprobanteView: React.FC = () => {
           type="text"
           value={r.valorUnitario}
           onChange={(e) => actualizarItem(r.id, 'valorUnitario', e.target.value)}
-          className="w-full h-5 px-1 text-right font-mono text-[12px] border border-[#D1D5DB]"
+          className="w-full h-7 px-2 text-right font-mono text-[12px] border border-black/[0.10] rounded-md"
         />
       ),
     },
@@ -257,7 +257,7 @@ export const EmitirComprobanteView: React.FC = () => {
 
       <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] grid grid-cols-6 gap-2 text-[12px]">
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Tipo Comprobante (Cat. 01)</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Tipo Comprobante (Cat. 01)</label>
           <select
             value={tipoDoc}
             onChange={(e) => {
@@ -265,36 +265,36 @@ export const EmitirComprobanteView: React.FC = () => {
               setTipoDoc(v);
               setSerie(v === '01' ? 'F001' : 'B001');
             }}
-            className="w-full h-6 px-1.5 bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           >
             <option value="01">01 - Factura Electrónica</option>
             <option value="03">03 - Boleta de Venta</option>
           </select>
         </div>
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Serie - Número</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Serie - Número</label>
           <div className="flex gap-1">
             <input
               type="text"
               value={serie}
               onChange={(e) => setSerie(e.target.value.toUpperCase())}
-              className="w-14 h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+              className="w-14 h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
             />
             <input
               type="text"
               value={correlativo}
               onChange={(e) => setCorrelativo(e.target.value)}
-              className="flex-1 h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+              className="flex-1 h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
             />
           </div>
         </div>
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Fecha Emisión</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Fecha Emisión</label>
           <input
             type="date"
             value={fechaEmision}
             onChange={(e) => setFechaEmision(e.target.value)}
-            className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           />
         </div>
         <div className="col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2">

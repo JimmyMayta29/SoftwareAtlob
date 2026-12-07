@@ -70,11 +70,11 @@ function claseBadgeClasificacion(tipo: TipoClasificacionExtracto): string {
     case 'TRIBUTO_SUNAT':
     case 'AFP_ONP_ESSALUD':
     case 'PLANILLA':
-      return 'bg-[#FFFFFF] text-[#111827] border-[#111827]';
+      return 'bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10]';
     case 'CHEQUE':
     case 'OTRO':
     default:
-      return 'bg-[#FFFFFF] text-[#4B5563] border-[#111827]';
+      return 'bg-[#FFFFFF] text-[#6E6E73] border-black/[0.10]';
   }
 }
 
@@ -426,7 +426,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
       header: '#Fila',
       width: '55px',
       align: 'center',
-      render: (r) => <span className="font-mono text-[#4B5563]">{r.numFila}</span>,
+      render: (r) => <span className="font-mono text-[#6E6E73]">{r.numFila}</span>,
     },
     {
       key: 'fecha',
@@ -441,7 +441,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
         <div className="min-w-0">
           <div className="truncate">{r.descripcion}</div>
           {(r.rucExtraido || r.docExtraido || r.contraparteExtraida) && (
-            <div className="text-[10px] text-[#4B5563] font-mono truncate">
+            <div className="text-[10px] text-[#6E6E73] font-mono truncate">
               {r.rucExtraido ? `RUC ${r.rucExtraido} ` : ''}
               {r.docExtraido ? `Doc ${r.docExtraido} ` : ''}
               {r.contraparteExtraida ? `· ${r.contraparteExtraida}` : ''}
@@ -454,7 +454,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
       key: 'referencia',
       header: 'Referencia',
       width: '100px',
-      render: (r) => <span className="font-mono text-[#111827]">{r.referencia || '—'}</span>,
+      render: (r) => <span className="font-mono text-[#1D1D1F]">{r.referencia || '—'}</span>,
     },
     {
       key: 'tipoClasificacion',
@@ -462,7 +462,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
       width: '135px',
       render: (r) => (
         <span
-          className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold border rounded-none ${claseBadgeClasificacion(
+          className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold border rounded-md ${claseBadgeClasificacion(
             r.tipoClasificacion
           )}`}
         >
@@ -477,7 +477,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
       align: 'right',
       numeric: true,
       render: (r) => (
-        <span className="font-mono font-bold text-[#111827] tabular-nums">
+        <span className="font-mono font-bold text-[#1D1D1F] tabular-nums">
           {formatearDecimal(r.monto, moneda)}
         </span>
       ),
@@ -489,7 +489,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
       align: 'right',
       numeric: true,
       render: (r) => (
-        <span className="font-mono text-[#111827] tabular-nums">
+        <span className="font-mono text-[#1D1D1F] tabular-nums">
           {r.saldo !== null ? formatearDecimal(r.saldo, moneda) : '—'}
         </span>
       ),
@@ -501,11 +501,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
       align: 'center',
       render: (r) =>
         r.esDuplicada ? (
-          <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#B91C1C] border border-[#B91C1C] rounded-none">
+          <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#B91C1C] border border-[#B91C1C] rounded-md">
             DUPLICADA
           </span>
         ) : (
-          <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
+          <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] rounded-md">
             NUEVA
           </span>
         ),
@@ -537,7 +537,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 type="button"
                 disabled={previsualizarMutation.isPending || confirmarMutation.isPending}
                 onClick={() => setPaso((p) => (p > 1 ? ((p - 1) as PasoAsistente) : p))}
-                className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 rounded-none"
+                className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 rounded-md"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Anterior</span>
@@ -550,7 +550,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
               type="button"
               onClick={onCerrar}
               disabled={confirmarMutation.isPending}
-              className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer disabled:opacity-50 rounded-none"
+              className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer disabled:opacity-50 rounded-md"
             >
               Cancelar
             </button>
@@ -560,7 +560,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 type="button"
                 disabled={!contenidoBase64 || Boolean(errorArchivo) || !cuenta}
                 onClick={() => setPaso(2)}
-                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <span>Siguiente: Perfil y Mapeo</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -572,7 +572,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 type="button"
                 disabled={previsualizarMutation.isPending || !contenidoBase64}
                 onClick={handleEjecutarValidacion}
-                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <span>
                   {previsualizarMutation.isPending ? 'Validando...' : 'Validar y Previsualizar'}
@@ -586,7 +586,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 type="button"
                 disabled={!previsualizacion || previsualizarMutation.isPending}
                 onClick={() => setPaso(4)}
-                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <span>Siguiente: Vista previa</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -598,7 +598,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 type="button"
                 disabled={!previsualizacion}
                 onClick={() => setPaso(5)}
-                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <span>Siguiente: Confirmar</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -614,7 +614,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   confirmarMutation.isPending
                 }
                 onClick={handleConfirmarImportacion}
-                className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>
@@ -628,19 +628,19 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
     >
       <div className="space-y-3">
         {/* Stepper horizontal */}
-        <div className="grid grid-cols-5 border border-[#111827] bg-[#FFFFFF] rounded-none">
+        <div className="grid grid-cols-5 border border-black/[0.10] bg-[#FFFFFF] rounded-md">
           {pasosTitulos.map((item) => {
             const activo = paso === item.id;
             const completado = paso > item.id;
             return (
               <div
                 key={item.id}
-                className={`px-2 py-1.5 text-[11px] font-semibold text-center border-r last:border-r-0 border-[#111827] ${
+                className={`px-2 py-1.5 text-[11px] font-semibold text-center border-r last:border-r-0 border-black/[0.08] ${
                   activo
-                    ? 'bg-[#111827] text-[#FFFFFF]'
+                    ? 'bg-[#1D1D1F] text-[#FFFFFF]'
                     : completado
-                    ? 'bg-[#FFFFFF] text-[#111827] font-bold'
-                    : 'bg-[#FFFFFF] text-[#4B5563]'
+                    ? 'bg-[#FFFFFF] text-[#1D1D1F] font-bold'
+                    : 'bg-[#FFFFFF] text-[#6E6E73]'
                 }`}
               >
                 {item.titulo}
@@ -652,12 +652,12 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
         {/* PASO 1: ARCHIVO */}
         {paso === 1 && (
           <div className="space-y-3">
-            <div className="p-3 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 rounded-none">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-2 rounded-md">
               <div>
-                <div className="font-bold text-[11.5px] text-[#111827]">
+                <div className="font-bold text-[11.5px] text-[#1D1D1F]">
                   Seleccione el extracto bancario (.xlsx, .csv, .txt o .pdf)
                 </div>
-                <div className="text-[11px] text-[#4B5563]">
+                <div className="text-[11px] text-[#6E6E73]">
                   Tamaño máximo permitido: 5 MB. Las filas repetidas se detectan automáticamente sin duplicarse.
                 </div>
               </div>
@@ -665,25 +665,25 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 type="button"
                 disabled={descargandoPlantilla}
                 onClick={handleDescargarPlantilla}
-                className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 rounded-none"
+                className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 rounded-md"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{descargandoPlantilla ? 'Descargando...' : 'Descargar plantilla CSV'}</span>
               </button>
             </div>
 
-            <div className="p-4 border border-dashed border-[#111827] bg-[#FFFFFF] text-center space-y-2 rounded-none">
-              <FileSpreadsheet className="w-8 h-8 text-[#111827] mx-auto" strokeWidth={1.5} />
+            <div className="p-4 border border-dashed border-black/[0.10] bg-[#FFFFFF] text-center space-y-2 rounded-md">
+              <FileSpreadsheet className="w-8 h-8 text-[#1D1D1F] mx-auto" strokeWidth={1.5} />
               <div>
                 <input
                   type="file"
                   accept=".xlsx,.csv,.txt,.pdf"
                   onChange={handleSeleccionarArchivo}
-                  className="text-[11px] text-[#111827] file:mr-3 file:py-1 file:px-3 file:border file:border-[#111827] file:bg-[#111827] file:text-[#FFFFFF] file:text-[11px] file:font-semibold file:cursor-pointer file:rounded-none"
+                  className="text-[11px] text-[#1D1D1F] file:mr-3 file:py-1.5 file:px-3 file:border file:border-[#1D1D1F] file:bg-[#1D1D1F] file:text-[#FFFFFF] file:text-[11px] file:font-semibold file:cursor-pointer file:rounded-md"
                 />
               </div>
               {nombreArchivo && !errorArchivo && (
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] font-mono rounded-none">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] font-mono rounded-md">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>
                     {nombreArchivo} ({(tamanoBytes / 1024).toFixed(1)} KB)
@@ -693,7 +693,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
             </div>
 
             {errorArchivo && (
-              <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center gap-2 rounded-none">
+              <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-center gap-2 rounded-md">
                 <XCircle className="w-4 h-4 shrink-0" />
                 <span>{errorArchivo}</span>
               </div>
@@ -705,14 +705,14 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
         {paso === 2 && (
           <div className="space-y-3">
             {errorMapeo && (
-              <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
+              <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-md">
                 {errorMapeo}
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Perfil Bancario (Predefinido o Empresa)
                 </label>
                 <select
@@ -726,7 +726,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                       aplicarPerfilEnFormulario(p);
                     }
                   }}
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 >
                   <option value="MANUAL_PLANTILLA">
                     -- Mapeo manual / Plantilla CSV estándar --
@@ -752,17 +752,17 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     onChange={(e) => setAjustarMapeoManual(e.target.checked)}
                     className="w-4 h-4 accent-[#111827]"
                   />
-                  <span className="text-[11px] font-bold text-[#111827]">
+                  <span className="text-[11px] font-bold text-[#1D1D1F]">
                     Ajustar columnas y parámetros manualmente
                   </span>
                 </label>
               </div>
             </div>
 
-            <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none">
+            <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] space-y-2.5 rounded-md">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Fila Encabezado
                   </label>
                   <input
@@ -771,11 +771,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     value={filaEncabezado}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setFilaEncabezado(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Delimitador CSV/TXT
                   </label>
                   <input
@@ -785,18 +785,18 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setDelimitador(e.target.value)}
                     placeholder=", o ; o |"
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Formato de Fecha
                   </label>
                   <select
                     value={formatoFecha}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setFormatoFecha(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   >
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                     <option value="DD-MM-YYYY">DD-MM-YYYY</option>
@@ -805,14 +805,14 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Separador Decimal
                   </label>
                   <select
                     value={separadorDecimal}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setSeparadorDecimal(e.target.value as '.' | ',')}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   >
                     <option value=".">Punto (.)</option>
                     <option value=",">Coma (,)</option>
@@ -822,7 +822,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Columna Fecha *
                   </label>
                   <input
@@ -830,11 +830,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     value={colFecha}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setColFecha(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Columna Descripción *
                   </label>
                   <input
@@ -842,11 +842,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     value={colDescripcion}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setColDescripcion(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Columna Referencia
                   </label>
                   <input
@@ -854,11 +854,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     value={colReferencia}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setColReferencia(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Columna Saldo
                   </label>
                   <input
@@ -866,21 +866,21 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     value={colSaldo}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setColSaldo(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-end gap-3 pt-1 border-t border-[#111827]">
+              <div className="flex flex-wrap items-end gap-3 pt-1 border-t border-black/[0.08]">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                  <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Modo de Importe
                   </label>
                   <select
                     value={modoMonto}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setModoMonto(e.target.value as ModoMonto)}
-                    className="h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                    className="h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                   >
                     <option value="ABONO_CARGO">Columnas Abono y Cargo</option>
                     <option value="COLUMNA_UNICA">Columna única (Monto)</option>
@@ -889,7 +889,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
 
                 {modoMonto === 'COLUMNA_UNICA' ? (
                   <div className="w-44">
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       Columna Monto *
                     </label>
                     <input
@@ -897,13 +897,13 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                       value={colMonto}
                       disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                       onChange={(e) => setColMonto(e.target.value)}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                     />
                   </div>
                 ) : (
                   <>
                     <div className="w-40">
-                      <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                      <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                         Columna Abono
                       </label>
                       <input
@@ -911,11 +911,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                         value={colAbono}
                         disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                         onChange={(e) => setColAbono(e.target.value)}
-                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                       />
                     </div>
                     <div className="w-40">
-                      <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                      <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                         Columna Cargo
                       </label>
                       <input
@@ -923,7 +923,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                         value={colCargo}
                         disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                         onChange={(e) => setColCargo(e.target.value)}
-                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                        className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                       />
                     </div>
                   </>
@@ -937,14 +937,14 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     onChange={(e) => setSignoCargoNegativo(e.target.checked)}
                     className="w-3.5 h-3.5 accent-[#111827]"
                   />
-                  <span className="text-[11px] text-[#111827]">Cargos con signo negativo</span>
+                  <span className="text-[11px] text-[#1D1D1F]">Cargos con signo negativo</span>
                 </label>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Saldo Inicial Declarado (Opcional, para cuadre)
                 </label>
                 <input
@@ -953,11 +953,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   value={saldoInicialDeclarado}
                   onChange={(e) => setSaldoInicialDeclarado(e.target.value)}
                   placeholder="Ej. 15000.00"
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono text-right tabular-nums focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono text-right tabular-nums focus:outline-none rounded-md"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Saldo Final Declarado (Opcional, para cuadre)
                 </label>
                 <input
@@ -966,7 +966,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   value={saldoFinalDeclarado}
                   onChange={(e) => setSaldoFinalDeclarado(e.target.value)}
                   placeholder="Ej. 18450.25"
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono text-right tabular-nums focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono text-right tabular-nums focus:outline-none rounded-md"
                 />
               </div>
             </div>
@@ -977,11 +977,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
         {paso === 3 && (
           <div className="space-y-3">
             {previsualizarMutation.isPending ? (
-              <div className="p-6 text-center text-[11px] text-[#4B5563] border border-[#111827] bg-[#FFFFFF] rounded-none">
+              <div className="p-6 text-center text-[11px] text-[#6E6E73] border border-black/[0.10] bg-[#FFFFFF] rounded-md">
                 Validando estructura, fechas, montos y clasificación del extracto...
               </div>
             ) : previsualizarMutation.error ? (
-              <div className="p-3 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-start gap-2 rounded-none">
+              <div className="p-3 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-start gap-2 rounded-md">
                 <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
                   <strong>Error en validación:</strong>{' '}
@@ -993,71 +993,71 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
               </div>
             ) : previsualizacion ? (
               <>
-                <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 rounded-none">
+                <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-2 rounded-md">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] rounded-none ${
+                      className={`px-2 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] rounded-md ${
                         previsualizacion.valido
-                          ? 'text-[#111827] border-[#111827]'
+                          ? 'text-[#1D1D1F] border-black/[0.10]'
                           : 'text-[#B91C1C] border-[#B91C1C]'
                       }`}
                     >
                       {previsualizacion.valido ? 'VALIDACIÓN EXITOSA' : 'CON ERRORES DE VALIDACIÓN'}
                     </span>
-                    <span className="font-mono text-[11px] text-[#111827]">
+                    <span className="font-mono text-[11px] text-[#1D1D1F]">
                       {previsualizacion.nombreArchivo} ({previsualizacion.formatoArchivo}) · Perfil:{' '}
                       {previsualizacion.perfilAplicadoCodigo || 'Manual'}
                     </span>
                   </div>
-                  <div className="font-mono text-[11px] text-[#4B5563]">
+                  <div className="font-mono text-[11px] text-[#6E6E73]">
                     Rango: {previsualizacion.fechaDesde ?? '—'} a {previsualizacion.fechaHasta ?? '—'}
                   </div>
                 </div>
 
                 {/* Cuadre de saldos */}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[11px]">
-                  <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-                    <div className="text-[10.5px] text-[#4B5563]">Saldo Inicial</div>
-                    <div className="font-mono font-bold text-[#111827] tabular-nums">
+                  <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md">
+                    <div className="text-[10.5px] text-[#6E6E73]">Saldo Inicial</div>
+                    <div className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                       {formatearDecimal(previsualizacion.saldoInicial, moneda)}
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-                    <div className="text-[10.5px] text-[#4B5563]">(+) Total Abonos</div>
-                    <div className="font-mono font-bold text-[#111827] tabular-nums">
+                  <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md">
+                    <div className="text-[10.5px] text-[#6E6E73]">(+) Total Abonos</div>
+                    <div className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                       {formatearDecimal(previsualizacion.totalAbonos, moneda)}
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-                    <div className="text-[10.5px] text-[#4B5563]">(−) Total Cargos</div>
-                    <div className="font-mono font-bold text-[#111827] tabular-nums">
+                  <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md">
+                    <div className="text-[10.5px] text-[#6E6E73]">(−) Total Cargos</div>
+                    <div className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                       {formatearDecimal(previsualizacion.totalCargos, moneda)}
                     </div>
                   </div>
-                  <div className="p-2 bg-[#FFFFFF] border border-[#111827] rounded-none">
-                    <div className="text-[10.5px] text-[#4B5563]">Saldo Final Calculado</div>
-                    <div className="font-mono font-bold text-[#111827] tabular-nums">
+                  <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md">
+                    <div className="text-[10.5px] text-[#6E6E73]">Saldo Final Calculado</div>
+                    <div className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                       {formatearDecimal(previsualizacion.saldoFinalCalculado, moneda)}
                     </div>
                   </div>
                   <div
-                    className={`p-2 bg-[#FFFFFF] border rounded-none ${
+                    className={`p-2 bg-[#FFFFFF] border rounded-md ${
                       previsualizacion.cuadreSaldosValido
-                        ? 'border-[#111827]'
+                        ? 'border-black/[0.10]'
                         : 'border-[#B91C1C]'
                     }`}
                   >
-                    <div className="text-[10.5px] text-[#4B5563]">Saldo Final / Cuadre</div>
+                    <div className="text-[10.5px] text-[#6E6E73]">Saldo Final / Cuadre</div>
                     <div
                       className={`font-mono font-bold tabular-nums ${
-                        previsualizacion.cuadreSaldosValido ? 'text-[#111827]' : 'text-[#B91C1C]'
+                        previsualizacion.cuadreSaldosValido ? 'text-[#1D1D1F]' : 'text-[#B91C1C]'
                       }`}
                     >
                       {formatearDecimal(previsualizacion.saldoFinal, moneda)}
                     </div>
                     <div
                       className={`text-[10px] font-semibold ${
-                        previsualizacion.cuadreSaldosValido ? 'text-[#111827]' : 'text-[#B91C1C]'
+                        previsualizacion.cuadreSaldosValido ? 'text-[#1D1D1F]' : 'text-[#B91C1C]'
                       }`}
                     >
                       {previsualizacion.cuadreSaldosValido ? 'Cuadre exacto' : 'Descuadre'}
@@ -1071,9 +1071,9 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     {previsualizacion.advertencias.map((adv, idx) => (
                       <div
                         key={`${adv.codigo}-${idx}`}
-                        className="p-2 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] flex items-start gap-2 rounded-none"
+                        className="p-2 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] flex items-start gap-2 rounded-md"
                       >
-                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#111827]" />
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#1D1D1F]" />
                         <div>
                           <strong>{adv.codigo}:</strong> {adv.mensaje}
                           {adv.saldoAnteriorEsperado && adv.saldoInicialArchivo && (
@@ -1090,29 +1090,29 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
 
                 {/* Errores por fila */}
                 {previsualizacion.errores.length > 0 && (
-                  <div className="border border-[#B91C1C] bg-[#FFFFFF] rounded-none">
+                  <div className="border border-[#B91C1C] bg-[#FFFFFF] rounded-md">
                     <div className="px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#B91C1C] text-[#B91C1C] font-bold text-[11px]">
                       Errores detectados ({previsualizacion.errores.length})
                     </div>
                     <div className="max-h-48 overflow-y-auto">
                       <table className="tabla-densa">
                         <thead>
-                          <tr className="bg-[#FFFFFF] border-b border-[#111827]">
-                            <th style={{ width: '70px' }} className="text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Fila</th>
-                            <th style={{ width: '160px' }} className="text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Código</th>
-                            <th style={{ width: '110px' }} className="text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Campo</th>
-                            <th className="text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Mensaje</th>
+                          <tr className="bg-[#FFFFFF] border-b border-black/[0.08]">
+                            <th style={{ width: '70px' }} className="text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Fila</th>
+                            <th style={{ width: '160px' }} className="text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Código</th>
+                            <th style={{ width: '110px' }} className="text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Campo</th>
+                            <th className="text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Mensaje</th>
                           </tr>
                         </thead>
                         <tbody>
                           {previsualizacion.errores.map((err, i) => (
                             <tr key={`${err.codigo}-${i}`} className="bg-[#FFFFFF] hover:bg-[#F8FAFC] border-b border-[#E5E7EB]">
-                              <td className="font-mono text-center text-[11px] text-[#111827]">
+                              <td className="font-mono text-center text-[11px] text-[#1D1D1F]">
                                 {err.numFila ?? 'Archivo'}
                               </td>
                               <td className="font-mono text-[#B91C1C] font-bold text-[11px]">{err.codigo}</td>
-                              <td className="font-mono text-[11px] text-[#111827]">{err.campo || '—'}</td>
-                              <td className="text-[11px] text-[#111827]">
+                              <td className="font-mono text-[11px] text-[#1D1D1F]">{err.campo || '—'}</td>
+                              <td className="text-[11px] text-[#1D1D1F]">
                                 {err.mensaje}
                                 {err.valor ? ` [valor: "${err.valor}"]` : ''}
                               </td>
@@ -1131,15 +1131,15 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
         {/* PASO 4: VISTA PREVIA */}
         {paso === 4 && previsualizacion && (
           <div className="space-y-2.5">
-            <div className="p-2 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none">
+            <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-md">
               <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
-                <span className="text-[#111827]">
+                <span className="text-[#1D1D1F]">
                   Total filas archivo: <strong>{previsualizacion.totalFilasArchivo}</strong>
                 </span>
-                <span className="text-[#111827]">
+                <span className="text-[#1D1D1F]">
                   Nuevas: <strong>{previsualizacion.filasNuevas}</strong>
                 </span>
-                <span className="text-[#4B5563]">
+                <span className="text-[#6E6E73]">
                   Duplicadas (omitidas): <strong>{previsualizacion.filasDuplicadas}</strong>
                 </span>
               </div>
@@ -1150,10 +1150,10 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     key={f}
                     type="button"
                     onClick={() => setFiltroPreview(f)}
-                    className={`h-6 px-2 text-[11px] border border-[#111827] cursor-pointer rounded-none ${
+                    className={`h-8 px-2.5 text-[11px] border border-black/[0.10] cursor-pointer rounded-md ${
                       filtroPreview === f
-                        ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
-                        : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
+                        ? 'bg-[#1D1D1F] text-[#FFFFFF] font-semibold'
+                        : 'bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04]'
                     }`}
                   >
                     {f}
@@ -1177,16 +1177,16 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
         {paso === 5 && previsualizacion && (
           <div className="space-y-3">
             {!previsualizacion.valido && (
-              <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] font-bold rounded-none">
+              <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] font-bold rounded-md">
                 No es posible confirmar la importación porque existen errores de validación en el Paso 3.
               </div>
             )}
 
-            <div className="p-3 bg-[#FFFFFF] border border-[#111827] space-y-2 text-[11px] rounded-none">
-              <div className="font-bold text-[#111827] text-[12px]">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.10] space-y-2 text-[11px] rounded-md">
+              <div className="font-bold text-[#1D1D1F] text-[12px]">
                 Resumen final de importación
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[11px] text-[#111827]">
+              <div className="grid grid-cols-2 gap-2 text-[11px] text-[#1D1D1F]">
                 <div>
                   <strong>Cuenta:</strong> {cuenta?.banco} · {cuenta?.numero} ({moneda})
                 </div>
@@ -1208,11 +1208,11 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 </div>
                 <div>
                   <strong>Resultado idempotente:</strong>{' '}
-                  <span className="font-mono font-bold text-[#111827] tabular-nums">
+                  <span className="font-mono font-bold text-[#1D1D1F] tabular-nums">
                     {previsualizacion.filasNuevas} nuevas
                   </span>{' '}
                   /{' '}
-                  <span className="font-mono font-bold text-[#4B5563] tabular-nums">
+                  <span className="font-mono font-bold text-[#6E6E73] tabular-nums">
                     {previsualizacion.filasDuplicadas} duplicadas omitidas
                   </span>
                 </div>
@@ -1232,7 +1232,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
             </div>
 
             {previsualizacion.filasNuevas === 0 && previsualizacion.valido && (
-              <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] rounded-none">
+              <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] rounded-md">
                 Todas las líneas del archivo ya existen en esta cuenta ({previsualizacion.filasDuplicadas}{' '}
                 duplicadas). Si confirma, el sistema registrará el intento sin duplicar partidas.
               </div>

@@ -72,14 +72,14 @@ export const LibrosElectronicosView: React.FC = () => {
   };
 
   const columnas: ColumnaTablaDensa<LibroPleConfig>[] = [
-    { key: 'codigoLibro', header: 'Cód. Libro', width: '85px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigoLibro}</span> },
-    { key: 'denominacion', header: 'Libro o Registro Electrónico (Anexo 2 R.S. 286-2009/SUNAT)', render: (r) => <span className="font-bold text-[#111827]">{r.denominacion}</span> },
+    { key: 'codigoLibro', header: 'Cód. Libro', width: '85px', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.codigoLibro}</span> },
+    { key: 'denominacion', header: 'Libro o Registro Electrónico (Anexo 2 R.S. 286-2009/SUNAT)', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.denominacion}</span> },
     {
       key: 'nombreArchivo',
       header: 'Nomenclatura Oficial PLE 5.2 (33 caracteres + .txt)',
       width: '320px',
       render: (r) => (
-        <span className="font-mono text-[11px] text-[#111827] font-bold">
+        <span className="font-mono text-[11px] text-[#1D1D1F] font-bold">
           {construirNombrePle33(r.codigoLibro, r.registrosDetectados > 0)}
         </span>
       ),
@@ -94,7 +94,7 @@ export const LibrosElectronicosView: React.FC = () => {
         <button
           type="button"
           onClick={() => descargarLibroPle(r)}
-          className="h-5 px-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+          className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
         >
           <Download className="w-3 h-3" strokeWidth={1.5} />
           Descargar .TXT
@@ -104,7 +104,7 @@ export const LibrosElectronicosView: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
       <BarraHerramientasLocal
         titulo="Generación de Libros Electrónicos (PLE 5.2 — R.S. N° 286-2009/SUNAT)"
         subtitulo="Estructura oficial de 33 caracteres: LE + RUC(11) + AAAA(4) + MM(2) + DD(2) + LLLLLL(6) + CC(2) + O(1) + I(1) + M(1) + G(1).txt"

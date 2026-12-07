@@ -116,16 +116,16 @@ export const CierreAnualView: React.FC = () => {
   const columnas: ColumnaTablaDensa<PasoCierreAnual>[] = [
     { key: 'paso', header: 'Sec.', width: '50px', align: 'center', render: (r) => <span className="font-mono font-bold">{r.paso}</span> },
     { key: 'subdiario', header: 'Subdiario', width: '105px', render: (r) => <span className="font-mono text-[#1E3A5F] font-bold">{r.subdiario}</span> },
-    { key: 'glosa', header: 'Descripción del Asiento de Cierre', render: (r) => <span className="font-bold text-[#111827]">{r.glosa}</span> },
+    { key: 'glosa', header: 'Descripción del Asiento de Cierre', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.glosa}</span> },
     { key: 'cuentasIntervinientes', header: 'Dinámica Contable PCGE', width: '250px', render: (r) => <span className="font-mono text-[11px]">{r.cuentasIntervinientes}</span> },
-    { key: 'norma', header: 'Base Normativa', width: '230px', render: (r) => <span className="text-[#4B5563]">{r.norma}</span> },
+    { key: 'norma', header: 'Base Normativa', width: '230px', render: (r) => <span className="text-[#6E6E73]">{r.norma}</span> },
     {
       key: 'estado',
       header: 'Estado',
       width: '105px',
       align: 'center',
       render: (r) => (
-        <span className={`font-bold text-[11px] ${r.estado === 'GENERADO' ? 'text-[#1E6F42]' : 'text-[#4B5563]'}`}>
+        <span className={`font-bold text-[11px] ${r.estado === 'GENERADO' ? 'text-[#1E6F42]' : 'text-[#6E6E73]'}`}>
           {r.estado}
         </span>
       ),
@@ -163,11 +163,11 @@ export const CierreAnualView: React.FC = () => {
         ]}
         derecha={
           <div className="flex items-center gap-1.5">
-            <label className="text-[11px] text-[#4B5563]">Ejercicio Gravable:</label>
+            <label className="text-[11px] text-[#6E6E73]">Ejercicio Gravable:</label>
             <select
               value={ejercicio}
               onChange={(e) => setEjercicio(e.target.value)}
-              className="h-6 px-2 text-[12px] font-mono bg-[#FFFFFF] border border-[#D1D5DB] text-[#111827]"
+              className="h-8 px-2.5 text-[12px] font-mono bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] rounded-md"
             >
               <option value="2026">2026</option>
               <option value="2025">2025</option>

@@ -270,7 +270,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         header: 'Usuario',
         width: '165px',
         render: (r) => (
-          <span className="text-[11px] text-[#111827] font-medium truncate block max-w-[155px]">
+          <span className="text-[11px] text-[#1D1D1F] font-medium truncate block max-w-[155px]">
             {r.usuarioEmail || r.usuarioId || 'Sistema'}
           </span>
         ),
@@ -278,7 +278,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
       {
         key: 'motivo',
         header: 'Motivo de Desconciliación',
-        render: (r) => <span className="text-[11px] text-[#111827]">{r.motivo}</span>,
+        render: (r) => <span className="text-[11px] text-[#1D1D1F]">{r.motivo}</span>,
       },
       {
         key: 'estadosPrevios',
@@ -287,14 +287,14 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         render: (r) => (
           <div className="text-[10px] space-y-0.5 font-mono">
             <div>
-              <span className="text-[#4B5563]">Banco:</span>{' '}
-              <span className="font-bold text-[#111827]">
+              <span className="text-[#6E6E73]">Banco:</span>{' '}
+              <span className="font-bold text-[#1D1D1F]">
                 {r.estadoAnteriorBanco ?? '—'}
               </span>
             </div>
             <div>
-              <span className="text-[#4B5563]">Libro:</span>{' '}
-              <span className="font-bold text-[#111827]">
+              <span className="text-[#6E6E73]">Libro:</span>{' '}
+              <span className="font-bold text-[#1D1D1F]">
                 {r.estadoAnteriorLibro ?? '—'}
               </span>
             </div>
@@ -311,20 +311,20 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
             <div className="text-[10px] font-mono space-y-0.5 tabular-nums">
               <div className="flex items-center gap-1.5">
                 {snap.tipoMatch && (
-                  <span className="px-1 py-0 bg-[#FFFFFF] border border-[#111827] font-semibold text-[#111827] rounded-none">
+                  <span className="px-1 py-0 bg-[#FFFFFF] border border-black/[0.10] font-semibold text-[#1D1D1F] rounded-md">
                     {snap.tipoMatch}
                   </span>
                 )}
-                <span className="text-[#4B5563]">
+                <span className="text-[#6E6E73]">
                   B:{snap.itemsBancoCount} / L:{snap.itemsLibroCount}
                 </span>
               </div>
-              <div className="text-[#111827]">
+              <div className="text-[#1D1D1F]">
                 Banco: <strong>{snap.totalBanco}</strong> · Lib:{' '}
                 <strong>{snap.totalLibro}</strong>
               </div>
               {snap.diferenciaMonto !== null && (
-                <div className="text-[#4B5563]">
+                <div className="text-[#6E6E73]">
                   Dif.: {formatearMonedaExacta(snap.diferenciaMonto, moneda)}
                 </div>
               )}
@@ -343,9 +343,9 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         header: 'Patrón Contraparte',
         render: (r) => (
           <div>
-            <div className="font-bold text-[#111827]">{r.patronContraparte}</div>
+            <div className="font-bold text-[#1D1D1F]">{r.patronContraparte}</div>
             {(r.anexoNombre || r.cuentaContableCodigo) && (
-              <div className="text-[10px] text-[#4B5563] font-mono">
+              <div className="text-[10px] text-[#6E6E73] font-mono">
                 {r.anexoNombre ? `Anexo: ${r.anexoNombre}` : ''}
                 {r.anexoNombre && r.cuentaContableCodigo ? ' · ' : ''}
                 {r.cuentaContableCodigo ? `PCGE: ${r.cuentaContableCodigo}` : ''}
@@ -359,10 +359,10 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         header: 'RUC / Anexo',
         width: '130px',
         render: (r) => (
-          <div className="font-mono text-[11px] text-[#111827]">
+          <div className="font-mono text-[11px] text-[#1D1D1F]">
             <div>{r.rucContraparte || '—'}</div>
             {!r.rucContraparte && r.anexoId && (
-              <div className="text-[10px] text-[#4B5563] truncate max-w-[115px]">
+              <div className="text-[10px] text-[#6E6E73] truncate max-w-[115px]">
                 ID: {r.anexoId}
               </div>
             )}
@@ -375,11 +375,11 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         width: '150px',
         render: (r) =>
           r.tipoClasificacion ? (
-            <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#111827] border border-[#111827] rounded-none">
+            <span className="inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] rounded-md">
               {r.tipoClasificacion}
             </span>
           ) : (
-            <span className="text-[#4B5563] text-[11px]">Sin definir</span>
+            <span className="text-[#6E6E73] text-[11px]">Sin definir</span>
           ),
       },
       {
@@ -388,7 +388,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         width: '70px',
         align: 'right',
         numeric: true,
-        render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{r.usosConfirmados}</span>,
+        render: (r) => <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">{r.usosConfirmados}</span>,
       },
       {
         key: 'activo',
@@ -400,8 +400,8 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
             type="button"
             disabled={!puedeEditarReglas || actualizarReglaMutation.isPending}
             onClick={() => void handleToggleActiva(reglaOrFallback(r))}
-            className={`px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] hover:bg-[#F3F4F6] border-[#111827] cursor-pointer disabled:cursor-not-allowed rounded-none ${
-              r.activo ? 'text-[#111827]' : 'text-[#4B5563]'
+            className={`px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] hover:bg-black/[0.04] border-black/[0.10] cursor-pointer disabled:cursor-not-allowed rounded-md ${
+              r.activo ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'
             }`}
           >
             {r.activo ? 'ACTIVA' : 'INACTIVA'}
@@ -420,14 +420,14 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                 type="button"
                 disabled={eliminarReglaMutation.isPending}
                 onClick={() => void handleConfirmarEliminar(r.id)}
-                className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#B91C1C] border border-[#111827] text-[10px] font-semibold cursor-pointer rounded-none"
+                className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#B91C1C] border border-black/[0.10] text-[10px] font-semibold cursor-pointer rounded-md"
               >
                 Confirmar
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmEliminarId(null)}
-                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[#111827] text-[10px] cursor-pointer rounded-none"
+                className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] border border-black/[0.10] text-[#1D1D1F] text-[10px] cursor-pointer rounded-md"
               >
                 No
               </button>
@@ -439,7 +439,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                 disabled={!puedeEditarReglas}
                 onClick={() => abrirEditarRegla(r)}
                 title="Editar regla"
-                className="h-6 px-2 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#111827] border border-[#111827] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] disabled:opacity-50 text-[#1D1D1F] border border-black/[0.10] text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <Edit3 className="w-3 h-3" />
                 <span>Editar</span>
@@ -449,7 +449,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                 disabled={!puedeEditarReglas}
                 onClick={() => setConfirmEliminarId(r.id)}
                 title="Eliminar regla"
-                className="h-6 px-1.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] disabled:opacity-50 text-[#B91C1C] border border-[#111827] text-[11px] inline-flex items-center cursor-pointer disabled:cursor-not-allowed rounded-none"
+                className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] disabled:opacity-50 text-[#B91C1C] border border-black/[0.10] text-[11px] inline-flex items-center cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -476,7 +476,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
         <button
           type="button"
           onClick={onCerrar}
-          className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+          className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer rounded-md"
         >
           Cerrar
         </button>
@@ -484,15 +484,15 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
     >
       <div className="space-y-3">
         {/* Pestañas */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111827] pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.08] pb-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setTab('HISTORIAL')}
-              className={`h-7 px-3 text-[11px] border border-[#111827] inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-black/[0.10] inline-flex items-center gap-1.5 cursor-pointer rounded-md ${
                 tab === 'HISTORIAL'
-                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
+                  ? 'bg-[#1D1D1F] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04]'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -501,10 +501,10 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('REGLAS')}
-              className={`h-7 px-3 text-[11px] border border-[#111827] inline-flex items-center gap-1.5 cursor-pointer rounded-none ${
+              className={`h-7 px-3 text-[11px] border border-black/[0.10] inline-flex items-center gap-1.5 cursor-pointer rounded-md ${
                 tab === 'REGLAS'
-                  ? 'bg-[#111827] text-[#FFFFFF] font-semibold'
-                  : 'bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6]'
+                  ? 'bg-[#1D1D1F] text-[#FFFFFF] font-semibold'
+                  : 'bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04]'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -513,7 +513,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
           </div>
 
           {tab === 'HISTORIAL' ? (
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#111827] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1D1D1F] cursor-pointer">
               <input
                 type="checkbox"
                 checked={soloCuentaPeriodoActual}
@@ -528,7 +528,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
               <button
                 type="button"
                 onClick={abrirNuevaRegla}
-                className="h-7 px-2.5 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-none"
+                className="h-7 px-2.5 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer rounded-md"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Nueva Regla Aprendida</span>
@@ -562,10 +562,10 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
             {mostrarFormRegla && (
               <form
                 onSubmit={handleGuardarRegla}
-                className="p-3 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none"
+                className="p-3 bg-[#FFFFFF] border border-black/[0.10] space-y-2.5 rounded-md"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[11.5px] text-[#111827]">
+                  <span className="font-bold text-[11.5px] text-[#1D1D1F]">
                     {reglaEditandoId ? 'Editar Regla Aprendida' : 'Nueva Regla Aprendida'}
                   </span>
                   <button
@@ -574,21 +574,21 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                       setMostrarFormRegla(false);
                       resetFormRegla();
                     }}
-                    className="text-[#4B5563] hover:text-[#111827] cursor-pointer"
+                    className="text-[#6E6E73] hover:text-[#111827] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 {errorFormRegla && (
-                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-none">
+                  <div className="p-2 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] rounded-md">
                     {errorFormRegla}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       Patrón Contraparte *
                     </label>
                     <input
@@ -598,12 +598,12 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                       value={patronContraparte}
                       onChange={(e) => setPatronContraparte(e.target.value)}
                       placeholder="Ej. TELEFONICA DEL PERU / SUNAT / PROVEEDOR"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       RUC / Documento (Opcional)
                     </label>
                     <input
@@ -612,12 +612,12 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                       value={rucContraparte}
                       onChange={(e) => setRucContraparte(e.target.value)}
                       placeholder="20100017491"
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       Tipo Clasificación
                     </label>
                     <select
@@ -625,7 +625,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                       onChange={(e) =>
                         setTipoClasificacion(e.target.value as TipoClasificacionExtracto | '')
                       }
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     >
                       <option value="">-- Sin definir --</option>
                       {TIPOS_CLASIFICACION_EXTRACTO.map((t) => (
@@ -639,14 +639,14 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end">
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                    <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       Cuenta Contable Sugerida (Opcional)
                     </label>
                     <select
                       value={cuentaContableId}
                       onChange={(e) => setCuentaContableId(e.target.value)}
                       disabled={cuentasContablesQuery.isLoading}
-                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none disabled:bg-[#F3F4F6] rounded-none"
+                      className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none disabled:bg-[#F3F4F6] rounded-md"
                     >
                       <option value="">-- Sin cuenta contable fija --</option>
                       {(cuentasContablesQuery.data ?? []).map((pc) => (
@@ -658,7 +658,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#111827] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1D1D1F] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={activoRegla}
@@ -673,7 +673,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                       disabled={
                         crearReglaMutation.isPending || actualizarReglaMutation.isPending
                       }
-                      className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-none"
+                      className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed rounded-md"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>

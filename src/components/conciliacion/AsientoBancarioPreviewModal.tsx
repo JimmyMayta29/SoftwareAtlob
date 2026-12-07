@@ -309,7 +309,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
             type="button"
             onClick={onCerrar}
             disabled={generarMutation.isPending}
-            className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] cursor-pointer rounded-none"
+            className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] cursor-pointer rounded-md"
           >
             Cancelar
           </button>
@@ -322,7 +322,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                 ? 'Solo lectura: su rol o el estado de la conciliación no permite operar'
                 : 'Generar vista previa contable del asiento'
             }
-            className="h-7 px-3 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-none"
+            className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-md"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>
@@ -342,7 +342,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                 ? 'El asiento previsualizado no está cuadrado'
                 : 'Contabilizar asiento y conciliar partida'
             }
-            className="h-7 px-3 bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-none"
+            className="h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] disabled:border-[#CBD5E1] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed rounded-md"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>
@@ -355,35 +355,35 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
       {linea && (
         <div className="space-y-3">
           {/* Resumen de línea bancaria */}
-          <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-none">
+          <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-md">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] text-[#111827] border-[#111827] rounded-none">
+                <span className="px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] text-[#1D1D1F] border-black/[0.10] rounded-md">
                   {esAbono ? 'ABONO BANCARIO' : 'CARGO BANCARIO'}
                 </span>
-                <span className="font-mono text-[#4B5563]">{linea.fecha}</span>
+                <span className="font-mono text-[#6E6E73]">{linea.fecha}</span>
                 {linea.tipoClasificacion && (
-                  <span className="px-1.5 py-0 bg-[#FFFFFF] border border-[#111827] text-[10px] font-semibold text-[#111827] rounded-none">
+                  <span className="px-1.5 py-0 bg-[#FFFFFF] border border-black/[0.10] text-[10px] font-semibold text-[#1D1D1F] rounded-md">
                     {linea.tipoClasificacion}
                   </span>
                 )}
                 {linea.referencia && (
-                  <span className="font-mono text-[#111827]">Ref: {linea.referencia}</span>
+                  <span className="font-mono text-[#1D1D1F]">Ref: {linea.referencia}</span>
                 )}
               </div>
-              <div className="mt-1 font-medium text-[#111827]">{linea.descripcion}</div>
+              <div className="mt-1 font-medium text-[#1D1D1F]">{linea.descripcion}</div>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-[10px] text-[#4B5563] uppercase">Monto Extracto</div>
-              <div className="font-mono font-bold text-[14px] text-[#111827] tabular-nums">
+              <div className="text-[10px] text-[#6E6E73] uppercase">Monto Extracto</div>
+              <div className="font-mono font-bold text-[14px] text-[#1D1D1F] tabular-nums">
                 {formatearMonedaExacta(linea.monto, moneda)}
               </div>
             </div>
           </div>
 
           {!puedeOperar && (
-            <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] flex items-start gap-2 rounded-none">
-              <ShieldAlert className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
+            <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] flex items-start gap-2 rounded-md">
+              <ShieldAlert className="w-4 h-4 text-[#1D1D1F] shrink-0 mt-0.5" />
               <span>
                 Modo solo lectura: no cuenta con permisos operativos o la conciliación está
                 bloqueada. No es posible previsualizar ni contabilizar el asiento.
@@ -392,8 +392,8 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
           )}
 
           {observacionPrevia && (
-            <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] text-[11px] flex items-start gap-2 rounded-none">
-              <AlertTriangle className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" />
+            <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] text-[11px] flex items-start gap-2 rounded-md">
+              <AlertTriangle className="w-4 h-4 text-[#1D1D1F] shrink-0 mt-0.5" />
               <span>
                 Esta partida tiene observación de conciliación previa ({observacionPrevia}).
                 Verifique en Libros si ya existe un movimiento o asiento registrado antes de crear
@@ -404,14 +404,14 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
 
           {/* Alerta obligatoria si falta cuentaInteresIngresoCodigo */}
           {mostrarBannerInteresIngreso && (
-            <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#111827] text-[11px] flex flex-wrap items-center justify-between gap-2 rounded-none">
+            <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#1D1D1F] text-[11px] flex flex-wrap items-center justify-between gap-2 rounded-md">
               <div className="flex items-start gap-2 flex-1 min-w-[260px]">
                 <ShieldAlert className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-[#B91C1C]">
                     Falta configurar la Cuenta de Interés Ganado (cuentaInteresIngresoCodigo)
                   </div>
-                  <div className="text-[11px] text-[#111827]">
+                  <div className="text-[11px] text-[#1D1D1F]">
                     La empresa aún no tiene configurada la cuenta contable para intereses
                     bancarios ganados (sugerencia PCGE:{' '}
                     <code className="font-mono font-bold">
@@ -429,7 +429,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                     onCerrar();
                     onAbrirConfiguracion();
                   }}
-                  className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 rounded-none"
+                  className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 rounded-md"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Abrir Configuración V2</span>
@@ -439,16 +439,16 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
           )}
 
           {/* Parámetros de asiento */}
-          <div className="p-2.5 bg-[#FFFFFF] border border-[#111827] space-y-2.5 rounded-none">
+          <div className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] space-y-2.5 rounded-md">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Plantilla de Asiento (Opcional)
                 </label>
                 <select
                   value={plantillaId}
                   onChange={(e) => handleSeleccionarPlantilla(e.target.value)}
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 >
                   <option value="">-- Configuración manual / Por tipo operación --</option>
                   {plantillasActivas.map((p) => (
@@ -461,7 +461,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Tipo de Operación Contable *
                 </label>
                 <select
@@ -471,7 +471,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                     setPlantillaId('');
                     invalidarPreview();
                   }}
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                 >
                   {TIPOS_OPERACION_PLANTILLA_V2.map((op) => {
                     const compatible = esTipoCompatibleConSentido(op, esAbono);
@@ -488,10 +488,10 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Cuenta Contrapartida PCGE{' '}
                   {cuentaConfigSugerida ? (
-                    <span className="font-normal text-[#4B5563]">
+                    <span className="font-normal text-[#6E6E73]">
                       (Default: <code className="font-mono">{cuentaConfigSugerida}</code>)
                     </span>
                   ) : (
@@ -512,7 +512,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                         ? `Auto: ${cuentaConfigSugerida}`
                         : 'Ingrese código PCGE (ej. 6391)'
                     }
-                    className="w-32 h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                    className="w-32 h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                   />
                   <select
                     value=""
@@ -522,7 +522,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                         invalidarPreview();
                       }
                     }}
-                    className="flex-1 h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                    className="flex-1 h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                   >
                     <option value="">
                       {cuentasContablesQuery.isLoading
@@ -539,7 +539,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Subdiario
                 </label>
                 <input
@@ -551,12 +551,12 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                     invalidarPreview();
                   }}
                   placeholder="05"
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#111827] mb-1">
+                <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Tipo de Cambio (Opc.)
                 </label>
                 <input
@@ -568,13 +568,13 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                     invalidarPreview();
                   }}
                   placeholder={moneda === 'USD' ? 'TC SUNAT auto' : '1.000'}
-                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] font-mono text-right tabular-nums focus:outline-none rounded-none"
+                  className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono text-right tabular-nums focus:outline-none rounded-md"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#111827] mb-1">
+              <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                 Glosa del Asiento (Opcional — si se omite usa la plantilla)
               </label>
               <input
@@ -589,13 +589,13 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                   plantillaSeleccionada?.glosaPlantilla ||
                   'Ej. Comisión / ITF bancario según extracto'
                 }
-                className="w-full h-7 px-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] focus:outline-none rounded-none"
+                className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
               />
             </div>
           </div>
 
           {errorPreview && (
-            <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-start gap-2 rounded-none">
+            <div className="p-2.5 bg-[#FFFFFF] border border-[#B91C1C] text-[#B91C1C] text-[11px] flex items-start gap-2 rounded-md">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorPreview}</span>
             </div>
@@ -603,25 +603,25 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
 
           {/* Vista previa obligatoria del asiento */}
           {!preview ? (
-            <div className="p-4 bg-[#FFFFFF] border border-dashed border-[#111827] text-center text-[11px] text-[#4B5563] rounded-none">
+            <div className="p-4 bg-[#FFFFFF] border border-dashed border-black/[0.10] text-center text-[11px] text-[#6E6E73] rounded-md">
               Presione <strong>"Previsualizar Asiento"</strong> para validar las cuentas PCGE,
               calcular el Debe / Haber y obtener el hash de verificación antes de contabilizar.
             </div>
           ) : (
-            <div className="border border-[#111827] bg-[#FFFFFF] rounded-none">
-              <div className="px-2.5 py-1.5 bg-[#FFFFFF] text-[#111827] border-b border-[#111827] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="border border-black/[0.10] bg-[#FFFFFF] rounded-md">
+              <div className="px-2.5 py-1.5 bg-[#FFFFFF] text-[#1D1D1F] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-[11.5px]">Vista Previa del Asiento</span>
-                  <span className="font-mono text-[#4B5563]">Fecha: {preview.fecha}</span>
-                  <span className="font-mono text-[#4B5563]">Subdiario: {preview.subdiarioCodigo}</span>
-                  <span className="font-mono text-[#4B5563]">Moneda: {preview.moneda}</span>
-                  <span className="font-mono text-[#4B5563]">TC: {preview.tipoCambio}</span>
+                  <span className="font-mono text-[#6E6E73]">Fecha: {preview.fecha}</span>
+                  <span className="font-mono text-[#6E6E73]">Subdiario: {preview.subdiarioCodigo}</span>
+                  <span className="font-mono text-[#6E6E73]">Moneda: {preview.moneda}</span>
+                  <span className="font-mono text-[#6E6E73]">TC: {preview.tipoCambio}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] inline-flex items-center gap-1 rounded-none ${
+                    className={`px-1.5 py-0.5 text-[10px] font-semibold border bg-[#FFFFFF] inline-flex items-center gap-1 rounded-md ${
                       preview.cuadrado
-                        ? 'text-[#111827] border-[#111827]'
+                        ? 'text-[#1D1D1F] border-black/[0.10]'
                         : 'text-[#B91C1C] border-[#B91C1C]'
                     }`}
                   >
@@ -630,26 +630,26 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                   </span>
                   <span
                     title={`Hash verificación: ${preview.hashVistaPrevia}`}
-                    className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] font-mono text-[10px] text-[#4B5563] rounded-none"
+                    className="px-1.5 py-0.5 bg-[#FFFFFF] border border-black/[0.10] font-mono text-[10px] text-[#6E6E73] rounded-md"
                   >
                     Hash: {preview.hashVistaPrevia.slice(0, 12)}…
                   </span>
                 </div>
               </div>
 
-              <div className="px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#E5E7EB] text-[11px] text-[#111827]">
+              <div className="px-2.5 py-1.5 bg-[#FFFFFF] border-b border-[#E5E7EB] text-[11px] text-[#1D1D1F]">
                 <strong>Glosa:</strong> {preview.glosa}
               </div>
 
               <table className="tabla-densa">
                 <thead>
-                  <tr className="bg-[#FFFFFF] border-b border-[#111827]">
-                    <th className="w-10 text-center text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">#</th>
-                    <th className="w-24 text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Cuenta PCGE</th>
-                    <th className="text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Nombre de Cuenta</th>
-                    <th className="text-left text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Glosa Línea</th>
-                    <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Debe ({preview.moneda})</th>
-                    <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#111827] bg-[#FFFFFF]">Haber ({preview.moneda})</th>
+                  <tr className="bg-[#FFFFFF] border-b border-black/[0.08]">
+                    <th className="w-10 text-center text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">#</th>
+                    <th className="w-24 text-left text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Cuenta PCGE</th>
+                    <th className="text-left text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Nombre de Cuenta</th>
+                    <th className="text-left text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Glosa Línea</th>
+                    <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Debe ({preview.moneda})</th>
+                    <th className="w-28 text-right tabular-nums text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF]">Haber ({preview.moneda})</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -658,18 +658,18 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                       key={lin.linea}
                       className="bg-[#FFFFFF] hover:bg-[#F8FAFC] border-b border-[#E5E7EB]"
                     >
-                      <td className="text-center font-mono text-[11px] text-[#111827]">{lin.linea}</td>
-                      <td className="font-mono font-bold text-[#111827] text-[11px]">
+                      <td className="text-center font-mono text-[11px] text-[#1D1D1F]">{lin.linea}</td>
+                      <td className="font-mono font-bold text-[#1D1D1F] text-[11px]">
                         {lin.cuentaCodigo}
                       </td>
-                      <td className="text-[11px] text-[#111827]">{lin.cuentaNombre}</td>
-                      <td className="text-[11px] text-[#4B5563]">{lin.glosaLinea}</td>
-                      <td className="text-right font-mono font-bold text-[11px] text-[#111827] tabular-nums">
+                      <td className="text-[11px] text-[#1D1D1F]">{lin.cuentaNombre}</td>
+                      <td className="text-[11px] text-[#6E6E73]">{lin.glosaLinea}</td>
+                      <td className="text-right font-mono font-bold text-[11px] text-[#1D1D1F] tabular-nums">
                         {aCentavos(lin.debe) > 0
                           ? formatearMonedaExacta(lin.debe, preview.moneda)
                           : '—'}
                       </td>
-                      <td className="text-right font-mono font-bold text-[11px] text-[#111827] tabular-nums">
+                      <td className="text-right font-mono font-bold text-[11px] text-[#1D1D1F] tabular-nums">
                         {aCentavos(lin.haber) > 0
                           ? formatearMonedaExacta(lin.haber, preview.moneda)
                           : '—'}
@@ -678,14 +678,14 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-[#FFFFFF] font-bold border-t border-[#111827] border-b-[3px] border-double border-[#111827]">
-                    <td colSpan={4} className="text-right text-[11px] text-[#111827] px-2 py-1.5">
+                  <tr className="bg-[#FFFFFF] font-bold border-t border-black/[0.08] border-b-[3px] border-double border-black/[0.08]">
+                    <td colSpan={4} className="text-right text-[11px] text-[#1D1D1F] px-2 py-1.5">
                       TOTALES DEL ASIENTO
                     </td>
-                    <td className="text-right font-mono text-[11px] text-[#111827] tabular-nums">
+                    <td className="text-right font-mono text-[11px] text-[#1D1D1F] tabular-nums">
                       {formatearMonedaExacta(preview.totalDebe, preview.moneda)}
                     </td>
-                    <td className="text-right font-mono text-[11px] text-[#111827] tabular-nums">
+                    <td className="text-right font-mono text-[11px] text-[#1D1D1F] tabular-nums">
                       {formatearMonedaExacta(preview.totalHaber, preview.moneda)}
                     </td>
                   </tr>

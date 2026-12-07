@@ -93,15 +93,15 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
   };
 
   return (
-    <div className="space-y-3 bg-[#FFFFFF] text-[#111827] text-[11px]">
+    <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#111827] pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.08] pb-3">
         <div>
-          <h2 className="text-[14px] font-bold text-[#111827] flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+          <h2 className="text-[14px] font-bold text-[#1D1D1F] flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
             Control de Períodos Contables & Cierres Mensuales
           </h2>
-          <p className="text-[11px] text-[#4B5563] mt-0.5">
+          <p className="text-[11px] text-[#6E6E73] mt-0.5">
             Gestión inmutable del estado contable (ABIERTO / CERRADO). Los períodos cerrados bloquean cualquier adición o modificación de asientos.
           </p>
         </div>
@@ -110,7 +110,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
           <select
             value={anio}
             onChange={(e) => setAnio(Number(e.target.value))}
-            className="px-2.5 py-1 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold text-[#111827] focus:outline-none tabular-nums"
+            className="px-2.5 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] font-semibold text-[#1D1D1F] focus:outline-none tabular-nums"
           >
             <option value={2025}>Ejercicio 2025</option>
             <option value={2026}>Ejercicio 2026</option>
@@ -119,7 +119,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
           <button
             onClick={() => refetch()}
-            className="p-1.5 bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
+            className="p-1.5 bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] hover:bg-black/[0.04] rounded-md cursor-pointer"
             title="Refrescar períodos"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -130,7 +130,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
       {/* Grid de Meses */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {isLoading ? (
-          <div className="col-span-full py-10 text-center text-[#4B5563] text-[11px] flex items-center justify-center gap-2">
+          <div className="col-span-full py-10 text-center text-[#6E6E73] text-[11px] flex items-center justify-center gap-2">
             <Clock className="w-4 h-4 animate-spin" strokeWidth={1.5} />
             Cargando estado de períodos...
           </div>
@@ -143,33 +143,33 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
             return (
               <div
                 key={p.id}
-                className={`p-3 rounded-none border flex flex-col justify-between bg-[#FFFFFF] ${
+                className={`p-3 rounded-md border flex flex-col justify-between bg-[#FFFFFF] ${
                   esActivo
-                    ? 'border-[#111827] ring-1 ring-[#111827]'
-                    : 'border-[#CBD5E1] hover:border-[#111827]'
+                    ? 'border-black/[0.10] ring-1 ring-[#111827]'
+                    : 'border-[#CBD5E1] hover:border-black/25'
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-[#111827] text-[12px]">{infoPeriodo.etiqueta}</span>
+                        <span className="font-bold text-[#1D1D1F] text-[12px]">{infoPeriodo.etiqueta}</span>
                         {esActivo && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-none text-[10px] font-bold bg-[#111827] text-[#FFFFFF] border border-[#111827]">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#1D1D1F] text-[#FFFFFF] border border-[#1D1D1F]">
                             <Check className="w-2.5 h-2.5" strokeWidth={1.5} /> EN USO
                           </span>
                         )}
                       </div>
-                      <p className="text-[10.5px] text-[#4B5563] mt-0.5 line-clamp-1" title={infoPeriodo.detalle}>
+                      <p className="text-[10.5px] text-[#6E6E73] mt-0.5 line-clamp-1" title={infoPeriodo.detalle}>
                         {infoPeriodo.detalle}
                       </p>
                     </div>
 
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-[10px] font-bold shrink-0 bg-[#FFFFFF] border ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 bg-[#FFFFFF] border ${
                         isCerrado
                           ? 'text-[#B91C1C] border-[#B91C1C]'
-                          : 'text-[#111827] border-[#111827]'
+                          : 'text-[#1D1D1F] border-black/[0.10]'
                       }`}
                     >
                       {isCerrado ? (
@@ -186,23 +186,23 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
                     </span>
                   </div>
 
-                  <div className="space-y-1 text-[11px] text-[#4B5563] my-2.5 tabular-nums">
+                  <div className="space-y-1 text-[11px] text-[#6E6E73] my-2.5 tabular-nums">
                     <div className="flex justify-between">
                       <span>Código:</span>
-                      <span className="font-mono font-bold text-[#111827]">{p.codigoPeriodo}</span>
+                      <span className="font-mono font-bold text-[#1D1D1F]">{p.codigoPeriodo}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Asientos Contables:</span>
-                      <span className="font-bold text-[#111827]">{p.totalAsientos ?? 0}</span>
+                      <span className="font-bold text-[#1D1D1F]">{p.totalAsientos ?? 0}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Borradores pendientes:</span>
-                      <span className={`font-bold ${(p.asientosBorrador ?? 0) > 0 ? 'text-[#B91C1C]' : 'text-[#111827]'}`}>
+                      <span className={`font-bold ${(p.asientosBorrador ?? 0) > 0 ? 'text-[#B91C1C]' : 'text-[#1D1D1F]'}`}>
                         {p.asientosBorrador ?? 0}
                       </span>
                     </div>
                     {isCerrado && p.cerradoAt && (
-                      <div className="text-[10px] text-[#4B5563] pt-1 border-t border-[#E5E7EB]">
+                      <div className="text-[10px] text-[#6E6E73] pt-1 border-t border-[#E5E7EB]">
                         Cerrado el: {new Date(p.cerradoAt).toLocaleDateString()}
                       </div>
                     )}
@@ -211,14 +211,14 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
                 <div className="pt-2 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
                   {esActivo ? (
-                    <span className="text-[11px] font-bold text-[#111827] flex items-center gap-1 py-1">
-                      <Check className="w-3.5 h-3.5 text-[#111827]" strokeWidth={1.5} /> Período activo
+                    <span className="text-[11px] font-bold text-[#1D1D1F] flex items-center gap-1 py-1">
+                      <Check className="w-3.5 h-3.5 text-[#1D1D1F]" strokeWidth={1.5} /> Período activo
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handleSeleccionarPeriodo(p.codigoPeriodo, infoPeriodo.etiqueta)}
-                      className="px-2.5 py-1 rounded-none bg-[#FFFFFF] hover:bg-[#F3F4F6] text-[#111827] border border-[#111827] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                       title="Activar como período contable de trabajo"
                     >
                       <ArrowRightCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -232,7 +232,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
                         setPeriodoAReabrirId(p.id);
                         setIsReabrirModalOpen(true);
                       }}
-                      className="px-2.5 py-1 rounded-none bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#111827] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-[#FFFFFF] hover:bg-[#FEF2F2] text-[#B91C1C] border border-black/[0.10] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       <ShieldAlert className="w-3.5 h-3.5 text-[#B91C1C]" strokeWidth={1.5} />
                       Reabrir
@@ -241,7 +241,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
                     <button
                       onClick={() => handleSolicitarCerrar(p.id)}
                       disabled={cerrarMutation.isPending}
-                      className="px-2.5 py-1 rounded-none bg-[#111827] hover:bg-[#1F2937] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-[#1D1D1F] hover:bg-[#323236] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       <Lock className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Cerrar
@@ -256,20 +256,20 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
       {/* Modal Confirmar Cierre */}
       {modalCerrar.open && (
-        <div className="fixed inset-0 bg-[#111827]/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full p-4 space-y-3 border border-[#111827]">
-            <div className="flex items-center gap-2 text-[#111827] font-bold text-[12px] border-b border-[#111827] pb-2">
-              <Lock className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+        <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-xl max-w-md w-full p-4 space-y-3 border border-black/[0.10]">
+            <div className="flex items-center gap-2 text-[#1D1D1F] font-bold text-[12px] border-b border-black/[0.08] pb-2">
+              <Lock className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
               Confirmar Cierre de Período Contable
             </div>
-            <p className="text-[11px] text-[#4B5563] leading-relaxed">
+            <p className="text-[11px] text-[#6E6E73] leading-relaxed">
               ¿Está seguro de cerrar este período contable? Se validará que no existan borradores pendientes y que el balance cuadre antes del sellado definitivo.
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
               <button
                 type="button"
                 onClick={() => setModalCerrar({ open: false, periodoId: '' })}
-                className="px-3 py-1 rounded-none bg-[#FFFFFF] border border-[#111827] text-[11px] font-semibold text-[#111827] hover:bg-[#F3F4F6] cursor-pointer"
+                className="px-3 py-1 rounded-md bg-[#FFFFFF] border border-black/[0.10] text-[11px] font-semibold text-[#1D1D1F] hover:bg-black/[0.04] cursor-pointer"
               >
                 Cancelar
               </button>
@@ -277,7 +277,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
                 type="button"
                 onClick={handleConfirmarCerrar}
                 disabled={cerrarMutation.isPending}
-                className="px-3 py-1 rounded-none bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold cursor-pointer"
+                className="px-3 py-1 rounded-md bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold cursor-pointer"
               >
                 {cerrarMutation.isPending ? 'Cerrando...' : 'Confirmar Cierre'}
               </button>
@@ -288,17 +288,17 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
       {/* Modal de Reapertura con Auditoría */}
       {isReabrirModalOpen && (
-        <div className="fixed inset-0 bg-[#111827]/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-none max-w-md w-full p-4 space-y-3 border border-[#111827]">
-            <div className="flex items-center gap-2 text-[#B91C1C] border-b border-[#111827] pb-2">
+        <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] rounded-xl max-w-md w-full p-4 space-y-3 border border-black/[0.10]">
+            <div className="flex items-center gap-2 text-[#B91C1C] border-b border-black/[0.08] pb-2">
               <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              <h3 className="text-[12px] font-bold text-[#111827]">Solicitud de Reapertura de Período</h3>
+              <h3 className="text-[12px] font-bold text-[#1D1D1F]">Solicitud de Reapertura de Período</h3>
             </div>
-            <p className="text-[11px] text-[#4B5563] leading-relaxed">
+            <p className="text-[11px] text-[#6E6E73] leading-relaxed">
               La reapertura de un período cerrado es un evento excepcional que queda registrado en la cadena criptográfica de auditoría para trazabilidad ante la SUNAT.
             </p>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-[#111827]">
+              <label className="text-[11px] font-semibold text-[#1D1D1F]">
                 Motivo justificado de reapertura (mínimo 10 caracteres):
               </label>
               <textarea
@@ -306,17 +306,17 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
                 onChange={(e) => setMotivoReapertura(e.target.value)}
                 placeholder="Indique detalladamente por qué se reabre el período..."
                 rows={3}
-                className="w-full p-2 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
+                className="w-full p-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#111827]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
               <button
                 type="button"
                 onClick={() => {
                   setIsReabrirModalOpen(false);
                   setPeriodoAReabrirId(null);
                 }}
-                className="px-3 py-1 rounded-none bg-[#FFFFFF] hover:bg-[#F3F4F6] border border-[#111827] text-[11px] font-semibold text-[#111827] cursor-pointer"
+                className="px-3 py-1 rounded-md bg-[#FFFFFF] hover:bg-black/[0.04] border border-black/[0.10] text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
               >
                 Cancelar
               </button>
@@ -324,7 +324,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
                 type="button"
                 onClick={handleConfirmarReabrir}
                 disabled={motivoReapertura.trim().length < 10}
-                className="px-3 py-1 rounded-none bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#B91C1C] border border-[#111827] text-[11px] font-semibold cursor-pointer"
+                className="px-3 py-1 rounded-md bg-[#FFFFFF] hover:bg-[#FEF2F2] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF] text-[#B91C1C] border border-black/[0.10] text-[11px] font-semibold cursor-pointer"
               >
                 Autorizar Reapertura
               </button>

@@ -159,14 +159,14 @@ export const CuentasPorPagarView: React.FC = () => {
   }, [obligaciones, filtroEstado, filtroTexto]);
 
   const columnas: ColumnaTablaDensa<ObligacionPorPagar>[] = [
-    { key: 'codigoCuenta', header: 'Cuenta', width: '65px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.codigoCuenta}</span> },
+    { key: 'codigoCuenta', header: 'Cuenta', width: '65px', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.codigoCuenta}</span> },
     { key: 'rucProveedor', header: 'RUC Proveedor', width: '95px', render: (r) => <span className="font-mono">{r.rucProveedor}</span> },
-    { key: 'razonSocial', header: 'Denominación del Proveedor', render: (r) => <span className="font-bold text-[#111827]">{r.razonSocial}</span> },
-    { key: 'comprobante', header: 'Comprobante', width: '110px', render: (r) => <span className="font-mono font-bold text-[#111827]">{r.comprobante}</span> },
+    { key: 'razonSocial', header: 'Denominación del Proveedor', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.razonSocial}</span> },
+    { key: 'comprobante', header: 'Comprobante', width: '110px', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.comprobante}</span> },
     { key: 'fechaEmision', header: 'F. Emisión', width: '85px', render: (r) => <span className="font-mono">{r.fechaEmision}</span> },
     { key: 'fechaVencimiento', header: 'F. Vencimiento', width: '95px', render: (r) => <span className="font-mono">{r.fechaVencimiento}</span> },
     { key: 'importeOriginal', header: 'Importe Total S/', width: '110px', align: 'right', numeric: true, render: (r) => r.importeOriginal.toFixed(2) },
-    { key: 'netoPagarProveedor', header: 'Neto por Pagar S/', width: '120px', align: 'right', numeric: true, render: (r) => <span className={`font-bold ${r.netoPagarProveedor > 0 ? 'text-[#111827]' : 'text-[#4B5563]'}`}>{r.netoPagarProveedor.toFixed(2)}</span> },
+    { key: 'netoPagarProveedor', header: 'Neto por Pagar S/', width: '120px', align: 'right', numeric: true, render: (r) => <span className={`font-bold ${r.netoPagarProveedor > 0 ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}`}>{r.netoPagarProveedor.toFixed(2)}</span> },
     {
       key: 'accion',
       header: 'Pago',
@@ -177,12 +177,12 @@ export const CuentasPorPagarView: React.FC = () => {
           <button
             type="button"
             onClick={() => cancelarObligacion(r)}
-            className="h-5 px-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none cursor-pointer"
+            className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold rounded-md cursor-pointer"
           >
             Pagar
           </button>
         ) : (
-          <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-[#111827] text-[#111827] font-bold text-[10px]">PAGADO</span>
+          <span className="px-1.5 py-0.5 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] font-bold text-[10px]">PAGADO</span>
         ),
     },
   ];
@@ -197,10 +197,10 @@ export const CuentasPorPagarView: React.FC = () => {
       />
 
       {/* Barra de Filtros y Configuración de Rangos */}
-      <div className="mx-3 mb-2 p-2.5 bg-[#FFFFFF] border border-[#111827] flex flex-wrap items-center justify-between gap-3 text-[11px] rounded-none">
+      <div className="mx-3 mb-2 p-2.5 bg-[#FFFFFF] border border-black/[0.10] flex flex-wrap items-center justify-between gap-3 text-[11px] rounded-md">
         {/* Presets rápidos */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-bold text-[#4B5563] uppercase tracking-wider text-[10px]">Rango:</span>
+          <span className="font-bold text-[#6E6E73] uppercase tracking-wider text-[10px]">Rango:</span>
           {PRESETS_CXP.map((p) => {
             const activo = cuentaDesde === p.desde && cuentaHasta === p.hasta;
             return (
@@ -211,10 +211,10 @@ export const CuentasPorPagarView: React.FC = () => {
                   setCuentaDesde(p.desde);
                   setCuentaHasta(p.hasta);
                 }}
-                className={`h-6 px-2.5 border text-[11px] rounded-none cursor-pointer ${
+                className={`h-8 px-2.5 border text-[11px] rounded-md cursor-pointer ${
                   activo
-                    ? 'bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border-[#111827] font-semibold'
-                    : 'bg-[#FFFFFF] border-[#111827] text-[#111827] hover:bg-[#F3F4F6]'
+                    ? 'bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border-[#1D1D1F] font-semibold'
+                    : 'bg-[#FFFFFF] border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04]'
                 }`}
               >
                 {p.label}
@@ -226,32 +226,32 @@ export const CuentasPorPagarView: React.FC = () => {
         {/* Inputs de rango personalizado y búsqueda */}
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-1">
-            <span className="font-bold text-[#111827]">Desde:</span>
+            <span className="font-bold text-[#1D1D1F]">Desde:</span>
             <input
               type="text"
               value={cuentaDesde}
               onChange={(e) => setCuentaDesde(e.target.value)}
               placeholder="42"
-              className="w-14 h-6 px-2 font-mono font-bold bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
+              className="w-14 h-8 px-2.5 font-mono font-bold bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-1">
-            <span className="font-bold text-[#111827]">Hasta:</span>
+            <span className="font-bold text-[#1D1D1F]">Hasta:</span>
             <input
               type="text"
               value={cuentaHasta}
               onChange={(e) => setCuentaHasta(e.target.value)}
               placeholder="46"
-              className="w-14 h-6 px-2 font-mono font-bold bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] focus:outline-none"
+              className="w-14 h-8 px-2.5 font-mono font-bold bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
             />
           </div>
 
           <div className="flex items-center gap-1">
-            <span className="font-bold text-[#111827]">Estado:</span>
+            <span className="font-bold text-[#1D1D1F]">Estado:</span>
             <select
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as any)}
-              className="h-6 px-2 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] font-semibold text-[#111827] focus:outline-none"
+              className="h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] font-semibold text-[#1D1D1F] focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="PENDIENTES">Pendientes</option>
@@ -260,13 +260,13 @@ export const CuentasPorPagarView: React.FC = () => {
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2 top-1.5 text-[#4B5563]" />
+            <Search className="w-3.5 h-3.5 absolute left-2 top-1.5 text-[#6E6E73]" />
             <input
               type="text"
               value={filtroTexto}
               onChange={(e) => setFiltroTexto(e.target.value)}
               placeholder="Buscar proveedor/RUC..."
-              className="h-6 pl-7 pr-2 bg-[#FFFFFF] border border-[#111827] rounded-none text-[11px] text-[#111827] w-40 focus:outline-none"
+              className="h-6 pl-7 pr-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] w-40 focus:outline-none"
             />
           </div>
 
@@ -274,7 +274,7 @@ export const CuentasPorPagarView: React.FC = () => {
             type="button"
             onClick={cargarObligaciones}
             disabled={cargando}
-            className="h-6 px-2 bg-[#FFFFFF] text-[#111827] border border-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer inline-flex items-center"
+            className="h-8 px-2.5 bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] hover:bg-black/[0.04] rounded-md cursor-pointer inline-flex items-center"
             title="Refrescar obligaciones"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} />

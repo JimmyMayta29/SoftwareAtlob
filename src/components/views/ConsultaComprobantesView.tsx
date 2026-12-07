@@ -117,20 +117,20 @@ export const ConsultaComprobantesView: React.FC = () => {
 
       <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] grid grid-cols-6 gap-2 text-[12px]">
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">RUC del Emisor</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">RUC del Emisor</label>
           <input
             type="text"
             value={rucEmisor}
             onChange={(e) => setRucEmisor(e.target.value)}
-            className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           />
         </div>
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Tipo Comprobante</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Tipo Comprobante</label>
           <select
             value={tipoComp}
             onChange={(e) => setTipoComp(e.target.value)}
-            className="w-full h-6 px-1.5 bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           >
             <option value="01">01 - Factura</option>
             <option value="03">03 - Boleta</option>
@@ -140,30 +140,30 @@ export const ConsultaComprobantesView: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Serie</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Serie</label>
           <input
             type="text"
             value={serie}
             onChange={(e) => setSerie(e.target.value.toUpperCase())}
-            className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           />
         </div>
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Correlativo</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Correlativo</label>
           <input
             type="text"
             value={numero}
             onChange={(e) => setNumero(e.target.value)}
-            className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           />
         </div>
         <div>
-          <label className="block text-[11px] text-[#4B5563] mb-0.5">Fecha (DD/MM/AAAA)</label>
+          <label className="block text-[11px] text-[#6E6E73] mb-0.5">Fecha (DD/MM/AAAA)</label>
           <input
             type="text"
             value={fechaEmision}
             onChange={(e) => setFechaEmision(e.target.value)}
-            className="w-full h-6 px-1.5 font-mono bg-[#FFFFFF] border border-[#D1D5DB]"
+            className="w-full h-8 px-2.5 font-mono bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           />
         </div>
         <div>

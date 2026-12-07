@@ -156,31 +156,31 @@ export const ExportarPlameView: React.FC = () => {
       header: 'Ext.',
       width: '65px',
       align: 'center',
-      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.extension}</span>
+      render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.extension}</span>
     },
     {
       key: 'estructura',
       header: 'Estructura Oficial Anexo 3 PLAME (R.S. 183-2011/SUNAT)',
       width: '310px',
-      render: (r) => <span className="font-bold text-[#111827]">{r.estructura}</span>
+      render: (r) => <span className="font-bold text-[#1D1D1F]">{r.estructura}</span>
     },
     {
       key: 'descripcionAnexo3',
       header: 'Layout de Campos Separados por Pipe (|)',
-      render: (r) => <span className="text-[11px] text-[#4B5563]">{r.descripcionAnexo3}</span>
+      render: (r) => <span className="text-[11px] text-[#6E6E73]">{r.descripcionAnexo3}</span>
     },
     {
       key: 'lineas',
       header: 'Registros',
       width: '75px',
       align: 'center',
-      render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{r.lineas}</span>
+      render: (r) => <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">{r.lineas}</span>
     },
     {
       key: 'nomenclatura',
       header: 'Nomenclatura PDT 0601',
       width: '205px',
-      render: (r) => <span className="font-mono font-bold text-[#111827]">{r.nomenclatura}</span>
+      render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.nomenclatura}</span>
     },
     {
       key: 'accion',
@@ -193,16 +193,16 @@ export const ExportarPlameView: React.FC = () => {
             type="button"
             disabled={!exportResult}
             onClick={() => setArchivoPreview(r)}
-            className="h-5 px-1.5 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] disabled:opacity-40 rounded-none inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
+            className="h-7 px-2 text-[11px] font-semibold border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 rounded-md inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
           >
-            <Eye className="w-3 h-3 text-[#111827]" strokeWidth={1.5} />
+            <Eye className="w-3 h-3 text-[#1D1D1F]" strokeWidth={1.5} />
             Ver
           </button>
           <button
             type="button"
             disabled={!exportResult}
             onClick={() => descargarArchivoPlano(r)}
-            className="h-5 px-2 bg-[#111827] hover:bg-[#1F2937] text-[#FFFFFF] border border-[#111827] text-[11px] font-semibold rounded-none inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold rounded-md inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
             <Download className="w-3 h-3" strokeWidth={1.5} />
             TXT
@@ -219,12 +219,12 @@ export const ExportarPlameView: React.FC = () => {
         subtitulo="Generación de archivos .jor, .snl, .rem, .4ta y .toc con Validador de Estructura Previo conforme al Anexo 3 R.M. N° 121-2011-TR y R.S. N° 016-2022/SUNAT"
         derecha={
           <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#111827]">Período:</label>
+            <label className="text-[11px] font-bold text-[#1D1D1F]">Período:</label>
             <input
               type="month"
               value={periodo}
               onChange={(e) => setPeriodo(e.target.value)}
-              className="h-6 px-2 font-mono text-[11px] border border-[#111827] bg-[#FFFFFF] text-[#111827] rounded-none"
+              className="h-8 px-2.5 font-mono text-[11px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
             />
           </div>
         }
@@ -252,16 +252,16 @@ export const ExportarPlameView: React.FC = () => {
       {/* Panel del Validador de Estructura Previo */}
       {validacionResult && (
         <div
-          className={`mx-3 mt-2 p-2.5 border bg-[#FFFFFF] text-[11px] rounded-none ${
+          className={`mx-3 mt-2 p-2.5 border bg-[#FFFFFF] text-[11px] rounded-md ${
             validacionResult.esValido
-              ? 'border-[#111827] text-[#111827]'
+              ? 'border-black/[0.10] text-[#1D1D1F]'
               : 'border-[#B91C1C] text-[#B91C1C]'
           }`}
         >
           <div className="flex items-center justify-between font-bold">
             <div className="flex items-center gap-1.5">
               {validacionResult.esValido ? (
-                <CheckCircle2 className="w-4 h-4 text-[#111827]" strokeWidth={1.5} />
+                <CheckCircle2 className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
               ) : (
                 <AlertTriangle className="w-4 h-4 text-[#B91C1C]" strokeWidth={1.5} />
               )}
@@ -283,7 +283,7 @@ export const ExportarPlameView: React.FC = () => {
             </ul>
           )}
           {validacionResult.advertencias?.length > 0 && (
-            <ul className="list-disc pl-5 mt-1 text-[#4B5563]">
+            <ul className="list-disc pl-5 mt-1 text-[#6E6E73]">
               {validacionResult.advertencias.map((w: string, idx: number) => (
                 <li key={idx}>{w}</li>
               ))}
@@ -296,10 +296,10 @@ export const ExportarPlameView: React.FC = () => {
         <TablaDensa columnas={columnas} datos={filas} rowKey={(r) => r.extension} />
 
         {/* Nota de supuestos normativos verificados */}
-        <div className="p-2 bg-[#FFFFFF] border border-[#111827] text-[11px] text-[#111827] rounded-none">
+        <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] rounded-md">
           <strong>Especificación técnica y supuestos verificados (Anexo 3 R.S. 183-2011/SUNAT y modificatorias):</strong>{' '}
-          <span className="text-[#4B5563]">
-            Nomenclatura oficial <code className="font-mono text-[#111827]">0601AAAAMMRUC.ext</code>; separador de campos pipe (<code className="font-mono text-[#111827]">|</code>) con pipe final obligatorio y salto de línea CRLF; códigos de catálogo Tabla 22 (0121 Básico, 0201 Asig. Familiar, 0105/0106 Horas Extras 25%/35%, 0601/0606/0608 AFP, 0607 ONP, 0605 Renta 5ta, 0804 EsSalud). El exportador de T-Registro (altas, bajas y modificaciones) opera en módulo separado.
+          <span className="text-[#6E6E73]">
+            Nomenclatura oficial <code className="font-mono text-[#1D1D1F]">0601AAAAMMRUC.ext</code>; separador de campos pipe (<code className="font-mono text-[#1D1D1F]">|</code>) con pipe final obligatorio y salto de línea CRLF; códigos de catálogo Tabla 22 (0121 Básico, 0201 Asig. Familiar, 0105/0106 Horas Extras 25%/35%, 0601/0606/0608 AFP, 0607 ONP, 0605 Renta 5ta, 0804 EsSalud). El exportador de T-Registro (altas, bajas y modificaciones) opera en módulo separado.
           </span>
         </div>
       </div>
@@ -313,14 +313,14 @@ export const ExportarPlameView: React.FC = () => {
           <button
             type="button"
             onClick={() => setArchivoPreview(null)}
-            className="h-6 px-3 text-[11px] font-semibold border border-[#111827] bg-[#FFFFFF] text-[#111827] hover:bg-[#F3F4F6] rounded-none cursor-pointer"
+            className="h-8 px-2.5 text-[11px] font-semibold border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04] rounded-md cursor-pointer"
           >
             Cerrar
           </button>
         }
       >
         {archivoPreview && (
-          <pre className="p-3 bg-[#FFFFFF] border border-[#111827] text-[#111827] font-mono text-[11px] overflow-auto max-h-80 rounded-none">
+          <pre className="p-3 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] font-mono text-[11px] overflow-auto max-h-80 rounded-md">
             {archivoPreview.contenido || '(Archivo sin registros en el período seleccionado)'}
           </pre>
         )}
