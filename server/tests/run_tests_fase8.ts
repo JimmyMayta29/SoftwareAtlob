@@ -67,9 +67,9 @@ async function ejecutarSuiteFase8() {
     observador.unsubscribe();
     const consulta = consultas.findIndex(sql => sql.includes('consulta_con_contexto'));
     assert(
-      consultas[consulta - 2]?.includes(`set_config('app.empresa_id', '${EMPRESA_TEST}', true)`) &&
+      consultas[consulta - 1]?.includes(`set_config('app.empresa_id', '${EMPRESA_TEST}', true)`) &&
       consultas[consulta - 1]?.includes(`set_config('app.current_user_id', '${USER_TEST}', true)`),
-      'db.query envía el contexto local de empresa y usuario antes de la consulta'
+      'db.query envía juntos los contextos locales de empresa y usuario antes de la consulta'
     );
 
     // 1.3 Rollback atómico en PostgreSQL ante error

@@ -105,7 +105,7 @@ async function ejecutar() {
     connectionTimeoutMillis: 10000,
   });
 
-  const { setPostgresPool, conContextoEmpresa } = await import('../../config/database');
+  const { db, setPostgresPool, conContextoEmpresa } = await import('../../config/database');
   const { NOMBRES_SECRETOS_SERVIDOR } = await import('../../config/env');
   setPostgresPool(pool, true);
 
@@ -526,6 +526,39 @@ async function ejecutar() {
     const cuosSet = new Set(asientosDb.map(a => a.cuo));
     assert.equal(numerosSet.size, 60, 'Cada asiento debe tener correlativo único (subdiario_id + numero)');
     assert.equal(cuosSet.size, 60, 'Cada asiento debe tener CUO único sin colisión');
+
+    for (const subdiarioId of new Set(asientosDb.map(a => a.subdiario_id))) {
+      const numeros = asientosDb.filter(a => a.subdiario_id === subdiarioId).map(a => Number(a.numero.slice(-4))).sort((a, b) => a - b);
+      assert.deepEqual(numeros, numeros.map((_, i) => i + 1), 'La numeración concurrente debe empezar en 1 y no tener saltos');
+    }
+    const consultaCorrelativos = 'SELECT subdiario_id, ultimo_numero FROM correlativos WHERE empresa_id = $1 ORDER BY subdiario_id';
+    const antesRollback = await client.query(consultaCorrelativos, [empresaId]);
+    const consultaAuditoria = 'SELECT count(*)::int as total FROM auditoria WHERE empresa_id = $1';
+    const auditoriaAntes = (await client.query(consultaAuditoria, [empresaId])).rows[0].total;
+    await assert.rejects(conContextoEmpresa(empresaId, usuario1Id, () => db.withTenantAndEmpresa(usuario1Id, empresaId, async conexion => {
+      const borrador = await asientoService.crearBorrador(empresaId, {
+        periodoId, subdiarioId: '10', fecha: '2026-03-20', glosa: 'Verificación de reversión del correlativo',
+        moneda: 'PEN', tipoCambio: 1, origen: 'MANUAL',
+        detalles: [
+          { linea: 1, cuentaId: ctaMap.get('1041')!, debe: 100, haber: 0 },
+          { linea: 2, cuentaId: ctaMap.get('5011')!, debe: 0, haber: 100 },
+        ],
+      }, usuario1Id, conexion);
+      await asientoService.contabilizar(borrador.id, empresaId, usuario1Id, undefined, conexion);
+      throw new Error('REVERSIÓN_CONTROLADA_CORRELATIVO');
+    })), /REVERSIÓN_CONTROLADA_CORRELATIVO/);
+    assert.deepEqual((await client.query(consultaCorrelativos, [empresaId])).rows, antesRollback.rows, 'El rollback debe devolver el correlativo sin consumir números');
+    await assert.rejects(conContextoEmpresa(empresaId, usuario1Id, () => asientoService.crearAsiento(empresaId, {
+      periodoId, subdiarioId: '10', fecha: '2026-03-20', glosa: 'Verificación de creación atómica fallida', origen: 'MANUAL',
+      detalles: [
+        { linea: 1, cuentaId: ctaMap.get('1041')!, debe: 100, haber: 0 },
+        { linea: 2, cuentaId: ctaMap.get('5011')!, debe: 0, haber: 90 },
+      ],
+    }, usuario1Id)), /ASIENTO_DESCUADRADO/);
+    assert.equal((await client.query('SELECT count(*)::int as total FROM asientos WHERE empresa_id = $1', [empresaId])).rows[0].total, 60,
+      'Una creación fallida no debe dejar un borrador');
+    assert.equal((await client.query(consultaAuditoria, [empresaId])).rows[0].total, auditoriaAntes,
+      'La auditoría de las operaciones revertidas debe deshacerse en la misma transacción');
 
     const { rows: comprasDb } = await client.query(
       `SELECT id FROM comprobantes_compra WHERE empresa_id = $1`,

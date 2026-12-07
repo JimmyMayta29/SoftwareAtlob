@@ -801,16 +801,11 @@ export const asientoService = {
         }
 
         // 1. Obtener y bloquear correlativo de forma atómica (Sin saltos ni duplicados)
-        await client.query(`
-          INSERT INTO correlativos (empresa_id, periodo_id, subdiario_id, ultimo_numero)
-          VALUES ($1, $2, $3, 0)
-          ON CONFLICT (empresa_id, periodo_id, subdiario_id) DO NOTHING
-        `, [empresaId, asiento.periodo_id, asiento.subdiario_id]);
-
         const corrRes = await client.query(`
-          UPDATE correlativos
-          SET ultimo_numero = ultimo_numero + 1, updated_at = CURRENT_TIMESTAMP
-          WHERE empresa_id = $1 AND periodo_id = $2 AND subdiario_id = $3
+          INSERT INTO correlativos (empresa_id, periodo_id, subdiario_id, ultimo_numero)
+          VALUES ($1, $2, $3, 1)
+          ON CONFLICT (empresa_id, periodo_id, subdiario_id) DO UPDATE
+          SET ultimo_numero = correlativos.ultimo_numero + 1, updated_at = CURRENT_TIMESTAMP
           RETURNING ultimo_numero
         `, [empresaId, asiento.periodo_id, asiento.subdiario_id]);
 
@@ -1239,7 +1234,10 @@ export const asientoService = {
   /**
    * Crea y contabiliza un asiento en un solo paso atómico
    */
-  async crearAsiento(empresaId: string, datos: any, userId: string, conexion?: PoolClient) {
+  async crearAsiento(empresaId: string, datos: any, userId: string, conexion?: PoolClient): Promise<any> {
+    if (!conexion && db.isPostgresConnected()) {
+      return db.withTenantAndEmpresa(userId, empresaId, client => this.crearAsiento(empresaId, datos, userId, client));
+    }
     const subdiarioId = datos.subdiario || datos.subdiarioId || '05';
     const borrador = await this.crearBorrador(empresaId, {
       idempotencyKey: datos.idempotencyKey,

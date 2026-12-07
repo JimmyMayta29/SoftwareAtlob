@@ -34,6 +34,13 @@ async function limpiarGenerado(directorio: string) {
 await limpiarGenerado(generated);
 await mkdir(generated, { recursive: true });
 
+const conector = spawnSync('go', [
+  '-C', join(root, 'server', 'services', 'sireImportacionConnector'),
+  'build', '-o', join(generated, `sire-importacion${process.platform === 'win32' ? '.exe' : ''}`), '.',
+], { cwd: root, stdio: 'inherit', windowsHide: true });
+if (conector.error) throw conector.error;
+if (conector.status !== 0) process.exit(conector.status ?? 1);
+
 // La aplicación de escritorio usa su propio servidor, incluso si el shell configura otra API web.
 const frontendEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^VITE_/i.test(key)));
 node([join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', join(generated, 'dist'), '--emptyOutDir'], {

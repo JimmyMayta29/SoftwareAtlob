@@ -15,6 +15,8 @@ Los ejecutables se generan sin firma (`forceCodeSigning: false` y `signAndEditEx
 
 `npm run desktop:dev` inicia la variante de escritorio desde el repositorio. `npm run dist:win` (`desktop/prepare.ts --win`) compila interfaz y servidor, empaqueta `app.asar` con `desktop/generated/**` en `asarUnpack`, ejecuta automáticamente la auditoría `verify-package.ts` vía `desktop/after-pack.cjs` y genera ambos ejecutables en `release/`. `npm run desktop:verify` re-ejecuta `desktop/verify-package.ts` sobre `release/win-unpacked/resources/app.asar` (y su carpeta `app.asar.unpacked` asociada). Para uso normal basta abrir uno de los ejecutables.
 
+La compilación requiere Go y la biblioteca externa en la ubicación indicada por `server/services/sireImportacionConnector/go.mod`. También genera y empaqueta `desktop/generated/sire-importacion.exe`; el servidor recibe su ruta mediante `SIRE_CONNECTOR_BIN`. El instalador y el portable incluyen el puente, sin necesitar Go en el equipo de uso. La configuración cifrada de la conexión SUNAT se realiza dentro del ERP.
+
 ## Plan de integración de RLS y claves foráneas
 
 La conexión de escritorio a `sistema_contable` verifica por defecto las migraciones registradas en `MIGRATION_FILES` dentro de una transacción de solo lectura (`verifyOnly`) y requiere autorización explícita (`ATLOB_DESKTOP_MIGRATE=1`) para aplicar migraciones pendientes. El plan siguiente requiere aprobación antes de cambiar el migrador oficial o aplicar las nuevas etapas en esa base.

@@ -15,6 +15,7 @@ interface SuitePrueba {
 
 const suites: SuitePrueba[] = [
   { name: 'Sesión del cliente y renovación concurrente', path: 'src/api/session.test.ts' },
+  { name: 'Contexto SQL de empresa y usuario', path: 'server/config/database.test.ts' },
   { name: 'Autorización HTTP por empresa y rol', path: 'server/tests/run_tests_acceso.ts' },
   { name: 'Configuración inicial y sesión administrativa', path: 'server/tests/verificar_auth_setup.ts' },
   { name: 'Fases 1 y 2: Motor Contable & Partida Doble', path: 'server/tests/run_tests.ts' },

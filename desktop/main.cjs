@@ -1013,6 +1013,7 @@ async function iniciarServidorLocal(configuracion, migrar) {
       PORT: '0',
       ATLOB_DESKTOP: '1',
       ATLOB_DESKTOP_MIGRATE: migrar ? '1' : '0',
+      SIRE_CONNECTOR_BIN: join(raiz, 'desktop', 'generated', `sire-importacion${process.platform === 'win32' ? '.exe' : ''}`),
       DATABASE_URL: construirUrl(conexion),
       npm_package_version: app.getVersion(),
     },

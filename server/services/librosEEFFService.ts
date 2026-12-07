@@ -357,27 +357,30 @@ export const librosEEFFService = {
         sqlFiltroCierre = ` AND s.codigo NOT IN ('00', '09')`;
       }
 
+      // Agrupar por asiento evita releer períodos y subdiarios por cada detalle bajo RLS.
       const res = await db.query(`
         SELECT a.id, a.empresa_id as "empresaId", a.numero as "asientoNumero",
                a.fecha, a.glosa, a.moneda, a.tipo_cambio as "tipoCambio", a.cuo, a.origen, a.estado,
-               p.codigo_periodo as "periodo", s.codigo as "subdiario",
-               json_agg(json_build_object(
-                 'id', d.id,
-                 'linea', d.linea,
-                 'codigoCuenta', c.codigo,
-                 'denominacionCuenta', c.nombre,
-                 'debe', d.debe,
-                 'haber', d.haber,
-                 'glosa', d.glosa_linea,
-                 'documentoReferencia', concat_ws('-', d.doc_serie, d.doc_numero)
-               ) ORDER BY d.linea) as items
+               p.codigo_periodo as "periodo", s.codigo as "subdiario", detalle.items
         FROM asientos a
-        JOIN periodos p ON p.id = a.periodo_id
-        JOIN subdiarios s ON s.id = a.subdiario_id
-        JOIN asiento_detalle d ON d.asiento_id = a.id
-        JOIN plan_cuentas c ON c.id = d.cuenta_id
+        JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = $1
+        JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = $1
+        JOIN LATERAL (
+          SELECT json_agg(json_build_object(
+            'id', d.id,
+            'linea', d.linea,
+            'codigoCuenta', c.codigo,
+            'denominacionCuenta', c.nombre,
+            'debe', d.debe,
+            'haber', d.haber,
+            'glosa', d.glosa_linea,
+            'documentoReferencia', concat_ws('-', d.doc_serie, d.doc_numero)
+          ) ORDER BY d.linea) as items
+          FROM asiento_detalle d
+          JOIN plan_cuentas c ON c.id = d.cuenta_id AND c.empresa_id = $1
+          WHERE d.asiento_id = a.id AND d.empresa_id = $1
+        ) detalle ON detalle.items IS NOT NULL
         WHERE a.empresa_id = $1 AND ${sqlPeriodo} AND a.estado = 'CONTABILIZADO' ${sqlFiltroCierre}
-        GROUP BY a.id, p.codigo_periodo, s.codigo
         ORDER BY s.codigo ASC, a.fecha ASC, a.numero ASC
       `, params);
 

@@ -46,9 +46,13 @@ export async function establecerContextoEmpresa(client: PoolClient, empresaId: s
   if (actual && ((actual.empresaId && actual.empresaId !== empresaId) || (userId && actual.userId !== userId))) {
     throw new Error('CONTEXTO_EMPRESA_INCOMPATIBLE');
   }
-  await client.query("SELECT set_config('app.current_empresa_id', $1, true), set_config('app.empresa_id', $1, true)", [empresaId]);
   const actor = actual?.userId ?? userId;
-  if (actor) await establecerContextoUsuario(client, actor);
+  if (actor) {
+    await client.query(`SELECT set_config('app.current_empresa_id', $1, true), set_config('app.empresa_id', $1, true),
+      set_config('app.current_user_id', $2, true), set_config('app.usuario_id', $2, true)`, [empresaId, actor]);
+  } else {
+    await client.query("SELECT set_config('app.current_empresa_id', $1, true), set_config('app.empresa_id', $1, true)", [empresaId]);
+  }
 }
 
 export async function initializeDatabase(): Promise<void> {
