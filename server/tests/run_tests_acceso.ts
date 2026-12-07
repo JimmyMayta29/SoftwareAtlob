@@ -32,6 +32,14 @@ async function main() {
   try {
     assert.equal((await request('/health')).status, 503, 'Sin conexión real no se anuncia disponibilidad.');
     assert.equal((await request('/empresas')).status, 401);
+    for (const accion of ['emitir', 'validar']) {
+      assert.equal((await request(`/sunat/cpe/${accion}`, undefined, 'POST', {})).status, 401);
+      const respuestaCpe = await request(`/sunat/cpe/${accion}`, contador.accessToken, 'POST', { empresaId: 'emp-01', serie: 'F001', correlativo: 1 });
+      assert.equal(respuestaCpe.status, 501, 'Una función sin conexión SUNAT no anuncia aceptación');
+      const resultadoCpe = await respuestaCpe.json();
+      assert.match(JSON.stringify(resultadoCpe), /NO_IMPLEMENTADA/);
+      assert.equal(resultadoCpe.data, undefined, 'No se fabrica CDR, ticket ni estado tributario');
+    }
     assert.equal((await request('/empresas/empresa-ajena', contador.accessToken)).status, 403);
     assert.equal((await request('/empresas/empresa-ajena/movimientos-tesoreria', contador.accessToken)).status, 403);
     for (const accion of ['calcular', 'contabilizar', 'extornar']) {

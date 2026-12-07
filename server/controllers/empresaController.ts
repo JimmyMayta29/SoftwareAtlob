@@ -152,7 +152,8 @@ export const empresaController = {
         usuarioSol, 
         claveSol, 
         clientIdSire, 
-        clientSecretSire
+        clientSecretSire,
+        req.user?.id
       );
 
       await auditoriaRepository.registrar({

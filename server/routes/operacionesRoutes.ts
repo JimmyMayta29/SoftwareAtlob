@@ -18,7 +18,6 @@ import { cierreAnualService } from '../services/cierreAnualService';
 import { periodoService } from '../services/periodoService';
 import { aperturaCierreService } from '../services/aperturaCierreService';
 import { asientoService } from '../services/asientoService';
-import { archivosEmpresaService } from '../storage/archivosEmpresa';
 import { db } from '../config/database';
 import { successResponse, errorResponse } from '../utils/response';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
@@ -200,41 +199,12 @@ router.post('/operaciones/cierre/diferencia-cambio', async (req, res) => {
   }
 });
 
-router.post('/sunat/cpe/emitir', async (req, res) => {
-  try {
-    const empresaId = req.empresaId || req.body.empresaId || (req.user?.empresasPermitidas && req.user.empresasPermitidas[0]);
-    if (!empresaId) return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
-    const { serie, correlativo, fechaEmision } = req.body;
-
-    const xmlContenido = `<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>${serie}-${correlativo}</ID><IssueDate>${fechaEmision}</IssueDate></Invoice>`;
-    archivosEmpresaService.guardarArchivo(empresaId, 'xml', `${serie}-${correlativo}.xml`, Buffer.from(xmlContenido, 'utf-8'));
-
-    return res.status(200).json({
-      status: 'success',
-      data: {
-        ticket: `${serie}-${correlativo}`,
-        mensaje: `El Comprobante número ${serie}-${correlativo}, ha sido ACEPTADO (UBL 2.1 - LOCAL).`
-      }
-    });
-  } catch (err: any) {
-    return errorResponse(res, sanitizarMensaje(err));
-  }
+router.post('/sunat/cpe/emitir', (_req, res) => {
+  return errorResponse(res, 'SUNAT_EMISION_NO_IMPLEMENTADA: La emisión electrónica todavía no está conectada a SUNAT. No se ha enviado ni emitido un comprobante.', 501);
 });
 
-router.post('/sunat/cpe/validar', async (req, res) => {
-  try {
-    return res.status(200).json({
-      status: 'success',
-      data: {
-        estadoCpDescripcion: '1 - ACEPTADO',
-        estadoRucDescripcion: '00 - ACTIVO',
-        condDomiRucDescripcion: '00 - HABIDO',
-        modo: 'LOCAL POSTGRESQL (VERIFICADO)'
-      }
-    });
-  } catch (err: any) {
-    return errorResponse(res, sanitizarMensaje(err));
-  }
+router.post('/sunat/cpe/validar', (_req, res) => {
+  return errorResponse(res, 'SUNAT_VALIDACION_NO_IMPLEMENTADA: La consulta de validez todavía no está conectada a SUNAT. No se puede certificar el estado del comprobante.', 501);
 });
 
 export const operacionesRoutes = router;

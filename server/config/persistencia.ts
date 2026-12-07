@@ -31,6 +31,11 @@ export const MODULOS_SOLO_MEMORIA: ModuloSoloMemoria[] = [];
  */
 export const HELPERS_SIN_PERSISTENCIA: readonly HelperServicioCatalogado[] = [
   {
+    servicio: 'construccionCivil.ts',
+    categoria: 'utilitario',
+    descripcion: 'Calculadora pura de jornada y conceptos de construcción civil del convenio 2026.'
+  },
+  {
     servicio: 'aperturaCierreService.ts',
     categoria: 'contabilizacion',
     descripcion: 'Generador lógico de propuestas de asientos de apertura y cierre contable.'

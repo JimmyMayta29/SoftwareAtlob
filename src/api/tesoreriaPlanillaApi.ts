@@ -123,7 +123,8 @@ export interface TrabajadorApi {
   tipoContrato?: 'INDETERMINADO' | 'PLAZO_FIJO' | 'TIEMPO_PARCIAL' | 'SUJETO_MODALIDAD';
   fechaInicioContrato?: string;
   fechaFinContrato?: string;
-  regimenLaboral: 'GENERAL' | 'MYPE_MICRO' | 'MYPE_PEQUENA';
+  regimenLaboral: 'GENERAL' | 'MYPE_MICRO' | 'MYPE_PEQUENA' | 'CONSTRUCCION';
+  construccion?: { categoria: 'OPERARIO' | 'OFICIAL' | 'PEON'; regimenGenericoAfp?: boolean; sctrSaludProveedor?: 'ESSALUD' | 'EPS'; sctrPensionProveedor?: 'ONP' | 'SEGURO'; hijosEscolaridad?: number; sctrSaludPct?: number; sctrPensionPct?: number };
   sueldoBase: number;
   cargasFamiliares?: number;
   tieneAsignacionFamiliar: boolean;
@@ -187,6 +188,8 @@ export interface PlanillaApi {
     aporteEssalud: number;
     netoPagar: number;
     centroCosto: string;
+    detalleCalculo?: { trabajador?: Partial<TrabajadorApi>; revisado?: boolean; novedades?: Record<string, any>; construccion?: Record<string, number>; camposManuales?: string[] };
+    otrosAportesEmpleador?: number;
     proyeccionQuinta?: any;
   }>;
 }

@@ -3,7 +3,7 @@ import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { env } from '../config/env';
 import crypto from 'crypto';
 import { USUARIOS_ESTUDIO_MEMORIA, USUARIOS_EMPRESA_MEMORIA } from '../services/authJwtService';
-import { encryptSensitive } from '../utils/crypto';
+import { sireService } from '../services/sireService';
 import { SUBDIARIOS_BASE_SISTEMA } from '../services/subdiarioService';
 
 export interface EmpresaModel {
@@ -253,43 +253,15 @@ export const empresaRepository = {
 
   
   async actualizarCredencialesSunat(
-    empresaId: string, 
-    usuarioSol: string, 
-    claveSol: string,
-    clientIdSire?: string,
-    clientSecretSire?: string
+    empresaId: string, usuarioSol: string, claveSol: string,
+    clientIdSire?: string, clientSecretSire?: string, userId = ''
   ): Promise<void> {
-    const claveCifrada = encryptSensitive(claveSol);
-    const secretCifrado = clientSecretSire ? encryptSensitive(clientSecretSire) : null;
-
-    if (db.isPostgresConnected()) {
-      await db.query(`
-        INSERT INTO credenciales_sunat (
-          empresa_id, usuario_sol, clave_sol_encrypted, clave_sol_iv, clave_sol_tag,
-          client_id_sire, client_secret_encrypted, client_secret_iv, client_secret_tag
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        ON CONFLICT (empresa_id) DO UPDATE SET
-          usuario_sol = EXCLUDED.usuario_sol,
-          clave_sol_encrypted = EXCLUDED.clave_sol_encrypted,
-          clave_sol_iv = EXCLUDED.clave_sol_iv,
-          clave_sol_tag = EXCLUDED.clave_sol_tag,
-          client_id_sire = EXCLUDED.client_id_sire,
-          client_secret_encrypted = EXCLUDED.client_secret_encrypted,
-          client_secret_iv = EXCLUDED.client_secret_iv,
-          client_secret_tag = EXCLUDED.client_secret_tag,
-          updated_at = CURRENT_TIMESTAMP
-      `, [
-        empresaId,
-        usuarioSol,
-        claveCifrada.ciphertext,
-        claveCifrada.iv,
-        claveCifrada.tag,
-        clientIdSire || null,
-        secretCifrado?.ciphertext || null,
-        secretCifrado?.iv || null,
-        secretCifrado?.tag || null
-      ]);
-    }
+    const empresa = await this.obtenerPorId(empresaId);
+    if (!empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
+    await sireService.guardarConexion(empresaId, {
+      ruc: empresa.ruc, usuarioSol, claveSol,
+      clientId: clientIdSire, clientSecret: clientSecretSire, modoSimulado: false
+    }, userId);
   },
 
   async actualizarMetodoInventario(

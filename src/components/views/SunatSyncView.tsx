@@ -15,7 +15,7 @@ import {
   Info
 } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
-import { sireApi } from '../../api/sireApi';
+import { ConfiguracionSunatEmpresa } from '../sire/ConfiguracionSunatEmpresa';
 import { 
   useSunatConexionEstado, 
   useValidarConexionSunat,
@@ -41,9 +41,6 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
   const { success, error, warning, info } = useToast();
   const [activeTab, setActiveTab] = useState<'conexion' | 'xml' | 'ple'>('conexion');
 
-  const [guardandoConexion, setGuardandoConexion] = useState(false);
-  const [modoSimulado, setModoSimulado] = useState(true);
-
   // XML uploader state
   const [uploadFeedback, setUploadFeedback] = useState<string | null>(null);
 
@@ -58,35 +55,6 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
   const importarXmlMutation = useImportarComprobantesXml(empresa.id);
   const { data: pleLibros = [] } = usePleLibrosCatalogo(empresa.id);
   const exportarPleMutation = useExportarPle(empresa.id);
-
-  const handleGuardarCredenciales = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (guardandoConexion) return;
-    const formulario = e.currentTarget;
-    const datos = new FormData(formulario);
-    if (!datos.get('identificadorSol') || !datos.get('claveSol')) {
-      warning('Debe ingresar Usuario SOL y Clave SOL para configurar el acceso.', 'Credenciales Incompletas');
-      return;
-    }
-    formulario.reset();
-    setGuardandoConexion(true);
-    try {
-      await sireApi.guardarConexion(empresa.id, {
-        ruc: empresa.ruc,
-        usuarioSol: String(datos.get('identificadorSol')),
-        claveSol: String(datos.get('claveSol')),
-        clientId: String(datos.get('identificadorApi') || '') || undefined,
-        clientSecret: String(datos.get('secretoApi') || '') || undefined,
-        modoSimulado
-      });
-      await refetchEstado();
-      success('Credenciales cifradas con AES-256-GCM y guardadas exitosamente.', 'Seguridad SUNAT');
-    } catch {
-      error('No se pudieron guardar las credenciales.', 'Conexión SUNAT');
-    } finally {
-      setGuardandoConexion(false);
-    }
-  };
 
   const handleValidarConexion = async () => {
     try {
@@ -204,110 +172,10 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
       {activeTab === 'conexion' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 space-y-4">
-            <form key={empresa.id} autoComplete="off" onSubmit={handleGuardarCredenciales} className="bg-[#FFFFFF] border border-black/[0.10] rounded-md p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-black/[0.08] pb-3">
-                <h3 className="text-sm font-bold text-[#1D1D1F] flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-[#1D1D1F]" />
-                  Credenciales Clave SOL & API SIRE (Cifrado AES-256-GCM)
-                </h3>
-                <span className="text-[10px] bg-[#FFFFFF] text-[#1D1D1F] px-2 py-0.5 rounded-md font-semibold border border-black/[0.10]">
-                  Solo Escritura
-                </span>
-              </div>
-
-              <div className="space-y-3 text-[11px]">
-                <div>
-                  <label className="block text-[#6E6E73] font-semibold mb-1">RUC:</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={empresa.ruc}
-                    className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#6E6E73] font-mono"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[#1D1D1F] font-semibold mb-1">Usuario SOL:</label>
-                    <input
-                      type="password"
-                      name="identificadorSol"
-                      autoComplete="new-password"
-                      required
-                      className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] font-mono focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#1D1D1F] font-semibold mb-1">Clave SOL:</label>
-                    <input
-                      type="password"
-                      name="claveSol"
-                      autoComplete="new-password"
-                      required
-                      className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] font-mono focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[#1D1D1F] font-semibold mb-1">Client ID (Opcional):</label>
-                    <input
-                      type="password"
-                      name="identificadorApi"
-                      autoComplete="new-password"
-                      className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] font-mono text-[11px] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#1D1D1F] font-semibold mb-1">Client Secret (Opcional):</label>
-                    <input
-                      type="password"
-                      name="secretoApi"
-                      autoComplete="new-password"
-                      className="w-full bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-2 text-[#1D1D1F] font-mono text-[11px] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-3 bg-[#FFFFFF] border border-black/[0.10] rounded-md space-y-2">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="simuladoCheck"
-                      checked={modoSimulado}
-                      onChange={(e) => setModoSimulado(e.target.checked)}
-                      className="rounded-md border-black/[0.10]"
-                    />
-                    <label htmlFor="simuladoCheck" className="text-[11px] font-bold text-[#1D1D1F] cursor-pointer">
-                      Operar en MODO SIMULADO (Sandbox de prueba)
-                    </label>
-                  </div>
-                  <p className="text-[11px] text-[#6E6E73] leading-relaxed">
-                    Siguiendo la regla de control estricto, el sistema opera con el simulador determinista oficial hasta que autorices conexiones en vivo.
-                  </p>
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    disabled={guardandoConexion}
-                    className="flex-1 py-2 rounded-md bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-50 text-[#FFFFFF] border border-[#1D1D1F] font-semibold text-[11px] transition cursor-pointer"
-                  >
-                    {guardandoConexion ? 'Guardando...' : 'Guardar Credenciales Cifradas'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleValidarConexion}
-                    disabled={validarMutation.isPending}
-                    className="px-4 py-2 rounded-md bg-[#FFFFFF] hover:bg-black/[0.04] disabled:opacity-50 text-[#1D1D1F] border border-black/[0.10] font-semibold text-[11px] flex items-center gap-1.5 transition cursor-pointer"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${validarMutation.isPending ? 'animate-spin' : ''}`} />
-                    Validar Conexión
-                  </button>
-                </div>
-              </div>
-            </form>
+            <div className="bg-white border border-black/[0.10] rounded-md p-5 space-y-4">
+              <ConfiguracionSunatEmpresa key={empresa.id} empresa={empresa} />
+              <button type="button" onClick={handleValidarConexion} disabled={validarMutation.isPending || !estadoConexion?.configurado} className="px-4 py-2 rounded-md border border-black/[0.15] text-[12px] disabled:opacity-50">Validar conexión</button>
+            </div>
           </div>
 
           <div className="lg:col-span-6 space-y-4">

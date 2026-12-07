@@ -109,7 +109,7 @@ export const EmitirComprobanteView: React.FC = () => {
       }
       setUltimoCdr({
         ticket: data?.data?.ticket || `${serie}-${correlativo}`,
-        mensaje: data?.data?.mensaje || `El Comprobante número ${serie}-${correlativo}, ha sido ACEPTADO (UBL 2.1).`,
+        mensaje: data?.data?.mensaje || 'No se recibió confirmación de SUNAT.',
       });
       notify(`Comprobante ${serie}-${correlativo} emitido y registrado en la empresa`, 'success');
     } catch (err: any) {

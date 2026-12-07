@@ -493,7 +493,6 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
       setEmpresasLista(prev => [nueva, ...prev]);
       await entrarAEmpresa(nueva);
     }
-    setIsNuevaEmpresaOpen(false);
     success(`Empresa ${nueva.razonSocial} registrada y seleccionada como activa.`, 'Empresa Registrada');
   };
 
@@ -1043,7 +1042,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               preliquidacionNotificada: false,
               montoPreliquidacionIgv: 0,
               montoPreliquidacionRenta: 0,
-              trabajadoresPlanilla: 1,
+              trabajadoresPlanilla: 0,
             };
             void handleAddEmpresa(emp).catch(() => info('Empresa guardada. Vuelve a abrir la cartera para actualizarla.'));
           }}

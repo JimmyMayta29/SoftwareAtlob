@@ -40,6 +40,20 @@ export interface SirePropuestaModel {
 export const CONEXIONES_SUNAT_MEMORIA: Record<string, SunatConexionModel> = {};
 export const SIRE_PROPUESTAS_MEMORIA: SirePropuestaModel[] = [];
 
+async function cargarConexion(empresaId: string): Promise<SunatConexionModel | undefined> {
+  if (!db.isPostgresConnected()) return CONEXIONES_SUNAT_MEMORIA[empresaId];
+  const resultado = await db.query(`
+    SELECT c.empresa_id AS "empresaId", c.ruc,
+           c.usuario_sol_encrypted AS "usuarioSolEncrypted", c.clave_sol_encrypted AS "claveSolEncrypted",
+           c.client_id_encrypted AS "clientIdEncrypted", c.client_secret_encrypted AS "clientSecretEncrypted",
+           c.key_version AS "keyVersion", c.estado, c.modo_simulado AS "modoSimulado",
+           c.ultimo_chequeo AS "ultimoChequeo", c.ultimo_error AS "ultimoError", c.updated_at AS "updatedAt"
+    FROM sunat_conexiones c JOIN empresas e ON e.id = c.empresa_id AND e.ruc = c.ruc
+    WHERE c.empresa_id = $1
+  `, [empresaId]);
+  return resultado.rows[0];
+}
+
 export const sireService = {
   /**
    * Guarda o actualiza las credenciales SUNAT cifrando los secretos con AES-256-GCM.
@@ -57,11 +71,17 @@ export const sireService = {
     },
     userId: string
   ): Promise<{ success: boolean; mensaje: string }> {
+    if (Boolean(datos.clientId) !== Boolean(datos.clientSecret)) throw new Error('CREDENCIALES_API_INCOMPLETAS');
+    if (db.isPostgresConnected()) {
+      const empresa = await db.query('SELECT ruc FROM empresas WHERE id = $1', [empresaId]);
+      if (!empresa.rows[0] || empresa.rows[0].ruc !== datos.ruc) throw new Error('RUC_INCOMPATIBLE');
+    }
+    const anterior = await cargarConexion(empresaId);
     const keyVersion = cryptoService.CURRENT_KEY_VERSION;
     const usuarioSolEncrypted = cryptoService.cifrar(datos.usuarioSol, keyVersion);
     const claveSolEncrypted = cryptoService.cifrar(datos.claveSol, keyVersion);
-    const clientIdEncrypted = datos.clientId ? cryptoService.cifrar(datos.clientId, keyVersion) : undefined;
-    const clientSecretEncrypted = datos.clientSecret ? cryptoService.cifrar(datos.clientSecret, keyVersion) : undefined;
+    const clientIdEncrypted = datos.clientId ? cryptoService.cifrar(datos.clientId, keyVersion) : anterior?.clientIdEncrypted;
+    const clientSecretEncrypted = datos.clientSecret ? cryptoService.cifrar(datos.clientSecret, keyVersion) : anterior?.clientSecretEncrypted;
 
     const conexion: SunatConexionModel = {
       empresaId,
@@ -134,19 +154,7 @@ export const sireService = {
     ultimoChequeo?: string;
     ultimoError?: string;
   }> {
-    let conexion = CONEXIONES_SUNAT_MEMORIA[empresaId];
-
-    if (!conexion && db.isPostgresConnected()) {
-      const res = await db.query(`
-        SELECT ruc, estado, modo_simulado as "modoSimulado",
-               ultimo_chequeo as "ultimoChequeo", ultimo_error as "ultimoError"
-        FROM sunat_conexiones
-        WHERE empresa_id = $1
-      `, [empresaId]);
-      if (res.rows.length > 0) {
-        conexion = res.rows[0];
-      }
-    }
+    const conexion = await cargarConexion(empresaId);
 
     if (!conexion) {
       return {
@@ -170,7 +178,7 @@ export const sireService = {
    * Valida la conexión real o simulada contra SUNAT.
    */
   async validarConexion(empresaId: string, userId: string) {
-    const conexion = CONEXIONES_SUNAT_MEMORIA[empresaId];
+    const conexion = await cargarConexion(empresaId);
     if (!conexion) {
       throw new Error('CREDENCIALES_NO_CONFIGURADAS: No hay credenciales configuradas para esta empresa.');
     }
@@ -189,6 +197,9 @@ export const sireService = {
     conexion.estado = resultado.estado as any;
     conexion.ultimoChequeo = new Date().toISOString();
     conexion.ultimoError = resultado.valido ? undefined : cryptoService.sanitizarError(resultado.mensaje);
+    if (db.isPostgresConnected()) await db.query(`
+      UPDATE sunat_conexiones SET estado = $2, ultimo_chequeo = $3, ultimo_error = $4 WHERE empresa_id = $1
+    `, [empresaId, conexion.estado, conexion.ultimoChequeo, conexion.ultimoError || null]);
 
     await auditoriaRepository.registrar({
       empresaId,
@@ -211,11 +222,12 @@ export const sireService = {
     periodo: string,
     userId: string
   ): Promise<{ numTicket: string; mensaje: string; modoSimulado: boolean }> {
-    const conexion = CONEXIONES_SUNAT_MEMORIA[empresaId] || {
+    const conexion = await cargarConexion(empresaId) || (!db.isPostgresConnected() ? {
       empresaId,
       ruc: '20601234567',
       modoSimulado: true
-    };
+    } : undefined);
+    if (!conexion) throw new Error('CREDENCIALES_NO_CONFIGURADAS');
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';
 
@@ -247,11 +259,12 @@ export const sireService = {
     numTicket: string,
     userId: string
   ): Promise<TicketSireResponse & { propuesta?: SirePropuestaModel }> {
-    const conexion = CONEXIONES_SUNAT_MEMORIA[empresaId] || {
+    const conexion = await cargarConexion(empresaId) || (!db.isPostgresConnected() ? {
       empresaId,
       ruc: '20601234567',
       modoSimulado: true
-    };
+    } : undefined);
+    if (!conexion) throw new Error('CREDENCIALES_NO_CONFIGURADAS');
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';
 
@@ -431,11 +444,12 @@ export const sireService = {
     periodo: string,
     userId: string
   ): Promise<SirePropuestaModel> {
-    const conexion = CONEXIONES_SUNAT_MEMORIA[empresaId] || {
+    const conexion = await cargarConexion(empresaId) || (!db.isPostgresConnected() ? {
       empresaId,
       ruc: '20601234567',
       modoSimulado: true
-    };
+    } : undefined);
+    if (!conexion) throw new Error('CREDENCIALES_NO_CONFIGURADAS');
 
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';

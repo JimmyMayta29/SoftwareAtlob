@@ -125,12 +125,14 @@ async function ejecutarSuiteFase9() {
     assert(remTxt.includes('71889901'), 'DNI del trabajador presente en .rem');
 
     const jorTxt = exportacion.archivos!.jor.contenido;
-    assert(jorTxt.includes('|30|0|240|0|'), 'Jornada laboral estándar (30 días, 240 horas) presente en .jor');
+    assert(jorTxt.includes('|240|0|0|0|'), 'Jornada estándar de 240 horas y cero minutos presente en .jor');
+    assert(jorTxt.trim().split('\r\n').length === planillaCalculada.lineas.length, 'Una sola jornada por trabajador, sin filas duplicadas');
 
     const snlTxt = exportacion.archivos!.snl.contenido;
-    assert(snlTxt.includes('0121'), 'Concepto SUNAT 0121 (Remuneración básica) presente en .snl');
-    assert(snlTxt.includes('0201'), 'Concepto SUNAT 0201 (Asignación familiar) presente en .snl');
-    assert(snlTxt.includes('0804'), 'Concepto SUNAT 0804 (EsSalud 9%) presente en .snl');
+    assert(remTxt.includes('0121'), 'Concepto SUNAT 0121 (Remuneración básica) presente en .rem');
+    assert(remTxt.includes('0201'), 'Concepto SUNAT 0201 (Asignación familiar) presente en .rem');
+    assert(remTxt.includes('0804'), 'Concepto SUNAT 0804 (EsSalud 9%) presente en .rem');
+    assert(snlTxt === '', 'No se fabrican suspensiones si no existen ausencias');
 
     const cuartaTxt = (exportacion.archivos as any)['4ta']?.contenido || (exportacion.archivos as any).cuarta?.contenido;
     assert(cuartaTxt.includes('10445566771'), 'RUC de prestador de 4ta categoría presente en .4ta (Estructura 20 Anexo 3)');

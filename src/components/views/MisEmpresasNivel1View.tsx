@@ -34,6 +34,8 @@ import { ModalNuevaEmpresaBlanco } from '../modals/ModalNuevaEmpresaBlanco';
 import { ModalImportacionCsv } from '../modals/ModalImportacionCsv';
 import { ModalBackupEmpresa } from '../modals/ModalBackupEmpresa';
 import { EmptyStateInstructivo } from '../common/EmptyStateInstructivo';
+import { ConfiguracionSunatEmpresa } from '../sire/ConfiguracionSunatEmpresa';
+import { VentanaModal } from '../ui/VentanaModal';
 
 interface MisEmpresasNivel1ViewProps {
   empresas: EmpresaCliente[];
@@ -61,6 +63,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [selectedParaRecordatorio, setSelectedParaRecordatorio] = useState<EmpresaCliente | null>(null);
   const [restableciendoDemo, setRestableciendoDemo] = useState(false);
+  const [empresaConfiguracion, setEmpresaConfiguracion] = useState<EmpresaCliente | null>(null);
 
   // Formulario nueva empresa básica
   const [newRuc, setNewRuc] = useState('');
@@ -451,6 +454,11 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {!esDemo && usuario?.rolGlobal === 'ADMINISTRADOR' && <button
+                      type="button"
+                      onClick={() => setEmpresaConfiguracion(empresa)}
+                      className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50"
+                    >Configurar SUNAT</button>}
                     {esDemo && (
                       <button
                         type="button"
@@ -617,6 +625,9 @@ Mendoza & Asociados — Asesores Tributarios S.C.R.L.`}
         </div>
       )}
       {/* Modal: Registrar Empresa en Blanco (Asistente Completo) */}
+      <VentanaModal isOpen={Boolean(empresaConfiguracion)} onClose={() => setEmpresaConfiguracion(null)} titulo="Configuración SUNAT de la empresa">
+        {empresaConfiguracion && <ConfiguracionSunatEmpresa key={empresaConfiguracion.id} empresa={empresaConfiguracion} />}
+      </VentanaModal>
       <ModalNuevaEmpresaBlanco
         isOpen={isModalBlancoOpen}
         onClose={() => setIsModalBlancoOpen(false)}

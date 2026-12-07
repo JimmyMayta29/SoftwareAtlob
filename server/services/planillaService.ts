@@ -17,6 +17,7 @@ import { HONORARIOS_MEMORIA } from './honorariosService';
 import { cryptoService } from './cryptoService';
 import { buscarCuentaPCGE } from '../../src/data/pcgeAccounts';
 import AdmZip from 'adm-zip';
+import { calcularConstruccionCivil, DatosConstruccion, JornadaConstruccion } from './construccionCivil';
 
 function formatFechaIso(val: any): string | undefined {
   if (!val) return undefined;
@@ -46,6 +47,9 @@ async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> 
     `SELECT * FROM trabajadores WHERE empresa_id = $1 ORDER BY apellidos, nombres ASC`,
     [empresaId]
   );
+  for (let i = TRABAJADORES_MEMORIA.length - 1; i >= 0; i--) {
+    if (TRABAJADORES_MEMORIA[i].empresaId === empresaId) TRABAJADORES_MEMORIA.splice(i, 1);
+  }
   for (const row of res.rows) {
     const idStr = String(row.id);
     const idx = TRABAJADORES_MEMORIA.findIndex(t => t.id === idStr);
@@ -67,6 +71,7 @@ async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> 
       tipoContrato: row.tipo_contrato || 'INDETERMINADO',
       fechaInicioContrato: formatFechaIso(row.fecha_inicio_contrato),
       fechaFinContrato: formatFechaIso(row.fecha_fin_contrato),
+      construccion: row.construccion_json || undefined,
       regimenLaboral: row.regimen_laboral || 'GENERAL',
       sueldoBase: Number(row.sueldo_base),
       cargasFamiliares: Number(row.cargas_familiares || 0),
@@ -110,6 +115,9 @@ async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<
   sql += ` ORDER BY mes DESC`;
 
   const cabRes = await db.query(sql, params);
+  for (let i = PLANILLAS_MEMORIA.length - 1; i >= 0; i--) {
+    if (PLANILLAS_MEMORIA[i].empresaId === empresaId && (!mes || PLANILLAS_MEMORIA[i].mes === mes)) PLANILLAS_MEMORIA.splice(i, 1);
+  }
   if (cabRes.rows.length === 0) return [];
 
   await sincronizarTrabajadoresDesdePg(empresaId);
@@ -128,6 +136,7 @@ async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<
     );
 
     const lineas: PlanillaLineaModel[] = linRes.rows.map((lr: any) => {
+      const ficha = lr.detalle_calculo_json?.trabajador;
       const bonif = Number(lr.bonificaciones_gravadas || 0);
       const otrosIng = Number(lr.otros_ingresos || bonif || 0);
       const adel = Number(lr.adelantos_prestamos || 0);
@@ -145,17 +154,18 @@ async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<
         id: String(lr.id),
         planillaId: planId,
         trabajadorId: String(lr.trabajador_id),
-        trabajadorNombre: `${lr.apellidos}, ${lr.nombres}`,
-        trabajadorDocumento: String(lr.numero_documento),
-        trabajadorCargo: lr.cargo || undefined,
-        regimenLaboral: lr.regimen_laboral || undefined,
-        sistemaPensiones: lr.sistema_pensiones || undefined,
-        afpAdministradora: lr.afp_administradora || undefined,
-        cuspp: lr.cuspp || undefined,
+        trabajadorNombre: ficha ? `${ficha.apellidos}, ${ficha.nombres}` : `${lr.apellidos}, ${lr.nombres}`,
+        trabajadorDocumento: ficha?.numeroDocumento || String(lr.numero_documento),
+        trabajadorCargo: ficha?.cargo || lr.cargo || undefined,
+        regimenLaboral: ficha?.regimenLaboral || lr.regimen_laboral || undefined,
+        sistemaPensiones: ficha?.sistemaPensiones || lr.sistema_pensiones || undefined,
+        afpAdministradora: ficha?.afpAdministradora || lr.afp_administradora || undefined,
+        cuspp: ficha?.cuspp || lr.cuspp || undefined,
         diasLaborados: diasLab,
         diasTrabajados: diasLab,
         horasOrdinarias: diasLab * 8,
         diasFaltas: Number(lr.dias_faltas || 0),
+        diasSuspensionPerfecta: lr.detalle_calculo_json?.novedades?.diasSuspensionPerfecta || 0,
         minutosTardanza: Number(lr.minutos_tardanza || 0),
         horasExtras25: Number(lr.horas_extras_25 || 0),
         horasExtras35: Number(lr.horas_extras_35 || 0),
@@ -180,6 +190,8 @@ async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<
         aporteEssalud: Number(lr.aporte_essalud || 0),
         netoPagar: Number(lr.neto_pagar || 0),
         centroCosto: String(lr.centro_costo || 'ADMINISTRACION'),
+        detalleCalculo: lr.detalle_calculo_json || {},
+        otrosAportesEmpleador: Number(lr.otros_aportes_empleador || 0),
         proyeccionQuinta: proy
       };
     });
@@ -228,17 +240,18 @@ async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string): P
   if (!db.isPostgresConnected() || !esUuidValido(planilla.empresaId)) return;
 
   const perUuid = await resolverPeriodoUuidParaPg(planilla.empresaId, planilla.mes);
-  if (!perUuid) return;
+  if (!perUuid) throw new Error('PERIODO_PLANILLA_NO_DISPONIBLE');
 
   planilla.periodoId = perUuid;
   if (!esUuidValido(planilla.id)) {
     planilla.id = crypto.randomUUID();
   }
 
+  await db.withTenantAndEmpresa(userId, planilla.empresaId, async client => {
   const asientoUuid = esUuidValido(planilla.asientoId) ? planilla.asientoId! : null;
   const userUuid = esUuidValido(userId) ? userId : null;
 
-  const resPlan = await db.query(`
+  const resPlan = await client.query(`
     INSERT INTO planillas (
       id, empresa_id, periodo_id, mes, fecha_calculo, fecha_pago,
       total_ingresos, total_descuentos, total_aportes_empleador, total_neto,
@@ -270,7 +283,7 @@ async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string): P
     planilla.version = Number(resPlan.rows[0].version || planilla.version || 1);
   }
 
-  await db.query(`DELETE FROM planilla_lineas WHERE planilla_id = $1`, [planilla.id]);
+  await client.query(`DELETE FROM planilla_lineas WHERE planilla_id = $1`, [planilla.id]);
 
   for (const linea of planilla.lineas) {
     linea.planillaId = planilla.id;
@@ -279,7 +292,7 @@ async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string): P
       linea.id = crypto.randomUUID();
     }
     const proyJson = linea.proyeccionQuinta ? JSON.stringify(linea.proyeccionQuinta) : '{}';
-    await db.query(`
+    await client.query(`
       INSERT INTO planilla_lineas (
         id, planilla_id, trabajador_id, dias_laborados,
         sueldo_basico, asignacion_familiar, horas_extras, otros_ingresos,
@@ -290,27 +303,28 @@ async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string): P
         horas_extras_25, horas_extras_35, monto_horas_extras_25, monto_horas_extras_35,
         dias_faltas, minutos_tardanza, descuento_faltas_tardanzas,
         adelantos_prestamos, bonificaciones_gravadas, conceptos_no_gravados,
-        proyeccion_quinta_json
+        proyeccion_quinta_json, detalle_calculo_json
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
         $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
-        $29, $30::jsonb
+        $29, $30::jsonb, $31::jsonb
       )
     `, [
       linea.id, planilla.id, linea.trabajadorId, linea.diasLaborados,
       linea.sueldoBasico, linea.asignacionFamiliar, linea.horasExtras, linea.otrosIngresos,
       linea.totalRemuneracion, linea.aporteObligatorioPension, linea.comisionAfp,
       linea.primaSeguroAfp, linea.retencionQuinta, linea.otrosDescuentos,
-      linea.totalDescuentos, linea.aporteEssalud, 0,
+      linea.totalDescuentos, linea.aporteEssalud, linea.otrosAportesEmpleador || 0,
       linea.netoPagar, linea.centroCosto || 'ADMINISTRACION',
       linea.horasExtras25 || 0, linea.horasExtras35 || 0,
       linea.montoHorasExtras25 || 0, linea.montoHorasExtras35 || 0,
       linea.diasFaltas || 0, linea.minutosTardanza || 0,
       linea.descuentoFaltasTardanzas || 0, linea.adelantosPrestamos || 0,
       linea.bonificacionesGravadas || 0, linea.conceptosNoGravados || 0,
-      proyJson
+      proyJson, JSON.stringify(linea.detalleCalculo || {})
     ]);
   }
+  });
 }
 
 export interface TrabajadorModel {
@@ -331,7 +345,8 @@ export interface TrabajadorModel {
   tipoContrato?: 'INDETERMINADO' | 'PLAZO_FIJO' | 'TIEMPO_PARCIAL' | 'SUJETO_MODALIDAD';
   fechaInicioContrato?: string;
   fechaFinContrato?: string;
-  regimenLaboral: 'GENERAL' | 'MYPE_MICRO' | 'MYPE_PEQUENA';
+  regimenLaboral: 'GENERAL' | 'MYPE_MICRO' | 'MYPE_PEQUENA' | 'CONSTRUCCION';
+  construccion?: DatosConstruccion;
   sueldoBase: number;
   cargasFamiliares?: number;
   tieneAsignacionFamiliar: boolean;
@@ -351,6 +366,17 @@ export interface TrabajadorModel {
   deduccionAdicional3Uit?: number;
   activo: boolean;
   version: number;
+}
+
+function validarFichaTrabajador(datos: Pick<TrabajadorModel, 'regimenLaboral' | 'sueldoBase' | 'construccion' | 'fechaIngreso' | 'fechaCese'>) {
+  if (!Number.isFinite(datos.sueldoBase) || datos.sueldoBase <= 0) throw new Error('REMUNERACION_INVALIDA');
+  if (datos.fechaCese && datos.fechaCese < datos.fechaIngreso) throw new Error('FECHA_CESE_ANTERIOR_INGRESO');
+  if (datos.regimenLaboral === 'CONSTRUCCION') {
+    const cc = datos.construccion;
+    if (!cc || !['OPERARIO', 'OFICIAL', 'PEON'].includes(cc.categoria)) throw new Error('CATEGORIA_CC_REQUERIDA');
+    for (const tasa of [cc.sctrSaludPct, cc.sctrPensionPct]) if (tasa === undefined || !Number.isFinite(tasa) || tasa <= 0 || tasa > 100) throw new Error('TASA_SCTR_REQUERIDA: Registre las tasas de su póliza.');
+    if (!Number.isInteger(cc.hijosEscolaridad || 0) || (cc.hijosEscolaridad || 0) < 0) throw new Error('ESCOLARIDAD_CC_INVALIDA');
+  }
 }
 
 export interface ProyeccionQuintaDetalle {
@@ -379,7 +405,7 @@ export interface ProyeccionQuintaDetalle {
   retencionMensual: number;
 }
 
-export interface NovedadTrabajadorMes {
+export interface NovedadTrabajadorMes extends Partial<JornadaConstruccion> {
   trabajadorId: string;
   diasLaborados?: number;
   diasSuspensionPerfecta?: number;
@@ -436,6 +462,14 @@ export interface PlanillaLineaModel {
   aporteEssalud: number;
   netoPagar: number;
   centroCosto: string;
+  detalleCalculo?: {
+    revisado?: boolean;
+    trabajador?: Pick<TrabajadorModel, 'tipoDocumento' | 'numeroDocumento' | 'nombres' | 'apellidos' | 'cargo' | 'fechaIngreso' | 'regimenLaboral' | 'sistemaPensiones' | 'afpAdministradora' | 'afpTipoComision' | 'cuspp'>;
+    novedades?: Omit<NovedadTrabajadorMes, 'trabajadorId'>;
+    construccion?: ReturnType<typeof calcularConstruccionCivil>;
+    camposManuales?: string[];
+  };
+  otrosAportesEmpleador?: number;
   proyeccionQuinta?: ProyeccionQuintaDetalle & {
     remuneracionBrutaAnualProyectada?: number;
     impuestoAnualProyectado?: number;
@@ -946,65 +980,7 @@ export const planillaService = {
     tienePermisoDatosSensibles = false,
     rolUsuario?: string
   ): Promise<TrabajadorModel[]> {
-    if (db.isPostgresConnected()) {
-      try {
-        const res = await db.query(
-          `SELECT * FROM trabajadores WHERE empresa_id = $1 ORDER BY apellidos, nombres ASC`,
-          [empresaId]
-        );
-        if (res.rows.length > 0) {
-          for (const row of res.rows) {
-            const idStr = String(row.id);
-            const idx = TRABAJADORES_MEMORIA.findIndex(t => t.id === idStr);
-            const item: TrabajadorModel = {
-              id: idStr,
-              empresaId: String(row.empresa_id),
-              tipoDocumento: String(row.tipo_documento),
-              numeroDocumento: String(row.numero_documento),
-              nombres: String(row.nombres),
-              apellidos: String(row.apellidos),
-              fechaNacimiento: row.fecha_nacimiento ? (row.fecha_nacimiento instanceof Date ? row.fecha_nacimiento.toISOString().slice(0, 10) : String(row.fecha_nacimiento).slice(0, 10)) : undefined,
-              direccion: row.direccion || undefined,
-              telefono: row.telefono || undefined,
-              email: row.email || undefined,
-              fechaIngreso: row.fecha_ingreso instanceof Date ? row.fecha_ingreso.toISOString().slice(0, 10) : String(row.fecha_ingreso).slice(0, 10),
-              fechaCese: row.fecha_cese ? (row.fecha_cese instanceof Date ? row.fecha_cese.toISOString().slice(0, 10) : String(row.fecha_cese).slice(0, 10)) : undefined,
-              cargo: String(row.cargo),
-              tipoContrato: row.tipo_contrato || 'INDETERMINADO',
-              fechaInicioContrato: row.fecha_inicio_contrato ? (row.fecha_inicio_contrato instanceof Date ? row.fecha_inicio_contrato.toISOString().slice(0, 10) : String(row.fecha_inicio_contrato).slice(0, 10)) : undefined,
-              fechaFinContrato: row.fecha_fin_contrato ? (row.fecha_fin_contrato instanceof Date ? row.fecha_fin_contrato.toISOString().slice(0, 10) : String(row.fecha_fin_contrato).slice(0, 10)) : undefined,
-              regimenLaboral: row.regimen_laboral || 'GENERAL',
-              sueldoBase: Number(row.sueldo_base),
-              cargasFamiliares: Number(row.cargas_familiares || 0),
-              tieneAsignacionFamiliar: Boolean(row.tiene_asignacion_familiar),
-              sistemaPensiones: row.sistema_pensiones,
-              afpAdministradora: row.afp_administradora || undefined,
-              afpTipoComision: row.afp_tipo_comision || 'FLUJO',
-              cuspp: row.cuspp || undefined,
-              centroCosto: String(row.centro_costo || 'ADMINISTRACION'),
-              cuentaBancoSueldo: row.cuenta_banco_sueldo || undefined,
-              cciSueldo: row.cci_sueldo || undefined,
-              cuentaBancoSueldoCifrada: row.cuenta_banco_sueldo_cifrada || undefined,
-              cciSueldoCifrado: row.cci_sueldo_cifrado || undefined,
-              bancoSueldo: row.banco_sueldo || undefined,
-              afiliadoEps: Boolean(row.afiliado_eps),
-              remuneracionesPreviasAnio: Number(row.remuneraciones_previas_anio || 0),
-              retencionesPrevias5taAnio: Number(row.retenciones_previas_5ta_anio || 0),
-              deduccionAdicional3Uit: Number(row.deduccion_adicional_3uit || 0),
-              activo: Boolean(row.activo),
-              version: Number(row.version || 1)
-            };
-            if (idx >= 0) {
-              TRABAJADORES_MEMORIA[idx] = item;
-            } else {
-              TRABAJADORES_MEMORIA.push(item);
-            }
-          }
-        }
-      } catch {
-        // Fallback a memoria
-      }
-    }
+    await sincronizarTrabajadoresDesdePg(empresaId);
 
     const list = TRABAJADORES_MEMORIA.filter(t => t.empresaId === empresaId);
     const rolNorm = (rolUsuario || '').toUpperCase();
@@ -1073,6 +1049,8 @@ export const planillaService = {
     datos: Omit<TrabajadorModel, 'id' | 'empresaId' | 'version'>,
     userId: string
   ): Promise<TrabajadorModel> {
+    await sincronizarTrabajadoresDesdePg(empresaId);
+    validarFichaTrabajador(datos);
     const docNorm = datos.numeroDocumento.trim();
     const duplicado = TRABAJADORES_MEMORIA.find(
       t => t.empresaId === empresaId && normalizarTipoDocSunat(t.tipoDocumento) === normalizarTipoDocSunat(datos.tipoDocumento) && t.numeroDocumento === docNorm
@@ -1085,7 +1063,7 @@ export const planillaService = {
     const paramRmvIngreso = await parametroRepository.obtenerParametroPorCodigo('RMV', fechaIngresoRef);
     const rmvVigente = paramRmvIngreso ? paramRmvIngreso.valorNumerico : 0;
     const tipoCont = datos.tipoContrato || 'INDETERMINADO';
-    if (tipoCont !== 'TIEMPO_PARCIAL' && Number(datos.sueldoBase) < rmvVigente) {
+    if (datos.regimenLaboral !== 'CONSTRUCCION' && tipoCont !== 'TIEMPO_PARCIAL' && Number(datos.sueldoBase) < rmvVigente) {
       throw new Error(`SUELDO_MENOR_RMV: La remuneración básica (S/ ${datos.sueldoBase}) no puede ser menor a la RMV vigente (S/ ${rmvVigente}).`);
     }
 
@@ -1099,7 +1077,6 @@ export const planillaService = {
     let finalId = rawId;
 
     if (db.isPostgresConnected()) {
-      try {
         const uuidVal = toUuid(rawId);
         const res = await db.query(`
           INSERT INTO trabajadores (
@@ -1110,18 +1087,12 @@ export const planillaService = {
             sistema_pensiones, afp_administradora, afp_tipo_comision, cuspp,
             centro_costo, cuenta_banco_sueldo, cci_sueldo, cuenta_banco_sueldo_cifrada,
             cci_sueldo_cifrado, banco_sueldo, afiliado_eps, remuneraciones_previas_anio,
-            retenciones_previas_5ta_anio, deduccion_adicional_3uit, activo, version
+            retenciones_previas_5ta_anio, deduccion_adicional_3uit, activo, version, construccion_json
           ) VALUES (
             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
             $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30,
-            $31, $32, $33, $34, $35, $36
+            $31, $32, $33, $34, $35, $36, $37::jsonb
           )
-          ON CONFLICT (empresa_id, tipo_documento, numero_documento) DO UPDATE SET
-            nombres = EXCLUDED.nombres,
-            apellidos = EXCLUDED.apellidos,
-            sueldo_base = EXCLUDED.sueldo_base,
-            activo = EXCLUDED.activo,
-            updated_at = CURRENT_TIMESTAMP
           RETURNING id
         `, [
           uuidVal, empresaId, datos.tipoDocumento, docNorm, datos.nombres, datos.apellidos,
@@ -1130,17 +1101,14 @@ export const planillaService = {
           datos.fechaInicioContrato || datos.fechaIngreso, datos.fechaFinContrato || null, datos.regimenLaboral || 'GENERAL',
           datos.sueldoBase, cargasFam, tieneAsig,
           datos.sistemaPensiones, datos.afpAdministradora || null, datos.afpTipoComision || 'FLUJO',
-          datos.cuspp || null, datos.centroCosto || 'ADMINISTRACION', datos.cuentaBancoSueldo || null, datos.cciSueldo || null,
+          datos.cuspp || null, datos.centroCosto || 'ADMINISTRACION', null, null,
           ctaCifrada || null, cciCifrado || null, datos.bancoSueldo || null,
           Boolean(datos.afiliadoEps), datos.remuneracionesPreviasAnio || 0, datos.retencionesPrevias5taAnio || 0,
-          datos.deduccionAdicional3Uit || 0, datos.activo ?? true, 1
+          datos.deduccionAdicional3Uit || 0, datos.activo ?? true, 1, JSON.stringify(datos.construccion || null)
         ]);
         if (res.rows.length > 0) {
           finalId = String(res.rows[0].id);
         }
-      } catch {
-        // Fallback a memoria
-      }
     }
 
     const nuevo: TrabajadorModel = {
@@ -1194,8 +1162,10 @@ export const planillaService = {
     datos: Partial<TrabajadorModel>,
     userId: string
   ): Promise<TrabajadorModel> {
-    const trab = TRABAJADORES_MEMORIA.find(t => t.id === id && t.empresaId === empresaId);
-    if (!trab) throw new Error('TRABAJADOR_NO_ENCONTRADO');
+    await sincronizarTrabajadoresDesdePg(empresaId);
+    const anterior = TRABAJADORES_MEMORIA.find(t => t.id === id && t.empresaId === empresaId);
+    if (!anterior) throw new Error('TRABAJADOR_NO_ENCONTRADO');
+    const trab = structuredClone(anterior);
 
     const habiaCese = Boolean(trab.fechaCese);
     Object.assign(trab, datos);
@@ -1210,37 +1180,36 @@ export const planillaService = {
     }
     trab.version++;
 
+    validarFichaTrabajador(trab);
+    if (!trab.cuentaBancoSueldoCifrada && trab.cuentaBancoSueldo) trab.cuentaBancoSueldoCifrada = cryptoService.cifrar(trab.cuentaBancoSueldo);
+    if (!trab.cciSueldoCifrado && trab.cciSueldo) trab.cciSueldoCifrado = cryptoService.cifrar(trab.cciSueldo);
     const esBajaNueva = !habiaCese && Boolean(trab.fechaCese);
     if (esBajaNueva) {
       trab.activo = false;
     }
 
     if (db.isPostgresConnected()) {
-      try {
-        await db.query(`
-          UPDATE trabajadores SET
-            sueldo_base = COALESCE($1, sueldo_base),
-            cargo = COALESCE($2, cargo),
-            fecha_cese = $3,
-            motivo_cese = $4,
-            activo = COALESCE($5, activo),
-            version = version + 1,
-            updated_at = CURRENT_TIMESTAMP
-          WHERE (id = $6 OR numero_documento = $7) AND empresa_id = $8
-        `, [
-          datos.sueldoBase !== undefined ? datos.sueldoBase : null,
-          datos.cargo !== undefined ? datos.cargo : null,
-          trab.fechaCese || null,
-          trab.motivoCese || null,
-          datos.activo !== undefined ? datos.activo : null,
-          toUuid(id),
-          trab.numeroDocumento,
-          empresaId
-        ]);
-      } catch {
-        // Fallback a memoria
-      }
+      const campos: Record<string, unknown> = {
+        tipo_documento: trab.tipoDocumento, numero_documento: trab.numeroDocumento, nombres: trab.nombres, apellidos: trab.apellidos,
+        fecha_nacimiento: trab.fechaNacimiento || null, direccion: trab.direccion || null, telefono: trab.telefono || null, email: trab.email || null,
+        fecha_ingreso: trab.fechaIngreso, fecha_cese: trab.fechaCese || null, motivo_cese: trab.motivoCese || null,
+        cargo: trab.cargo, tipo_contrato: trab.tipoContrato, fecha_inicio_contrato: trab.fechaInicioContrato || trab.fechaIngreso,
+        fecha_fin_contrato: trab.fechaFinContrato || null, regimen_laboral: trab.regimenLaboral, sueldo_base: trab.sueldoBase,
+        cargas_familiares: trab.cargasFamiliares || 0, tiene_asignacion_familiar: trab.tieneAsignacionFamiliar,
+        sistema_pensiones: trab.sistemaPensiones, afp_administradora: trab.afpAdministradora || null,
+        afp_tipo_comision: trab.afpTipoComision || 'FLUJO', cuspp: trab.cuspp || null, centro_costo: trab.centroCosto,
+        cuenta_banco_sueldo: null, cci_sueldo: null, cuenta_banco_sueldo_cifrada: trab.cuentaBancoSueldoCifrada || null,
+        cci_sueldo_cifrado: trab.cciSueldoCifrado || null, banco_sueldo: trab.bancoSueldo || null, afiliado_eps: trab.afiliadoEps || false,
+        remuneraciones_previas_anio: trab.remuneracionesPreviasAnio || 0, retenciones_previas_5ta_anio: trab.retencionesPrevias5taAnio || 0,
+        construccion_json: trab.regimenLaboral === 'CONSTRUCCION' ? JSON.stringify(trab.construccion) : null, activo: trab.activo
+      };
+      const valores = Object.values(campos);
+      const resultado = await db.query(`UPDATE trabajadores SET ${Object.keys(campos).map((campo, i) => `${campo} = $${i + 1}`).join(', ')},
+        version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id = $${valores.length + 1} AND empresa_id = $${valores.length + 2} RETURNING id`,
+        [...valores, id, empresaId]);
+      if (!resultado.rows.length) throw new Error('TRABAJADOR_NO_ENCONTRADO');
     }
+    Object.assign(anterior, trab);
 
     TREGISTRO_MOVIMIENTOS_MEMORIA.unshift({
       id: `treg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1283,6 +1252,8 @@ export const planillaService = {
     remuneracionMensualContrato: number; // Sueldo base mensual + asignación familiar completa
     deduccionAdicional3Uit?: number; // Art. 46° LIR 2do párrafo (hasta 3 UIT en regularización / gastos sustentados)
     incluirGratificacionEnProyeccion?: boolean;
+    gratificacionPagadaMes?: number;
+    bonificacionExtraPagadaMes?: number;
   }): Promise<ProyeccionQuintaDetalle> {
     const {
       empresaId,
@@ -1322,6 +1293,7 @@ export const planillaService = {
 
     const tieneAsigFamiliar = Boolean(trabajador.tieneAsignacionFamiliar || (trabajador.cargasFamiliares || 0) > 0);
     const obtenerRemContratoHistoricaMes = async (periodoMes: string) => {
+      if (trabajador.regimenLaboral === 'CONSTRUCCION') return Money.create(remuneracionMensualContrato);
       if (!tieneAsigFamiliar) {
         return Money.create(trabajador.sueldoBase);
       }
@@ -1342,7 +1314,7 @@ export const planillaService = {
       const linea = pl?.lineas.find(l => l.trabajadorId === trabajador.id);
 
       if (linea) {
-        remAnteriores = Money.add(remAnteriores, Money.create(linea.totalRemuneracion));
+        remAnteriores = Money.add(remAnteriores, Money.create(linea.totalRemuneracion - (linea.detalleCalculo?.construccion?.cts || 0)));
         if (m <= mesCorteRetenciones) {
           retencionesPreviasReales = Money.add(retencionesPreviasReales, Money.create(linea.retencionQuinta));
         }
@@ -1427,6 +1399,20 @@ export const planillaService = {
       const bDic = Money.round(gDic.times(tasaBonifExtra));
       gratifProyectada = Money.add(gJul, gDic);
       bonifExtraProyectada = Money.add(bJul, bDic);
+    }
+
+    if (trabajador.regimenLaboral === 'CONSTRUCCION') {
+      let diasPrimerTramo = 0;
+      let diasSegundoTramo = 0;
+      for (let m = 1; m <= 12; m++) {
+        const dias = calcularDiasLaborablesMes(`${anio}-${String(m).padStart(2, '0')}`, trabajador.fechaIngreso, trabajador.fechaCese);
+        if (m <= 7) diasPrimerTramo += dias; else diasSegundoTramo += dias;
+      }
+      const totalGratif = trabajador.sueldoBase * 40 * (diasPrimerTramo / 210 + diasSegundoTramo / 150);
+      const yaPagada = planillasAnioPrevias.reduce((acc, p) => acc + (p.lineas.find(l => l.trabajadorId === trabajador.id)?.detalleCalculo?.construccion?.gratificacion || 0), params.gratificacionPagadaMes || 0);
+      const bonifPagada = planillasAnioPrevias.reduce((acc, p) => acc + (p.lineas.find(l => l.trabajadorId === trabajador.id)?.detalleCalculo?.construccion?.bonificacionExtra || 0), params.bonificacionExtraPagadaMes || 0);
+      gratifProyectada = Money.round(Money.create(Math.max(0, totalGratif - yaPagada)));
+      bonifExtraProyectada = Money.round(Money.create(Math.max(0, totalGratif * tasaBonifExtra - bonifPagada)));
     }
 
     // 4. Renta Bruta Anual Proyectada
@@ -1640,14 +1626,15 @@ export const planillaService = {
       : (db.isPostgresConnected() && esUuidValido(empresaId) ? crypto.randomUUID() : `pla-${crypto.randomUUID()}`);
 
     for (const trab of trabajadoresPeriodo) {
+      validarFichaTrabajador(trab);
       // Validación normativa RMV del PERÍODO: Si la RMV subió en el período de la planilla, el sueldo base a jornada completa no puede ser inferior a la RMV vigente del período.
-      if ((trab.tipoContrato || 'INDETERMINADO') !== 'TIEMPO_PARCIAL' && trab.sueldoBase < rmvMonto) {
+      if (trab.regimenLaboral !== 'CONSTRUCCION' && (trab.tipoContrato || 'INDETERMINADO') !== 'TIEMPO_PARCIAL' && trab.sueldoBase < rmvMonto) {
         throw new Error(
           `SUELDO_MENOR_RMV_PERIODO: El trabajador ${trab.apellidos}, ${trab.nombres} tiene sueldo base S/ ${trab.sueldoBase.toFixed(2)}, menor a la RMV vigente en el período ${mes} (S/ ${rmvMonto.toFixed(2)}). Actualice su remuneración contractual antes de procesar el período.`
         );
       }
 
-      const nov = novedades?.find(n => n.trabajadorId === trab.id);
+      const nov = novedades?.find(n => n.trabajadorId === trab.id) || planillaExistente?.lineas.find(l => l.trabajadorId === trab.id)?.detalleCalculo?.novedades;
       const diasCalendarioTrab = calcularDiasLaborablesMes(mes, trab.fechaIngreso, trab.fechaCese);
       const diasFaltas = Number(nov?.diasFaltas || 0);
       const diasSuspensionPerfecta = Number(nov?.diasSuspensionPerfecta || 0);
@@ -1658,35 +1645,51 @@ export const planillaService = {
         : Math.max(0, diasCalendarioTrab - totalDiasNoLaborados);
 
       // Remuneración básica proporcional a los días de vínculo laboral en el mes (ej. baja a mitad de mes: 15/30)
-      const sueldoBasico = Money.round(Money.create(trab.sueldoBase).times(diasCalendarioTrab).dividedBy(30));
+      let sueldoBasico = Money.round(Money.create(trab.sueldoBase).times(diasCalendarioTrab).dividedBy(30));
       // Asignación familiar: 10% de RMV una sola vez por trabajador con derecho (independiente de si tiene 1 o 4 hijos)
       const tieneAsig = Boolean(trab.tieneAsignacionFamiliar || (trab.cargasFamiliares || 0) > 0);
-      const asigFamiliar = (tieneAsig && diasLaborados > 0) ? Money.create(montoAsignacionFamiliarFijo) : Money.create(0);
+      let asigFamiliar = (tieneAsig && diasLaborados > 0) ? Money.create(montoAsignacionFamiliarFijo) : Money.create(0);
 
       // Valor hora ordinaria = (Sueldo Base + Asignación Familiar) / 30 / 8
-      const remOrdinariaContrato = Money.add(
+      let remOrdinariaContrato = Money.add(
         Money.create(trab.sueldoBase),
         tieneAsig ? Money.create(montoAsignacionFamiliarFijo) : Money.create(0)
       );
-      const valorHora = remOrdinariaContrato.dividedBy(240);
+      const valorHora = trab.regimenLaboral === 'CONSTRUCCION' ? Money.create(trab.sueldoBase).dividedBy(8) : remOrdinariaContrato.dividedBy(240);
 
       // Horas extras 25% y 35%
       const cantHe25 = Number(nov?.horasExtras25 || 0);
       const cantHe35 = Number(nov?.horasExtras35 || 0);
-      const montoHe25 = Money.round(valorHora.times(1 + sobretasaHe25).times(cantHe25));
-      const montoHe35 = Money.round(valorHora.times(1 + sobretasaHe35).times(cantHe35));
-      const horasExtras = nov?.horasExtrasMonto !== undefined
+      let montoHe25 = Money.round(valorHora.times(1 + sobretasaHe25).times(cantHe25));
+      let montoHe35 = Money.round(valorHora.times(1 + sobretasaHe35).times(cantHe35));
+      let horasExtras = nov?.horasExtrasMonto !== undefined
         ? Money.round(Money.create(nov.horasExtrasMonto))
         : Money.add(montoHe25, montoHe35);
 
-      const bonificacionesGravadas = Money.round(Money.create(nov?.bonificacionesGravadas || 0));
+      let bonificacionesGravadas = Money.round(Money.create(nov?.bonificacionesGravadas || 0));
       const otrosIngresos = Money.round(Money.create(nov?.otrosIngresos || 0));
-      const conceptosNoGravados = Money.round(Money.create(nov?.conceptosNoGravados || 0));
+      let conceptosNoGravados = Money.round(Money.create(nov?.conceptosNoGravados || 0));
 
       // Descuento por faltas, suspensión perfecta de labores e inasistencias / tardanzas
       const descFaltasYSuspension = Money.round(Money.create(trab.sueldoBase).dividedBy(30).times(totalDiasNoLaborados));
       const descTardanzas = Money.round(valorHora.dividedBy(60).times(minutosTardanza));
-      const descuentoFaltasTardanzas = Money.add(descFaltasYSuspension, descTardanzas);
+      let descuentoFaltasTardanzas = Money.add(descFaltasYSuspension, descTardanzas);
+
+      let construccion: ReturnType<typeof calcularConstruccionCivil> | undefined;
+      if (trab.regimenLaboral === 'CONSTRUCCION') {
+        if (nov?.diasLaborados === undefined) throw new Error('JORNADA_CC_REQUERIDA: Ingrese los días efectivos de construcción civil.');
+        const tasaBonifCc = await parametroRepository.obtenerValorNumerico(trab.afiliadoEps ? 'TASA_BONIF_EXTRA_EPS' : 'TASA_BONIF_EXTRA_ESSALUD', trab.afiliadoEps ? 0.0675 : 0.09, fechaRef);
+        construccion = calcularConstruccionCivil(mes, trab.sueldoBase, trab.construccion!, { ...nov, diasLaborados: nov.diasLaborados }, diasCalendarioTrab, tasaBonifCc);
+        sueldoBasico = Money.create(construccion.basico);
+        asigFamiliar = Money.create(0);
+        montoHe25 = Money.create(construccion.he60);
+        montoHe35 = Money.create(construccion.he100);
+        horasExtras = Money.add(montoHe25, montoHe35);
+        bonificacionesGravadas = Money.add(bonificacionesGravadas, Money.create(construccion.dominical + construccion.buc + construccion.vacaciones));
+        conceptosNoGravados = Money.add(conceptosNoGravados, Money.create(construccion.movilidad + construccion.escolaridad + construccion.cts + construccion.utilidades + construccion.gratificacion + construccion.bonificacionExtra));
+        descuentoFaltasTardanzas = descTardanzas;
+        remOrdinariaContrato = Money.create(construccion.basico + construccion.dominical + construccion.buc + construccion.movilidad + construccion.escolaridad);
+      }
 
       // Base Imponible Afecta a Aportes (ONP / AFP / EsSalud) y 5ta Categoría
       const ingresosGravadosBrutos = Money.add(
@@ -1698,6 +1701,10 @@ export const planillaService = {
         : Money.create(0);
 
       const totalRemun = Money.add(baseImponibleAportes, conceptosNoGravados);
+      if (construccion && trab.sistemaPensiones === 'AFP' && trab.construccion?.regimenGenericoAfp !== false) {
+        construccion.afpComplementarioTrabajador = Money.toNumber(Money.round(baseImponibleAportes.times(0.01)));
+        construccion.afpComplementarioEmpleador = construccion.afpComplementarioTrabajador;
+      }
 
       // Descuentos Previsionales (ONP o AFP)
       let aportePension = Money.create(0);
@@ -1742,14 +1749,16 @@ export const planillaService = {
         trabajador: trab,
         mes,
         remuneracionOrdinariaMes: remOrdMes,
-        ingresosVariablesMes,
+        ingresosVariablesMes: ingresosVariablesMes + (construccion ? construccion.movilidad + construccion.escolaridad + construccion.utilidades + construccion.gratificacion + construccion.bonificacionExtra : 0),
+        gratificacionPagadaMes: construccion?.gratificacion,
+        bonificacionExtraPagadaMes: construccion?.bonificacionExtra,
         remuneracionMensualContrato: Money.toNumber(remOrdinariaContrato),
         deduccionAdicional3Uit: nov?.deduccionAdicional3Uit ?? trab.deduccionAdicional3Uit
       });
 
       const retencionQuinta = Money.create(proyeccionQuinta.retencionMensual);
       const adelantosPrestamos = Money.round(Money.create(nov?.adelantosPrestamos || 0));
-      const otrosDescuentos = Money.round(Money.create(nov?.otrosDescuentos || 0));
+      const otrosDescuentos = Money.round(Money.create((nov?.otrosDescuentos || 0) + (construccion?.conafovicer || 0) + (construccion?.afpComplementarioTrabajador || 0)));
 
       const totalDescTrabajador = Money.add(
         aportePension,
@@ -1771,15 +1780,17 @@ export const planillaService = {
         ? Math.max(Money.toNumber(baseImponibleAportes), baseMinimaEssalud)
         : Money.toNumber(baseImponibleAportes);
       const aporteEssalud = Money.round(Money.create(baseEssaludEfectiva).times(tasaEssalud));
+      const otrosAportesEmpleador = (construccion?.sctrSalud || 0) + (construccion?.sctrPension || 0) + (construccion?.fondoCapacitacion || 0) + (construccion?.afpComplementarioEmpleador || 0);
 
       // Neto a Pagar
       const netoPagar = Money.sub(totalRemun, totalDescTrabajador);
 
       totIngresos = Money.add(totIngresos, totalRemun);
       totDescuentos = Money.add(totDescuentos, totalDescTrabajador);
-      totAportesPatronales = Money.add(totAportesPatronales, aporteEssalud);
+      totAportesPatronales = Money.add(totAportesPatronales, Money.add(aporteEssalud, Money.create(otrosAportesEmpleador)));
       totNeto = Money.add(totNeto, netoPagar);
 
+      const { trabajadorId: _trabajadorId, ...novedadesPersistidas } = (nov || {}) as Partial<NovedadTrabajadorMes>;
       lineas.push({
         id: db.isPostgresConnected() && esUuidValido(empresaId) ? crypto.randomUUID() : `pln-${crypto.randomUUID()}`,
         planillaId,
@@ -1820,6 +1831,8 @@ export const planillaService = {
         aporteEssalud: Money.toNumber(aporteEssalud),
         netoPagar: Money.toNumber(netoPagar),
         centroCosto: trab.centroCosto || 'ADMINISTRACION',
+        otrosAportesEmpleador,
+        detalleCalculo: { novedades: novedadesPersistidas, revisado: false, construccion, trabajador: { tipoDocumento: trab.tipoDocumento, numeroDocumento: trab.numeroDocumento, nombres: trab.nombres, apellidos: trab.apellidos, cargo: trab.cargo, fechaIngreso: trab.fechaIngreso, regimenLaboral: trab.regimenLaboral, sistemaPensiones: trab.sistemaPensiones, afpAdministradora: trab.afpAdministradora, afpTipoComision: trab.afpTipoComision, cuspp: trab.cuspp } },
         proyeccionQuinta
       });
     }
@@ -1830,7 +1843,7 @@ export const planillaService = {
       periodoId: periodoId || `per-${mes}`,
       mes,
       fechaCalculo: new Date().toISOString().split('T')[0],
-      fechaPago: `${mes}-30`,
+      fechaPago: new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).toISOString().slice(0, 10),
       totalIngresos: Money.toNumber(totIngresos),
       totalDescuentos: Money.toNumber(totDescuentos),
       totalAportesEmpleador: Money.toNumber(totAportesPatronales),
@@ -1841,8 +1854,8 @@ export const planillaService = {
       lineas
     };
 
-    syncPlanillaEnMemoria(nuevaPlanilla);
     await persistirPlanillaEnPg(nuevaPlanilla, userId);
+    syncPlanillaEnMemoria(nuevaPlanilla);
 
     await auditoriaRepository.registrar({
       empresaId,
@@ -1859,7 +1872,7 @@ export const planillaService = {
   async actualizarPlanillaLineas(
     empresaId: string,
     planillaId: string,
-    lineasEditadas: Array<Partial<PlanillaLineaModel> & { id?: string; trabajadorId?: string }>,
+    lineasEditadas: Array<Partial<PlanillaLineaModel> & { id?: string; trabajadorId?: string; revisado?: boolean }>,
     userId: string
   ): Promise<PlanillaModel> {
     if (!Array.isArray(lineasEditadas) || lineasEditadas.length === 0) {
@@ -1867,8 +1880,9 @@ export const planillaService = {
     }
 
     await cargarPlanillasDesdePg(empresaId);
-    const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
-    if (!planilla) throw new Error('PLANILLA_NO_ENCONTRADA');
+    const guardada = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
+    if (!guardada) throw new Error('PLANILLA_NO_ENCONTRADA');
+    const planilla = structuredClone(guardada);
 
     if (planilla.estado === 'CONTABILIZADA' || planilla.estado === 'PAGADA') {
       throw new Error('PLANILLA_CONTABILIZADA: Anule o reabra la planilla antes de modificar los montos.');
@@ -1891,7 +1905,11 @@ export const planillaService = {
       const linea = planilla.lineas.find(
         l => (edit.id && l.id === edit.id) || (edit.trabajadorId && l.trabajadorId === edit.trabajadorId)
       );
-      if (!linea) continue;
+      if (!linea) throw new Error('LINEA_PLANILLA_NO_ENCONTRADA');
+      const campos = Object.keys(edit).filter(campo => !['id', 'trabajadorId', 'revisado'].includes(campo) && (linea as any)[campo] !== (edit as any)[campo]);
+      if (linea.detalleCalculo?.construccion && campos.some(campo => !['retencionQuinta', 'adelantosPrestamos', 'otrosDescuentos', 'centroCosto'].includes(campo))) throw new Error('AJUSTE_CC_JORNADA: Cambie la jornada y recalcule construcción civil para conservar sus conceptos y bases.');
+      linea.detalleCalculo = { ...linea.detalleCalculo, revisado: campos.length ? false : (edit.revisado ?? linea.detalleCalculo?.revisado), camposManuales: [...new Set([...(linea.detalleCalculo?.camposManuales || []), ...campos])] };
+      if (!campos.length) continue;
 
       if (edit.diasLaborados !== undefined) {
         const d = Math.max(0, Math.min(30, Math.round(validarNumeroNoNeg(edit.diasLaborados, 'diasLaborados'))));
@@ -1954,12 +1972,14 @@ export const planillaService = {
         linea.centroCosto = edit.centroCosto.trim().toUpperCase();
       }
 
+      const cc = linea.detalleCalculo?.construccion;
+      if (cc && linea.otrosDescuentos + 0.001 < cc.conafovicer + (cc.afpComplementarioTrabajador || 0)) throw new Error('RETENCIONES_CC_OBLIGATORIAS');
       // Recalcular totales de la línea con Money
       const ingresosGrav = Money.add(
         Money.create(linea.sueldoBasico),
         Money.add(
           Money.create(linea.asignacionFamiliar),
-          Money.add(Money.create(linea.horasExtras), Money.create(linea.bonificacionesGravadas || linea.otrosIngresos || 0))
+          Money.add(Money.create(linea.horasExtras), Money.create(linea.otrosIngresos || 0))
         )
       );
       const descFaltas = Money.create(linea.descuentoFaltasTardanzas || 0);
@@ -2001,7 +2021,7 @@ export const planillaService = {
     for (const l of planilla.lineas) {
       totIngresos = Money.add(totIngresos, Money.create(l.totalRemuneracion));
       totDescuentos = Money.add(totDescuentos, Money.create(l.totalDescuentos));
-      totAportes = Money.add(totAportes, Money.create(l.aporteEssalud));
+      totAportes = Money.add(totAportes, Money.create(l.aporteEssalud + (l.otrosAportesEmpleador || 0)));
       totNeto = Money.add(totNeto, Money.create(l.netoPagar));
     }
 
@@ -2012,8 +2032,8 @@ export const planillaService = {
     planilla.estado = 'CALCULADA';
     planilla.version = (planilla.version || 1) + 1;
 
-    syncPlanillaEnMemoria(planilla);
     await persistirPlanillaEnPg(planilla, userId);
+    syncPlanillaEnMemoria(planilla);
 
     await auditoriaRepository.registrar({
       empresaId,
@@ -2079,7 +2099,7 @@ export const planillaService = {
         lineasCc.reduce((acc, l) => Money.add(acc, Money.create(l.totalRemuneracion)), Money.create(0))
       );
       const essaludCc = Money.round(
-        lineasCc.reduce((acc, l) => Money.add(acc, Money.create(l.aporteEssalud)), Money.create(0))
+        lineasCc.reduce((acc, l) => Money.add(acc, Money.create(l.aporteEssalud + (l.otrosAportesEmpleador || 0))), Money.create(0))
       );
 
       if (!remBrutaCc.isZero()) {
@@ -2101,6 +2121,12 @@ export const planillaService = {
         });
       }
 
+      const otrosAportesCc = Money.round(lineasCc.reduce((acc, l) => Money.add(acc, Money.create(l.otrosAportesEmpleador || 0)), Money.create(0)));
+      if (!otrosAportesCc.isZero()) {
+        const gastoEssalud = lineasAsiento.find(l => l.codigoCuenta === '6271' && l.centroCostoId === cc);
+        if (gastoEssalud) gastoEssalud.debe = Money.toNumber(Money.sub(essaludCc, otrosAportesCc));
+        agregarLinea({ codigoCuenta: '6273', debe: Money.toNumber(otrosAportesCc), haber: 0, glosa: `SCTR y fondo de capacitación - ${planilla.mes}`, centroCostoId: cc });
+      }
       const subtotalCc = Money.add(remBrutaCc, essaludCc);
       costoTotalDestino = Money.add(costoTotalDestino, subtotalCc);
       const cuenta9 = cc.includes('VENTA') || cc.includes('COMERCIAL')
@@ -2126,14 +2152,14 @@ export const planillaService = {
         const trab = TRABAJADORES_MEMORIA.find(t => t.id === l.trabajadorId);
         const esAfp = (l.sistemaPensiones || trab?.sistemaPensiones) === 'AFP';
         const fondo = esAfp ? l.aporteObligatorioPension : 0;
-        return Money.add(acc, Money.create(fondo + l.comisionAfp + l.primaSeguroAfp));
+        return Money.add(acc, Money.create(fondo + l.comisionAfp + l.primaSeguroAfp + (l.detalleCalculo?.construccion?.afpComplementarioTrabajador || 0) + (l.detalleCalculo?.construccion?.afpComplementarioEmpleador || 0)));
       }, Money.create(0))
     );
     const totalRetQuinta = Money.round(
       planilla.lineas.reduce((acc, l) => Money.add(acc, Money.create(l.retencionQuinta)), Money.create(0))
     );
     const totalOtrosDesc = Money.round(
-      planilla.lineas.reduce((acc, l) => Money.add(acc, Money.create(l.otrosDescuentos)), Money.create(0))
+      planilla.lineas.reduce((acc, l) => Money.add(acc, Money.create(l.otrosDescuentos - (l.detalleCalculo?.construccion?.conafovicer || 0) - (l.detalleCalculo?.construccion?.afpComplementarioTrabajador || 0))), Money.create(0))
     );
     const totalNeto = Money.round(
       planilla.lineas.reduce((acc, l) => Money.add(acc, Money.create(l.netoPagar)), Money.create(0))
@@ -2171,6 +2197,10 @@ export const planillaService = {
         glosa: `Retención Impuesto a la Renta 5ta categoría - ${planilla.mes}`
       });
     }
+    const totalConafovicer = planilla.lineas.reduce((acc, l) => acc + (l.detalleCalculo?.construccion?.conafovicer || 0), 0);
+    const totalOtrosAportes = planilla.lineas.reduce((acc, l) => acc + (l.otrosAportesEmpleador || 0) - (l.detalleCalculo?.construccion?.afpComplementarioEmpleador || 0), 0);
+    if (totalConafovicer > 0) agregarLinea({ codigoCuenta: '4699', debe: 0, haber: totalConafovicer, glosa: `CONAFOVICER por pagar - ${planilla.mes}` });
+    if (totalOtrosAportes > 0) agregarLinea({ codigoCuenta: '4699', debe: 0, haber: totalOtrosAportes, glosa: `SCTR y fondo de capacitación por pagar - ${planilla.mes}` });
     if (!totalOtrosDesc.isZero()) {
       agregarLinea({
         codigoCuenta: '1411',
@@ -2434,7 +2464,7 @@ export const planillaService = {
 
     // Meses del semestre: Julio = Ene(01) a Jun(06); Diciembre = Jul(07) a Dic(12)
     const mesesSemestre = semestre === 'JULIO' ? [1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12];
-    const trabajadoresActivos = TRABAJADORES_MEMORIA.filter(t => t.empresaId === empresaId && t.activo);
+    const trabajadoresActivos = TRABAJADORES_MEMORIA.filter(t => t.empresaId === empresaId && t.activo && t.regimenLaboral !== 'CONSTRUCCION');
 
     // Limpiar cálculo previo no contabilizado del mismo período
     for (let i = GRATIFICACIONES_MEMORIA.length - 1; i >= 0; i--) {
@@ -2673,7 +2703,7 @@ export const planillaService = {
       ? [`${anio - 1}-11`, `${anio - 1}-12`, `${anio}-01`, `${anio}-02`, `${anio}-03`, `${anio}-04`]
       : [`${anio}-05`, `${anio}-06`, `${anio}-07`, `${anio}-08`, `${anio}-09`, `${anio}-10`];
 
-    const trabajadoresActivos = TRABAJADORES_MEMORIA.filter(t => t.empresaId === empresaId && t.activo);
+    const trabajadoresActivos = TRABAJADORES_MEMORIA.filter(t => t.empresaId === empresaId && t.activo && t.regimenLaboral !== 'CONSTRUCCION');
 
     for (let i = CTS_MEMORIA.length - 1; i >= 0; i--) {
       if (CTS_MEMORIA[i].empresaId === empresaId && CTS_MEMORIA[i].periodo === periodo && CTS_MEMORIA[i].estado !== 'CONTABILIZADA') {
@@ -2883,10 +2913,12 @@ export const planillaService = {
     },
     userId: string
   ): Promise<any> {
+    await sincronizarTrabajadoresDesdePg(empresaId);
     const trab = TRABAJADORES_MEMORIA.find(t => t.id === input.trabajadorId && t.empresaId === empresaId);
     if (!trab) {
       throw new Error('TRABAJADOR_NO_ENCONTRADO: El colaborador indicado no pertenece a la empresa.');
     }
+    if (trab.regimenLaboral === 'CONSTRUCCION') throw new Error('LIQUIDACION_CC_JORNADA: Prepare los beneficios de construcción civil con su jornada y revise los pagos acumulados; no corresponde la liquidación del régimen general.');
 
     if (input.fechaCese < trab.fechaIngreso) {
       throw new Error('FECHA_CESE_INVALIDA: La fecha de cese no puede ser anterior a la fecha de ingreso.');
@@ -3072,6 +3104,7 @@ export const planillaService = {
       throw new Error(`ACCESO_DENEGADO_RBAC: El rol ${rolUsuario} no tiene autorización para consultar o descargar boletas de pago nominativas (Ley N° 29733).`);
     }
 
+    await cargarPlanillasDesdePg(empresaId);
     const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
     if (!planilla) {
       throw new Error('PLANILLA_NO_ENCONTRADA');
@@ -3112,6 +3145,7 @@ export const planillaService = {
   // 8. VALIDADOR Y EXPORTADOR OFICIAL PLAME (.jor, .snl, .rem, .4ta, .toc)
   // --------------------------------------------------------------------------
   async validarEstructuraPlame(empresaId: string, planillaId: string): Promise<ResultadoValidacionPlame> {
+    await cargarPlanillasDesdePg(empresaId);
     const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
     if (!planilla) {
       throw new Error(`PLANILLA_NO_ENCONTRADA: No existe la planilla ${planillaId}.`);
@@ -3250,7 +3284,7 @@ export const planillaService = {
 
     for (const linea of planilla.lineas) {
       const trab = TRABAJADORES_MEMORIA.find(t => t.id === linea.trabajadorId);
-      const tipoDoc = normalizarTipoDocSunat(trab?.tipoDocumento || '01');
+      const tipoDoc = normalizarTipoDocSunat(linea.detalleCalculo?.trabajador?.tipoDocumento || trab?.tipoDocumento || '01');
       const numDoc = linea.trabajadorDocumento;
       const sueldo = Number(linea.sueldoBasico).toFixed(2);
       const asigFam = Number(linea.asignacionFamiliar);
@@ -3283,7 +3317,7 @@ export const planillaService = {
         remContent += `${tipoDoc}|${numDoc}|0605|${m5ta}|${m5ta}|\r\n`;
       }
 
-      if ((trab?.sistemaPensiones || linea.sistemaPensiones) === 'ONP') {
+      if ((linea.sistemaPensiones || trab?.sistemaPensiones) === 'ONP') {
         const mOnp = Number(linea.aporteObligatorioPension).toFixed(2);
         remContent += `${tipoDoc}|${numDoc}|0607|${mOnp}|${mOnp}|\r\n`;
       } else {
@@ -3304,20 +3338,24 @@ export const planillaService = {
         remContent += `${tipoDoc}|${numDoc}|0804|${mEss}|${mEss}|\r\n`;
       }
 
+      const cc = linea.detalleCalculo?.construccion;
+      if (cc) {
+        const conceptos = { '0115': cc.dominical, '0311': cc.buc, '0211': cc.escolaridad, '0114': cc.vacaciones, '0904': cc.cts, '0910': cc.utilidades || 0, '0909': cc.movilidad, '0406': cc.gratificacion, '0312': cc.bonificacionExtra, '0602': cc.conafovicer, [String(cc.codigoSctrSalud || 806).padStart(4, '0')]: cc.sctrSalud, [String(cc.codigoSctrPension || 813).padStart(4, '0')]: cc.sctrPension, '0611': cc.afpComplementarioTrabajador || 0, '0809': (cc.afpComplementarioEmpleador || 0) + cc.fondoCapacitacion };
+        for (const [codigo, valor] of Object.entries(conceptos)) if (valor > 0) remContent += `${tipoDoc}|${numDoc}|${codigo}|${valor.toFixed(2)}|${valor.toFixed(2)}|\r\n`;
+      }
+      const bonoRegular = (linea.bonificacionesGravadas || 0) - (cc ? cc.dominical + cc.buc + cc.vacaciones : 0);
+      if (bonoRegular > 0) remContent += `${tipoDoc}|${numDoc}|0306|${bonoRegular.toFixed(2)}|${bonoRegular.toFixed(2)}|\r\n`;
       const diasLab = linea.diasLaborados ?? 30;
       const horasOrd = diasLab * 8;
       const minOrd = 0;
-      const horasExt = Math.round((linea.horasExtras25 || 0) + (linea.horasExtras35 || 0)) || (linea.horasExtras > 0 ? 4 : 0);
-      const minExt = 0;
+      const minutosExtTotales = Math.round(((linea.horasExtras25 || 0) + (linea.horasExtras35 || 0)) * 60);
+      const horasExt = Math.floor(minutosExtTotales / 60);
+      const minExt = minutosExtTotales % 60;
       const diasFaltasInjust = Number(linea.diasFaltas || 0);
       const diasSuspPerf = Number(linea.diasSuspensionPerfecta || 0);
       const diasNoLab = diasFaltasInjust + diasSuspPerf || Math.max(0, 30 - diasLab);
 
       jorContent += `${tipoDoc}|${numDoc}|${horasOrd}|${minOrd}|${horasExt}|${minExt}|\r\n`;
-      if (diasLab === 30 && diasNoLab === 0) {
-        jorContent += `${tipoDoc}|${numDoc}|${diasLab}|${diasNoLab}|${horasOrd}|${horasExt}|\r\n`;
-      }
-
       if (diasSuspPerf > 0) {
         // Tabla 21 SUNAT: 05 = Permiso o licencia concedidos por el empleador sin goce de haber / Suspensión Perfecta
         snlContent += `${tipoDoc}|${numDoc}|05|${diasSuspPerf}|\r\n`;
@@ -3326,15 +3364,7 @@ export const planillaService = {
         // Tabla 21 SUNAT: 07 = Falta no justificada
         snlContent += `${tipoDoc}|${numDoc}|07|${diasFaltasInjust}|\r\n`;
       }
-      snlContent += `${tipoDoc}|${numDoc}|0121|${sueldo}|\r\n`;
-      if (asigFam > 0) {
-        snlContent += `${tipoDoc}|${numDoc}|0201|${asigFam.toFixed(2)}|\r\n`;
-      }
-      if (linea.aporteEssalud > 0) {
-        snlContent += `${tipoDoc}|${numDoc}|0804|${Number(linea.aporteEssalud).toFixed(2)}|\r\n`;
-      }
-
-      tocContent += `${tipoDoc}|${numDoc}|0|0|0|0|\r\n`;
+      tocContent += `${tipoDoc}|${numDoc}|0|0|${cc && cc.sctrSalud > 0 ? 1 : 0}|${cc && cc.sctrPension > 0 ? 1 : 0}|\r\n`;
     }
 
     let cuartaContent = '';

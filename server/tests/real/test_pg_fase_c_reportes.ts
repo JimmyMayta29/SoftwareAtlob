@@ -511,6 +511,76 @@ async function ejecutar() {
       const planCont = await planillaService.obtenerPlanillaPorMes(empresaId, periodo);
       assert.equal(planCont?.estado, 'CONTABILIZADA', 'Planilla debe quedar CONTABILIZADA en PostgreSQL');
       console.log('✅ Planilla editable y asiento editable persistidos en PostgreSQL real.');
+
+      const { db } = await import('../../config/database');
+      const { TRABAJADORES_MEMORIA } = await import('../../services/planillaService');
+      const obrero = await planillaService.crearTrabajador(empresaId, {
+        tipoDocumento: '01', numeroDocumento: '40112234', nombres: 'PRUEBA', apellidos: 'OBRERO',
+        fechaIngreso: '2026-02-01', fechaCese: '2026-02-28', cargo: 'OPERARIO', regimenLaboral: 'CONSTRUCCION',
+        sueldoBase: 89.30, construccion: { categoria: 'OPERARIO', sctrSaludPct: 1.53, sctrPensionPct: 0.75 },
+        sistemaPensiones: 'ONP', tieneAsignacionFamiliar: false, centroCosto: 'OPERACIONES', activo: false
+      }, usuarioEfectivoId);
+      await planillaService.actualizarTrabajador(empresaId, obrero.id, {
+        nombres: 'PRUEBA EDITADA', tipoContrato: 'PLAZO_FIJO', fechaFinContrato: '2026-02-28',
+        sistemaPensiones: 'AFP', afpAdministradora: 'HABITAT', afpTipoComision: 'MIXTA', cuspp: '123456789012',
+        cuentaBancoSueldo: '123456789000', centroCosto: 'OPERACIONES'
+      }, usuarioEfectivoId);
+      const { tesoreriaPlanillaController } = await import('../../controllers/tesoreriaPlanillaController');
+      let estadoEdicion = 0;
+      await tesoreriaPlanillaController.actualizarTrabajador({ params: { id: empresaId, trabajadorId: obrero.id }, body: { cargo: 'OPERARIO EDITADO' }, user: { id: usuarioEfectivoId, role: 'ADMINISTRADOR' } } as any,
+        { status(codigo: number) { estadoEdicion = codigo; return this; }, json() {} } as any);
+      assert.equal(estadoEdicion, 200);
+      TRABAJADORES_MEMORIA.splice(0);
+      const recargado = (await planillaService.listarTrabajadores(empresaId, true)).find(t => t.id === obrero.id)!;
+      assert.equal(recargado.nombres, 'PRUEBA EDITADA');
+      assert.equal(recargado.afpAdministradora, 'HABITAT');
+      assert.equal(recargado.afpTipoComision, 'MIXTA');
+      assert.equal(recargado.fechaFinContrato, '2026-02-28');
+      assert.equal(recargado.cargo, 'OPERARIO EDITADO');
+      assert.equal(recargado.activo, false, 'Editar un campo no aplica los valores por defecto del alta');
+      assert.equal(recargado.construccion?.categoria, 'OPERARIO');
+      const banco = await db.query('SELECT cuenta_banco_sueldo, cuenta_banco_sueldo_cifrada FROM trabajadores WHERE id = $1', [obrero.id]);
+      assert.equal(banco.rows[0].cuenta_banco_sueldo, null);
+      assert.ok(banco.rows[0].cuenta_banco_sueldo_cifrada);
+      const febrero = await planillaService.calcularPlanilla(empresaId, 'per-2026-02', '2026-02', usuarioEfectivoId,
+        [{ trabajadorId: obrero.id, diasLaborados: 12, diasDescanso: 2, horasExtras25: 1.5 }]);
+      assert.equal(febrero.fechaPago, '2026-02-28', 'Febrero debe guardar una fecha de pago real');
+      const filaCc = febrero.lineas.find(l => l.trabajadorId === obrero.id)!;
+      await planillaService.actualizarPlanillaLineas(empresaId, febrero.id, [{ id: filaCc.id, revisado: true }], usuarioEfectivoId);
+      await planillaService.actualizarTrabajador(empresaId, obrero.id, { sistemaPensiones: 'ONP' }, usuarioEfectivoId);
+      PLANILLAS_MEMORIA.splice(0);
+      TRABAJADORES_MEMORIA.splice(0);
+      const febreroPg = (await planillaService.obtenerPlanillaPorMes(empresaId, '2026-02'))!;
+      const ccPg = febreroPg.lineas.find(l => l.trabajadorId === obrero.id)!;
+      assert.equal(ccPg.detalleCalculo?.revisado, true);
+      assert.equal(ccPg.sistemaPensiones, 'AFP', 'Editar la ficha actual no reescribe el régimen previsional de una planilla calculada');
+      assert.equal(Object.hasOwn(ccPg.detalleCalculo!.novedades!, 'trabajadorId'), false);
+      assert.equal(ccPg.detalleCalculo?.novedades?.horasExtras25, 1.5);
+      assert.equal(ccPg.detalleCalculo?.construccion?.buc, 342.91);
+      assert.ok(ccPg.otrosAportesEmpleador! > 0);
+      const transaccionOriginal = db.withTenantAndEmpresa;
+      try {
+        db.withTenantAndEmpresa = ((actor: string, empresa: string, accion: any) => transaccionOriginal(actor, empresa, async pgClient => accion({
+          query: (sql: string, valores: any[]) => {
+            if (sql.includes('INSERT INTO planilla_lineas')) throw new Error('FALLO_PLANILLA_DETALLE_PRUEBA');
+            return pgClient.query(sql, valores);
+          }
+        }))) as typeof db.withTenantAndEmpresa;
+        const lineaGeneral = febreroPg.lineas.find(l => l.trabajadorId === trab.id)!;
+        await assert.rejects(planillaService.actualizarPlanillaLineas(empresaId, febrero.id,
+          [{ id: lineaGeneral.id, sueldoBasico: lineaGeneral.sueldoBasico + 100 }], usuarioEfectivoId), /FALLO_PLANILLA_DETALLE_PRUEBA/);
+      } finally { db.withTenantAndEmpresa = transaccionOriginal; }
+      const trasFallo = (await planillaService.obtenerPlanillaPorMes(empresaId, '2026-02'))!;
+      assert.equal(trasFallo.totalNeto, febreroPg.totalNeto, 'Un fallo de detalle revierte también la cabecera');
+      assert.equal(trasFallo.lineas.length, febreroPg.lineas.length, 'Un fallo no elimina el detalle anterior');
+
+      const { sireService, CONEXIONES_SUNAT_MEMORIA } = await import('../../services/sireService');
+      await sireService.guardarConexion(empresaId, { ruc, usuarioSol: 'USUARIO_PRUEBA', claveSol: 'CLAVE_PRUEBA', clientId: 'API_PRUEBA', clientSecret: 'SECRETO_PRUEBA', modoSimulado: true }, usuarioEfectivoId);
+      delete CONEXIONES_SUNAT_MEMORIA[empresaId];
+      assert.equal((await sireService.obtenerEstadoConexion(empresaId)).configurado, true);
+      assert.equal((await sireService.validarConexion(empresaId, usuarioEfectivoId)).valido, true, 'La validación simulada relee las credenciales cifradas después de vaciar la memoria');
+      await assert.rejects(sireService.guardarConexion(empresaId, { ruc: '20000000000', usuarioSol: 'PRUEBA', claveSol: 'PRUEBA' }, usuarioEfectivoId), /RUC_INCOMPATIBLE/);
+      console.log('✅ Ficha completa, jornada CC, revisión, rollback de planilla y credenciales tras recarga comprobados en PostgreSQL.');
     });
 
     console.log('✅ Persistencia en disco tras desconexión y reconexión verificada exitosamente.\n');

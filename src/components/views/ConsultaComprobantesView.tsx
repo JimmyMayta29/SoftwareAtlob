@@ -26,20 +26,7 @@ export const ConsultaComprobantesView: React.FC = () => {
   const [numero, setNumero] = useState('0001842');
   const [fechaEmision, setFechaEmision] = useState('10/03/2026');
   const [importeTotal, setImporteTotal] = useState('4500.00');
-  const [historial, setHistorial] = useState<ResultadoValidezCpe[]>([
-    {
-      id: 'val-1',
-      rucEmisor: '20512345678',
-      tipoComp: '01 Factura',
-      serieNumero: 'F001-0001842',
-      fechaEmision: '10/03/2026',
-      importeTotal: 4500.0,
-      estadoComprobante: '1 - ACEPTADO',
-      estadoRuc: '00 - ACTIVO',
-      condicionDomicilio: '00 - HABIDO',
-      modoConsulta: 'SANDBOX (SIMULADO)',
-    },
-  ]);
+  const [historial, setHistorial] = useState<ResultadoValidezCpe[]>([]);
 
   const consultarComprobante = async () => {
     try {
@@ -70,10 +57,10 @@ export const ConsultaComprobantesView: React.FC = () => {
         serieNumero: `${serie}-${numero}`,
         fechaEmision,
         importeTotal: Number(importeTotal) || 0,
-        estadoComprobante: json?.data?.estadoCpDescripcion || '1 - ACEPTADO',
-        estadoRuc: json?.data?.estadoRucDescripcion || '00 - ACTIVO',
-        condicionDomicilio: json?.data?.condDomiRucDescripcion || '00 - HABIDO',
-        modoConsulta: json?.data?.modo || 'LOCAL POSTGRESQL (VERIFICADO)',
+        estadoComprobante: json?.data?.estadoCpDescripcion || 'SIN RESPUESTA',
+        estadoRuc: json?.data?.estadoRucDescripcion || 'SIN RESPUESTA',
+        condicionDomicilio: json?.data?.condDomiRucDescripcion || 'SIN RESPUESTA',
+        modoConsulta: json?.data?.modo || 'SIN VERIFICACIÓN',
       };
       setHistorial((prev) => [nuevo, ...prev]);
       notify(`Comprobante ${serie}-${numero} verificado: ${nuevo.estadoComprobante}`, 'success');

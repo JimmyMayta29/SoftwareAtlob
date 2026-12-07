@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../api/client';
+import { ConfiguracionSunatEmpresa } from '../sire/ConfiguracionSunatEmpresa';
 
 interface ModalNuevaEmpresaBlancoProps {
   isOpen: boolean;
@@ -49,8 +50,16 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
   const [metodoInventario, setMetodoInventario] = useState<'' | 'PERIODICO' | 'PERMANENTE'>('');
   const [monedaPrincipal, setMonedaPrincipal] = useState<'PEN' | 'USD'>('PEN');
   const [guardando, setGuardando] = useState(false);
+  const [empresaCreada, setEmpresaCreada] = useState<any | null>(null);
 
   if (!isOpen) return null;
+  if (empresaCreada) return <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Configurar empresa" className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-white rounded-xl p-6 space-y-5">
+      <h3 className="text-base font-medium">Empresa registrada · Configuración SUNAT</h3>
+      <ConfiguracionSunatEmpresa empresa={empresaCreada} onGuardado={() => { setEmpresaCreada(null); onClose(); }} />
+      <button type="button" onClick={() => { setEmpresaCreada(null); onClose(); }} className="text-sm underline">Configurar después desde la cartera de empresas</button>
+    </div>
+  </div>;
 
   // Validación Módulo 11 en vivo
   const validarRucModulo11 = (rucInput: string): boolean => {
@@ -108,7 +117,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
 
       success(`Empresa en blanco creada exitosamente: ${data.data.razonSocial}`);
       onEmpresaCreada(data.data);
-      onClose();
+      setEmpresaCreada(data.data);
     } catch (err: any) {
       toastError(err.message || 'Error al registrar la empresa.');
     } finally {

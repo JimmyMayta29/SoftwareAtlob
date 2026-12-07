@@ -462,7 +462,7 @@ async function runTestsFase5Planillas() {
   const expPlame = await planillaService.exportarPlame(EMPRESA_PLANILLA_TEST, planillaSept.id);
   assert.ok(expPlame.archivos.jor.includes('72839405|120|0|0|0|'), 'El archivo .jor debe reflejar las 120 horas ordinarias');
   assert.ok(expPlame.archivos.rem.includes('72839405|0121|1500.00|1500.00|'), 'El archivo .rem debe reflejar el básico proporcional');
-  assert.ok(expPlame.archivos.snl.length > 0, 'Debe exportar archivo .snl de días subsidiados/no laborados (Estructura 15)');
+  assert.equal(expPlame.archivos.snl.contenido, '', 'Un cese a mitad de mes no constituye suspensión: .snl queda vacío sin ausencias reales');
   assert.ok(expPlame.archivos.toc.length > 0, 'Debe exportar archivo .toc de condiciones de aseguramiento (Estructura 26)');
   assert.ok(expPlame.archivos['4ta'] !== undefined, 'Debe exportar Estructura 20 oficial: 4ta categoría (.4ta)');
   assert.strictEqual((expPlame.archivos as any).des, undefined, 'No debe existir extensión no oficial .des en PDT PLAME 0601');

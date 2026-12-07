@@ -29,6 +29,7 @@ import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { VentanaModal } from '../ui/VentanaModal';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
+import { DetallePlanillaMensual } from '../planillas/DetallePlanillaMensual';
 import { buscarCuentaPCGE } from '../../data/pcgeAccounts';
 import {
   exportarBoletaPagoEstandarPdf,
@@ -52,6 +53,7 @@ interface LineaAsientoEditable {
   haber: number;
 }
 
+const PLANILLAS_VACIAS: any[] = [];
 const redondear2 = (n: number) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
 
 export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
@@ -69,7 +71,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   }, [propPeriodo, ctxPeriodo]);
 
   const { data: trabajadores = [] } = useTrabajadores(empresaId);
-  const { data: planillasDelMes = [], refetch: refetchPlanillas } = usePlanillas(empresaId, mesSeleccionado);
+  const { data: planillasDelMes = PLANILLAS_VACIAS, refetch: refetchPlanillas } = usePlanillas(empresaId, mesSeleccionado);
   const calcularPlanillaMutation = useCalcularPlanilla(empresaId);
   const actualizarLineasMutation = useActualizarPlanillaLineas(empresaId);
   const contabilizarPlanillaMutation = useContabilizarPlanilla(empresaId);
@@ -96,6 +98,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     Record<
       string,
       {
+        diasLaborados?: number;
+        diasDescanso?: number;
+        diasFeriados?: number;
+        pagarBeneficiosCc?: boolean;
         horasExtras25: number;
         horasExtras35: number;
         diasFaltas: number;
@@ -110,6 +116,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   useEffect(() => {
     setModoEdicion(false);
     setLineasBorrador([]);
+    setNovedadesMap(Object.fromEntries((planillasDelMes[0]?.lineas || []).map((l: any) => [l.trabajadorId, { horasExtras25: 0, horasExtras35: 0, diasFaltas: 0, minutosTardanza: 0, bonificacionesGravadas: 0, conceptosNoGravados: 0, adelantosPrestamos: 0, ...l.detalleCalculo?.novedades }])));
     if (planillasDelMes && planillasDelMes.length > 0 && planillasDelMes[0]) {
       setPlanillaActual(planillasDelMes[0]);
     } else {
@@ -121,7 +128,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     const basico = redondear2(Math.max(0, Number(l.sueldoBasico || 0)));
     const asig = redondear2(Math.max(0, Number(l.asignacionFamiliar || 0)));
     const he = redondear2(Math.max(0, Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)))));
-    const bonosGrav = redondear2(Math.max(0, Number(l.bonificacionesGravadas ?? l.otrosIngresos ?? 0)));
+    const bonosGrav = redondear2(Math.max(0, Number(l.otrosIngresos ?? l.bonificacionesGravadas ?? 0)));
     const noGrav = redondear2(Math.max(0, Number(l.conceptosNoGravados || 0)));
     const faltas = redondear2(Math.max(0, Number(l.descuentoFaltasTardanzas || 0)));
     const totalRemun = redondear2(Math.max(0, basico + asig + he + bonosGrav - faltas) + noGrav);
@@ -171,7 +178,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         ...l,
         diasLaborados: Number(l.diasLaborados ?? l.diasTrabajados ?? 30),
         horasExtras: Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0))),
-        bonificacionesGravadas: Number(l.bonificacionesGravadas ?? l.otrosIngresos ?? 0),
+        bonificacionesGravadas: Number(l.otrosIngresos ?? l.bonificacionesGravadas ?? 0),
         retencionQuinta: Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0),
         _extraOtrosDesc: Math.max(0, redondear2(totOtros - adel))
       });
@@ -203,7 +210,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       return;
     }
     try {
-      const payload = lineasBorrador.map((l) => ({
+      const payload = lineasBorrador.map((l) => l.regimenLaboral === 'CONSTRUCCION' ? { id: l.id, trabajadorId: l.trabajadorId, retencionQuinta: Number(l.retencionQuinta || 0), adelantosPrestamos: Number(l.adelantosPrestamos || 0), otrosDescuentos: Number(l.otrosDescuentos || 0), centroCosto: l.centroCosto } : ({
         id: l.id,
         trabajadorId: l.trabajadorId,
         diasLaborados: Number(l.diasLaborados ?? 30),
@@ -249,12 +256,12 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     );
   };
 
-  const actualizarNovedad = (trabId: string, campo: string, valor: number) => {
+  const actualizarNovedad = (trabId: string, campo: string, valor: number | boolean) => {
     setNovedadesMap((prev) => ({
       ...prev,
       [trabId]: {
         ...obtenerNovedad(trabId),
-        [campo]: Math.max(0, valor)
+        [campo]: typeof valor === 'boolean' ? valor : Math.max(0, valor)
       }
     }));
   };
@@ -450,16 +457,17 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
   const construirBoletaItem = (l: any): BoletaPagoPdfItem => {
     const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
+    const ficha = l.detalleCalculo?.trabajador || trab;
     return {
       trabajadorNombre: l.trabajadorNombre,
       trabajadorDocumento: l.trabajadorDocumento,
-      cargo: trab?.cargo || l.trabajadorCargo || 'COLABORADOR',
-      regimenLaboral: trab?.regimenLaboral || l.regimenLaboral || 'GENERAL',
-      fechaIngreso: trab?.fechaIngreso || '2024-01-01',
-      cuspp: trab?.cuspp || l.cuspp,
+      cargo: ficha?.cargo || l.trabajadorCargo || 'COLABORADOR',
+      regimenLaboral: ficha?.regimenLaboral || l.regimenLaboral || 'GENERAL',
+      fechaIngreso: ficha?.fechaIngreso || '2024-01-01',
+      cuspp: ficha?.cuspp || l.cuspp,
       sistemaPensiones: l.sistemaPensiones,
-      afpAdministradora: trab?.afpAdministradora || l.afpAdministradora,
-      afpTipoComision: trab?.afpTipoComision,
+      afpAdministradora: ficha?.afpAdministradora || l.afpAdministradora,
+      afpTipoComision: ficha?.afpTipoComision,
       centroCosto: l.centroCosto || trab?.centroCosto || 'ADMINISTRACION',
       bancoSueldo: trab?.bancoSueldo,
       cuentaBancoSueldo: trab?.cuentaBancoSueldo,
@@ -472,7 +480,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       asignacionFamiliar: l.asignacionFamiliar || 0,
       montoHorasExtras25: l.montoHorasExtras25 || l.horasExtras || 0,
       montoHorasExtras35: l.montoHorasExtras35 || 0,
-      bonificacionesGravadas: l.bonificacionesGravadas || 0,
+      bonificacionesGravadas: l.otrosIngresos ?? l.bonificacionesGravadas ?? 0,
       conceptosNoGravados: l.conceptosNoGravados || 0,
       totalRemuneracion: l.totalRemuneracion || 0,
       aporteObligatorioPension: l.aporteObligatorioPension || 0,
@@ -483,6 +491,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       adelantosPrestamos: l.adelantosPrestamos || 0,
       totalDescuentos: l.totalDescuentos || 0,
       aporteEssalud: l.aporteEssalud || 0,
+      otrosDescuentos: l.otrosDescuentos,
+      detalleConstruccion: l.detalleCalculo?.construccion,
       netoPagar: l.netoPagar || 0
     };
   };
@@ -570,13 +580,15 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         acciones={[
           {
             id: 'novedades-mes',
-            label: 'Horas Extras / Faltas / Bonos',
+            label: 'Jornada / Horas extras / Bonos',
+            disabled: estaContabilizada,
             icono: Sliders,
             onClick: () => setModalNovedadesAbierto(true)
           },
           {
             id: 'calcular-planilla',
             label: calcularPlanillaMutation.isPending ? 'Calculando...' : 'Calcular Planilla Mensual',
+            disabled: calcularPlanillaMutation.isPending || estaContabilizada,
             icono: Calculator,
             primario: !modoEdicion,
             onClick: handleCalcularPlanilla
@@ -657,7 +669,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
               </span>
             </div>
             <div>
-              <span className="text-[#6E6E73] text-[11.5px]">EsSalud Empleador 9% (6271 / 4031): </span>
+              <span className="text-[#6E6E73] text-[11.5px]">Aportes del empleador (EsSalud y otros): </span>
               <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalAportesEmpleador.toFixed(2)}
               </span>
@@ -709,6 +721,12 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         </div>
       )}
 
+      {planillaActual && <DetallePlanillaMensual lineas={planillaActual.lineas} bloqueada={estaContabilizada || modoEdicion} guardando={actualizarLineasMutation.isPending} onRevision={async (linea, revisado) => {
+        try {
+          const actualizada = await actualizarLineasMutation.mutateAsync({ planillaId: planillaActual.id, lineas: [{ id: linea.id, revisado }] });
+          setPlanillaActual(actualizada);
+        } catch (err: any) { error(err.message || 'No se pudo guardar la revisión.'); }
+      }} />}
       {/* Grilla Densa de Planilla Mensual */}
       <div className="flex-1 p-4 overflow-auto bg-[#FFFFFF]">
         <div className="border border-black/[0.08] bg-[#FFFFFF] rounded-lg overflow-x-auto">
@@ -786,6 +804,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             min={0}
                             max={30}
                             value={l.diasLaborados ?? l.diasTrabajados ?? 30}
+                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'diasLaborados', parseInt(e.target.value, 10) || 0)}
                             className="w-12 py-0.5 px-1.5 font-mono text-[11.5px] text-center border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
@@ -800,6 +819,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             min={0}
                             step="0.01"
                             value={l.sueldoBasico}
+                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'sueldoBasico', parseFloat(e.target.value) || 0)}
                             className="w-20 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
@@ -814,6 +834,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             min={0}
                             step="0.01"
                             value={l.asignacionFamiliar}
+                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'asignacionFamiliar', parseFloat(e.target.value) || 0)}
                             className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
@@ -828,6 +849,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             min={0}
                             step="0.01"
                             value={l.horasExtras}
+                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'horasExtras', parseFloat(e.target.value) || 0)}
                             className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
@@ -843,6 +865,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               min={0}
                               step="0.01"
                               value={l.bonificacionesGravadas || 0}
+                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
                               title="Bonificaciones gravadas"
                               className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
@@ -852,6 +875,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               min={0}
                               step="0.01"
                               value={l.conceptosNoGravados || 0}
+                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'conceptosNoGravados', parseFloat(e.target.value) || 0)}
                               title="Conceptos no gravados (movilidad, refrigerio, etc.)"
                               className="w-16 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
@@ -872,6 +896,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               min={0}
                               step="0.01"
                               value={l.aporteObligatorioPension}
+                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'aporteObligatorioPension', parseFloat(e.target.value) || 0)}
                               title={esAfp ? 'Fondo AFP obligatorio' : 'Aporte ONP 13%'}
                               className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
@@ -883,6 +908,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                                   min={0}
                                   step="0.01"
                                   value={l.comisionAfp || 0}
+                                  disabled={l.regimenLaboral === 'CONSTRUCCION'}
                                   onChange={(e) => actualizarCampoBorrador(l.id, 'comisionAfp', parseFloat(e.target.value) || 0)}
                                   title="Comisión AFP"
                                   className="w-12 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
@@ -892,6 +918,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                                   min={0}
                                   step="0.01"
                                   value={l.primaSeguroAfp || 0}
+                                  disabled={l.regimenLaboral === 'CONSTRUCCION'}
                                   onChange={(e) => actualizarCampoBorrador(l.id, 'primaSeguroAfp', parseFloat(e.target.value) || 0)}
                                   title="Prima Seguro AFP"
                                   className="w-12 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
@@ -925,6 +952,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                               min={0}
                               step="0.01"
                               value={l.descuentoFaltasTardanzas || 0}
+                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
                               onChange={(e) => actualizarCampoBorrador(l.id, 'descuentoFaltasTardanzas', parseFloat(e.target.value) || 0)}
                               title="Descuento faltas y tardanzas"
                               className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
@@ -950,6 +978,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                             min={0}
                             step="0.01"
                             value={l.aporteEssalud}
+                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
                             onChange={(e) => actualizarCampoBorrador(l.id, 'aporteEssalud', parseFloat(e.target.value) || 0)}
                             className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
                           />
@@ -1077,9 +1106,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
               <thead className="sticky top-0 z-10">
                 <tr>
                   <th className="text-left">Trabajador</th>
-                  <th className="text-right">Básico S/</th>
-                  <th className="text-center">H. Extras 25%</th>
-                  <th className="text-center">H. Extras 35%</th>
+                  <th className="text-right">Básico / Jornal S/</th>
+                  <th>Días efectivos CC</th><th>Descansos CC</th><th>Feriados CC</th><th>Beneficios CC</th>
+                  <th className="text-center">H.E. 25% / 60% CC</th>
+                  <th className="text-center">H.E. 35% / 100% CC</th>
                   <th className="text-center">Días Falta</th>
                   <th className="text-center">Min. Tardanza</th>
                   <th className="text-center">Bonif. Gravada S/</th>
@@ -1087,8 +1117,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {trabajadores.map((t: any) => {
-                  const nov = obtenerNovedad(t.id);
+                {trabajadores.filter((t: any) => t.activo || planillaActual?.lineas.some((l: any) => l.trabajadorId === t.id)).map((t: any) => {
+                  const nov: any = obtenerNovedad(t.id);
                   return (
                     <tr key={t.id}>
                       <td className="font-medium text-[#1D1D1F]">
@@ -1097,6 +1127,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
                       <td className="text-right font-mono tabular-nums">
                         {Number(t.sueldoBase || 0).toFixed(2)}
                       </td>
+                      {['diasLaborados', 'diasDescanso', 'diasFeriados'].map(campo => <td key={campo}><input type="number" min={0} max={30} step="1" aria-label={`${campo}: ${t.apellidos}`} disabled={t.regimenLaboral !== 'CONSTRUCCION'} value={nov[campo] ?? ''} placeholder={campo === 'diasDescanso' ? 'Auto' : '0'} onChange={e => actualizarNovedad(t.id, campo, Number(e.target.value))} className="w-16 p-1 border border-black/15 rounded-md disabled:bg-black/5" /></td>)}
+                      <td>{t.regimenLaboral === 'CONSTRUCCION' && <label className="whitespace-nowrap"><input type="checkbox" checked={Boolean(nov.pagarBeneficiosCc)} onChange={e => actualizarNovedad(t.id, 'pagarBeneficiosCc', e.target.checked)} /> Pagar CTS, utilidades, vacaciones y gratificación proporcional</label>}</td>
                       <td className="text-center">
                         <input
                           type="number"

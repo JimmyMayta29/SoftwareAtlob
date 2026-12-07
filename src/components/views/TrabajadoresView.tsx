@@ -80,7 +80,7 @@ export const TrabajadoresView: React.FC = () => {
   const [tipoContrato, setTipoContrato] = useState<'INDETERMINADO' | 'PLAZO_FIJO' | 'TIEMPO_PARCIAL'>('INDETERMINADO');
   const [fechaIngreso, setFechaIngreso] = useState('2026-01-01');
   const [fechaFinContrato, setFechaFinContrato] = useState('');
-  const [regimenLaboral, setRegimenLaboral] = useState<'GENERAL' | 'MYPE_PEQUENA' | 'MYPE_MICRO'>('GENERAL');
+  const [regimenLaboral, setRegimenLaboral] = useState<'GENERAL' | 'MYPE_PEQUENA' | 'MYPE_MICRO' | 'CONSTRUCCION'>('GENERAL');
   const [sueldoBase, setSueldoBase] = useState('2500.00');
   const [cargasFamiliares, setCargasFamiliares] = useState('0');
   const [tieneAsignacionFamiliar, setTieneAsignacionFamiliar] = useState(false);
@@ -93,6 +93,16 @@ export const TrabajadoresView: React.FC = () => {
   const [cciSueldo, setCciSueldo] = useState('');
   const [centroCosto, setCentroCosto] = useState('ADMINISTRACION');
   const [afiliadoEps, setAfiliadoEps] = useState(false);
+  const [categoriaCc, setCategoriaCc] = useState<'OPERARIO' | 'OFICIAL' | 'PEON'>('PEON');
+  const [regimenGenericoAfp, setRegimenGenericoAfp] = useState(true);
+  const [sctrSaludProveedor, setSctrSaludProveedor] = useState<'ESSALUD' | 'EPS'>('ESSALUD');
+  const [sctrPensionProveedor, setSctrPensionProveedor] = useState<'ONP' | 'SEGURO'>('ONP');
+  const [hijosEscolaridad, setHijosEscolaridad] = useState('0');
+  const [sctrSaludPct, setSctrSaludPct] = useState('');
+  const [sctrPensionPct, setSctrPensionPct] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('TODOS');
+  const hoy = () => new Date().toLocaleDateString('en-CA');
 
   // Campos de baja
   const [fechaCese, setFechaCese] = useState('2026-09-15');
@@ -112,9 +122,9 @@ export const TrabajadoresView: React.FC = () => {
     setNumeroDocumento('');
     setNombres('');
     setApellidos('');
-    setCargo('ASISTENTE CONTABLE');
+    setCargo('');
     setTipoContrato('INDETERMINADO');
-    setFechaIngreso('2026-01-01');
+    setFechaIngreso(hoy());
     setFechaFinContrato('');
     setRegimenLaboral('GENERAL');
     setSueldoBase(String(rmvActual.toFixed(2)));
@@ -129,6 +139,8 @@ export const TrabajadoresView: React.FC = () => {
     setCciSueldo('');
     setCentroCosto('ADMINISTRACION');
     setAfiliadoEps(false);
+    setRegimenGenericoAfp(true); setSctrSaludProveedor('ESSALUD'); setSctrPensionProveedor('ONP');
+    setCategoriaCc('PEON'); setHijosEscolaridad('0'); setSctrSaludPct(''); setSctrPensionPct('');
     setModalAbierto(true);
   };
 
@@ -155,6 +167,13 @@ export const TrabajadoresView: React.FC = () => {
     setCciSueldo(t.cciSueldo || '');
     setCentroCosto(t.centroCosto || 'ADMINISTRACION');
     setAfiliadoEps(Boolean(t.afiliadoEps));
+    setCategoriaCc(t.construccion?.categoria || 'PEON');
+    setRegimenGenericoAfp(t.construccion?.regimenGenericoAfp !== false);
+    setSctrSaludProveedor(t.construccion?.sctrSaludProveedor || 'ESSALUD');
+    setSctrPensionProveedor(t.construccion?.sctrPensionProveedor || 'ONP');
+    setHijosEscolaridad(String(t.construccion?.hijosEscolaridad || 0));
+    setSctrSaludPct(String(t.construccion?.sctrSaludPct ?? ''));
+    setSctrPensionPct(String(t.construccion?.sctrPensionPct ?? ''));
     setModalAbierto(true);
   };
 
@@ -164,10 +183,13 @@ export const TrabajadoresView: React.FC = () => {
       return;
     }
 
+    if (regimenLaboral === 'CONSTRUCCION' && (!sctrSaludPct || !sctrPensionPct)) {
+      notify('Indique las tasas SCTR de la póliza de construcción civil.', 'warning'); return;
+    }
     const numCargas = Math.max(0, parseInt(cargasFamiliares, 10) || 0);
     const payload = {
       tipoDocumento,
-      numeroDocumento: numeroDocumento.trim(),
+      numeroDocumento: numeroDocumento.includes('*') ? undefined : numeroDocumento.trim(),
       nombres: nombres.trim().toUpperCase(),
       apellidos: apellidos.trim().toUpperCase(),
       cargo: cargo.trim().toUpperCase() || 'COLABORADOR',
@@ -176,6 +198,7 @@ export const TrabajadoresView: React.FC = () => {
       fechaInicioContrato: fechaIngreso,
       fechaFinContrato: fechaFinContrato.trim() || undefined,
       regimenLaboral,
+      construccion: regimenLaboral === 'CONSTRUCCION' ? { categoria: categoriaCc, regimenGenericoAfp, sctrSaludProveedor, sctrPensionProveedor, hijosEscolaridad: Number(hijosEscolaridad), sctrSaludPct: Number(sctrSaludPct), sctrPensionPct: Number(sctrPensionPct) } : undefined,
       sueldoBase: Number(sueldoBase) || rmvActual,
       cargasFamiliares: numCargas,
       tieneAsignacionFamiliar: tieneAsignacionFamiliar || numCargas > 0,
@@ -184,20 +207,20 @@ export const TrabajadoresView: React.FC = () => {
       afpTipoComision: sistemaPensiones === 'AFP' ? afpTipoComision : 'FLUJO',
       cuspp: sistemaPensiones === 'AFP' ? cuspp.trim() || undefined : undefined,
       bancoSueldo: bancoSueldo.trim() || undefined,
-      cuentaBancoSueldo: cuentaBancoSueldo.trim() || undefined,
-      cciSueldo: cciSueldo.trim() || undefined,
+      cuentaBancoSueldo: cuentaBancoSueldo.includes('*') ? undefined : cuentaBancoSueldo.trim() || undefined,
+      cciSueldo: cciSueldo.includes('*') ? undefined : cciSueldo.trim() || undefined,
       centroCosto,
       afiliadoEps,
-      activo: true
+      activo: modoEdicionId ? trabajadores.find(t => t.id === modoEdicionId)?.activo ?? true : true
     };
 
     try {
       if (modoEdicionId) {
         await actualizarMutation.mutateAsync({ trabajadorId: modoEdicionId, datos: payload });
-        notify(`Ficha de ${payload.apellidos}, ${payload.nombres} actualizada y registrada en T-Registro`, 'success');
+        notify(`Ficha de ${payload.apellidos}, ${payload.nombres} actualizada en el padrón local`, 'success');
       } else {
         await crearMutation.mutateAsync(payload);
-        notify(`Alta de ${payload.apellidos}, ${payload.nombres} registrada en padrón y T-Registro`, 'success');
+        notify(`Alta de ${payload.apellidos}, ${payload.nombres} registrada en el padrón local para preparar T-Registro`, 'success');
       }
       setModalAbierto(false);
     } catch (err: any) {
@@ -369,7 +392,7 @@ export const TrabajadoresView: React.FC = () => {
               type="button"
               onClick={() => {
                 setTrabajadorBaja(r);
-                setFechaCese('2026-09-15');
+                setFechaCese(hoy());
                 setMotivoCese('RENUNCIA VOLUNTARIA');
                 setModalBajaAbierto(true);
               }}
@@ -389,7 +412,7 @@ export const TrabajadoresView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Padrón Maestro de Trabajadores (T-Registro SUNAT)"
-        subtitulo={`Régimen General / MYPE, ONP/AFP y parámetros vigentes (RMV: S/ ${rmvActual.toFixed(2)})`}
+        subtitulo={`General / MYPE / Construcción civil, ONP/AFP y parámetros vigentes (RMV: S/ ${rmvActual.toFixed(2)})`}
         acciones={[
           {
             id: 'parametros-laborales',
@@ -427,15 +450,19 @@ export const TrabajadoresView: React.FC = () => {
         </div>
         <div className="flex items-center gap-1.5 text-[#6E6E73]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-          <span>Sincronizado con T-Registro</span>
+          <span>Padrón local para preparar T-Registro</span>
         </div>
       </div>
 
+      <div className="px-4 py-2 flex flex-wrap gap-3 text-[12px]">
+        <label className="flex-1">Buscar trabajador<input aria-label="Buscar trabajador" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Documento, apellidos o nombres" className="w-full mt-1 px-3 py-2 border border-black/15 rounded-md" /></label>
+        <label>Estado<select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)} className="block mt-1 px-3 py-2 border border-black/15 rounded-md"><option value="TODOS">Todos</option><option value="ACTIVOS">Activos</option><option value="CESADOS">Cesados</option></select></label>
+      </div>
       <div className="flex-1 p-3 overflow-hidden flex flex-col">
         {isLoading ? (
           <div className="p-6 text-center text-[12px] text-[#6E6E73]">Cargando padrón de trabajadores…</div>
         ) : (
-          <TablaDensa columnas={columnas} datos={trabajadores} rowKey={(r) => r.id} />
+          <TablaDensa columnas={columnas} datos={trabajadores.filter(t => (filtroEstado === 'TODOS' || (filtroEstado === 'ACTIVOS' ? t.activo : !t.activo)) && `${t.apellidos} ${t.nombres} ${t.numeroDocumento}`.toLowerCase().includes(busqueda.toLowerCase()))} rowKey={(r) => r.id} />
         )}
       </div>
 
@@ -567,16 +594,27 @@ export const TrabajadoresView: React.FC = () => {
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Régimen Laboral</label>
             <select
               value={regimenLaboral}
-              onChange={(e) => setRegimenLaboral(e.target.value as any)}
+              onChange={(e) => { setRegimenLaboral(e.target.value as any); if (e.target.value === 'CONSTRUCCION') setSueldoBase('62.80'); }}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
             >
+              <option value="CONSTRUCCION">CONSTRUCCIÓN CIVIL — Jornal diario</option>
               <option value="GENERAL">GENERAL — D.L. 728 (100% Grati / CTS / 30d Vac.)</option>
               <option value="MYPE_PEQUENA">MYPE PEQUEÑA EMPRESA (50% Grati / 50% CTS / 15d Vac.)</option>
               <option value="MYPE_MICRO">MYPE MICROEMPRESA (Sin Grati / Sin CTS / 15d Vac.)</option>
             </select>
           </div>
+          {regimenLaboral === 'CONSTRUCCION' && <div className="col-span-full p-3 border border-black/10 rounded-md grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label>Categoría<select value={categoriaCc} onChange={e => { setCategoriaCc(e.target.value as any); setSueldoBase(String({ OPERARIO: 89.30, OFICIAL: 69.75, PEON: 62.80 }[e.target.value])); }} className="block w-full p-2 border border-black/15 rounded-md"><option value="PEON">Peón</option><option value="OFICIAL">Oficial</option><option value="OPERARIO">Operario</option></select></label>
+            <CampoNumerico label="Hijos con escolaridad acreditada" value={hijosEscolaridad} onChange={setHijosEscolaridad} />
+            <label>Entidad SCTR Salud<select value={sctrSaludProveedor} onChange={e => setSctrSaludProveedor(e.target.value as any)} className="block w-full p-2 border border-black/15 rounded-md"><option value="ESSALUD">EsSalud</option><option value="EPS">EPS</option></select></label>
+            <label>Entidad SCTR Pensión<select value={sctrPensionProveedor} onChange={e => setSctrPensionProveedor(e.target.value as any)} className="block w-full p-2 border border-black/15 rounded-md"><option value="ONP">ONP</option><option value="SEGURO">Compañía de seguros</option></select></label>
+            {sistemaPensiones === 'AFP' && <label className="col-span-full"><input type="checkbox" checked={regimenGenericoAfp} onChange={e => setRegimenGenericoAfp(e.target.checked)} /> Régimen genérico Ley 27252: aporte complementario AFP 1% trabajador + 1% empleador</label>}
+            <CampoNumerico label="SCTR Salud % según póliza" value={sctrSaludPct} onChange={setSctrSaludPct} />
+            <CampoNumerico label="SCTR Pensión % según póliza" value={sctrPensionPct} onChange={setSctrPensionPct} />
+            <p className="col-span-full text-[#6E6E73]">Convenio 2026. Jornales mínimos: operario 89.30, oficial 69.75, peón 62.80. Escolaridad exige sustento. Registre los días efectivos en la planilla mensual.</p>
+          </div>}
           <div>
-            <CampoNumerico label="Remuneración Básica Mensual S/" value={sueldoBase} onChange={setSueldoBase} />
+            <CampoNumerico label={regimenLaboral === 'CONSTRUCCION' ? 'Jornal básico diario S/' : 'Remuneración Básica Mensual S/'} value={sueldoBase} onChange={setSueldoBase} />
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Cargas Familiares (Hijos &lt; 18)</label>

@@ -95,7 +95,7 @@ export const reciboHonorarioSchema = z.object({
 
 export const trabajadorSchema = z.object({
   tipoDocumento: z.string().default('1'),
-  numeroDocumento: z.string().min(8).max(15),
+  numeroDocumento: z.string().min(8).max(15).regex(/^[a-zA-Z0-9]+$/, 'Documento inválido: no use valores enmascarados'),
   nombres: z.string().min(1),
   apellidos: z.string().min(1),
   fechaNacimiento: z.string().optional(),
@@ -109,7 +109,18 @@ export const trabajadorSchema = z.object({
   tipoContrato: z.enum(['INDETERMINADO', 'PLAZO_FIJO', 'TIEMPO_PARCIAL', 'SUJETO_MODALIDAD']).optional().default('INDETERMINADO'),
   fechaInicioContrato: z.string().optional(),
   fechaFinContrato: z.string().optional(),
-  regimenLaboral: z.enum(['GENERAL', 'MYPE_MICRO', 'MYPE_PEQUENA']).default('GENERAL'),
+  regimenLaboral: z.enum(['GENERAL', 'MYPE_MICRO', 'MYPE_PEQUENA', 'CONSTRUCCION']).default('GENERAL'),
+  construccion: z.object({
+    categoria: z.enum(['OPERARIO', 'OFICIAL', 'PEON']),
+    regimenGenericoAfp: z.boolean().optional(),
+    sctrSaludProveedor: z.enum(['ESSALUD', 'EPS']).optional(),
+    sctrPensionProveedor: z.enum(['ONP', 'SEGURO']).optional(),
+    hijosEscolaridad: z.number().int().min(0).max(20).optional(),
+    sctrSaludPct: z.number().min(0).max(100).optional(),
+    sctrPensionPct: z.number().min(0).max(100).optional()
+  }).optional(),
+  remuneracionesPreviasAnio: z.number().min(0).optional(),
+  retencionesPrevias5taAnio: z.number().min(0).optional(),
   sueldoBase: z.number().positive(),
   cargasFamiliares: z.number().int().min(0).optional().default(0),
   tieneAsignacionFamiliar: z.boolean().default(false),
@@ -118,8 +129,8 @@ export const trabajadorSchema = z.object({
   afpTipoComision: z.enum(['FLUJO', 'MIXTA']).default('FLUJO'),
   cuspp: z.string().optional(),
   centroCosto: z.string().default('ADMINISTRACION'),
-  cuentaBancoSueldo: z.string().optional(),
-  cciSueldo: z.string().optional(),
+  cuentaBancoSueldo: z.string().regex(/^[0-9 -]*$/).optional(),
+  cciSueldo: z.string().regex(/^(?:[0-9]{20})?$/).optional(),
   bancoSueldo: z.string().optional(),
   afiliadoEps: z.boolean().optional().default(false),
   activo: z.boolean().default(true)
@@ -127,25 +138,30 @@ export const trabajadorSchema = z.object({
 
 export const calcularPlanillaSchema = z.object({
   periodoId: z.string().min(1),
-  mes: z.string().regex(/^\d{4}-\d{2}$/),
+  mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   novedades: z.array(z.object({
+    diasDescanso: z.number().min(0).max(31).optional(),
+    diasFeriados: z.number().int().min(0).max(31).optional(),
+    pagarBeneficiosCc: z.boolean().optional(),
+    diasSuspensionPerfecta: z.number().int().min(0).max(30).optional(),
     trabajadorId: z.string(),
-    diasLaborados: z.number().optional(),
-    horasExtras25: z.number().optional(),
-    horasExtras35: z.number().optional(),
-    horasExtrasMonto: z.number().optional(),
-    diasFaltas: z.number().optional(),
-    minutosTardanza: z.number().optional(),
-    adelantosPrestamos: z.number().optional(),
-    bonificacionesGravadas: z.number().optional(),
-    conceptosNoGravados: z.number().optional(),
-    otrosIngresos: z.number().optional(),
-    otrosDescuentos: z.number().optional()
+    diasLaborados: z.number().min(0).max(30).optional(),
+    horasExtras25: z.number().min(0).optional(),
+    horasExtras35: z.number().min(0).optional(),
+    horasExtrasMonto: z.number().min(0).optional(),
+    diasFaltas: z.number().min(0).optional(),
+    minutosTardanza: z.number().min(0).optional(),
+    adelantosPrestamos: z.number().min(0).optional(),
+    bonificacionesGravadas: z.number().min(0).optional(),
+    conceptosNoGravados: z.number().min(0).optional(),
+    otrosIngresos: z.number().min(0).optional(),
+    otrosDescuentos: z.number().min(0).optional()
   })).optional()
 });
 
 export const actualizarPlanillaLineasSchema = z.object({
   lineas: z.array(z.object({
+    revisado: z.boolean().optional(),
     id: z.string().optional(),
     trabajadorId: z.string().optional(),
     diasLaborados: z.number().min(0).max(30).optional(),
@@ -469,7 +485,9 @@ export const tesoreriaPlanillaController = {
       if (!permisos.puedeEditarTrabajadoresYProcesar) {
         return errorResponse(res, `ACCESO_DENEGADO_RBAC: El rol ${userRole} no tiene permisos para modificar fichas de trabajadores.`, 403);
       }
-      const actualizado = await planillaService.actualizarTrabajador(empresaId, trabajadorId, req.body, userId);
+      const validados = trabajadorSchema.partial().parse(req.body);
+      const cambios = Object.fromEntries(Object.entries(validados).filter(([campo]) => Object.hasOwn(req.body, campo)));
+      const actualizado = await planillaService.actualizarTrabajador(empresaId, trabajadorId, cambios, userId);
       return successResponse(res, actualizado, 'Ficha de trabajador actualizada');
     } catch (err: any) {
       return errorResponse(res, err.message);

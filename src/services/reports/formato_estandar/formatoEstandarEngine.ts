@@ -2889,6 +2889,8 @@ export function exportarResumenPdt621EstandarPdf(params: Pdt621ResumenPdfParams)
  * En Formato estándar Atlob (monocromo / corporativo limpio).
  */
 export interface BoletaPagoPdfItem {
+  detalleConstruccion?: Record<string, number>;
+  otrosDescuentos?: number;
   trabajadorNombre: string;
   trabajadorDocumento: string;
   cargo?: string;
@@ -2937,28 +2939,28 @@ function renderizarBoletaEnPagina(
   // Cabecera Empleador y Título Oficial D.S. 001-98-TR / D.S. 009-2011-TR
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.text(empresa.razonSocial.toUpperCase(), marginX, offsetY);
+  const nombreEmpresa = doc.splitTextToSize(empresa.razonSocial.toUpperCase(), pageWidth - marginX * 2 - 56);
+  doc.text(nombreEmpresa, marginX, offsetY);
+  const yIdentificacion = offsetY + nombreEmpresa.length * 4;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.text(`R.U.C.: ${empresa.ruc}`, marginX, offsetY + 4);
-  doc.text('Formato estándar Atlob — D.S. N° 001-98-TR / D.S. N° 009-2011-TR', marginX, offsetY + 8);
+  doc.text(`R.U.C.: ${empresa.ruc}`, marginX, yIdentificacion);
+  doc.text('Formato estándar Atlob - D.S. N° 001-98-TR / D.S. N° 009-2011-TR', marginX, yIdentificacion + 4);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('BOLETA DE PAGO DE REMUNERACIONES', pageWidth / 2, offsetY + 2, { align: 'center' });
+  doc.text('BOLETA DE PAGO DE REMUNERACIONES', pageWidth / 2, yIdentificacion + 11, { align: 'center' });
   doc.setFontSize(8);
-  doc.text(`PERÍODO DE PAGO: ${periodo}`, pageWidth / 2, offsetY + 7, { align: 'center' });
+  doc.text(`PERÍODO DE PAGO: ${periodo}`, pageWidth / 2, yIdentificacion + 16, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  doc.text(`MONEDA: SOLES (S/)`, pageWidth - marginX, offsetY, { align: 'right' });
+  doc.text('MONEDA: SOLES (S/)', pageWidth - marginX, offsetY, { align: 'right' });
   doc.text(`C. COSTO: ${boleta.centroCosto || 'ADMINISTRACION'}`, pageWidth - marginX, offsetY + 4, { align: 'right' });
-
   doc.setLineWidth(0.3);
-  doc.line(marginX, offsetY + 11, pageWidth - marginX, offsetY + 11);
+  doc.line(marginX, yIdentificacion + 20, pageWidth - marginX, yIdentificacion + 20);
 
-  // Datos del Trabajador
-  const yDatos = offsetY + 15;
+  const yDatos = yIdentificacion + 24;
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'bold');
   doc.text('TRABAJADOR:', marginX, yDatos);
@@ -3032,7 +3034,7 @@ function renderizarBoletaEnPagina(
   if ((boleta.montoHorasExtras25 || 0) > 0) {
     filasConceptos.push([
       '0105',
-      `TRABAJO EN SOBRETIEMPO (HORAS EXTRAS 25% — ${boleta.horasExtras25} HRS)`,
+      `TRABAJO EN SOBRETIEMPO (HORAS EXTRAS ${boleta.regimenLaboral === 'CONSTRUCCION' ? '60%' : '25%'} — ${boleta.horasExtras25} HRS)`,
       formatearImporteEstandar(boleta.montoHorasExtras25 || 0),
       '',
       ''
@@ -3041,31 +3043,47 @@ function renderizarBoletaEnPagina(
   if ((boleta.montoHorasExtras35 || 0) > 0) {
     filasConceptos.push([
       '0106',
-      `TRABAJO EN SOBRETIEMPO (HORAS EXTRAS 35% — ${boleta.horasExtras35} HRS)`,
+      `TRABAJO EN SOBRETIEMPO (HORAS EXTRAS ${boleta.regimenLaboral === 'CONSTRUCCION' ? '100%' : '35%'} — ${boleta.horasExtras35} HRS)`,
       formatearImporteEstandar(boleta.montoHorasExtras35 || 0),
       '',
       ''
     ]);
   }
-  if ((boleta.bonificacionesGravadas || 0) > 0) {
+  const cc = boleta.detalleConstruccion;
+  const bonosAdicionales = (boleta.bonificacionesGravadas || 0) - (cc ? cc.dominical + cc.buc + cc.vacaciones : 0);
+  const otrosNoRemunerativos = (boleta.conceptosNoGravados || 0) - (cc ? cc.movilidad + cc.escolaridad + cc.cts + (cc.utilidades || 0) + cc.gratificacion + cc.bonificacionExtra : 0);
+  if (bonosAdicionales > 0) {
     filasConceptos.push([
       '0306',
       'BONIFICACIONES REGULARES GRAVADAS',
-      formatearImporteEstandar(boleta.bonificacionesGravadas || 0),
+      formatearImporteEstandar(bonosAdicionales),
       '',
       ''
     ]);
   }
-  if ((boleta.conceptosNoGravados || 0) > 0) {
+  if (otrosNoRemunerativos > 0) {
     filasConceptos.push([
       '0909',
       'CONCEPTOS NO REMUNERATIVOS / MOVILIDAD SUPEDITADA',
-      formatearImporteEstandar(boleta.conceptosNoGravados || 0),
+      formatearImporteEstandar(otrosNoRemunerativos),
       '',
       ''
     ]);
   }
 
+  if (cc) {
+    const conceptos: Array<[string, string, number, 'INGRESO' | 'DESCUENTO' | 'APORTE']> = [
+      ['0115', 'DOMINICAL Y FERIADOS', cc.dominical, 'INGRESO'], ['0311', 'BONIFICACIÓN UNIFICADA DE CONSTRUCCIÓN', cc.buc, 'INGRESO'],
+      ['0211', 'ESCOLARIDAD ACREDITADA', cc.escolaridad, 'INGRESO'], ['0909', 'MOVILIDAD CONSTRUCCIÓN CIVIL', cc.movilidad, 'INGRESO'],
+      ['0114', 'VACACIONES TRUNCAS', cc.vacaciones, 'INGRESO'], ['0904', 'COMPENSACIÓN POR TIEMPO DE SERVICIOS', cc.cts, 'INGRESO'],
+      ['0910', 'ASIGNACIÓN SUSTITUTORIA DE UTILIDADES', cc.utilidades || 0, 'INGRESO'],
+      ['0406', 'GRATIFICACIÓN PROPORCIONAL', cc.gratificacion, 'INGRESO'], ['0312', 'BONIFICACIÓN EXTRAORDINARIA', cc.bonificacionExtra, 'INGRESO'],
+      ['0602', 'CONAFOVICER', cc.conafovicer, 'DESCUENTO'], ['0611', 'AFP COMPLEMENTARIO LEY 27252 - TRABAJADOR', cc.afpComplementarioTrabajador || 0, 'DESCUENTO'], ['0809', 'AFP COMPLEMENTARIO LEY 27252 - EMPLEADOR', cc.afpComplementarioEmpleador || 0, 'APORTE'], [String(cc.codigoSctrSalud || 806).padStart(4, '0'), 'SCTR SALUD', cc.sctrSalud, 'APORTE'],
+      [String(cc.codigoSctrPension || 813).padStart(4, '0'), 'SCTR PENSIÓN', cc.sctrPension, 'APORTE'], ['', 'FONDO DE CAPACITACIÓN', cc.fondoCapacitacion, 'APORTE']
+    ];
+    for (const [codigo, nombre, valor, grupo] of conceptos) if (valor > 0) filasConceptos.push([codigo, nombre,
+      grupo === 'INGRESO' ? formatearImporteEstandar(valor) : '', grupo === 'DESCUENTO' ? formatearImporteEstandar(valor) : '', grupo === 'APORTE' ? formatearImporteEstandar(valor) : '']);
+  }
   // Descuentos del trabajador
   if (boleta.sistemaPensiones === 'ONP' && boleta.aporteObligatorioPension > 0) {
     filasConceptos.push([
@@ -3133,6 +3151,9 @@ function renderizarBoletaEnPagina(
     ]);
   }
 
+  const descuentoAdicional = (boleta.otrosDescuentos || 0) - (boleta.adelantosPrestamos || 0) - (cc?.conafovicer || 0) - (cc?.afpComplementarioTrabajador || 0);
+  if (descuentoAdicional >= 0.005) filasConceptos.push(['0706', 'OTROS DESCUENTOS', '', formatearImporteEstandar(descuentoAdicional), '']);
+
   // Aportes del empleador
   if (boleta.aporteEssalud > 0) {
     filasConceptos.push([
@@ -3160,7 +3181,7 @@ function renderizarBoletaEnPagina(
       'TOTALES BOLETA DE PAGO',
       formatearImporteEstandar(boleta.totalRemuneracion),
       formatearImporteEstandar(boleta.totalDescuentos),
-      formatearImporteEstandar(boleta.aporteEssalud)
+      formatearImporteEstandar(boleta.aporteEssalud + (cc ? cc.sctrSalud + cc.sctrPension + cc.fondoCapacitacion + (cc.afpComplementarioEmpleador || 0) : 0))
     ]],
     theme: 'plain',
     styles: {
