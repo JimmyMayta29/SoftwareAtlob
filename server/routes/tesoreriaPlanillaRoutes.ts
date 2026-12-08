@@ -32,6 +32,7 @@ router.post('/empresas/:id/conciliaciones/cerrar', tesoreriaPlanillaController.c
 
 // Recibos por Honorarios (4ta Categoría)
 router.get('/empresas/:id/laboral-sunat/:tipo', requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']), tesoreriaPlanillaController.listarLaboralSunat);
+router.post('/empresas/:id/laboral-sunat/constancia-alta', requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']), tesoreriaPlanillaController.importarConstanciaAlta);
 router.post('/empresas/:id/laboral-sunat/:tipo/sincronizar', requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']), tesoreriaPlanillaController.sincronizarLaboralSunat);
 router.post('/empresas/:id/laboral-sunat/registros/:registroId/aplicar', requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']), tesoreriaPlanillaController.aplicarTrabajadorSunat);
 router.get('/empresas/:id/honorarios', tesoreriaPlanillaController.listarHonorarios);

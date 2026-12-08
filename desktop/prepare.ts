@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { MIGRATION_FILES } from '../server/db/migration-files';
 import { desktopFiles } from './package-files.mjs';
+import { prepararOverlayLaboral } from './laboral-connector-build';
 
 const root = await realpath(fileURLToPath(new URL('../', import.meta.url)));
 const generated = join(root, 'desktop', 'generated');
@@ -41,9 +42,10 @@ const conector = spawnSync('go', [
 if (conector.error) throw conector.error;
 if (conector.status !== 0) process.exit(conector.status ?? 1);
 
+const overlayLaboral=await prepararOverlayLaboral(root);
 const laboral = spawnSync('go', [
   '-C', join(root, 'server', 'services', 'laboralSunatConnector'),
-  'build', '-o', join(generated, `laboral-sunat${process.platform === 'win32' ? '.exe' : ''}`), '.',
+  'build', '-overlay', overlayLaboral, '-o', join(generated, `laboral-sunat${process.platform === 'win32' ? '.exe' : ''}`), '.',
 ], { cwd: root, stdio: 'inherit', windowsHide: true });
 if (laboral.error) throw laboral.error;
 if (laboral.status !== 0) process.exit(laboral.status ?? 1);
@@ -100,5 +102,7 @@ if (arg === '--dev') {
   }, null, 2) + '\n');
   await Promise.all(desktopFiles.map(name => copyFile(join(root, 'desktop', name), join(appDir, 'desktop', name))));
   await cp(generated, join(appDir, 'desktop', 'generated'), { recursive: true });
-  node([join(root, 'node_modules/electron-builder/cli.js'), '--config', 'desktop/electron-builder.yml', '--win', '--x64', '--publish', 'never']);
+  node([join(root, 'node_modules/electron-builder/cli.js'), '--config', 'desktop/electron-builder.yml',
+    ...(process.platform==='win32' && process.arch==='x64' ? ['--config.electronDist='+join(root,'node_modules','electron','dist')] : []),
+    '--win', '--x64', '--publish', 'never']);
 }

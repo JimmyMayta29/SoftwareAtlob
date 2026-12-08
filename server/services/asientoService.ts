@@ -322,32 +322,28 @@ export const asientoService = {
 
         const asientoCreado = insertRes.rows[0];
 
-        // Validar e insertar líneas de detalle estrictamente contra plan_cuentas en PostgreSQL
+        // Resolver las cuentas del asiento en una lectura de la empresa, sin consultas repetidas por línea.
+        const {rows: cuentasExistentes}=await client.query(`
+          SELECT id, codigo, nombre, permite_movimiento, is_active, COALESCE(es_inactiva, false) as es_inactiva,
+                 requiere_anexo, requiere_doc_ref, requiere_centro_costo, requiere_vencimiento
+          FROM plan_cuentas WHERE empresa_id=$1 AND (id=ANY($2::uuid[]) OR codigo=ANY($3::text[]))
+        `,[empresaId,input.detalles.map(d=>d.cuentaId).filter(id=>UUID_REGEX.test(id)),
+          input.detalles.map(d=>(d.cuentaCodigo || d.cuentaId || '').replace(/^cta-/, '').trim())]);
+        const cuentasPorId=new Map(cuentasExistentes.map(c=>[String(c.id).toLowerCase(),c]));
+        const cuentasPorCodigo=new Map(cuentasExistentes.map(c=>[c.codigo,c]));
+        const detallesValidados: any[][]=[];
+        // Conservar todas las validaciones antes de insertar el detalle en lotes.
         for (const d of input.detalles) {
           let resolvedCuentaId: string;
           const rawCuenta = (d.cuentaCodigo || d.cuentaId || '').replace(/^cta-/, '').trim();
           let ctaRow: any = null;
 
           if (UUID_REGEX.test(d.cuentaId)) {
-            const ctaCheck = await client.query(
-              `SELECT id, codigo, nombre, permite_movimiento, is_active, COALESCE(es_inactiva, false) as es_inactiva,
-                      requiere_anexo, requiere_doc_ref, requiere_centro_costo, requiere_vencimiento
-               FROM plan_cuentas
-               WHERE empresa_id = $1 AND id = $2 LIMIT 1`,
-              [empresaId, d.cuentaId]
-            );
-            ctaRow = ctaCheck.rows[0];
+            ctaRow = cuentasPorId.get(d.cuentaId.toLowerCase());
           }
 
           if (!ctaRow && rawCuenta) {
-            const ctaCheck = await client.query(
-              `SELECT id, codigo, nombre, permite_movimiento, is_active, COALESCE(es_inactiva, false) as es_inactiva,
-                      requiere_anexo, requiere_doc_ref, requiere_centro_costo, requiere_vencimiento
-               FROM plan_cuentas
-               WHERE empresa_id = $1 AND codigo = $2 LIMIT 1`,
-              [empresaId, rawCuenta]
-            );
-            ctaRow = ctaCheck.rows[0];
+            ctaRow = cuentasPorCodigo.get(rawCuenta);
 
             if (!ctaRow) {
               if (input.prohibirAutoCreacionCuentas === true) {
@@ -430,6 +426,8 @@ export const asientoService = {
           }
 
           resolvedCuentaId = ctaRow.id;
+          cuentasPorId.set(String(ctaRow.id).toLowerCase(),ctaRow);
+          cuentasPorCodigo.set(ctaRow.codigo,ctaRow);
 
           let resolvedAnexoId = d.anexoId;
           const numDocAnexo = (d.anexoNumero || d.anexoNumDoc || '').trim();
@@ -456,14 +454,7 @@ export const asientoService = {
             resolvedCentroCostoId = null;
           }
 
-          await client.query(`
-            INSERT INTO asiento_detalle (
-              asiento_id, empresa_id, linea, cuenta_id, anexo_id, debe, haber,
-              debe_me, haber_me, centro_costo_id, doc_tipo, doc_serie, doc_numero,
-              fecha_vencimiento, glosa_linea, unidad_operacion, anexo_tipo_doc,
-              anexo_num_doc, anexo_nombre, fecha_emision, correlativo_ple
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
-          `, [
+          detallesValidados.push([
             asientoCreado.id, empresaId, d.linea, resolvedCuentaId, resolvedAnexoId,
             d.debe, d.haber, d.debeMe || 0, d.haberMe || 0, resolvedCentroCostoId,
             d.docTipo || null, d.docSerie || null, d.docNumero || null,
@@ -472,6 +463,16 @@ export const asientoService = {
             d.anexoNumero || d.anexoNumDoc || null, d.anexoNombre || null,
             d.fechaEmision || null, d.correlativoPle || null
           ]);
+        }
+        for(let inicio=0;inicio<detallesValidados.length;inicio+=1000){
+          const lote=detallesValidados.slice(inicio,inicio+1000);
+          const valores=lote.map((fila,i)=>`(${fila.map((_,j)=>'$'+(i*21+j+1)).join(',')})`).join(',');
+          await client.query(`INSERT INTO asiento_detalle (
+            asiento_id, empresa_id, linea, cuenta_id, anexo_id, debe, haber,
+            debe_me, haber_me, centro_costo_id, doc_tipo, doc_serie, doc_numero,
+            fecha_vencimiento, glosa_linea, unidad_operacion, anexo_tipo_doc,
+            anexo_num_doc, anexo_nombre, fecha_emision, correlativo_ple
+          ) VALUES ${valores}`,lote.flat());
         }
 
         return { ...asientoCreado, totalDebe: Money.toNumber(sumDebe), totalHaber: Money.toNumber(sumHaber), detalles: input.detalles };

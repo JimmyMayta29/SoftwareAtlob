@@ -7,6 +7,7 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const {
   construirUrl,
+  entornoServidor,
   guardarConfiguracion,
   leerConfiguracion,
   normalizarUrlServidorHttps,
@@ -16,6 +17,11 @@ const {
 } = require('./desktop-config.cjs');
 
 const conexion = { host: '::1', puerto: '5432', base: 'prueba', usuario: 'rol@local', contrasena: 'prueba:/@%#' };
+
+test('transmite rutas de navegadores sin heredar secretos del entorno',()=>{
+  const env={Path:'bin',ProgramFiles:'C:/Program Files','ProgramFiles(x86)':'C:/Program Files (x86)',LOCALAPPDATA:'C:/Perfil',CHROME_PATH:'C:/Chrome/chrome.exe',JWT_SECRET:'no-transmitir',DATABASE_URL:'no-transmitir',ELECTRON_RUN_AS_NODE:'1'};
+  assert.deepEqual(entornoServidor(env),{Path:env.Path,ProgramFiles:env.ProgramFiles,'ProgramFiles(x86)':env['ProgramFiles(x86)'],LOCALAPPDATA:env.LOCALAPPDATA,CHROME_PATH:env.CHROME_PATH});
+});
 
 test('restringe el destino a PostgreSQL local y codifica la cadena de conexión', () => {
   const url = new URL(construirUrl(conexion));

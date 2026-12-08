@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db } from '../config/database';
 import { cryptoService } from './cryptoService';
 import { planillaService } from './planillaService';
+import { analizarConstanciaAlta } from './constanciaAltaService';
 
 export type TipoLaboralSunat = 'TREGISTRO' | 'HONORARIOS';
 const fecha = z.string().refine(v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v);
@@ -13,7 +14,10 @@ const trabajador = z.object({
  ape_pat: z.string(), ape_mat: z.string(), nombres: z.string().min(1),
  fecha_ingreso: z.union([fecha,z.literal('')]), fecha_cese: z.union([fecha,z.literal('')]),
  estado: z.enum(['ACTIVO','CESADO']), cargo: z.string(), regimen_laboral: z.string(),
- regimen_pensionario: z.string(), cuspp: z.string(), sueldo_basico: z.number().finite().nonnegative()
+ regimen_pensionario: z.string(), cuspp: z.string(), sueldo_basico: z.number().finite().nonnegative(),
+ fuente: z.literal('CONSTANCIA_PDF').optional(), nombre_completo: z.string().optional(),
+ advertencias: z.array(z.string()).optional(), aporte_sctr: z.boolean().optional(),
+ tipo_contrato: z.enum(['SUJETO_MODALIDAD','INDETERMINADO']).optional()
 });
 const importe = z.number().finite().min(0).max(9999999999);
 const honorario = z.object({
@@ -72,14 +76,16 @@ export const laboralSunatService = {
  async listar(empresaId: string, tipo: TipoLaboralSunat, periodo: string) {
   requerirPg(); periodo = validarPeriodo(tipo,periodo);
   const registros = await db.query(`SELECT s.id,s.datos,s.contenido_hash AS hash,s.revision_hash = s.contenido_hash AS revisado,s.sincronizado_en,
-   s.sincronizado_en>=COALESCE((SELECT c.consultado_en FROM sunat_laboral_sincronizaciones c WHERE c.empresa_id=s.empresa_id AND c.tipo=s.tipo AND c.periodo=s.periodo),s.sincronizado_en) AS presente,
+   (COALESCE(s.datos->>'fuente'='CONSTANCIA_PDF',false) OR s.sincronizado_en>=COALESCE((SELECT c.consultado_en FROM sunat_laboral_sincronizaciones c WHERE c.empresa_id=s.empresa_id AND c.tipo=s.tipo AND c.periodo=s.periodo),s.sincronizado_en)) AS presente,
    (SELECT t.id FROM trabajadores t WHERE t.empresa_id=s.empresa_id AND t.numero_documento=s.datos->>'num_doc'
     AND t.tipo_documento=CASE s.datos->>'tip_doc' WHEN '01' THEN '1' WHEN '04' THEN '4' ELSE '7' END LIMIT 1) AS trabajador_id,
    EXISTS (SELECT 1 FROM recibos_honorarios h JOIN anexos a ON a.id=h.proveedor_id AND a.empresa_id=h.empresa_id
     WHERE h.empresa_id=s.empresa_id AND a.numero_documento=s.datos->>'nro_doc_emisor' AND h.serie=s.datos->>'serie'
     AND ltrim(h.numero,'0')=ltrim(s.datos->>'numero','0')) AS contabilizado
    FROM sunat_laboral_registros s WHERE s.empresa_id=$1 AND s.tipo=$2 AND s.periodo=$3 ORDER BY s.clave`,[empresaId,tipo,periodo]);
-  const consulta = await db.query('SELECT estado,consultado_en,proxima_consulta,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3',[empresaId,tipo,periodo]);
+  const consulta = await db.query(`SELECT estado,consultado_en,proxima_consulta,total,
+    GREATEST(0,EXTRACT(EPOCH FROM(proxima_consulta-clock_timestamp()))*1000)::bigint AS esperar_ms
+    FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo]);
   return {registros:registros.rows,consulta:consulta.rows[0] || null};
  },
  async sincronizar(empresaId: string, tipo: TipoLaboralSunat, periodo: string, userId: string, ejecutar = ejecutarLaboralGo) {
@@ -100,10 +106,10 @@ export const laboralSunatService = {
     DO UPDATE SET estado='CONSULTANDO',proxima_consulta=excluded.proxima_consulta`,[empresaId,tipo,periodo]);
    return true;
   });
-  if (!disponible) throw new Error('CONSULTA_EN_ESPERA: Espere la próxima consulta disponible.');
+  if (!disponible) return this.listar(empresaId,tipo,periodo);
   try {
    const respuesta = await ejecutar({tipo,periodo:periodo.replace('-',''),ruc:c.ruc,usuario,clave});
-   if (respuesta.codigoError) throw new Error(['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
+   if (respuesta.codigoError) throw new Error(['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
    if (respuesta.ruc!==c.ruc || respuesta.tipo!==tipo || respuesta.periodo!==periodo.replace('-','')) throw new Error('RESPUESTA_INVALIDA');
    const filas=normalizarLaboral(tipo,respuesta.registros,c.ruc,periodo);
    await db.withTenantAndEmpresa(userId,empresaId,async client=>{
@@ -116,10 +122,29 @@ export const laboralSunatService = {
    });
    return this.listar(empresaId,tipo,periodo);
   } catch(err) {
-   const codigo = err instanceof Error && ['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','RESPUESTA_INVALIDA','RESPUESTA_DUPLICADA'].includes(err.message) ? err.message : 'CONSULTA_FALLIDA';
+   const codigo = err instanceof Error && ['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','RESPUESTA_INVALIDA','RESPUESTA_DUPLICADA','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(err.message) ? err.message : 'CONSULTA_FALLIDA';
    await db.query(`UPDATE sunat_laboral_sincronizaciones SET estado=$4,proxima_consulta=now()+interval '10 minutes' WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo,codigo]);
    throw new Error(codigo);
   }
+ },
+ async importarConstancia(empresaId: string, pdf: Buffer, userId: string) {
+  requerirPg();
+  const {rows:[empresa]}=await db.query('SELECT ruc FROM empresas WHERE id=$1',[empresaId]);
+  if(!empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
+  const [fila]=normalizarLaboral('TREGISTRO',[analizarConstanciaAlta(pdf,empresa.ruc)],empresa.ruc,'');
+  const registroId=await db.withTenantAndEmpresa(userId,empresaId,async client=>{
+   await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['laboral-sunat:'+empresaId]);
+   const ocupado=await client.query("SELECT 1 FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND estado IN ('CONSULTANDO','APLICANDO') AND proxima_consulta>now()",[empresaId]);
+   if(ocupado.rowCount) throw new Error('Espere a que termine la descarga o revisión en curso antes de importar el PDF.');
+   const {rows:[r]}=await client.query(`INSERT INTO sunat_laboral_registros(empresa_id,tipo,periodo,clave,datos,contenido_hash)
+     VALUES($1,'TREGISTRO','',$2,$3::jsonb,$4) ON CONFLICT(empresa_id,tipo,clave)
+     DO UPDATE SET datos=excluded.datos,contenido_hash=excluded.contenido_hash,sincronizado_en=now() RETURNING id`,[empresaId,fila.clave,JSON.stringify(fila.datos),fila.hash]);
+   await client.query(`INSERT INTO sunat_laboral_sincronizaciones(empresa_id,tipo,periodo,estado,proxima_consulta)
+     VALUES($1,'TREGISTRO','','SIN_CONSULTA',now()) ON CONFLICT DO NOTHING`,[empresaId]);
+   return r.id;
+  });
+  const resultado=await this.listar(empresaId,'TREGISTRO','');
+  return resultado.registros.find(r=>r.id===registroId)!;
  },
  async conRevisionExclusiva<T>(empresaId: string, registroId: string, userId: string, aplicar: ()=>Promise<T>): Promise<T> {
   requerirPg();
@@ -162,7 +187,7 @@ export const laboralSunatService = {
   requerirPg();
   return this.conRevisionExclusiva(empresaId,registroId,userId,async()=>{
   const {rows:[r]}=await db.query(`SELECT s.* FROM sunat_laboral_registros s JOIN sunat_laboral_sincronizaciones c USING(empresa_id,tipo,periodo)
-   WHERE s.empresa_id=$1 AND s.id=$2 AND s.tipo='TREGISTRO' AND s.sincronizado_en>=c.consultado_en`,[empresaId,registroId]);
+   WHERE s.empresa_id=$1 AND s.id=$2 AND s.tipo='TREGISTRO' AND (s.datos->>'fuente'='CONSTANCIA_PDF' OR s.sincronizado_en>=c.consultado_en)`,[empresaId,registroId]);
   if (!r || r.contenido_hash!==hash) throw new Error('DESCARGA_CAMBIO: Actualice y revise nuevamente el registro.');
   const t=trabajador.parse(r.datos);
   const tipoDocumento=({'01':'1','04':'4','07':'7'} as const)[t.tip_doc];

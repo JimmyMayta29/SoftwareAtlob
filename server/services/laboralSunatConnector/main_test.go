@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/SwodLore/sire-api/internal/rhe"
 	"github.com/SwodLore/sire-api/internal/tregistro"
 	"strings"
@@ -26,6 +27,12 @@ func TestRechazaEntradaSinExponerSecretos(t *testing.T) {
 func TestClasificacionSegura(t *testing.T) {
 	if clasificar(rhe.ErrSolAuthRejected) != "CREDENCIALES_RECHAZADAS" || clasificar(tregistro.ErrSolCaptchaRequired) != "CAPTCHA_REQUERIDO" {
 		t.Fatal("clasificación incorrecta")
+	}
+	if clasificar(errors.New("no entregó aún el archivo ZIP de T-Registro: dato-privado")) != "REPORTE_TREGISTRO_NO_DISPONIBLE" {
+		t.Fatal("el diagnóstico no debe devolver mensajes remotos")
+	}
+	if clasificar(errors.New("TREGISTRO_OPCION_NO_DISPONIBLE")) != "TREGISTRO_OPCION_NO_DISPONIBLE" {
+		t.Fatal("opción no disponible")
 	}
 }
 func TestPeriodoVacioFormaParteDelContrato(t *testing.T) {

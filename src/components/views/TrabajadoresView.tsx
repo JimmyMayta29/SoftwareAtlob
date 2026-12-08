@@ -1,13 +1,12 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
 import { SincronizacionLaboralSunat, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
-import { Plus, Edit3, UserX, Settings, ShieldCheck } from 'lucide-react';
+import { Upload, Edit3, UserX, Settings, ShieldCheck } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import {
   useTrabajadores,
-  useCrearTrabajador,
   useActualizarTrabajador,
   useParametrosLaborales,
   useGuardarParametroLaboral
@@ -47,10 +46,25 @@ export const TrabajadoresView: React.FC = () => {
   const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
 
   const { data: trabajadores = [], isLoading } = useTrabajadores(empresaId);
-  const crearMutation = useCrearTrabajador(empresaId);
   const actualizarMutation = useActualizarTrabajador(empresaId);
   const queryClient=useQueryClient();
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
+  const archivoConstancia=useRef<HTMLInputElement>(null);
+  const empresaActualRef=useRef(empresaId);empresaActualRef.current=empresaId;
+  const importarPdf=useMutation({mutationFn:async(file:File)=>{
+    if(file.size>5*1024*1024) throw new Error('La constancia PDF no debe superar 5 MB.');
+    const pdfBase64=await new Promise<string>((resolve,reject)=>{
+      const lector=new FileReader();lector.onerror=()=>reject(new Error('No se pudo leer el archivo.'));
+      lector.onload=()=>resolve(String(lector.result).split(',')[1]);lector.readAsDataURL(file);
+    });
+    const r:any=await apiClient.post(`/empresas/${empresaId}/laboral-sunat/constancia-alta`,{pdfBase64});
+    return {registro:r.data as RegistroLaboralSunat,empresaOrigen:empresaId};
+  },onSuccess:({registro,empresaOrigen})=>{
+    queryClient.invalidateQueries({queryKey:['laboralSunat',empresaOrigen]});
+    if(empresaOrigen!==empresaActualRef.current) return;
+    revisarDesdeSunat(registro);
+    notify('Constancia leída. Revise los datos antes de aplicar la ficha al padrón.','success');
+  },onError:(e:Error)=>notify(e.message,'error')});
   const aplicarSunat=useMutation({mutationFn:async(datos:any)=>{
     if(!revisionSunat) throw new Error('Seleccione la ficha descargada.');
     return apiClient.post(`/empresas/${empresaId}/laboral-sunat/registros/${revisionSunat.id}/aplicar`,{hash:revisionSunat.hash,datos});
@@ -90,7 +104,7 @@ export const TrabajadoresView: React.FC = () => {
   const [nombres, setNombres] = useState('');
   const [apellidos, setApellidos] = useState('');
   const [cargo, setCargo] = useState('ANALISTA CONTABLE');
-  const [tipoContrato, setTipoContrato] = useState<'INDETERMINADO' | 'PLAZO_FIJO' | 'TIEMPO_PARCIAL'>('INDETERMINADO');
+  const [tipoContrato, setTipoContrato] = useState<'INDETERMINADO' | 'PLAZO_FIJO' | 'TIEMPO_PARCIAL' | 'SUJETO_MODALIDAD'>('INDETERMINADO');
   const [fechaIngreso, setFechaIngreso] = useState('2026-01-01');
   const [fechaFinContrato, setFechaFinContrato] = useState('');
   const [regimenLaboral, setRegimenLaboral] = useState<'GENERAL' | 'MYPE_PEQUENA' | 'MYPE_MICRO' | 'CONSTRUCCION'>('GENERAL');
@@ -203,6 +217,11 @@ export const TrabajadoresView: React.FC = () => {
     if(d.cargo) setCargo(d.cargo);
     if(!existente) {
       setSueldoBase(d.sueldo_basico>0?String(d.sueldo_basico):'');
+      const regimen=String(d.regimen_laboral || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+      if(regimen.includes('PEQUENA')) setRegimenLaboral('MYPE_PEQUENA');
+      else if(regimen.includes('MICRO')) setRegimenLaboral('MYPE_MICRO');
+      else if(regimen.includes('CONSTRUCCION')) setRegimenLaboral('CONSTRUCCION');
+      if(d.tipo_contrato) setTipoContrato(d.tipo_contrato);
       if(['INTEGRA','PRIMA','PROFUTURO','HABITAT'].includes(d.regimen_pensionario)) {
         setSistemaPensiones('AFP'); setAfpAdministradora(d.regimen_pensionario); setCuspp(d.cuspp);
       }
@@ -256,8 +275,8 @@ export const TrabajadoresView: React.FC = () => {
         await actualizarMutation.mutateAsync({ trabajadorId: modoEdicionId, datos: payload });
         notify(`Ficha de ${payload.apellidos}, ${payload.nombres} actualizada en el padrón local`, 'success');
       } else {
-        await crearMutation.mutateAsync(payload);
-        notify(`Alta de ${payload.apellidos}, ${payload.nombres} registrada en el padrón local para preparar T-Registro`, 'success');
+        notify('Sincronice T-Registro o importe la constancia de alta PDF para incorporar al trabajador.','warning');
+        return;
       }
       setModalAbierto(false);
     } catch (err: any) {
@@ -447,7 +466,9 @@ export const TrabajadoresView: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
-      <div className="p-4 shrink-0"><SincronizacionLaboralSunat empresaId={empresaId} tipo="TREGISTRO" onRevisar={revisarDesdeSunat}/></div>
+      <input ref={archivoConstancia} type="file" accept="application/pdf,.pdf" className="hidden" aria-label="Importar constancia de alta T-Registro en PDF" disabled={importarPdf.isPending} onChange={e=>{
+        const file=e.target.files?.[0];e.target.value='';if(file) importarPdf.mutate(file);
+      }}/>
       <BarraHerramientasLocal
         titulo="Padrón Maestro de Trabajadores (T-Registro SUNAT)"
         subtitulo={`General / MYPE / Construcción civil, ONP/AFP y parámetros vigentes (RMV: S/ ${rmvActual.toFixed(2)})`}
@@ -459,14 +480,16 @@ export const TrabajadoresView: React.FC = () => {
             onClick: () => setModalParametrosAbierto(true)
           },
           {
-            id: 'nuevo-trab',
-            label: 'Registrar Trabajador',
-            icono: Plus,
+            id: 'importar-constancia',
+            label: importarPdf.isPending ? 'Leyendo constancia…' : 'Importar constancia de alta (PDF)',
+            icono: Upload,
             primario: true,
-            onClick: abrirNuevo
+            onClick: () => { if(!importarPdf.isPending) archivoConstancia.current?.click(); }
           }
         ]}
       />
+
+      <div className="p-4 shrink-0 max-h-[440px] overflow-y-auto"><SincronizacionLaboralSunat empresaId={empresaId} tipo="TREGISTRO" onRevisar={revisarDesdeSunat}/></div>
 
       <div className="px-4 py-2 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#1D1D1F]">
         <div className="flex flex-wrap items-center gap-5">
@@ -522,7 +545,7 @@ export const TrabajadoresView: React.FC = () => {
             <button
               type="button"
               onClick={guardarTrabajador}
-              disabled={crearMutation.isPending || actualizarMutation.isPending || aplicarSunat.isPending}
+              disabled={actualizarMutation.isPending || aplicarSunat.isPending}
               className="py-2 px-4 text-[12px] font-medium bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] rounded-md transition-colors cursor-pointer disabled:opacity-40"
             >
               {aplicarSunat.isPending ? 'Guardando…' : revisionSunat ? 'Aplicar ficha revisada' : modoEdicionId ? 'Guardar Cambios' : 'Registrar Alta'}
@@ -534,6 +557,8 @@ export const TrabajadoresView: React.FC = () => {
           Fuente SUNAT: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
           Confirme remuneración, régimen laboral y pensión antes de aplicar. La descarga puede omitirlos; se conservan los valores locales existentes.
           Pensión informada: {revisionSunat.datos.regimen_pensionario || 'Sin dato'} · CUSPP: {revisionSunat.datos.cuspp || 'Sin dato'}.
+          {revisionSunat.datos.fuente==='CONSTANCIA_PDF' && <p className="mt-2">Fuente de respaldo: constancia de alta PDF. Remuneración inicial informada: S/ {Number(revisionSunat.datos.sueldo_basico).toFixed(2)}; si la ficha ya existe se conserva la remuneración local para su revisión.</p>}
+          {revisionSunat.datos.advertencias?.map((a:string)=><p key={a} className="mt-1">{a}</p>)}
         </div>}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-3 text-[12px] text-[#1D1D1F]">
           <div>
@@ -610,6 +635,7 @@ export const TrabajadoresView: React.FC = () => {
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
             >
               <option value="INDETERMINADO">Plazo Indeterminado (D.L. 728)</option>
+              <option value="SUJETO_MODALIDAD">Sujeto a modalidad</option>
               <option value="PLAZO_FIJO">Sujeto a Modalidad / Plazo Fijo</option>
               <option value="TIEMPO_PARCIAL">Tiempo Parcial (&lt; 4 hrs diarias)</option>
             </select>

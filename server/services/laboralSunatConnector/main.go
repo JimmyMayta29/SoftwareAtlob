@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/SwodLore/sire-api/internal/rhe"
@@ -39,6 +40,16 @@ func clasificar(err error) string {
 		return "NAVEGADOR_NO_ENCONTRADO"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "TIEMPO_AGOTADO"
+	case strings.Contains(err.Error(), "no entregó aún el archivo ZIP de T-Registro"):
+		return "REPORTE_TREGISTRO_NO_DISPONIBLE"
+	case err.Error() == "TREGISTRO_OPCION_NO_DISPONIBLE":
+		return "TREGISTRO_OPCION_NO_DISPONIBLE"
+	case err.Error() == "TREGISTRO_ORIGEN_NO_VALIDO":
+		return "RESPUESTA_INVALIDA"
+	case strings.Contains(err.Error(), "no se alcanzó el Menú SOL"):
+		return "MENU_SOL_NO_CONFIRMADO"
+	case strings.Contains(err.Error(), "no se pudo cargar el login SOL"), strings.Contains(err.Error(), "no se pudo cargar el formulario de login"):
+		return "LOGIN_SOL_NO_DISPONIBLE"
 	default:
 		return "CONSULTA_FALLIDA"
 	}

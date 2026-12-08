@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import type { PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { Money } from '../utils/decimal';
 import { contabilizacionService } from './contabilizacionService';
@@ -503,6 +504,8 @@ export const ventaService = {
     });
 
     const subVenta = await subdiarioService.obtenerPorTipoOperacion(empresaId, 'VENTAS');
+    const persistir = async (client?: PoolClient): Promise<VentaModel> => {
+    const consultar = (sql: string, params: any[]) => client ? client.query(sql, params) : db.query(sql, params);
     const asientoBorrador = await asientoService.crearBorrador(empresaId, {
       periodoId: input.periodoId,
       subdiarioId: subVenta.codigo,
@@ -525,9 +528,9 @@ export const ventaService = {
         docNumero: l.docNumero || input.numero,
         glosaLinea: l.glosaLinea
       }))
-    }, userId);
+    }, userId, client);
 
-    const asientoContabilizado = await asientoService.contabilizar(asientoBorrador.id, empresaId, userId);
+    let asientoContabilizado = client ? asientoBorrador : await asientoService.contabilizar(asientoBorrador.id, empresaId, userId);
 
     const ventaId = existingId || (db.isPostgresConnected() ? randomUUID() : `vent-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
     const resolvedPeriodoId = (db.isPostgresConnected() && periodo?.id) ? periodo.id : input.periodoId;
@@ -574,13 +577,13 @@ export const ventaService = {
 
     if (db.isPostgresConnected()) {
       if (existingId) {
-        await db.query(`
+        await consultar(`
           UPDATE comprobantes_venta
           SET estado = 'REGISTRADO', asiento_id = $1, version = version + 1, updated_at = NOW(), updated_by = $2
           WHERE id = $3 AND empresa_id = $4
         `, [asientoContabilizado.id, userId, ventaId, empresaId]);
       } else {
-        await db.query(`
+        await consultar(`
           INSERT INTO comprobantes_venta (
             id, empresa_id, periodo_id, fecha_emision, fecha_vencimiento, fecha_contable,
             tipo_comprobante, serie, numero, cliente_id, moneda, tipo_cambio,
@@ -603,7 +606,7 @@ export const ventaService = {
       }
 
       if (formaPago === 'CREDITO') {
-        await db.query(`
+        await consultar(`
           INSERT INTO cuentas_por_cobrar (
             empresa_id, comprobante_id, cliente_id, moneda, importe_original,
             saldo, fecha_emision, fecha_vencimiento, estado
@@ -643,6 +646,10 @@ export const ventaService = {
       }
     }
 
+    if (client) {
+      asientoContabilizado = await asientoService.contabilizar(asientoBorrador.id, empresaId, userId, undefined, client);
+      ventaRegistrada.asientoNumero = asientoContabilizado.numero;
+    }
     await auditoriaRepository.registrar({
       empresaId,
       usuarioId: userId,
@@ -650,9 +657,11 @@ export const ventaService = {
       registroId: ventaId,
       accion: 'INSERT',
       datosNuevos: ventaRegistrada
-    });
+    }, client);
 
     return ventaRegistrada;
+    };
+    return db.isPostgresConnected() ? await db.withTenantAndEmpresa(userId, empresaId, persistir) : await persistir();
     } finally {
       VENTA_LOCKS.delete(lockKey);
     }

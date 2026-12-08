@@ -777,7 +777,9 @@ export const compraService = {
         }))
       }, userId, client);
 
-      const asientoContabilizado = await asientoService.contabilizar(asientoBorrador.id, empresaId, userId, undefined, client);
+      // En PostgreSQL, tomar el correlativo al final para no bloquear a las otras compras
+      // mientras se guardan el comprobante y su cartera en esta misma transacción.
+      let asientoContabilizado = client ? asientoBorrador : await asientoService.contabilizar(asientoBorrador.id, empresaId, userId);
 
       const compraId = existingId || (client ? randomUUID() : `comp-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
       const now = new Date().toISOString();
@@ -923,6 +925,10 @@ export const compraService = {
         }
       }
 
+      if (client) {
+        asientoContabilizado = await asientoService.contabilizar(asientoBorrador.id, empresaId, userId, undefined, client);
+        compraRegistrada.asientoNumero = asientoContabilizado.numero;
+      }
       await auditoriaRepository.registrar({
         empresaId,
         usuarioId: userId,

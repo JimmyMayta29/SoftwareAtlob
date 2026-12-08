@@ -420,6 +420,10 @@ export const tesoreriaPlanillaController = {
         CAPTCHA_REQUERIDO:'SUNAT solicita CAPTCHA. Ingrese manualmente al portal SOL y vuelva a intentar después de 10 minutos.',
         CREDENCIALES_RECHAZADAS:'SUNAT rechazó las credenciales SOL. Revise la conexión de la empresa. Reintento disponible en 10 minutos.',
         NAVEGADOR_NO_ENCONTRADO:'Instale Microsoft Edge o Google Chrome para realizar esta consulta SOL.',
+        REPORTE_TREGISTRO_NO_DISPONIBLE:'La sesión SOL se abrió, pero no se recibió el reporte de T-Registro. Se volverá a consultar automáticamente; puede importar la constancia de alta PDF como respaldo.',
+        TREGISTRO_OPCION_NO_DISPONIBLE:'No se encontró la opción de descarga T-Registro en el menú autorizado. Revise el acceso de ese usuario SOL a la descarga de información laboral.',
+        MENU_SOL_NO_CONFIRMADO:'SUNAT no confirmó la apertura del Menú SOL. Revise la disponibilidad del portal.',
+        LOGIN_SOL_NO_DISPONIBLE:'No se pudo abrir el acceso SOL. Se reintentará automáticamente.',
         CONSULTA_FALLIDA:'No se pudo descargar desde SUNAT. Revise la red, los permisos SOL y vuelva a intentar después de 10 minutos.',
         RESPUESTA_INVALIDA:'La respuesta SUNAT no pudo validarse. Se conservaron los datos anteriores.',
         RESPUESTA_DUPLICADA:'SUNAT devolvió documentos repetidos. Se conservaron los datos anteriores.'
@@ -435,6 +439,12 @@ export const tesoreriaPlanillaController = {
       const id=z.string().uuid().parse(req.params.registroId);
       return successResponse(res,await laboralSunatService.aplicarTrabajador(req.params.id,id,hash,data,(req as any).user.id));
     } catch(err) { return errorResponse(res,err instanceof Error ? err.message : 'No se pudo aplicar la ficha revisada.'); }
+  },
+  async importarConstanciaAlta(req: Request, res: Response) {
+    try {
+      const base64=z.string().min(1).max(7*1024*1024).regex(/^[A-Za-z0-9+/]+={0,2}$/).parse(req.body.pdfBase64);
+      return successResponse(res,await laboralSunatService.importarConstancia(req.params.id,Buffer.from(base64,'base64'),(req as any).user.id),'Constancia importada, pendiente de revisión');
+    } catch(err) { return errorResponse(res,err instanceof z.ZodError ? 'Seleccione un PDF válido de hasta 5 MB.' : err instanceof Error ? err.message : 'No se pudo leer la constancia de alta.'); }
   },
   async listarHonorarios(req: Request, res: Response) {
     try {

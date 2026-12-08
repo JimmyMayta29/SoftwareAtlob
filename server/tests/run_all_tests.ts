@@ -14,6 +14,9 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Compatibilidad del menú T-Registro', path: 'desktop/laboral-connector-build.test.ts' },
+  { name: 'Constancias PDF de alta T-Registro', path: 'server/services/constanciaAltaService.test.ts' },
+  { name: 'Recuperación de sincronización automática laboral', path: 'src/components/planillas/estadoSincronizacionLaboral.test.ts' },
   { name: 'Boleta R08: vista previa y conceptos compartidos con PDF', path: 'src/components/planillas/BoletaPagoR08.test.tsx' },
   { name: 'Sesión del cliente y renovación concurrente', path: 'src/api/session.test.ts' },
   { name: 'Contexto SQL de empresa y usuario', path: 'server/config/database.test.ts' },

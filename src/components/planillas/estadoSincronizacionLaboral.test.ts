@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { demoraSincronizacionLaboral as demora } from './estadoSincronizacionLaboral';
+const ahora=1_000_000;
+assert.equal(demora(null,ahora,0,ahora),1000);
+assert.equal(demora({estado:'CONSULTANDO',esperar_ms:300000},ahora,0,ahora),null);
+assert.equal(demora({estado:'APLICANDO',esperar_ms:60000},ahora,0,ahora),null);
+assert.equal(demora({estado:'COMPLETADO',esperar_ms:300000},ahora,0,ahora),300000);
+assert.equal(demora({estado:'CONSULTANDO',esperar_ms:0},ahora,0,ahora),1000);
+assert.equal(demora({estado:'NAVEGADOR_NO_ENCONTRADO',esperar_ms:10000},ahora,0,ahora),10000);
+assert.equal(demora({estado:'CONSULTA_FALLIDA',esperar_ms:600000},ahora,0,ahora),600000);
+assert.equal(demora({estado:'CAPTCHA_REQUERIDO',esperar_ms:0},ahora,0,ahora),null);
+assert.equal(demora({estado:'CREDENCIALES_RECHAZADAS',esperar_ms:0},ahora,0,ahora),null);
+assert.equal(demora(null,ahora,ahora-1000,ahora),59000,'Los errores de red no provocan reintentos continuos');
+assert.equal(demora({estado:'COMPLETADO',esperar_ms:'5000',proxima_consulta:'2000-01-01'},ahora,0,ahora),5000,'Usa el tiempo del servidor sin depender del reloj del navegador');
+console.log('Sincronización: espera sin error, consulta de resultado, reintento automático y pausa de autenticación verificados.');

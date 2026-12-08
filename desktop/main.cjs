@@ -10,6 +10,7 @@ const { fileURLToPath } = require('node:url');
 const { setTimeout: esperar } = require('node:timers/promises');
 const {
   construirUrl,
+  entornoServidor,
   guardarConfiguracion,
   leerConfiguracion,
   nuevosSecretos,
@@ -997,8 +998,7 @@ async function detenerServidor() {
 
 async function iniciarServidorLocal(configuracion, migrar) {
   const { conexion, secretos } = configuracion;
-  const entorno = Object.fromEntries(Object.entries(process.env).filter(([clave]) =>
-    ['systemroot', 'windir', 'path', 'temp', 'tmp'].includes(clave.toLowerCase())));
+  const entorno = entornoServidor(process.env);
   const raiz = app.isPackaged ? join(process.resourcesPath, 'app.asar.unpacked') : app.getAppPath();
   const proceso = utilityProcess.fork(join(raiz, 'desktop', 'generated', 'server.mjs'), [], {
     cwd: app.getPath('userData'),

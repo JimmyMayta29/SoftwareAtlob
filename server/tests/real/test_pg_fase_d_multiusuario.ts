@@ -337,12 +337,14 @@ async function ejecutar() {
     // =========================================================================
     console.log('--- 2. EJECUCIÓN DE 66 OPERACIONES CONCURRENTES (22 U1 + 22 U2 + 22 U3) ---');
     const latenciasMs: number[] = [];
+    const operacionesMedidas: { etiqueta: string; duracion: number }[] = [];
 
-    const medirOperacion = async <T>(_etiqueta: string, fn: () => Promise<T>): Promise<T> => {
+    const medirOperacion = async <T>(etiqueta: string, fn: () => Promise<T>): Promise<T> => {
       const inicio = performance.now();
       const resultado = await fn();
       const duracion = performance.now() - inicio;
       latenciasMs.push(duracion);
+      operacionesMedidas.push({etiqueta,duracion});
       return resultado;
     };
 
@@ -374,8 +376,8 @@ async function ejecutar() {
                   tipoCambio: 3.75,
                   origen: 'MANUAL',
                   detalles: [
-                    { linea: 1, cuentaId: ctaMap.get('1041')!, debe: s.monto, haber: 0, glosaLinea: `Banco ${s.prefix} #${i}` },
-                    { linea: 2, cuentaId: ctaMap.get('5011')!, debe: 0, haber: s.monto, glosaLinea: `Capital ${s.prefix} #${i}` },
+                    { linea: 1, cuentaId: ctaMap.get('1041')!.toUpperCase(), debe: s.monto, haber: 0, glosaLinea: `Banco ${s.prefix} #${i}` },
+                    { linea: 2, cuentaId: ctaMap.get('5011')!.toUpperCase(), debe: 0, haber: s.monto, glosaLinea: `Capital ${s.prefix} #${i}` },
                   ],
                 },
                 s.uid
@@ -539,10 +541,9 @@ async function ejecutar() {
       const borrador = await asientoService.crearBorrador(empresaId, {
         periodoId, subdiarioId: '10', fecha: '2026-03-20', glosa: 'Verificación de reversión del correlativo',
         moneda: 'PEN', tipoCambio: 1, origen: 'MANUAL',
-        detalles: [
-          { linea: 1, cuentaId: ctaMap.get('1041')!, debe: 100, haber: 0 },
-          { linea: 2, cuentaId: ctaMap.get('5011')!, debe: 0, haber: 100 },
-        ],
+        detalles: Array.from({length:1002},(_,i)=>({
+          linea:i+1,cuentaId:ctaMap.get(i%2 ? '5011' : '1041')!,debe:i%2 ? 0 : 1,haber:i%2 ? 1 : 0
+        })),
       }, usuario1Id, conexion);
       await asientoService.contabilizar(borrador.id, empresaId, usuario1Id, undefined, conexion);
       throw new Error('REVERSIÓN_CONTROLADA_CORRELATIVO');
@@ -575,6 +576,17 @@ async function ejecutar() {
     assert.equal(ventasDb.length, 15, 'Deben existir las 15 ventas concurrentes (5 x 3 usuarios)');
     assert.equal(cxpDb.length, 15, 'Deben generarse 15 cuentas por pagar sin colisión');
     assert.equal(cxcDb.length, 15, 'Deben generarse 15 cuentas por cobrar sin colisión');
+    for (const [servicio, anexo] of [[compraService,{proveedorId}],[ventaService,{clienteId}]] as const) {
+      await assert.rejects(conContextoEmpresa(empresaId,usuario1Id,()=>servicio.registrar(empresaId,{
+        periodoId:periodo,fechaEmision:'2026-03-10',fechaContable:'2026-03-10',fechaVencimiento:'2026-02-30',
+        tipoComprobante:'01',serie:'FERR',numero:'9999999',...anexo,moneda:'PEN',tipoCambio:1,
+        baseGravada:100,igv:18,total:118,formaPago:'CREDITO'
+      } as any,usuario1Id)), /date|fecha/i);
+    }
+    assert.equal((await client.query('SELECT count(*)::int AS total FROM asientos WHERE empresa_id=$1',[empresaId])).rows[0].total,60,
+      'Un fallo al guardar el comprobante no deja asientos ni borradores');
+    assert.deepEqual((await client.query(consultaCorrelativos,[empresaId])).rows,antesRollback.rows,'Los comprobantes fallidos no consumen correlativos');
+    assert.equal((await client.query(consultaAuditoria,[empresaId])).rows[0].total,auditoriaAntes,'Los comprobantes fallidos no dejan auditoría parcial');
     console.log(`- Comprobantes y auxiliares: 15 compras, 15 ventas, 15 CxP, 15 CxC (0 colisiones).\n`);
 
     // =========================================================================
@@ -948,7 +960,7 @@ async function ejecutar() {
     }
 
     // =========================================================================
-    // 7. MÉTRICAS DE RENDIMIENTO Y LATENCIA (p50, p95 <= 2,000 ms)
+    // 7. MÉTRICAS DE RENDIMIENTO Y LATENCIA (p95 <= 2,500 ms)
     // =========================================================================
     console.log('--- 7. EVALUACIÓN DE RENDIMIENTO Y LATENCIA BAJO CARGA DE 3 USUARIOS ---');
     const p50 = calcularPercentil(latenciasMs, 50);
@@ -963,9 +975,10 @@ async function ejecutar() {
     console.log(`- Latencia p95        : ${p95.toFixed(2)} ms (Umbral máximo: <= 2,500.00 ms)`);
     console.log(`- Latencia p99        : ${p99.toFixed(2)} ms`);
     console.log(`- Latencia Máxima     : ${maxLat.toFixed(2)} ms`);
+    console.log('- Operaciones más lentas:', operacionesMedidas.sort((a,b)=>b.duracion-a.duracion).slice(0,5).map(o=>`${o.etiqueta}: ${o.duracion.toFixed(2)} ms`).join(', '));
 
     assert.ok(p95 <= 2500, `p95 debe ser <= 2500 ms (obtenido: ${p95.toFixed(2)} ms)`);
-    console.log('✅ Criterio de rendimiento p95 <= 2,000 ms cumplido.\n');
+    console.log('✅ Criterio de rendimiento p95 <= 2,500 ms cumplido.\n');
 
     const diarioPreReinicio = await conContextoEmpresa(empresaId, usuario1Id, () =>
       librosEEFFService.generarLibroDiario(empresaId, periodo)

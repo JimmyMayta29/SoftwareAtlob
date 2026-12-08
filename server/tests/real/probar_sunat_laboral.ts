@@ -6,6 +6,7 @@ import { laboralSunatService, normalizarLaboral } from '../../services/laboralSu
 import { cryptoService } from '../../services/cryptoService';
 import { trabajadorSchema } from '../../controllers/tesoreriaPlanillaController';
 import { honorariosService } from '../../services/honorariosService';
+import { constanciaPrueba } from '../../services/constanciaAltaService.test';
 
 export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: string) {
  const a=randomUUID(),b=randomUUID();
@@ -26,7 +27,8 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  const id=primera.registros[0].id;
  assert.equal((await contexto(()=>db.query('SELECT 1 FROM trabajadores WHERE empresa_id=$1',[a]))).rowCount,0);
  assert.equal((await contexto(()=>db.query('SELECT 1 FROM asientos WHERE empresa_id=$1',[a]))).rowCount,0);
- await assert.rejects(()=>contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor)),/CONSULTA_EN_ESPERA/);
+ const espera=await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor));
+ assert.equal(espera.registros[0].id,id,'La espera devuelve el resultado existente sin pausar el cliente como un error');
  assert.equal(llamadas,1);
  await liberar('TREGISTRO');
  const repetida=await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor));assert.equal(repetida.registros[0].id,id);
@@ -62,7 +64,7 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  await liberar('HONORARIOS','2026-11');
  const antes=llamadas;
  const concurrentes=await Promise.allSettled([1,2].map(()=>contexto(()=>laboralSunatService.sincronizar(a,'HONORARIOS','2026-11',userId,proveedor))));
- assert.equal(concurrentes.filter(r=>r.status==='fulfilled').length,1);assert.equal(llamadas,antes+1);
+ assert.equal(concurrentes.filter(r=>r.status==='fulfilled').length,2);assert.equal(llamadas,antes+1,'Solo una solicitud llama a SUNAT; la otra consulta el estado');
  await liberar('HONORARIOS','2026-11');
  const vacia=await contexto(()=>laboralSunatService.sincronizar(a,'HONORARIOS','2026-11',userId,async(s:any)=>({ruc,tipo:s.tipo,periodo:s.periodo,registros:[]})));
  assert.equal(vacia.registros.length,1);assert.equal(vacia.registros[0].presente,false,'Una respuesta vacía no borra evidencia ni confirma documentos anteriores');
@@ -73,7 +75,16 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  await liberar('HONORARIOS','2026-11');
  await assert.rejects(()=>contexto(()=>laboralSunatService.sincronizar(a,'HONORARIOS','2026-11',userId,async()=>({codigoError:'CAPTCHA_REQUERIDO'}))),/CAPTCHA_REQUERIDO/);
  await liberar('TREGISTRO');
- await assert.rejects(()=>contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor)),/CONSULTA_EN_ESPERA/);
+ await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor));
+ assert.equal(llamadas,antes+1,'Una pausa de credenciales tampoco repite llamadas a SUNAT');
+ const pdf=constanciaPrueba(ruc);
+ const importada=await contexto(()=>laboralSunatService.importarConstancia(a,pdf,userId));
+ const repetidaPdf=await contexto(()=>laboralSunatService.importarConstancia(a,pdf,userId));
+ assert.equal(importada.id,repetidaPdf.id);assert.equal(importada.datos.fuente,'CONSTANCIA_PDF');assert.equal(importada.revisado,null);
+ assert.equal((await contexto(()=>db.query('SELECT 1 FROM trabajadores WHERE empresa_id=$1 AND numero_documento=$2',[a,importada.datos.num_doc]))).rowCount,0);
+ const confirmada=await contexto(()=>laboralSunatService.aplicarTrabajador(a,importada.id,importada.hash,trabajadorSchema.parse({...ficha,numeroDocumento:importada.datos.num_doc,nombres:importada.datos.nombres,apellidos:`${importada.datos.ape_pat} ${importada.datos.ape_mat}`,fechaIngreso:importada.datos.fecha_ingreso,sueldoBase:1900}),userId));
+ assert.equal(confirmada.numeroDocumento,importada.datos.num_doc);
+ await assert.rejects(()=>conContextoEmpresa(b,userId,()=>laboralSunatService.importarConstancia(b,pdf,userId)),/OTRA_EMPRESA/);
  for(const tabla of ['sunat_laboral_registros','sunat_laboral_sincronizaciones']) {
   assert.equal((await conContextoEmpresa(b,userId,()=>db.query(`SELECT * FROM ${tabla} WHERE empresa_id=$1`,[a]))).rowCount,0);
   assert.equal((await conContextoEmpresa(b,userId,()=>db.query(`UPDATE ${tabla} SET periodo=periodo WHERE empresa_id=$1`,[a]))).rowCount,0);
