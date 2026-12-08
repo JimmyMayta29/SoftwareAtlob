@@ -506,7 +506,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       </button>
                     )}
 
-                    {vencimientoResumen && (
+                    {empresaRuc && vencimientoResumen && (
                       <button
                         type="button"
                         onClick={() => {

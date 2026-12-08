@@ -65,11 +65,11 @@ export function SincronizacionLaboralSunat({empresaId,tipo,periodo='',onRevisar}
   <div className="flex flex-wrap gap-4 text-[12px] text-[#6E6E73]">
    <label className="flex items-center gap-2" title="Cada cinco minutos mientras esta vista esté visible; los reintentos respetan la próxima consulta disponible"><input type="checkbox" checked={automatico} onChange={e=>setAutomatico(e.target.checked)}/>Sincronización automática</label>
    <span>{estado?.consultado_en ? `Última descarga: ${new Date(estado.consultado_en).toLocaleString('es-PE')}` : 'Sin descarga confirmada'}</span>
-   {estado?.proxima_consulta && <span>Próxima consulta disponible: {new Date(estado.proxima_consulta).toLocaleTimeString('es-PE')}</span>}
+   {!sync.isPending && estado?.proxima_consulta && new Date(estado.proxima_consulta).getTime()>Date.now() && <span>Próxima consulta: {new Date(estado.proxima_consulta).toLocaleTimeString('es-PE')}</span>}
   </div>
   {mensaje && <p role="alert" className="text-[12px] border-l-2 border-amber-500 pl-3">{mensaje.message}</p>}
   {enCurso && <p role="status" className="text-[12px]">Consulta en curso.</p>}
-  {estado && !['COMPLETADO','CONSULTANDO','APLICANDO','SIN_CONSULTA'].includes(estado.estado) && !mensaje && <p role="status" className="text-[12px]">{estados[estado.estado] || 'No se pudo completar la última descarga. Se reintentará automáticamente en el próximo intervalo.'}</p>}
+  {estado && !['COMPLETADO','CONSULTANDO','APLICANDO','SIN_CONSULTA'].includes(estado.estado) && !mensaje && !sync.isPending && <p role="status" className="text-[12px]">{estados[estado.estado] || 'No se pudo completar la última descarga. Se reintentará automáticamente en el próximo intervalo.'}</p>}
   <div className="flex flex-wrap items-center gap-3"><input aria-label="Buscar en descarga SUNAT" placeholder="Buscar documento o nombre…" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setPagina(0);}} className="border border-black/10 rounded-md px-3 py-1.5 text-[12px] w-full sm:w-72"/><span className="text-[12px] text-[#6E6E73]">{filtrados.length} registros disponibles</span></div>
   <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-[12px] text-left">
    <thead className="bg-black/[0.03] text-[#6E6E73]"><tr>{['Documento','Nombre',tipo==='TREGISTRO'?'Situación / ingreso':'Emisión / importe','Revisión',''].map((h,i)=><th key={i} className="p-2 font-medium">{h}</th>)}</tr></thead>

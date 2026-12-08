@@ -422,6 +422,7 @@ export const tesoreriaPlanillaController = {
         NAVEGADOR_NO_ENCONTRADO:'Instale Microsoft Edge o Google Chrome para realizar esta consulta SOL.',
         REPORTE_TREGISTRO_NO_DISPONIBLE:'La sesión SOL se abrió, pero no se recibió el reporte de T-Registro. Se volverá a consultar automáticamente; puede importar la constancia de alta PDF como respaldo.',
         TREGISTRO_OPCION_NO_DISPONIBLE:'No se encontró la opción de descarga T-Registro en el menú autorizado. Revise el acceso de ese usuario SOL a la descarga de información laboral.',
+        TREGISTRO_CONTROLES_NO_DISPONIBLES:'No se encontró el formulario de reportes T-Registro. Se conservaron los datos anteriores.',
         MENU_SOL_NO_CONFIRMADO:'SUNAT no confirmó la apertura del Menú SOL. Revise la disponibilidad del portal.',
         LOGIN_SOL_NO_DISPONIBLE:'No se pudo abrir el acceso SOL. Se reintentará automáticamente.',
         CONSULTA_FALLIDA:'No se pudo descargar desde SUNAT. Revise la red, los permisos SOL y vuelva a intentar después de 10 minutos.',

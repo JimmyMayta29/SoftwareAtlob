@@ -11,7 +11,7 @@ export const seleccionarDescargaTRegistro = `(() => {
   if (!/^consultas(?:,| y)? reportes(?: y descargas)?$/.test(t)) return false;
   for (let p=el.parentElement;p && p!==document.body;p=p.parentElement) {
    const contexto=norm(p.textContent);
-   if (contexto.length<2500 && (/^t.?registro\\b/.test(contexto) || contexto.includes('registro de trabaj'))) return true;
+   if (contexto.length<2500 && (/^registro de trabaj/.test(contexto) && !contexto.includes('del hogar'))) return true;
   }
   return false;
  });
@@ -19,7 +19,7 @@ export const seleccionarDescargaTRegistro = `(() => {
  target.click(); return true;
 })()`;
 
-const buscarReportesListos = `const norm=s=>(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+const buscarReportesListos = `const norm=s=>(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
  const tipo=s=>{s=norm(s);if(/tr3\\b|\\bide\\b|datos de identificacion/.test(s))return 'TR3';if(/tr5\\b|\\btra\\b|datos laborales del trabajador/.test(s))return 'TR5';if(/tr6\\b|\\bssa\\b|datos de seguridad social/.test(s))return 'TR6';return '';};
  const controles=Array.from(doc.querySelectorAll('a,button,input[type="button"],input[type="submit"]'));
  const ticket=f=>{const n=(f.querySelector('td')?.textContent || '').trim();return /^\\d+$/.test(n)?Number(n):0;};
@@ -42,12 +42,20 @@ export const solicitarReportesTRegistro = `(() => {
  selector.value=opcion.value;selector.dispatchEvent(new Event('change',{bubbles:true}));registrar.click();return 'SOLICITADO';
 })()`;
 
+export const abrirPanelReportesTRegistro = `(() => {
+ const norm=s=>(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
+ const selects=Array.from(document.querySelectorAll('select'));
+ if(selects.some(s=>s.getClientRects().length && Array.from(s.options).some(o=>/tr0?3\\b|datos de identificacion/.test(norm(o.textContent)))))return 'PANEL';
+ const tab=Array.from(document.querySelectorAll('a,button,[role="tab"]')).find(e=>e.getClientRects().length && /^descarga de informacion del prestador de servicios$/.test(norm(e.textContent || e.value)));
+ if(tab){tab.click();return 'ABRIENDO';}return 'SIN_CONTROLES';
+})()`;
+
 export const consultarReportesTRegistro = `(() => {
  const doc=document;
  ${buscarReportesListos}
- if(listos.every(Boolean)){listos.forEach(el=>el.click());return true;}
+ if(listos.every(Boolean)){listos.forEach(el=>el.click());return 'DESCARGANDO';}
  const actualizar=controles.find(el=>el.getClientRects().length && /^actualizar$/.test(norm(el.textContent || el.value).trim()));
- if(actualizar)actualizar.click();return false;
+ if(actualizar){actualizar.click();return 'ESPERANDO';}return 'SIN_CONTROLES';
 })()`;
 
 export function adaptarClienteTRegistro(fuente: string): string {
@@ -55,7 +63,7 @@ export function adaptarClienteTRegistro(fuente: string): string {
   const fin=fuente.indexOf('\t// Intentar registrar pedido TR3/TR5/TR6');
   const login='strings.Contains(strings.ToLower(curURL), "e-menu.sunat.gob.pe") && strings.Contains(strings.ToLower(curURL), "menuinternet")';
   if(inicio<0 || fin<=inicio || !fuente.includes(login)) throw new Error('El cliente T-Registro de referencia cambió. Revise el ajuste antes de compilar.');
-  const bloque=`	// Abrir la opción autorizada, incluyendo su denominación actual en SOL.
+  const bloque=`	// Abrir la opción autorizada dentro de Menú SOL.
 	openedByMenu := false
 	for intento := 0; intento < 16 && !openedByMenu; intento++ {
 	 openedByMenu, _ = chromedp.Run(timeoutCtx, chromedp.Evaluate[bool](\`${seleccionarDescargaTRegistro}\`))
@@ -63,23 +71,37 @@ export function adaptarClienteTRegistro(fuente: string): string {
 	}
 	if !openedByMenu { return nil, errors.New("TREGISTRO_OPCION_NO_DISPONIBLE") }
 	time.Sleep(3500*time.Millisecond)
-	// Abrir el programa en su propio origen: el DOM de un iframe de otro host no es accesible desde Menú SOL.
-	for nivel := 0; nivel < 3; nivel++ {
-	 moduloURL, _ := chromedp.Run(timeoutCtx, chromedp.Evaluate[string](\`(() => {
-	  const f=document.getElementById('iframeApplication') || document.querySelector('iframe');
-	  return f ? f.src : '';
-	 })()\`))
-	 if moduloURL == "" || moduloURL == "about:blank" { break }
-	 partes := strings.SplitN(moduloURL,"/",4)
-	 if !strings.HasPrefix(moduloURL,"https://") || len(partes)<3 || !strings.HasSuffix(strings.ToLower(partes[2]),".sunat.gob.pe") {
-	  return nil, errors.New("TREGISTRO_ORIGEN_NO_VALIDO")
+	// Conservar el marco y su sesión: SUNAT puede cargar el programa mediante POST.
+	evaluarReporte := func(script string) (string,error) {
+	 contextosMu.Lock()
+	 ids := make([]string,0,len(contextos))
+	 for id := range contextos { ids=append(ids,id) }
+	 contextosMu.Unlock()
+	 for _, id := range ids {
+	  valor, err := chromedp.Run(timeoutCtx,chromedp.Evaluate[string](script,func(p *cdpruntime.EvaluateParams){p.UniqueContextID=id}))
+	  if err==nil && valor!="SIN_CONTROLES" { return valor,nil }
 	 }
-	 if err := chromedp.Do(timeoutCtx,chromedp.Navigate(moduloURL)); err != nil { return nil,err }
-	 time.Sleep(2000*time.Millisecond)
+	 return "SIN_CONTROLES",nil
 	}
 
 `;
+  const escucha=`var contextosMu sync.Mutex
+ contextos := map[string]bool{}
+ escuchar := func(ev any) {
+  switch e:=ev.(type) {
+  case *cdpruntime.EventExecutionContextCreated:
+   if !EsContextoReporteTRegistro(e.Context) { return }
+   contextosMu.Lock();contextos[e.Context.UniqueID]=true;contextosMu.Unlock()
+  case *cdpruntime.EventExecutionContextDestroyed:
+   contextosMu.Lock();delete(contextos,e.ExecutionContextUniqueID);contextosMu.Unlock()
+  case *cdpruntime.EventExecutionContextsCleared:
+   contextosMu.Lock();clear(contextos);contextosMu.Unlock()
+  }
+ }
+ runCtx, cancelRun := chromedp.NewContext(allocCtx,chromedp.WithListener(escuchar))`;
   let adaptado=(fuente.slice(0,inicio)+bloque+fuente.slice(fin)).replace(login,'strings.HasPrefix(strings.ToLower(curURL), "https://e-menu.sunat.gob.pe/cl-ti-itmenu/") && strings.Contains(strings.ToLower(curURL), "menuinternet")');
+  if(!adaptado.includes('runCtx, cancelRun := chromedp.NewContext(allocCtx)')) throw new Error('Cambió el inicio del navegador T-Registro.');
+  adaptado=adaptado.replace('"context"','"context"\n "encoding/json"\n "net/url"\n cdpruntime "github.com/chromedp/cdproto/runtime"').replace('runCtx, cancelRun := chromedp.NewContext(allocCtx)',escucha);
   if(!['if len(collectedFiles) > 0 {','if len(collectedFiles) == 0 {','!strings.HasSuffix(lower, ".ide") {'].every(t=>adaptado.includes(t))) throw new Error('Cambió la lectura de reportes T-Registro.');
   adaptado=adaptado.replace('if len(collectedFiles) > 0 {','if ReportesTRegistroCompletos(collectedFiles) {').replace('if len(collectedFiles) == 0 {','if !ReportesTRegistroCompletos(collectedFiles) {').replace('!strings.HasSuffix(lower, ".ide") {','!strings.HasSuffix(lower, ".ide") && !strings.HasSuffix(lower, ".ssa") && !strings.HasSuffix(lower, ".per") {');
   const pedidoInicio=adaptado.indexOf('\t// Intentar registrar pedido TR3/TR5/TR6');
@@ -87,18 +109,20 @@ export function adaptarClienteTRegistro(fuente: string): string {
   const consultaInicio=adaptado.indexOf('\t\t// Pulsar "Actualizar"');
   const consultaFin=adaptado.indexOf('\t\ttime.Sleep(3 * time.Second)',consultaInicio);
   if(pedidoInicio<0 || pedidoFin<0 || consultaInicio<0 || consultaFin<0) throw new Error('Cambió el flujo de pedidos de T-Registro.');
-  adaptado=adaptado.slice(0,consultaInicio)+`\t\t_, _ = chromedp.Run(timeoutCtx,chromedp.Evaluate[bool](\`${consultarReportesTRegistro}\`))\n\n`+adaptado.slice(consultaFin);
-  const pedido=`\t// Abrir la sección de reportes; el archivo personalizado ENC no corresponde a TR3/TR5/TR6.
- _, _ = chromedp.Run(timeoutCtx,chromedp.Evaluate[bool](\`(() => {
-  const el=Array.from(document.querySelectorAll('a,button,span')).sort((a,b)=>(a.textContent || '').length-(b.textContent || '').length).find(e=>(e.textContent || '').toLowerCase().includes('descarga de información del prestador') || (e.textContent || '').toLowerCase().includes('descarga de informacion del prestador'));
-  if(el)el.click();return !!el;
- })()\`))
- time.Sleep(900*time.Millisecond)
+  adaptado=adaptado.slice(0,consultaInicio)+`\t\t_, _ = evaluarReporte(\`${consultarReportesTRegistro}\`)\n\n`+adaptado.slice(consultaFin);
+  const pedido=`	// Abrir la pestaña de descarga en el contexto real del programa, sin cambiar sus permisos.
+ panelListo := false
+ for intento:=0;intento<12;intento++ {
+  accion,_:=evaluarReporte(\`${abrirPanelReportesTRegistro}\`)
+  if accion=="PANEL" { panelListo=true;break }
+  time.Sleep(750*time.Millisecond)
+ }
+ if !panelListo { return nil,errors.New("TREGISTRO_CONTROLES_NO_DISPONIBLES") }
  renovar := "false"
  if os.Getenv("SUNAT_TREGISTRO_RENOVAR") == "true" { renovar = "true" }
  for _, reporte := range []string{"TR3","TR5","TR6"} {
   script := strings.ReplaceAll(strings.ReplaceAll(\`${solicitarReportesTRegistro}\`,"__RENOVAR__",renovar),"__REPORTE__",reporte)
-  accion, err := chromedp.Run(timeoutCtx,chromedp.Evaluate[string](script))
+  accion, err := evaluarReporte(script)
   if err != nil { return nil,err }
   if accion == "SIN_CONTROLES" { return nil,errors.New("TREGISTRO_CONTROLES_NO_DISPONIBLES") }
   if accion == "SOLICITADO" { time.Sleep(1200*time.Millisecond) }
@@ -106,6 +130,16 @@ export function adaptarClienteTRegistro(fuente: string): string {
 
 `;
   return adaptado.slice(0,pedidoInicio)+pedido+adaptado.slice(pedidoFin)+`
+func EsContextoReporteTRegistro(c *cdpruntime.ExecutionContextDescription) bool {
+ if c==nil || c.UniqueID=="" || !OrigenTRegistroValido(c.Origin) { return false }
+ raw,err:=json.Marshal(c)
+ var datos struct{ AuxData struct{ IsDefault bool } }
+ return err==nil && json.Unmarshal(raw,&datos)==nil && datos.AuxData.IsDefault
+}
+func OrigenTRegistroValido(origen string) bool {
+ u,err:=url.Parse(origen)
+ return err==nil && u.Scheme=="https" && u.User==nil && strings.HasSuffix(strings.ToLower(u.Hostname()),".sunat.gob.pe")
+}
 func ReportesTRegistroCompletos(files map[string][]byte) bool {
  _, nombres := ParseZipOrTxtBundle(files)
  tipos := map[string]bool{}

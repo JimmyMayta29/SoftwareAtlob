@@ -98,7 +98,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
               title="Buscar empresa (Ctrl+K)"
               className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-blue-300" strokeWidth={1.6} />
+              <Search className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
               <span>Buscar</span>
             </button>
 
@@ -106,7 +106,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
               onClick={() => setIsImportModalOpen(true)}
               className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-emerald-400" />
+              <Upload className="w-3.5 h-3.5 text-[#6E6E73]" />
               <span>Importar CSV</span>
             </button>
 
@@ -114,7 +114,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
               onClick={() => setIsBackupModalOpen(true)}
               className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Archive className="w-3.5 h-3.5 text-amber-300" />
+              <Archive className="w-3.5 h-3.5 text-[#6E6E73]" />
               <span>Copias de seguridad</span>
             </button>
 
@@ -124,7 +124,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
                 onClick={onAbrirUsuarios}
                 className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#6E6E73]" />
                 <span>Usuarios y 2FA</span>
               </button>
             )}
