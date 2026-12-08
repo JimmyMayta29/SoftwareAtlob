@@ -89,7 +89,7 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         tituloModulo="Validador de Estructura TXT — Libros Electrónicos PLE 5.2"
-        subtitulo="Conectado al motor normativo backend (/api/ple/validar-txt — archivoValidadorService)"
+
         acciones={[
           {
             id: 'validar-ple-btn',

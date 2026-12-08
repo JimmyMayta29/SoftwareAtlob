@@ -236,7 +236,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       setPlanillaActual(actualizada);
       setModoEdicion(false);
       setLineasBorrador([]);
-      success('Montos de planilla actualizados y guardados en PostgreSQL.', 'Planilla Actualizada');
+      success('Montos de planilla actualizados y guardados.', 'Planilla Actualizada');
     } catch (err: any) {
       error('Error al guardar cambios: ' + (err?.response?.data?.error || err.message), 'Error');
     }
@@ -562,14 +562,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
-      {/* Aviso Normativo RMV */}
-      <AvisoBanner variante="aviso" titulo="RMV segundo tramo pendiente de decreto">
-        La RMV vigente desde 01/10/2026 es S/ 1,230.00 (D.S. 015-2026-TR). El segundo tramo (+70, hasta S/ 1,300.00) no tiene fecha de vigencia y permanece sin vigencia en el sistema.
-      </AvisoBanner>
-
       <BarraHerramientasLocal
         titulo="Planilla Mensual de Remuneraciones"
-        subtitulo="Remuneración proporcional por días, horas extras (25% / 35%), edición directa, ONP/AFP, EsSalud 9%, 5ta categoría y asiento editable por centro de costos"
         derecha={
           <div className="flex items-center gap-2">
             <label className="text-[11.5px] font-medium text-[#6E6E73]">Período:</label>

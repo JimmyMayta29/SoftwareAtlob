@@ -58,7 +58,7 @@ export const ControlCalidadEstudioView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Matriz de Control de Calidad Contable y Tributario del Estudio"
-        subtitulo="Supervisión del avance mensual de cierre contable, conciliación SIRE y revisión de declaraciones por empresa"
+
       />
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">

@@ -810,7 +810,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
       {/* MODAL REGISTRAR RECIBO */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="ui-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-[#FFFFFF] rounded-lg border border-black/[0.10] shadow-xl max-w-lg w-full p-5 space-y-4">
             <h3 className="text-[14px] font-semibold text-[#1D1D1F] flex items-center gap-2 border-b border-black/[0.08] pb-2">
               <FileText className="w-4 h-4 text-[#6E6E73]" />
@@ -967,7 +967,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
       {/* Modal Anular Honorario */}
       {modalAnular.open && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg shadow-xl max-w-md w-full p-5 space-y-4 border border-black/[0.10]">
             <h3 className="text-[14px] font-semibold text-[#1D1D1F] border-b border-black/[0.08] pb-2">
               Anular Recibo por Honorarios

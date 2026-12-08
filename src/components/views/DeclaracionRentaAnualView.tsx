@@ -77,7 +77,7 @@ export const DeclaracionRentaAnualView: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['djRentaAnual', empresaId] });
-      success(`Declaración Anual de Renta ${anio} calculada y persistida en PostgreSQL.`);
+      success(`Declaración Anual de Renta ${anio} calculada y persistida.`);
     },
     onError: (err: any) => error(err?.message || 'Error calculando DJ Anual de Renta.'),
   });
@@ -88,7 +88,7 @@ export const DeclaracionRentaAnualView: React.FC = () => {
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         tituloModulo="Declaración Jurada Anual del Impuesto a la Renta (3ra Categoría)"
-        subtitulo="Conciliación tributaria conectada a resultados y pagos a cuenta persistidos en PostgreSQL"
+
         acciones={[
           {
             id: 'calcular-dj',
@@ -180,7 +180,7 @@ export const DeclaracionRentaAnualView: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="py-8 text-center text-[#6E6E73]">Calculando Declaración Anual desde PostgreSQL…</div>
+        <div className="py-8 text-center text-[#6E6E73]">Calculando Declaración Anual…</div>
       ) : dj ? (
         <>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

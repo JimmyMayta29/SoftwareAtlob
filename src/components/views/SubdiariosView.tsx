@@ -203,7 +203,7 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Seleccionar libro o subdiario para registro"
-      className="fixed inset-0 z-[110] bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
+      className="ui-modal-overlay fixed inset-0 z-[110] bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && subdiarioActual) {
           setSelectorAbierto(false);

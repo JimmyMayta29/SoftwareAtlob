@@ -15,6 +15,10 @@ function entornoServidor(origen) {
   return Object.fromEntries(Object.entries(origen).filter(([clave]) => permitidas.has(clave.toLowerCase())));
 }
 
+function esperaSolicitudBackend(metodo, ruta) {
+  return metodo === 'POST' && /^\/api\/empresas\/[0-9a-f-]{36}\/laboral-sunat\/(TREGISTRO|HONORARIOS)\/sincronizar(?:\?|$)/i.test(ruta) ? 180000 : 20000;
+}
+
 function esIpv4PrivadaOLoopback(ip) {
   const partes = ip.split('.').map(Number);
   if (partes.length !== 4 || partes.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
@@ -203,6 +207,7 @@ async function guardarConfiguracion(archivo, datos, proveedor) {
 }
 
 module.exports = {
+  esperaSolicitudBackend,
   entornoServidor,
   construirUrl,
   guardarConfiguracion,

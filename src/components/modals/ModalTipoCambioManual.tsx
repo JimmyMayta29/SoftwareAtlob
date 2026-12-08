@@ -61,16 +61,16 @@ export const ModalTipoCambioManual: React.FC<ModalTipoCambioManualProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 select-none">
+    <div className="ui-modal-overlay fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 select-none">
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-sm w-full overflow-hidden text-xs">
-        <div className="flex items-center justify-between px-4 py-3 bg-[#01172C] text-white">
+        <div className="flex items-center justify-between px-4 py-3 bg-white text-[#1D1D1F] border-b border-black/[0.08]">
           <div className="flex items-center gap-2 font-bold text-sm">
             <Coins className="w-4 h-4 text-amber-400" />
             <span>Ingreso Manual de Tipo de Cambio</span>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-[#1D1D1F] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

@@ -115,7 +115,7 @@ export const ClientesProveedoresView: React.FC = () => {
       setRuc('');
       setRazonSocial('');
       setDireccion('');
-      success(`Anexo ${doc} guardado en PostgreSQL.`, 'Padrón de Anexos');
+      success(`Anexo ${doc} guardado.`, 'Padrón de Anexos');
     } catch (err: any) {
       error(err?.response?.data?.error || err?.message || 'No se pudo guardar el anexo.');
     }
@@ -127,8 +127,8 @@ export const ClientesProveedoresView: React.FC = () => {
         tituloModulo="Padrón Maestro de Clientes y Proveedores (Anexos)"
         subtitulo={
           isLoading
-            ? 'Cargando padrón desde PostgreSQL…'
-            : `${filtradas.length} terceros persistidos en la empresa activa`
+            ? 'Cargando padrón…'
+            : `${filtradas.length} terceros registrados`
         }
         onNuevo={() => setModalOpen(true)}
         labelNuevo="Nuevo Anexo (RUC/DNI)"

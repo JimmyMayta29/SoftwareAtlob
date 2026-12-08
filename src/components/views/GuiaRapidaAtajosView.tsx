@@ -41,7 +41,7 @@ export const GuiaRapidaAtajosView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Guía Rápida y Atajos de Teclado de Atlob Consultores ERP"
-        subtitulo="Operación acelerada sin ratón para digitación contable de alto volumen"
+
       />
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">

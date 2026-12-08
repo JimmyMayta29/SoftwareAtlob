@@ -129,7 +129,7 @@ export const CatalogoCuentasDialog: React.FC<CatalogoCuentasDialogProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Catálogo de cuentas PCGE"
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-3 sm:p-5"
+      className="ui-modal-overlay fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-3 sm:p-5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

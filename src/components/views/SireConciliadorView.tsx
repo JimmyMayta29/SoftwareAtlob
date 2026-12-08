@@ -930,7 +930,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               Cierre Oficial del Ciclo Mensual SIRE (R.S. N° 000112-2021/SUNAT)
             </h3>
             <p className="text-[12px] text-[#6E6E73] mt-1 max-w-3xl leading-relaxed">
-              El cierre mensual formaliza la presentación de los Registros de Compras (RCE) y Ventas (RVIE). Puedes optar por aceptar la propuesta de SUNAT tal cual fue presentada o formular el reemplazo integral de la propuesta mediante la carga del archivo TXT normalizado. Ambas operaciones emiten el ticket oficial de recepción de SUNAT con valor tributario probatorio.
+              Revise la propuesta antes de enviarla. Consulte en SUNAT el resultado del ticket recibido.
             </p>
           </div>
 
@@ -1169,7 +1169,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
 
       {/* Modal Motivo (Observar / Ignorar) */}
       {motivoModal.open && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full p-5 space-y-4 border border-black/[0.10] shadow-lg">
             <h3 className="text-sm font-semibold text-[#1D1D1F]">
               {motivoModal.accion === 'OBSERVAR' ? 'Observar Comprobante SIRE' : 'Ignorar Comprobante SIRE'}
@@ -1204,7 +1204,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
 
       {/* Modal Revertir con Extorno Contable */}
       {revertirModal.open && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full p-5 space-y-4 border border-black/[0.10] shadow-lg">
             <div className="flex items-center gap-2 text-[#B91C1C]">
               <RotateCcw className="w-5 h-5" />
@@ -1243,7 +1243,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
 
       {/* Modal Ticket SUNAT */}
       {ticketModal && ticketModal.open && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-lg w-full p-6 space-y-4 border border-black/[0.10] shadow-lg">
             <div className="flex items-center gap-3 text-[#1D1D1F] border-b border-black/[0.08] pb-3">
               <ShieldCheck className="w-7 h-7" />
@@ -1270,12 +1270,12 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               </div>
               <div className="flex justify-between">
                 <span className="text-[#6E6E73]">Estado en Cola SUNAT:</span>
-                <span className="font-medium text-[#065F46]">RECEPCIONADO_CONFORME</span>
+                <span className="font-medium">{ticketModal.detalle?.estado || 'Pendiente de consulta'}</span>
               </div>
             </div>
 
             <p className="text-[11px] text-[#6E6E73] italic">
-              Este número de ticket certifica ante la Administración Tributaria el cumplimiento de la obligación de presentación de los registros electrónicos en el plazo legal establecido.
+              El ticket permite consultar el resultado de la solicitud en SUNAT.
             </p>
 
             <div className="flex justify-end">

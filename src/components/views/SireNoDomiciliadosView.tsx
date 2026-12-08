@@ -170,10 +170,10 @@ export const SireNoDomiciliadosView: React.FC = () => {
     try {
       if (editId) {
         await actualizarMut.mutateAsync({ registroId: editId, datos: { ...form, periodo } });
-        notify('Registro No Domiciliado actualizado en PostgreSQL', 'success');
+        notify('Registro No Domiciliado actualizado', 'success');
       } else {
         await crearMut.mutateAsync({ ...form, periodo });
-        notify('Comprobante No Domiciliado registrado en PostgreSQL', 'success');
+        notify('Comprobante No Domiciliado registrado', 'success');
       }
       setModalOpen(false);
     } catch (err: any) {
@@ -252,7 +252,6 @@ export const SireNoDomiciliadosView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
         titulo="SIRE RCE — Compras a Sujetos No Domiciliados (Anexo 9 — Libro 080500)"
-        subtitulo="Registro persistente de invoices del exterior, sustento DUA/IGV y retención IR (35 columnas oficiales)"
         acciones={[
           { id: 'nuevo', label: 'Nuevo No Domiciliado', icono: Plus, primario: true, onClick: abrirNuevo },
           { id: 'zip', label: 'Exportar .ZIP (080500)', icono: Download, onClick: () => generarAnexo9('ZIP', false) },
@@ -306,7 +305,7 @@ export const SireNoDomiciliadosView: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={handleGuardar} className="bg-[#FFFFFF] border border-black/[0.10] rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div className="px-3 py-2 bg-[#FFFFFF] border-b border-black/[0.08] text-[#1D1D1F] flex items-center justify-between">
               <span className="text-[12px] font-bold">

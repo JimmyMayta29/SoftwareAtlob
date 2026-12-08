@@ -25,7 +25,7 @@ export const ConfirmarCambioEmpresaModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="ui-modal-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -54,7 +54,7 @@ export const ConfirmarCambioEmpresaModal: React.FC = () => {
             Está a punto de salir de <strong>{empresaActiva?.razonSocial || 'la empresa actual'}</strong> para ingresar a <strong>{empresaPendienteCambio.razonSocial}</strong>.
           </p>
           <p className="text-amber-800 font-medium">
-            Si continúa, cualquier información sin guardar en los comprobantes, asientos o formularios se perderá irreversiblemente debido al aislamiento estricto de caché.
+            Se descartarán los cambios sin guardar.
           </p>
         </div>
 

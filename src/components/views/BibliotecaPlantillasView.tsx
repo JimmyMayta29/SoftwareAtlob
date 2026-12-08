@@ -60,7 +60,7 @@ export const BibliotecaPlantillasView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Biblioteca de Plantillas de Contabilización Automática del Estudio"
-        subtitulo="Reglas preconfiguradas de partida doble y cuentas de destino conforme al PCGE 2019 Modificado"
+
       />
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">

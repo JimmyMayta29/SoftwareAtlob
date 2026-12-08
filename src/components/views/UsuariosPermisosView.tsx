@@ -487,7 +487,7 @@ export const UsuariosPermisosView: React.FC = () => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] border border-black/[0.10] rounded-xl w-full max-w-md p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-2">
               <h3 className="font-bold text-[#1D1D1F] text-[12px]">Nuevo colaborador</h3>

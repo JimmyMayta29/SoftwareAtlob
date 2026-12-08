@@ -135,7 +135,7 @@ export const CuentasPorCobrarView: React.FC = () => {
       if (!res.ok) {
         throw new Error(json?.error || json?.message || 'Error al aplicar cobranza');
       }
-      notify(`Cobranza total registrada en PostgreSQL para ${doc.comprobante} (Asiento 1041 contra ${doc.codigoCuenta})`, 'success');
+      notify(`Cobranza total registrada para ${doc.comprobante} (Asiento 1041 contra ${doc.codigoCuenta})`, 'success');
       await cargarCartera();
     } catch (err: any) {
       notify(`Error al registrar cobranza: ${err.message || 'Fallo de conexión'}`, 'error');
@@ -195,7 +195,6 @@ export const CuentasPorCobrarView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo={`Cartera de Cuentas por Cobrar — Rango ${cuentaDesde}${cuentaHasta !== cuentaDesde ? ` a ${cuentaHasta}` : ''} (Período ${periodo})`}
-        subtitulo="Control configurable de saldos y cobranzas con soporte de rango de cuentas (12 a 16)"
       />
 
       {/* Barra de Filtros y Configuración de Rangos */}

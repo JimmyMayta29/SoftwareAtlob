@@ -628,7 +628,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
       {/* Modal Registrar Activo Fijo */}
       {isModalActivoOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
             <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1D1D1F]">Alta de Activo Fijo (Libro 7.1)</h3>
@@ -720,7 +720,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
       {/* Modal Registrar Producto Kardex */}
       {isModalProdOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
             <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1D1D1F]">Nuevo Producto / Existencia (Libro 13.1)</h3>
@@ -788,7 +788,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
 
       {/* Modal Registrar Movimiento Kardex */}
       {isModalMovOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-md w-full overflow-hidden border border-black/[0.10] shadow-lg">
             <div className="px-4 py-3 border-b border-black/[0.08] flex items-center justify-between">
               <h3 className="text-sm font-semibold text-[#1D1D1F]">Registrar Entrada / Salida en Kardex</h3>

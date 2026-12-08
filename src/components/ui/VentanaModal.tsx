@@ -55,7 +55,7 @@ export const VentanaModal: React.FC<VentanaModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
-      className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
+      className="ui-modal-overlay fixed inset-0 z-[100] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
     >
       <div
         className={`w-full ${ANCHO_CLASES[ancho]} bg-[#FFFFFF] border border-black/[0.08] shadow-2xl flex flex-col max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl`}

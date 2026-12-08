@@ -138,7 +138,7 @@ export const SirePropuestaVentasView: React.FC = () => {
       />
       <BarraHerramientasLocal
         titulo="SIRE — Propuesta RVIE (Anexo 2) y Reemplazo Oficial (Anexo 3 — 140400)"
-        subtitulo="Consulta persistente desde PostgreSQL de la Propuesta RVIE y Ventas registradas del período"
+
         acciones={[
           {
             id: 'importar-manual',

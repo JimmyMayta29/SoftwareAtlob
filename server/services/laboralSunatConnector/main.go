@@ -16,11 +16,12 @@ import (
 )
 
 type solicitud struct {
-	Tipo    string `json:"tipo"`
-	Periodo string `json:"periodo"`
-	RUC     string `json:"ruc"`
-	Usuario string `json:"usuario"`
-	Clave   string `json:"clave"`
+	RenovarReportes bool   `json:"renovarReportes,omitempty"`
+	Tipo            string `json:"tipo"`
+	Periodo         string `json:"periodo"`
+	RUC             string `json:"ruc"`
+	Usuario         string `json:"usuario"`
+	Clave           string `json:"clave"`
 }
 type respuesta struct {
 	RUC         string `json:"ruc,omitempty"`
@@ -42,6 +43,8 @@ func clasificar(err error) string {
 		return "TIEMPO_AGOTADO"
 	case strings.Contains(err.Error(), "no entregó aún el archivo ZIP de T-Registro"):
 		return "REPORTE_TREGISTRO_NO_DISPONIBLE"
+	case err.Error() == "TREGISTRO_CONTROLES_NO_DISPONIBLES":
+		return "TREGISTRO_CONTROLES_NO_DISPONIBLES"
 	case err.Error() == "TREGISTRO_OPCION_NO_DISPONIBLE":
 		return "TREGISTRO_OPCION_NO_DISPONIBLE"
 	case err.Error() == "TREGISTRO_ORIGEN_NO_VALIDO":
@@ -61,6 +64,11 @@ func consultar(ctx context.Context, s solicitud) respuesta {
 	}
 	switch s.Tipo {
 	case "TREGISTRO":
+		if s.RenovarReportes {
+			_ = os.Setenv("SUNAT_TREGISTRO_RENOVAR", "true")
+		} else {
+			_ = os.Setenv("SUNAT_TREGISTRO_RENOVAR", "false")
+		}
 		datos, err := tregistro.NewLocalSOLTRegistroClient().SincronizarPadron(ctx, s.RUC, s.Usuario, s.Clave)
 		if err != nil {
 			return respuesta{CodigoError: clasificar(err)}

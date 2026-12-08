@@ -85,7 +85,7 @@ export const DetraccionesRetencionesView: React.FC = () => {
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         tituloModulo="Control de Detracciones SPOT y Habilitación de Crédito Fiscal"
-        subtitulo="Datos en vivo desde PostgreSQL (/api/empresas/:id/detracciones)"
+
         acciones={[
           {
             id: 'refrescar-detr',
@@ -129,7 +129,7 @@ export const DetraccionesRetencionesView: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="py-8 text-center text-[#6E6E73]">Consultando detracciones desde PostgreSQL…</div>
+        <div className="py-8 text-center text-[#6E6E73]">Consultando detracciones…</div>
       ) : filtradas.length === 0 ? (
         <AvisoBanner variante="info">
           No existen detracciones registradas para esta empresa con el filtro seleccionado.

@@ -105,7 +105,7 @@ export const ProrrataIgvView: React.FC = () => {
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         tituloModulo="Prorrata del Crédito Fiscal IGV (Art. 6° Num. 6 Reglamento LIGV)"
-        subtitulo="Cálculo conectado a compras y ventas persistidas en PostgreSQL"
+
         acciones={[
           {
             id: 'calcular-prorrata',
@@ -218,7 +218,7 @@ export const ProrrataIgvView: React.FC = () => {
       )}
 
       {isLoading ? (
-        <div className="py-8 text-center text-[#6E6E73]">Calculando serie de 12 meses desde PostgreSQL…</div>
+        <div className="py-8 text-center text-[#6E6E73]">Calculando serie de 12 meses…</div>
       ) : (
         <TablaDensa
           datos={serie}

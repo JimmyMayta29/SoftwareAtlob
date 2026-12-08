@@ -42,7 +42,7 @@ export const FlujoCajaProyectadoView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Flujo de Caja Proyectado de Tesorería (Horizonte de 4 Semanas)"
-        subtitulo="Proyección de liquidez a partir de vencimientos de cuentas por cobrar (12), por pagar (42), planillas (41) y tributos (40)"
+
       />
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">

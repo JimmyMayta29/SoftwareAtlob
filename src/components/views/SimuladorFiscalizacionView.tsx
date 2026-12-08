@@ -95,7 +95,7 @@ export const SimuladorFiscalizacionView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Simulador de Fiscalización Preventiva (Cruces Electrónicos SUNAT)"
-        subtitulo="Detección temprana de contingencias en bancarización, SPOT, proveedores No Habidos y consistencia SIRE vs. PDT 621"
+
         acciones={[
           {
             id: 'ejecutar',

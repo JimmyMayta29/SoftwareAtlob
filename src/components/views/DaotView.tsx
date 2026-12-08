@@ -73,7 +73,7 @@ export const DaotView: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['daotResumen', empresaId, anio] });
       setModalExcluir({ open: false, tercero: null, motivo: '' });
-      success('Exclusión DAOT registrada en PostgreSQL.');
+      success('Exclusión DAOT registrada.');
     },
     onError: (err: any) => error(err?.message || 'No se pudo registrar la exclusión.'),
   });
@@ -118,7 +118,7 @@ export const DaotView: React.FC = () => {
         subtitulo={
           daot
             ? `Ejercicio ${daot.anio} · UIT S/ ${daot.uitAnual.toFixed(2)} · Umbral 2 UIT: S/ ${daot.umbral2Uit.toFixed(2)}`
-            : 'Consultando operaciones acumuladas desde PostgreSQL…'
+            : 'Consultando operaciones acumuladas…'
         }
         acciones={[
           {

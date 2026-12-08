@@ -139,7 +139,7 @@ export const SirePropuestaComprasView: React.FC = () => {
       />
       <BarraHerramientasLocal
         titulo="SIRE — Propuesta RCE (Anexo 8) y Reemplazo Oficial (Anexo 11 — 080400)"
-        subtitulo="Consulta persistente desde PostgreSQL de la Propuesta SUNAT importada y Compras registradas del período"
+
         acciones={[
           {
             id: 'importar-manual',

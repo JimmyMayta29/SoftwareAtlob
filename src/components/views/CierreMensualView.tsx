@@ -80,7 +80,6 @@ export const CierreMensualView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
       <BarraHerramientasLocal
         titulo="Cierre Contable Mensual y Bloqueo de Período"
-        subtitulo="Verificación de consistencia antes de bloquear el registro de vouchers en el mes"
         acciones={[
           {
             id: 'cerrar',

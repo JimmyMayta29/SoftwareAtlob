@@ -236,7 +236,6 @@ export const EmitirComprobanteView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Emisión de Factura y Boleta de Venta Electrónica (Estándar UBL 2.1)"
-        subtitulo="Generación de XML UBL 2.1, firma digital XAdES-BES y asiento automático en Registro de Ventas"
         acciones={[
           {
             id: 'agregar-item',

@@ -230,7 +230,7 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
 
       {usarServidor && mayorQuery.isPending && (
         <AvisoBanner variante="info" role="status" className="rounded-lg">
-          Cargando Libro Mayor desde PostgreSQL…
+          Cargando Libro Mayor…
         </AvisoBanner>
       )}
       {usarServidor && mayorQuery.isError && (

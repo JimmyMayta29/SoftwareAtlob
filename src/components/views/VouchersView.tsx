@@ -802,7 +802,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                   Lista de Asientos Registrados — Período {periodo}
                 </h2>
                 <p className="text-[11.5px] text-[#6E6E73]">
-                  Mostrando {listaAsientosFiltrados.length} de {listaAsientos.length} asientos registrados en PostgreSQL
+                  Mostrando {listaAsientosFiltrados.length} de {listaAsientos.length} asientos registrados
                 </p>
               </div>
             </div>

@@ -274,7 +274,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
 
       {/* Modal Crear Subdiario */}
       {modalCrearOpen && (
-        <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-xl w-full max-w-md border border-black/[0.10] overflow-hidden">
             <div className="bg-[#FFFFFF] text-[#1D1D1F] border-b border-black/[0.08] px-3 py-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -378,7 +378,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
 
       {/* Modal Editar Subdiario */}
       {subdiarioEditando && (
-        <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-xl w-full max-w-md border border-black/[0.10] overflow-hidden">
             <div className="bg-[#FFFFFF] text-[#1D1D1F] border-b border-black/[0.08] px-3 py-2 flex items-center justify-between">
               <div className="flex items-center gap-2">

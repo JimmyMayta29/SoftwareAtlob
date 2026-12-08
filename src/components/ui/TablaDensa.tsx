@@ -82,6 +82,7 @@ export function TablaDensa<T>({
               return (
                 <tr
                   key={key}
+                  aria-selected={seleccionada}
                   onClick={() => onRowClick?.(fila)}
                   className={`${seleccionada
                       ? 'bg-black/[0.04] text-[#1D1D1F] font-medium'

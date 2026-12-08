@@ -256,7 +256,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
       {/* Modal Confirmar Cierre */}
       {modalCerrar.open && (
-        <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-xl max-w-md w-full p-4 space-y-3 border border-black/[0.10]">
             <div className="flex items-center gap-2 text-[#1D1D1F] font-bold text-[12px] border-b border-black/[0.08] pb-2">
               <Lock className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
@@ -288,7 +288,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
       {/* Modal de Reapertura con Auditoría */}
       {isReabrirModalOpen && (
-        <div className="fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/35 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-xl max-w-md w-full p-4 space-y-3 border border-black/[0.10]">
             <div className="flex items-center gap-2 text-[#B91C1C] border-b border-black/[0.08] pb-2">
               <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />

@@ -77,7 +77,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
       setAsientosPropuestos(propuestos);
       setResumenCalculo(data);
       setPaso(2);
-      success(`Cálculo completado desde PostgreSQL (${propuestos.length} asiento(s) propuestos).`);
+      success(`Cálculo completado (${propuestos.length} asiento(s) propuestos).`);
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'Error al calcular consolidación mensual.';
       setErrorMsg(msg);
@@ -99,7 +99,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
       const data = res?.data?.data || res?.data || res;
       setResumenCalculo(data);
       setPaso(3);
-      setSuccessMsg('Consolidación mensual contabilizada en PostgreSQL y asientos generados en el Libro Diario.');
+      setSuccessMsg('Consolidación mensual contabilizada y asientos generados en el Libro Diario.');
       success('Consolidación mensual contabilizada correctamente.');
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'Error al contabilizar consolidación mensual.';

@@ -92,7 +92,7 @@ export const NotasCreditoDebitoView: React.FC = () => {
       setModalOpen(false);
       setNumero('');
       setTotal(0);
-      success('Nota de Crédito / Débito registrada y contabilizada en PostgreSQL.');
+      success('Nota de Crédito / Débito registrada y contabilizada.');
     },
     onError: (err: any) => error(err?.message || 'Error emitiendo Nota de Crédito/Débito.'),
   });
@@ -101,7 +101,7 @@ export const NotasCreditoDebitoView: React.FC = () => {
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         tituloModulo="Notas de Crédito (07) y Notas de Débito (08)"
-        subtitulo="Vinculadas a comprobantes reales en PostgreSQL (/api/comprobantes/:id/nota-credito|debito)"
+
         acciones={[
           {
             id: 'nueva-nota',

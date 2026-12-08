@@ -75,7 +75,7 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Estado de Flujos de Efectivo (NIC 7 / Formato 3.18 SUNAT)"
-        subtitulo="Clasificación de flujos de efectivo en Operación, Inversión y Financiamiento (Método Directo) desde PostgreSQL"
+
         acciones={[
           {
             id: 'actualizar',
@@ -170,7 +170,7 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
           </div>
 
           {flujoQuery.isLoading ? (
-            <div className="py-12 text-center text-[12px] text-[#6E6E73]">Calculando Estado de Flujos de Efectivo desde PostgreSQL…</div>
+            <div className="py-12 text-center text-[12px] text-[#6E6E73]">Calculando Estado de Flujos de Efectivo…</div>
           ) : (
             <table className="hoja-financiera w-full border-collapse text-[12px]">
               <thead>

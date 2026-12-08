@@ -56,33 +56,33 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 shadow-2xl max-w-lg w-full overflow-hidden text-xs">
+    <div className="ui-modal-overlay fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
+      <div className="bg-white  rounded border border-black/10  shadow-2xl max-w-lg w-full overflow-hidden text-xs">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-slate-100 dark:bg-slate-700/60 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center justify-between px-4 py-3 bg-[#F7F7F8]  border-b border-black/10 ">
           <div className="flex items-center space-x-2">
-            <span className="p-1 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+            <span className="p-1 rounded bg-black/[0.04] text-[#1D1D1F]  ">
               <Calculator className="w-4 h-4" />
             </span>
-            <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+            <span className="font-bold text-slate-900  text-sm">
               Calculadora Contable & Tributaria SUNAT
             </span>
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded"
+            className="p-1 text-slate-400 hover:text-slate-600  rounded"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs de tipo de cálculo */}
-        <div className="flex border-b border-slate-200 dark:border-slate-700 font-medium bg-slate-50 dark:bg-slate-800 text-[11.5px]">
+        <div className="flex border-b border-black/10  font-medium bg-[#F7F7F8]  text-[11.5px]">
           <button
             onClick={() => setTab('IGV')}
             className={`flex-1 py-2 text-center border-b-2 transition-colors ${
               tab === 'IGV'
-                ? 'border-blue-600 text-blue-600 font-bold bg-white dark:bg-slate-800'
+                ? 'border-[#1D1D1F] text-[#1D1D1F] font-bold bg-white '
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -92,7 +92,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
             onClick={() => setTab('DETRACCION')}
             className={`flex-1 py-2 text-center border-b-2 transition-colors ${
               tab === 'DETRACCION'
-                ? 'border-blue-600 text-blue-600 font-bold bg-white dark:bg-slate-800'
+                ? 'border-[#1D1D1F] text-[#1D1D1F] font-bold bg-white '
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -102,7 +102,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
             onClick={() => setTab('CUARTA')}
             className={`flex-1 py-2 text-center border-b-2 transition-colors ${
               tab === 'CUARTA'
-                ? 'border-blue-600 text-blue-600 font-bold bg-white dark:bg-slate-800'
+                ? 'border-[#1D1D1F] text-[#1D1D1F] font-bold bg-white '
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -112,7 +112,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
             onClick={() => setTab('TIM')}
             className={`flex-1 py-2 text-center border-b-2 transition-colors ${
               tab === 'TIM'
-                ? 'border-blue-600 text-blue-600 font-bold bg-white dark:bg-slate-800'
+                ? 'border-[#1D1D1F] text-[#1D1D1F] font-bold bg-white '
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -125,7 +125,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
           {tab === 'IGV' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                <label className="block text-slate-600  mb-1 font-medium">
                   Importe Total del Comprobante (S/)
                 </label>
                 <input
@@ -133,39 +133,39 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
                   step="0.01"
                   value={montoTotal}
                   onChange={(e) => setMontoTotal(Number(e.target.value))}
-                  className="w-full p-2.5 rounded border border-slate-300 dark:border-slate-600 font-mono text-base font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-700"
+                  className="w-full p-2.5 rounded border border-black/15  font-mono text-base font-bold text-slate-900  bg-white "
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded border border-slate-200 dark:border-slate-600">
+                <div className="bg-[#F7F7F8]  p-3 rounded border border-black/10 ">
                   <div className="flex justify-between items-center text-slate-500">
                     <span>Base Imponible</span>
                     <button
                       onClick={() => copiarPortapapeles(baseImponible, 'Base')}
                       title="Copiar"
-                      className="hover:text-blue-600"
+                      className="hover:text-[#1D1D1F]"
                     >
                       <Copy className="w-3 h-3" />
                     </button>
                   </div>
-                  <div className="text-base font-bold font-mono text-slate-900 dark:text-slate-100 mt-1">
+                  <div className="text-base font-bold font-mono text-slate-900  mt-1">
                     S/ {baseImponible.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded border border-slate-200 dark:border-slate-600">
+                <div className="bg-[#F7F7F8]  p-3 rounded border border-black/10 ">
                   <div className="flex justify-between items-center text-slate-500">
                     <span>I.G.V. 18%</span>
                     <button
                       onClick={() => copiarPortapapeles(igvCalculado, 'IGV')}
                       title="Copiar"
-                      className="hover:text-blue-600"
+                      className="hover:text-[#1D1D1F]"
                     >
                       <Copy className="w-3 h-3" />
                     </button>
                   </div>
-                  <div className="text-base font-bold font-mono text-blue-600 dark:text-blue-400 mt-1">
+                  <div className="text-base font-bold font-mono text-[#1D1D1F]  mt-1">
                     S/ {igvCalculado.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
@@ -177,7 +177,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                  <label className="block text-slate-600  mb-1 font-medium">
                     Importe Factura (S/)
                   </label>
                   <input
@@ -185,17 +185,17 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
                     step="0.01"
                     value={importeFactura}
                     onChange={(e) => setImporteFactura(Number(e.target.value))}
-                    className="w-full p-2 rounded border border-slate-300 dark:border-slate-600 font-mono font-bold"
+                    className="w-full p-2 rounded border border-black/15  font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                  <label className="block text-slate-600  mb-1 font-medium">
                     Tasa SPOT SUNAT
                   </label>
                   <select
                     value={tasaDetraccion}
                     onChange={(e) => setTasaDetraccion(Number(e.target.value))}
-                    className="w-full p-2 rounded border border-slate-300 dark:border-slate-600 font-semibold"
+                    className="w-full p-2 rounded border border-black/15  font-semibold"
                   >
                     <option value={4}>4% - Transporte de Carga / Pasajeros</option>
                     <option value={10}>10% - Demás servicios gravados con IGV</option>
@@ -206,20 +206,20 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="bg-amber-50 dark:bg-amber-950/40 p-3 rounded border border-amber-200 dark:border-amber-800">
-                  <span className="text-amber-800 dark:text-amber-300 font-medium">
+                <div className="bg-amber-50  p-3 rounded border border-amber-200 ">
+                  <span className="text-amber-800  font-medium">
                     Depósito en Banco de la Nación (SPOT)
                   </span>
-                  <div className="text-base font-bold font-mono text-amber-700 dark:text-amber-400 mt-1">
+                  <div className="text-base font-bold font-mono text-amber-700  mt-1">
                     S/ {montoDetraccion.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
 
-                <div className="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded border border-emerald-200 dark:border-emerald-800">
-                  <span className="text-emerald-800 dark:text-emerald-300 font-medium">
+                <div className="bg-emerald-50  p-3 rounded border border-emerald-200 ">
+                  <span className="text-emerald-800  font-medium">
                     Neto a Transferir al Proveedor
                   </span>
-                  <div className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1">
+                  <div className="text-base font-bold font-mono text-emerald-700  mt-1">
                     S/ {netoAPagar.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
@@ -230,7 +230,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
           {tab === 'CUARTA' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                <label className="block text-slate-600  mb-1 font-medium">
                   Honorario Bruto del Recibo (S/)
                 </label>
                 <input
@@ -238,22 +238,22 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
                   step="0.01"
                   value={honorarioBruto}
                   onChange={(e) => setHonorarioBruto(Number(e.target.value))}
-                  className="w-full p-2.5 rounded border border-slate-300 dark:border-slate-600 font-mono text-base font-bold"
+                  className="w-full p-2.5 rounded border border-black/15  font-mono text-base font-bold"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded border border-slate-200 dark:border-slate-600">
+                <div className="bg-[#F7F7F8]  p-3 rounded border border-black/10 ">
                   <span className="text-slate-500 font-medium">Retención 8% (SUNAT)</span>
-                  <div className="text-base font-bold font-mono text-rose-600 dark:text-rose-400 mt-1">
+                  <div className="text-base font-bold font-mono text-rose-600  mt-1">
                     S/ {retencionCuarta.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                   <span className="text-[10px] text-slate-400">Aplica para recibos &gt; S/ 1,500</span>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded border border-slate-200 dark:border-slate-600">
+                <div className="bg-[#F7F7F8]  p-3 rounded border border-black/10 ">
                   <span className="text-slate-500 font-medium">Neto a Pagar al Profesional</span>
-                  <div className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+                  <div className="text-base font-bold font-mono text-emerald-600  mt-1">
                     S/ {netoCobrar.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
@@ -265,7 +265,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                  <label className="block text-slate-600  mb-1 font-medium">
                     Tributo Insoluto (S/)
                   </label>
                   <input
@@ -273,35 +273,35 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
                     step="0.01"
                     value={deudaTributaria}
                     onChange={(e) => setDeudaTributaria(Number(e.target.value))}
-                    className="w-full p-2 rounded border border-slate-300 dark:border-slate-600 font-mono font-bold"
+                    className="w-full p-2 rounded border border-black/15  font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                  <label className="block text-slate-600  mb-1 font-medium">
                     Días Calendario de Mora
                   </label>
                   <input
                     type="number"
                     value={diasMora}
                     onChange={(e) => setDiasMora(Number(e.target.value))}
-                    className="w-full p-2 rounded border border-slate-300 dark:border-slate-600 font-mono font-bold"
+                    className="w-full p-2 rounded border border-black/15  font-mono font-bold"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded border border-slate-200 dark:border-slate-600">
+                <div className="bg-[#F7F7F8]  p-3 rounded border border-black/10 ">
                   <span className="text-slate-500 font-medium">Interés Moratorio (0.03% diario)</span>
-                  <div className="text-base font-bold font-mono text-rose-600 dark:text-rose-400 mt-1">
+                  <div className="text-base font-bold font-mono text-rose-600  mt-1">
                     S/ {interesMoratorio.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
 
-                <div className="bg-blue-50 dark:bg-blue-950/40 p-3 rounded border border-blue-200 dark:border-blue-800">
-                  <span className="text-blue-800 dark:text-blue-300 font-medium">
+                <div className="bg-blue-50  p-3 rounded border border-blue-200 ">
+                  <span className="text-blue-800  font-medium">
                     Deuda Total Actualizada
                   </span>
-                  <div className="text-base font-bold font-mono text-blue-700 dark:text-blue-400 mt-1">
+                  <div className="text-base font-bold font-mono text-[#1D1D1F]  mt-1">
                     S/ {totalConInteres.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
@@ -311,7 +311,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-700/40 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+        <div className="px-5 py-3 bg-[#F7F7F8]  border-t border-black/10  flex justify-end">
           <button
             onClick={onClose}
             className="px-4 py-1.5 rounded bg-blue-600 text-white font-medium text-xs hover:bg-blue-700"

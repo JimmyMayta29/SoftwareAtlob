@@ -59,7 +59,7 @@ export const VisorDocumentoSunatModal: React.FC<VisorDocumentoSunatModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
       <div className="bg-white border border-black/[0.08] rounded-xl w-full max-w-4xl shadow-2xl flex flex-col max-h-[92vh] overflow-y-auto text-[#1D1D1F]">
         {/* Top Header sticky */}
         <div className="sticky top-0 z-20 shrink-0 px-5 py-3.5 border-b border-black/[0.08] flex items-center justify-between bg-white/95 backdrop-blur-md">

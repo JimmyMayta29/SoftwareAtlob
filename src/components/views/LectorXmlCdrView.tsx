@@ -76,7 +76,7 @@ export const LectorXmlCdrView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Lector y Validador de Comprobantes XML UBL 2.1 y Constancias de Recepción (CDR)"
-        subtitulo="Inspección de nodos OASIS UBL 2.1, firma digital XMLDSig y respuesta de aceptación SUNAT"
+
         acciones={[
           {
             id: 'analizar',

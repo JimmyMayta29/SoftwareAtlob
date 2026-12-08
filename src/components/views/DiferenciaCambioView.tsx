@@ -146,7 +146,7 @@ export const DiferenciaCambioView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Ajuste Mensual por Diferencia de Cambio (NIC 21 / Art. 61° LIR)"
-        subtitulo="Valuación de saldos de activos (TC Compra SBS) y pasivos (TC Venta SBS) en moneda extranjera"
+
         acciones={[
           {
             id: 'ejecutar',

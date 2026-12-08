@@ -343,7 +343,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* MODAL / DRAWER: DETALLE DE CÁLCULO DE LIQUIDACIÓN */}
       {modalDetalleOpen && (
-        <div className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] rounded-xl p-4 border border-black/[0.10] max-w-xl w-full space-y-3 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-2">
               <h3 className="font-bold text-[#1D1D1F] text-[12px] flex items-center gap-2">

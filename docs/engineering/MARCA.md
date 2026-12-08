@@ -43,3 +43,9 @@ La identidad visual de **ATLOB ERP** refleja solidez contable, formalidad tribut
 | `public/favicon.ico` | `Logo app.jpg` | Favicon para el navegador web (16, 32, 48 px). | Multi-resolución (ICO) | 6,852 B | `73BC88FEF29D996692384406A59CA1AEC67AB5464A8326BED10ECA02ED4D415D` |
 | `public/favicon-32x32.png` | `Logo app.jpg` | Icono estándar de pestaña de navegador. | 32 × 32 px (PNG) | 2,093 B | `6E5687F1E2E22516AE645B4575F0F6AC4DEBB0A711D73AFA1BDE321382507449` |
 
+
+## Interfaz operativa — 8 de diciembre de 2026
+
+Las pantallas de trabajo conservan el estilo claro vigente: texto principal `#1D1D1F`, bordes neutros, controles de 6 px y ventanas de 12 px de radio. `src/index.css` comparte las reglas de tablas y ventanas mediante `.ui-modal-overlay`, también cuando se renderizan fuera de `main`. Los estados de error y las filas seleccionadas conservan su color. Las boletas R08 y las hojas de impresión quedan excluidas de estas reglas de tablas.
+
+La revisión del código abarcó 130 componentes, incluidas 71 vistas, 77 tablas y 39 capas de ventana. Se eliminaron subtítulos repetidos, nombres internos de almacenamiento, cifras de ejemplo y estados sin respaldo real. Los requisitos y la especificación técnica PLAME permanecen disponibles bajo detalles desplegables. Se conservan las acciones, filtros, mensajes de error y confirmaciones de revisión. Esta revisión visual no certifica que todos los procesos contables hayan sido recorridos manualmente.

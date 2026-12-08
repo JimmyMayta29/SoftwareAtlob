@@ -90,7 +90,6 @@ export const ConsultaComprobantesView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Consulta Integrada de Validez de Comprobantes de Pago Electrónicos (CPE)"
-        subtitulo="Verificación de estado del CPE, estado del RUC y condición domiciliaria del emisor"
         acciones={[
           {
             id: 'consultar',

@@ -53,7 +53,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
   const [empresaCreada, setEmpresaCreada] = useState<any | null>(null);
 
   if (!isOpen) return null;
-  if (empresaCreada) return <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
+  if (empresaCreada) return <div className="ui-modal-overlay fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
     <div role="dialog" aria-modal="true" aria-label="Configurar empresa" className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-white rounded-xl p-6 space-y-5">
       <h3 className="text-base font-medium">Empresa registrada · Configuración SUNAT</h3>
       <ConfiguracionSunatEmpresa empresa={empresaCreada} onGuardado={() => { setEmpresaCreada(null); onClose(); }} />
@@ -126,7 +126,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div className="ui-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-6">
         
         {/* Cabecera */}

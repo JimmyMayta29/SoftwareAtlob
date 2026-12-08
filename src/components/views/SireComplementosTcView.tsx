@@ -218,7 +218,6 @@ export const SireComplementosTcView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
         titulo="SIRE — Complementos de Propuesta (Anexo 2 RVIE, Anexo 8 RCE) y Tipo de Cambio (Anexo 10)"
-        subtitulo="Incorporación de comprobantes físicos, exclusión/inclusión por CAR SUNAT y carga masiva RCETCA"
         derecha={
           <div className="flex items-center gap-2">
             <label className="text-[11px] font-bold text-[#1D1D1F]">Correlativo:</label>

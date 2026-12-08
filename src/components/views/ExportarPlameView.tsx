@@ -216,7 +216,6 @@ export const ExportarPlameView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Exportador Oficial de Archivos PDT PLAME (Formulario Virtual 0601)"
-        subtitulo="Generación de archivos .jor, .snl, .rem, .4ta y .toc con Validador de Estructura Previo conforme al Anexo 3 R.M. N° 121-2011-TR y R.S. N° 016-2022/SUNAT"
         derecha={
           <div className="flex items-center gap-2">
             <label className="text-[11px] font-bold text-[#1D1D1F]">Período:</label>
@@ -296,12 +295,12 @@ export const ExportarPlameView: React.FC = () => {
         <TablaDensa columnas={columnas} datos={filas} rowKey={(r) => r.extension} />
 
         {/* Nota de supuestos normativos verificados */}
-        <div className="p-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] rounded-md">
-          <strong>Especificación técnica y supuestos verificados (Anexo 3 R.S. 183-2011/SUNAT y modificatorias):</strong>{' '}
+        <details className="p-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] rounded-md">
+          <summary className="cursor-pointer">Especificación del archivo PLAME</summary>
           <span className="text-[#6E6E73]">
             Nomenclatura oficial <code className="font-mono text-[#1D1D1F]">0601AAAAMMRUC.ext</code>; separador de campos pipe (<code className="font-mono text-[#1D1D1F]">|</code>) con pipe final obligatorio y salto de línea CRLF; códigos de catálogo Tabla 22 (0121 Básico, 0201 Asig. Familiar, 0105/0106 Horas Extras 25%/35%, 0601/0606/0608 AFP, 0607 ONP, 0605 Renta 5ta, 0804 EsSalud). El exportador de T-Registro (altas, bajas y modificaciones) opera en módulo separado.
           </span>
-        </div>
+        </details>
       </div>
 
       <VentanaModal

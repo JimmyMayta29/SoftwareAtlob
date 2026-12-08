@@ -206,7 +206,7 @@ export const GratificacionesCtsView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Beneficios Sociales: Gratificaciones Legales, CTS y Liquidación de Beneficios (Vacaciones Truncas)"
-        subtitulo="Ley N° 27735 / Ley N° 30334 (Gratificaciones Jul/Dic + Bonif. 9%), D.S. N° 001-97-TR (CTS May/Nov) y D. Leg. N° 713 (Vacaciones Truncas)"
+
         acciones={
           tabActiva === 'gratificaciones'
             ? [

@@ -14,6 +14,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Escritorio: entorno, configuración y espera de descargas', path: 'desktop/desktop-config.test.cjs' },
   { name: 'Compatibilidad del menú T-Registro', path: 'desktop/laboral-connector-build.test.ts' },
   { name: 'Constancias PDF de alta T-Registro', path: 'server/services/constanciaAltaService.test.ts' },
   { name: 'Recuperación de sincronización automática laboral', path: 'src/components/planillas/estadoSincronizacionLaboral.test.ts' },

@@ -26,7 +26,7 @@ export const UnidadesMedidaView: React.FC = () => {
     <div className="space-y-2">
       <BarraHerramientasLocal
         tituloModulo="Tabla 06 SUNAT / UNECE Rec 20 — Unidades de Medida"
-        subtitulo="Códigos normativos para Comprobantes Electrónicos UBL 2.1 y Libro de Inventarios (PLE 13.1)"
+
       />
 
       <TablaDensa

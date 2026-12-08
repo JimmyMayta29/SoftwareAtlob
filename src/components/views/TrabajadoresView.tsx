@@ -471,7 +471,7 @@ export const TrabajadoresView: React.FC = () => {
       }}/>
       <BarraHerramientasLocal
         titulo="Padrón Maestro de Trabajadores (T-Registro SUNAT)"
-        subtitulo={`General / MYPE / Construcción civil, ONP/AFP y parámetros vigentes (RMV: S/ ${rmvActual.toFixed(2)})`}
+        subtitulo={`RMV del período: S/ ${rmvActual.toFixed(2)}`}
         acciones={[
           {
             id: 'parametros-laborales',
@@ -501,7 +501,7 @@ export const TrabajadoresView: React.FC = () => {
             </strong>
           </span>
           <span>
-            <span className="text-[#6E6E73]">RMV Vigente:</span>{' '}
+            <span className="text-[#6E6E73]">RMV del período:</span>{' '}
             <strong className="font-mono font-semibold tabular-nums">S/ {rmvActual.toFixed(2)}</strong>
           </span>
           <span>

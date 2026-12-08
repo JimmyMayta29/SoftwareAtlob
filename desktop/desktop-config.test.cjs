@@ -8,6 +8,7 @@ const { test } = require('node:test');
 const {
   construirUrl,
   entornoServidor,
+  esperaSolicitudBackend,
   guardarConfiguracion,
   leerConfiguracion,
   normalizarUrlServidorHttps,
@@ -17,6 +18,13 @@ const {
 } = require('./desktop-config.cjs');
 
 const conexion = { host: '::1', puerto: '5432', base: 'prueba', usuario: 'rol@local', contrasena: 'prueba:/@%#' };
+
+test('permite completar descargas laborales sin cambiar la espera de otras operaciones',()=>{
+  const empresa='11111111-1111-4111-8111-111111111111';
+  for(const tipo of ['TREGISTRO','HONORARIOS']) assert.equal(esperaSolicitudBackend('POST',`/api/empresas/${empresa}/laboral-sunat/${tipo}/sincronizar`),180000);
+  assert.equal(esperaSolicitudBackend('GET',`/api/empresas/${empresa}/laboral-sunat/TREGISTRO`),20000);
+  assert.equal(esperaSolicitudBackend('POST',`/api/empresas/${empresa}/compras`),20000);
+});
 
 test('transmite rutas de navegadores sin heredar secretos del entorno',()=>{
   const env={Path:'bin',ProgramFiles:'C:/Program Files','ProgramFiles(x86)':'C:/Program Files (x86)',LOCALAPPDATA:'C:/Perfil',CHROME_PATH:'C:/Chrome/chrome.exe',JWT_SECRET:'no-transmitir',DATABASE_URL:'no-transmitir',ELECTRON_RUN_AS_NODE:'1'};
@@ -59,11 +67,11 @@ test('guarda solo bytes cifrados y conserva la configuración si falla el cifrad
     assert.equal(await leerConfiguracion(archivo, proveedor), null);
     const secretos = nuevosSecretos();
     assert.equal(new Set(Object.values(secretos)).size, 5);
-    assert(Object.values(secretos).every(valor => /^[a-f0-9]{64}$/.test(valor)));
+    assert.ok(Object.values(secretos).every(valor => /^[a-f0-9]{64}$/.test(valor)));
     const datos = { version: 1, conexion, secretos };
     await guardarConfiguracion(archivo, datos, proveedor);
     const bytes = await readFile(archivo);
-    for (const valor of [conexion.contrasena, ...Object.values(secretos)]) assert(!bytes.includes(valor));
+    for (const valor of [conexion.contrasena, ...Object.values(secretos)]) assert.ok(!bytes.includes(valor));
     assert.deepEqual(await leerConfiguracion(archivo, proveedor), datos);
     await assert.rejects(guardarConfiguracion(archivo, datos, {
       ...proveedor, encryptStringAsync: async () => { throw new Error('simulación'); },
@@ -105,7 +113,7 @@ test('normaliza URL HTTPS LAN privada, rechaza HTTP o IP pública y valida certi
   const remoto = validarServidorRemoto({ servidorUrl: '192.168.1.34:3443', caPem });
   assert.equal(remoto.servidorUrl, 'https://192.168.1.34:3443');
   if (caPem) {
-    assert(remoto.huellaSha256 && remoto.huellaSha256.length > 20);
+    assert.ok(remoto.huellaSha256 && remoto.huellaSha256.length > 20);
   }
 
   const claveDePrueba = randomBytes(32);

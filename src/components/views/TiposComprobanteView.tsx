@@ -30,7 +30,7 @@ export const TiposComprobanteView: React.FC = () => {
     <div className="space-y-2">
       <BarraHerramientasLocal
         tituloModulo="Tabla 10 SUNAT — Tipos de Comprobante de Pago o Documento"
-        subtitulo="Catálogo oficial de documentos autorizados por el Reglamento de Comprobantes de Pago (R.S. N° 007-99/SUNAT)"
+
       />
 
       <TablaDensa

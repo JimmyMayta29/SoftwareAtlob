@@ -21,7 +21,7 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  const liberar=(tipo:string,periodo='')=>contexto(()=>db.query('UPDATE sunat_laboral_sincronizaciones SET proxima_consulta=now()-interval \'1 second\' WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3',[a,tipo,periodo]));
  await contexto(()=>db.query(`INSERT INTO sunat_conexiones(empresa_id,ruc,modo_simulado,usuario_sol_encrypted,clave_sol_encrypted)
   VALUES($1,$2,false,$3,$4)`,[a,ruc,cryptoService.cifrar('usuario-fixture'),cryptoService.cifrar('clave-fixture')]));
- const primera=await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor));
+ const primera=await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,async(s:any)=>{assert.equal(s.renovarReportes,true);return proveedor(s);}));
  assert.equal(primera.registros.length,1);assert.equal(primera.registros[0].revisado,null);
  assert(!JSON.stringify(primera).includes(w.cuenta_abono),'No se persisten cuentas bancarias del cliente externo');
  const id=primera.registros[0].id;
@@ -72,6 +72,13 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  await liberar('HONORARIOS','2026-11');
  await assert.rejects(()=>contexto(()=>laboralSunatService.sincronizar(a,'HONORARIOS','2026-11',userId,async(s:any)=>({ruc,tipo:s.tipo,periodo:s.periodo,registros:[rh,{...rh,nro_doc_emisor:'10987654321',empresa_ruc:'20999999999'}]}))),/RESPUESTA_INVALIDA/);
  assert.equal((await contexto(()=>laboralSunatService.listar(a,'HONORARIOS','2026-11'))).registros.length,1,'Respuesta inválida conserva descarga previa');
+ await liberar('TREGISTRO');
+ const pendiente=await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,async()=>({codigoError:'REPORTE_TREGISTRO_NO_DISPONIBLE'})));
+ assert.equal(pendiente.consulta.estado,'REPORTE_TREGISTRO_NO_DISPONIBLE');
+ assert(Number(pendiente.consulta.esperar_ms)>0 && Number(pendiente.consulta.esperar_ms)<=60000,'El reporte en preparación se consulta al minuto');
+ await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,async()=>{throw Error('No debe duplicar el pedido pendiente');}));
+ await liberar('TREGISTRO');
+ await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,async(s:any)=>{assert.equal(s.renovarReportes,false,'Consulta el mismo pedido pendiente');return {codigoError:'REPORTE_TREGISTRO_NO_DISPONIBLE'};}));
  await liberar('HONORARIOS','2026-11');
  await assert.rejects(()=>contexto(()=>laboralSunatService.sincronizar(a,'HONORARIOS','2026-11',userId,async()=>({codigoError:'CAPTCHA_REQUERIDO'}))),/CAPTCHA_REQUERIDO/);
  await liberar('TREGISTRO');

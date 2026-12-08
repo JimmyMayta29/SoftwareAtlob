@@ -107,7 +107,6 @@ export const LibrosElectronicosView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
       <BarraHerramientasLocal
         titulo="Generación de Libros Electrónicos (PLE 5.2 — R.S. N° 286-2009/SUNAT)"
-        subtitulo="Estructura oficial de 33 caracteres: LE + RUC(11) + AAAA(4) + MM(2) + DD(2) + LLLLLL(6) + CC(2) + O(1) + I(1) + M(1) + G(1).txt"
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 

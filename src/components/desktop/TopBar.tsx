@@ -1,21 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  ShoppingBag,
-  TrendingUp,
-  FilePlus,
-  Layers,
-  ArrowLeftRight,
-  Building2,
-  Search,
-  ChevronDown,
-  ChevronRight,
-  LogOut,
-  ShieldCheck,
-  Check,
-  Calendar,
-  Server,
-  Coins
-} from 'lucide-react';
+import { ShoppingBag, TrendingUp, FilePlus, Layers, ArrowLeftRight, Building2, Search, ChevronDown, ChevronRight, LogOut, Check, Calendar, Server, Coins } from 'lucide-react';
 import { MENU_DATA, MenuGroup, MenuItem, tienePermisoMenu } from '../../types/menu';
 import type { EstadoConexionDesktop } from '../../types/desktop';
 import atlobIsotipo from '../../assets/brand/atlob_isotipo.webp';
@@ -318,19 +302,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   const nombreUsuario = perfilSeleccionado?.replace(/\s*\([^)]*\)/, '') || 'Usuario';
   const iniciales = obtenerIniciales(nombreUsuario);
 
-  let sunatTexto = 'Producción';
-  let sunatColorPunto = '#1FA463';
-  let sunatColorTexto = '#1B7F4B';
-  if (ambienteSunat === 'BETA' || ambienteSunat === 'BETA_TEST') {
-    sunatTexto = ambienteSunat === 'BETA' ? 'Beta' : 'Pruebas';
-    sunatColorPunto = '#D97706';
-    sunatColorTexto = '#B45309';
-  } else if (!ambienteSunat) {
-    sunatTexto = 'Sin conexión';
-    sunatColorPunto = '#9CA3AF';
-    sunatColorTexto = '#5B6675';
-  }
-
   const opcionesRoles = [
     { label: 'Administrador', value: 'Jimmy Mayta (Administrador principal)', rol: 'ADMIN' },
     { label: 'Contador', value: 'Contador', rol: 'CONTADOR' },
@@ -451,19 +422,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span>{tipoCambioEtiqueta || 'TC: —'}</span>
             </button>
           )}
-
-          {/* Estado SUNAT */}
-          <div
-            className="flex items-center gap-1.5 text-[12px] font-semibold shrink-0 cursor-default"
-            title={`Ambiente de conexión SUNAT: ${sunatTexto}`}
-          >
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: sunatColorPunto }}
-              aria-hidden="true"
-            />
-            <span style={{ color: sunatColorTexto }}>SUNAT · {sunatTexto}</span>
-          </div>
 
           {/* Buscador / Paleta de comandos (300x34px) */}
           <button

@@ -44,8 +44,9 @@ export function SincronizacionLaboralSunat({empresaId,tipo,periodo='',onRevisar}
  const mensaje=(sync.error || consulta.error) as Error | null;
  const estado=consulta.data?.consulta;
  const estados:Record<string,string>={
-  REPORTE_TREGISTRO_NO_DISPONIBLE:'SUNAT todavía no entregó el reporte de T-Registro. Se consultará nuevamente; la constancia de alta PDF está disponible como respaldo.',
+  REPORTE_TREGISTRO_NO_DISPONIBLE:'SUNAT prepara el reporte.',
   TREGISTRO_OPCION_NO_DISPONIBLE:'No se encontró la opción de descarga en el menú SOL. Revise los permisos de T-Registro del usuario configurado.',
+  TREGISTRO_CONTROLES_NO_DISPONIBLES:'No se encontró el formulario de reportes de T-Registro.',
   CAPTCHA_REQUERIDO:'SUNAT solicita CAPTCHA. Ingrese al portal SOL manualmente y vuelva a intentar después de la pausa de seguridad.',
   CREDENCIALES_RECHAZADAS:'SUNAT rechazó las credenciales SOL. Revise la conexión de esta empresa.',
   NAVEGADOR_NO_ENCONTRADO:'La última consulta no encontró Chrome o Edge. Se reintentará automáticamente con la configuración actualizada.'
@@ -55,19 +56,19 @@ export function SincronizacionLaboralSunat({empresaId,tipo,periodo='',onRevisar}
  return <section className="rounded-lg border border-black/10 bg-white text-[#1D1D1F] p-4 space-y-3" aria-label={titulo}>
   <div className="flex flex-wrap items-center justify-between gap-3">
    <div><h3 className="font-semibold text-[13px]">{titulo}</h3>
-    <p className="text-[12px] text-[#6E6E73] mt-1">Descarga real con la conexión SOL de esta empresa. Pendiente de revisión; no genera asientos ni recalcula planillas.</p>
+    <p className="text-[12px] text-[#6E6E73] mt-1">Pendientes de revisión.</p>
    </div>
    <button className={btn+' inline-flex items-center gap-2'} disabled={sync.isPending || enCurso} onClick={()=>sync.mutate()}>
     <RefreshCw size={14} className={sync.isPending || enCurso?'animate-spin':''}/>{sync.isPending || enCurso?'Consultando SUNAT…':'Sincronizar desde SUNAT'}
    </button>
   </div>
   <div className="flex flex-wrap gap-4 text-[12px] text-[#6E6E73]">
-   <label className="flex items-center gap-2"><input type="checkbox" checked={automatico} onChange={e=>setAutomatico(e.target.checked)}/>Actualizar automáticamente cada 5 min mientras esta vista esté visible</label>
+   <label className="flex items-center gap-2" title="Cada cinco minutos mientras esta vista esté visible; los reintentos respetan la próxima consulta disponible"><input type="checkbox" checked={automatico} onChange={e=>setAutomatico(e.target.checked)}/>Sincronización automática</label>
    <span>{estado?.consultado_en ? `Última descarga: ${new Date(estado.consultado_en).toLocaleString('es-PE')}` : 'Sin descarga confirmada'}</span>
    {estado?.proxima_consulta && <span>Próxima consulta disponible: {new Date(estado.proxima_consulta).toLocaleTimeString('es-PE')}</span>}
   </div>
-  {mensaje && <p role="alert" className="text-[12px] border-l-2 border-amber-500 pl-3">{mensaje.message} {['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS'].includes(estado?.estado)?'Revise el acceso SOL y vuelva a intentar cuando finalice la pausa de seguridad.':'La actualización automática volverá a intentar en el próximo intervalo disponible.'}</p>}
-  {enCurso && <p role="status" className="text-[12px]">Hay una consulta o revisión en curso. Los resultados se actualizarán automáticamente al terminar.</p>}
+  {mensaje && <p role="alert" className="text-[12px] border-l-2 border-amber-500 pl-3">{mensaje.message}</p>}
+  {enCurso && <p role="status" className="text-[12px]">Consulta en curso.</p>}
   {estado && !['COMPLETADO','CONSULTANDO','APLICANDO','SIN_CONSULTA'].includes(estado.estado) && !mensaje && <p role="status" className="text-[12px]">{estados[estado.estado] || 'No se pudo completar la última descarga. Se reintentará automáticamente en el próximo intervalo.'}</p>}
   <div className="flex flex-wrap items-center gap-3"><input aria-label="Buscar en descarga SUNAT" placeholder="Buscar documento o nombre…" value={busqueda} onChange={e=>{setBusqueda(e.target.value);setPagina(0);}} className="border border-black/10 rounded-md px-3 py-1.5 text-[12px] w-full sm:w-72"/><span className="text-[12px] text-[#6E6E73]">{filtrados.length} registros disponibles</span></div>
   <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-[12px] text-left">

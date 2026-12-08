@@ -11,6 +11,7 @@ const { setTimeout: esperar } = require('node:timers/promises');
 const {
   construirUrl,
   entornoServidor,
+  esperaSolicitudBackend,
   guardarConfiguracion,
   leerConfiguracion,
   nuevosSecretos,
@@ -615,7 +616,7 @@ async function manejarProtocoloAtlob(request) {
       : null;
 
     try {
-      const res = await solicitarBackend(metodo, url.pathname + url.search, headersReq, bodyBuffer, null, 20000);
+      const res = await solicitarBackend(metodo, url.pathname + url.search, headersReq, bodyBuffer, null, esperaSolicitudBackend(metodo, url.pathname));
       if (url.pathname === '/api/health' && res.status >= 200 && res.status < 300) {
         try {
           const parsed = JSON.parse(res.body.toString('utf8'));

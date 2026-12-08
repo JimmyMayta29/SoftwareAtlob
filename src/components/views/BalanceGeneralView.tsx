@@ -127,7 +127,7 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Estado de Situación Financiera (NIC 1 / Formato 3.1 SUNAT)"
-        subtitulo="Presentación financiera comparativa de Activo, Pasivo y Patrimonio Neto desde PostgreSQL"
+
         acciones={[
           {
             id: 'actualizar',
@@ -201,7 +201,7 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
         </AvisoBanner>
       ) : balanceQuery.isLoading ? (
         <AvisoBanner variante="info" role="status">
-          Calculando Estado de Situación Financiera desde PostgreSQL…
+          Calculando Estado de Situación Financiera…
         </AvisoBanner>
       ) : (
         <AvisoBanner
@@ -254,7 +254,7 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
           </div>
 
           {balanceQuery.isLoading ? (
-            <div className="py-12 text-center text-xs text-[#6E6E73]">Calculando Estado de Situación Financiera desde PostgreSQL…</div>
+            <div className="py-12 text-center text-xs text-[#6E6E73]">Calculando Estado de Situación Financiera…</div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
               {/* Lado Izquierdo: Activo */}

@@ -77,7 +77,7 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Estado de Resultados Integrales (NIC 1 / Formato 3.20 SUNAT)"
-        subtitulo="Presentación financiera por Función y por Naturaleza desde PostgreSQL"
+
         acciones={[
           {
             id: 'actualizar',
@@ -197,7 +197,7 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
           </div>
 
           {erQuery.isLoading ? (
-            <div className="py-12 text-center text-[12px] text-[#6E6E73]">Calculando Estado de Resultados desde PostgreSQL…</div>
+            <div className="py-12 text-center text-[12px] text-[#6E6E73]">Calculando Estado de Resultados…</div>
           ) : (
             <table className="hoja-financiera w-full border-collapse text-[12px]">
               <thead>

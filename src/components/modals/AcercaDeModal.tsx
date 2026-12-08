@@ -44,10 +44,10 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 font-['Segoe_UI',system-ui,Arial,sans-serif]">
-      <div className="bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 shadow-2xl max-w-lg w-full overflow-hidden text-xs">
+    <div className="ui-modal-overlay fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 font-['Segoe_UI',system-ui,Arial,sans-serif]">
+      <div className="bg-white  rounded border border-slate-200  shadow-2xl max-w-lg w-full overflow-hidden text-xs">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
+        <div className="flex items-center justify-between px-5 py-3.5 bg-white text-[#1D1D1F] border-b border-black/[0.08]">
           <div className="flex items-center space-x-2.5">
             <img
               src={atlobIsotipo}
@@ -62,7 +62,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded transition-colors"
+            className="p-1 text-slate-400 hover:text-[#1D1D1F] rounded transition-colors"
             aria-label="Cerrar Acerca de"
           >
             <X className="w-4 h-4" />
@@ -71,7 +71,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
 
         {/* Contenido */}
         <div className="p-6 space-y-4">
-          <div className="text-center pb-3 border-b border-slate-200 dark:border-slate-700 flex flex-col items-center">
+          <div className="text-center pb-3 border-b border-slate-200  flex flex-col items-center">
             <img
               src={atlobLogo}
               alt="ATLOB ERP"
@@ -79,14 +79,14 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
               width={160}
               height={60}
             />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-bold text-slate-900 ">
               Sistema Contable & Tributario SUNAT / PCGE
             </h2>
-            <div className="text-blue-600 dark:text-blue-400 font-semibold text-xs mt-0.5">
+            <div className="text-blue-600  font-semibold text-xs mt-0.5">
               Versión 2026.1 Profesional Multicliente
             </div>
-            <div className="inline-block mt-2 px-3 py-1 bg-slate-100 dark:bg-slate-700 rounded-full font-medium text-slate-700 dark:text-slate-300 text-[11.5px]">
-              Desarrollado por <span className="font-bold text-slate-900 dark:text-white">Jimmy Mayta</span>
+            <div className="inline-block mt-2 px-3 py-1 bg-slate-100  rounded-full font-medium text-slate-700  text-[11.5px]">
+              Desarrollado por <span className="font-bold text-slate-900 ">Jimmy Mayta</span>
             </div>
           </div>
 
@@ -116,7 +116,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
             </div>
           </div>
 
-          <div className="space-y-2.5 text-slate-600 dark:text-slate-300 leading-relaxed text-[11.5px]">
+          <div className="space-y-2.5 text-slate-600  leading-relaxed text-[11.5px]">
             <p>
               <strong>Atlob Consultores ERP</strong> es una solución integral diseñada para la gestión contable, tributaria y financiera en el Perú, estructurada bajo los estándares normativos de SUNAT y la profesión contable:
             </p>
@@ -149,7 +149,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
             </ul>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-700/50 p-3 rounded border border-slate-200 dark:border-slate-600 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="bg-slate-50  p-3 rounded border border-slate-200  text-[11px] text-slate-500 ">
             <div><strong>Firma Contable:</strong> Atlob Consultores S.A.C.</div>
             <div><strong>Ingeniería & Arquitectura de Software:</strong> Jimmy Mayta</div>
             <div><strong>Entorno Operativo:</strong> Aplicación de escritorio / Navegador web</div>
@@ -157,7 +157,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-slate-50 dark:bg-slate-700/40 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center text-[11px] text-slate-500">
+        <div className="px-5 py-3 bg-slate-50  border-t border-slate-200  flex justify-between items-center text-[11px] text-slate-500">
           <span>© 2026 Atlob Consultores · Jimmy Mayta</span>
           <button
             id="acerca-de-cerrar"

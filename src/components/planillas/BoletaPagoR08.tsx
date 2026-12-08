@@ -22,7 +22,7 @@ export function BoletaPagoR08({ empresa, periodo, boleta: b }: {
       <td className={celda + ' text-right tabular-nums'}>{f[2]}</td><td className={celda + ' text-right tabular-nums'}>{f[3]}</td><td className={celda}/>
     </tr>)}
   </React.Fragment>;
-  return <article className="overflow-x-auto bg-white text-[#1D1D1F]" aria-label="Boleta R08 PLAME">
+  return <article className="boleta-r08 overflow-x-auto bg-white text-[#1D1D1F]" aria-label="Boleta R08 PLAME">
     <div className="min-w-[680px] p-4 space-y-4 text-[11px]">
       <header className="flex justify-between gap-4">
         <div><p className="font-bold text-[14px]">{empresa.razonSocial}</p><p>RUC {empresa.ruc}</p></div>

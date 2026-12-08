@@ -136,7 +136,7 @@ export const SireAjustesReemplazoView: React.FC = () => {
         estado: 'BORRADOR',
       });
       setFormAjuste({ ...formAjuste, numero: '', carOriginal: '' });
-      notify('Ajuste posterior guardado en PostgreSQL', 'success');
+      notify('Ajuste posterior guardado', 'success');
     } catch (err: any) {
       notify(err.message || 'Error guardando ajuste posterior', 'error');
     }
@@ -194,7 +194,6 @@ export const SireAjustesReemplazoView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
         titulo="SIRE — Matriz Oficial de 13 Anexos (RVIE 2–5 y RCE 8–13) y Ajustes Posteriores"
-        subtitulo="Generación ZIP/TXT desde PostgreSQL conforme a R.S. N° 000112-2021/SUNAT y R.S. N° 000040-2022/SUNAT"
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 
@@ -277,7 +276,7 @@ export const SireAjustesReemplazoView: React.FC = () => {
               <input type="number" step="0.01" placeholder="IGV" value={formAjuste.igv} onChange={(e) => setFormAjuste({ ...formAjuste, igv: Number(e.target.value) })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right font-mono tabular-nums" />
               <input type="number" step="0.01" placeholder="Total" value={formAjuste.total} onChange={(e) => setFormAjuste({ ...formAjuste, total: Number(e.target.value) })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] font-bold text-right font-mono tabular-nums" />
               <button type="submit" disabled={crearAjusteMut.isPending} className="col-span-3 h-7 px-3 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer">
-                <Plus className="w-3.5 h-3.5" /> Registrar Ajuste Posterior en PostgreSQL
+                <Plus className="w-3.5 h-3.5" /> Registrar Ajuste Posterior
               </button>
             </form>
 

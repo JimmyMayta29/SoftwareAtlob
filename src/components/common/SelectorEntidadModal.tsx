@@ -326,7 +326,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`Seleccionar ${etiquetaRol}`}
-      className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
+      className="ui-modal-overlay fixed inset-0 z-[110] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 select-none"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) setAbierto(false);
       }}

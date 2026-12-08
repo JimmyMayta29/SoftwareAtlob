@@ -25,7 +25,7 @@ export const BancosView: React.FC = () => {
     <div className="space-y-2">
       <BarraHerramientasLocal
         tituloModulo="Tabla 03 SUNAT — Entidades Financieras y Bancarias"
-        subtitulo="Catálogo oficial para Libro Caja y Bancos (PLE 1.2) y bancarización (Ley N° 28194)"
+
       />
 
       <TablaDensa

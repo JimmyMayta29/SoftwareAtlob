@@ -134,7 +134,7 @@ export const CuentasPorPagarView: React.FC = () => {
       if (!res.ok) {
         throw new Error(json?.error || json?.message || 'Error al aplicar pago');
       }
-      notify(`Pago a proveedor registrado en PostgreSQL para ${ob.comprobante} (Asiento ${ob.codigoCuenta} contra 1041)`, 'success');
+      notify(`Pago a proveedor registrado para ${ob.comprobante} (Asiento ${ob.codigoCuenta} contra 1041)`, 'success');
       await cargarObligaciones();
     } catch (err: any) {
       notify(`Error al registrar pago: ${err.message || 'Fallo de conexión'}`, 'error');
@@ -193,7 +193,6 @@ export const CuentasPorPagarView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo={`Cuentas por Pagar Comerciales y Diversas — Rango ${cuentaDesde}${cuentaHasta !== cuentaDesde ? ` a ${cuentaHasta}` : ''} (Período ${periodo})`}
-        subtitulo="Control configurable de pasivos y obligaciones con soporte de rango de cuentas (42 a 46)"
       />
 
       {/* Barra de Filtros y Configuración de Rangos */}

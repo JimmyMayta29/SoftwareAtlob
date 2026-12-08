@@ -41,7 +41,7 @@ type TabAudit = 'arquitectura' | 'base_datos' | 'normativa_sunat' | 'diagnostico
 
 export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> = ({ empresa }) => {
   const { success, info } = useToast();
-  const [activeTab, setActiveTab] = useState<TabAudit>('arquitectura');
+  const [activeTab, setActiveTab] = useState<TabAudit>('eventos_sha256');
   const [tablaSeleccionada, setTablaSeleccionada] = useState<string>('empresas_clientes');
   const [filtroTabla, setFiltroTabla] = useState('');
   const [copied, setCopied] = useState(false);
@@ -251,7 +251,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
               </div>
               <ul className="text-[11px] text-[#6E6E73] space-y-1.5">
                 <li><strong className="text-[#1D1D1F]">Servidor:</strong> Node.js con Express 4.21</li>
-                <li><strong className="text-[#1D1D1F]">Seguridad:</strong> JWT, RBAC por empresa, Helmet, CORS</li>
+                <li><strong className="text-[#1D1D1F]">Seguridad:</strong> JWT, permisos por empresa y CORS</li>
                 <li><strong className="text-[#1D1D1F]">Validación Payload:</strong> Zod en mutaciones</li>
                 <li><strong className="text-[#1D1D1F]">Controles Transaccionales:</strong> Reversión atómica</li>
                 <li><strong className="text-[#1D1D1F]">Inmutabilidad:</strong> SHA-256 Hash Chaining</li>
@@ -264,9 +264,9 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
                 <span>3. Capa de Persistencia & SUNAT</span>
               </div>
               <ul className="text-[11px] text-[#6E6E73] space-y-1.5">
-                <li><strong className="text-[#1D1D1F]">Motor Primario:</strong> Cloud SQL (PostgreSQL 15+)</li>
-                <li><strong className="text-[#1D1D1F]">ORM / Esquema:</strong> Drizzle ORM</li>
-                <li><strong className="text-[#1D1D1F]">Resiliencia:</strong> Fallback In-Memory tolerante a fallos</li>
+                <li><strong className="text-[#1D1D1F]">Base de datos:</strong> PostgreSQL</li>
+                <li><strong className="text-[#1D1D1F]">Acceso a datos:</strong> Consultas SQL parametrizadas</li>
+                <li><strong className="text-[#1D1D1F]">Persistencia:</strong> Conexión obligatoria en producción</li>
                 <li><strong className="text-[#1D1D1F]">Aislamiento:</strong> Tenant & Empresa ID forzosos</li>
                 <li><strong className="text-[#1D1D1F]">Integración SUNAT:</strong> RCE, RVIE, PLE 5.1/6.1, RUC API</li>
               </ul>

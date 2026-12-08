@@ -58,7 +58,7 @@ export const ParametrosTributariosView: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['parametrosTributarios'] });
       queryClient.invalidateQueries({ queryKey: ['parametrosTributariosHistorial'] });
       setModalOpen(false);
-      success('Parámetro tributario guardado en PostgreSQL.');
+      success('Parámetro tributario guardado.');
     },
     onError: (err: any) => error(err?.message || 'No se pudo guardar el parámetro tributario.'),
   });
@@ -98,8 +98,8 @@ export const ParametrosTributariosView: React.FC = () => {
         tituloModulo="Parámetros Tributarios y Laborales (UIT, IGV, RMV, Tasas)"
         subtitulo={
           isLoading
-            ? 'Cargando desde /api/parametros…'
-            : `${parametros.length} parámetros normativos vigentes en PostgreSQL`
+            ? 'Cargando parámetros…'
+            : `${parametros.length} parámetros registrados`
         }
         onNuevo={() => abrirEdicion()}
         labelNuevo="Nuevo Parámetro"

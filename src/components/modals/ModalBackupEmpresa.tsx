@@ -193,7 +193,7 @@ export const ModalBackupEmpresa: React.FC<ModalBackupEmpresaProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+    <div className="ui-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden my-6">
 
         {/* Cabecera */}
@@ -356,7 +356,7 @@ export const ModalBackupEmpresa: React.FC<ModalBackupEmpresaProps> = ({
 
         {/* Modal de Confirmación Previa para Exportar (M2.2) */}
         {mostrarConfirmacionExportar && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/70 p-4">
+          <div className="ui-modal-overlay fixed inset-0 z-60 flex items-center justify-center bg-slate-900/70 p-4">
             <div className="bg-white rounded-2xl shadow-2xl border border-amber-300 p-6 max-w-lg w-full space-y-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 bg-[#FEF3C7] text-[#D97706] border border-[#FCD34D] rounded-xl flex items-center justify-center shrink-0">
@@ -423,7 +423,7 @@ export const ModalBackupEmpresa: React.FC<ModalBackupEmpresaProps> = ({
 
         {/* Modal de Confirmación para Restaurar (M2.2) */}
         {backupParaRestaurar && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/70 p-4">
+          <div className="ui-modal-overlay fixed inset-0 z-60 flex items-center justify-center bg-slate-900/70 p-4">
             <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 p-6 max-w-lg w-full space-y-4">
               <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-6 h-6" />

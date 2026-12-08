@@ -77,7 +77,7 @@ export const CentrosCostoView: React.FC = () => {
       setModalOpen(false);
       setCodigo('');
       setDescripcion('');
-      success(`Centro de costo ${codigo.trim().toUpperCase()} guardado en PostgreSQL.`);
+      success(`Centro de costo ${codigo.trim().toUpperCase()} guardado.`);
     } catch (err: any) {
       error(err?.response?.data?.error || err?.message || 'No se pudo crear el centro de costo.');
     }
@@ -89,8 +89,8 @@ export const CentrosCostoView: React.FC = () => {
         tituloModulo="Centros de Costo y Destinos Analíticos (Elemento 9)"
         subtitulo={
           isLoading
-            ? 'Cargando tabla centros_costo desde PostgreSQL…'
-            : `${centros.length} centros de costo persistidos para la empresa activa`
+            ? 'Cargando centros de costo…'
+            : `${centros.length} centros de costo registrados`
         }
         onNuevo={() => setModalOpen(true)}
         labelNuevo="Nuevo Centro de Costo"

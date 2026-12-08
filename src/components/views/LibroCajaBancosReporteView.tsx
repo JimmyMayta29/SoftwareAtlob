@@ -170,7 +170,7 @@ export const LibroCajaBancosReporteView: React.FC<LibroCajaBancosReporteViewProp
     };
   }, [alcance, mesSeleccionado, fechaDesde, fechaHasta]);
 
-  // Datos reales desde PostgreSQL
+  // Datos reales
   const cuentasQuery = useCuentasFinancieras(empresa.id);
   const todasLasCuentas: CuentaFinancieraApi[] = useMemo(
     () => (Array.isArray(cuentasQuery.data) ? cuentasQuery.data : []),

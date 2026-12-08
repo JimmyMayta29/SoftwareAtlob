@@ -222,10 +222,10 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
         </div>
       </div>
 
-      {/* Estado de carga o error desde PostgreSQL */}
+      {/* Estado de carga o error */}
       {usarServidor && hojaQuery.isPending && (
         <AvisoBanner variante="info" role="status" className="rounded-lg">
-          Calculando Hoja de Trabajo de 10 Columnas desde los asientos contabilizados en PostgreSQL…
+          Calculando Hoja de Trabajo de 10 Columnas desde los asientos contabilizados…
         </AvisoBanner>
       )}
       {usarServidor && hojaQuery.isError && (
@@ -560,7 +560,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
 
       {/* 5. Modal de Configuración de Mapeo Cuenta -> Función */}
       {modalMapeoOpen && (
-        <div className="fixed inset-0 bg-black/35 flex items-center justify-center z-50 p-4">
+        <div className="ui-modal-overlay fixed inset-0 bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="bg-[#FFFFFF] rounded-lg max-w-xl w-full p-5 space-y-4 border border-black/[0.10] shadow-lg text-[#1D1D1F]">
             <div className="flex items-center justify-between border-b border-black/[0.08] pb-3">
               <div>

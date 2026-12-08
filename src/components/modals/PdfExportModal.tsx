@@ -127,7 +127,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
       <div className="bg-white border border-black/[0.08] rounded-xl w-full max-w-4xl shadow-2xl overflow-y-auto flex flex-col max-h-[92vh]">
         {/* Header Modal sticky */}
         <div className="sticky top-0 z-20 shrink-0 bg-white/95 backdrop-blur-md text-[#1D1D1F] border-b border-black/[0.08] px-5 py-3.5 flex items-center justify-between gap-3">

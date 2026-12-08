@@ -100,16 +100,17 @@ export const laboralSunatService = {
    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['laboral-sunat:'+empresaId]);
    const ocupado = await client.query(`SELECT 1 FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND proxima_consulta>now()
     AND (estado IN ('CONSULTANDO','APLICANDO','CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS') OR (tipo=$2 AND periodo=$3))`,[empresaId,tipo,periodo]);
-   if (ocupado.rowCount) return false;
+   if (ocupado.rowCount) return null;
+   const anterior=await client.query(`SELECT estado FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo]);
    await client.query(`INSERT INTO sunat_laboral_sincronizaciones(empresa_id,tipo,periodo,estado,proxima_consulta)
     VALUES($1,$2,$3,'CONSULTANDO',now()+interval '5 minutes') ON CONFLICT(empresa_id,tipo,periodo)
     DO UPDATE SET estado='CONSULTANDO',proxima_consulta=excluded.proxima_consulta`,[empresaId,tipo,periodo]);
-   return true;
+   return anterior.rows[0]?.estado === 'REPORTE_TREGISTRO_NO_DISPONIBLE' ? 'CONTINUAR' : 'RENOVAR';
   });
   if (!disponible) return this.listar(empresaId,tipo,periodo);
   try {
-   const respuesta = await ejecutar({tipo,periodo:periodo.replace('-',''),ruc:c.ruc,usuario,clave});
-   if (respuesta.codigoError) throw new Error(['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
+   const respuesta = await ejecutar({tipo,periodo:periodo.replace('-',''),ruc:c.ruc,usuario,clave,renovarReportes:tipo==='TREGISTRO' && disponible==='RENOVAR'});
+   if (respuesta.codigoError) throw new Error(['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
    if (respuesta.ruc!==c.ruc || respuesta.tipo!==tipo || respuesta.periodo!==periodo.replace('-','')) throw new Error('RESPUESTA_INVALIDA');
    const filas=normalizarLaboral(tipo,respuesta.registros,c.ruc,periodo);
    await db.withTenantAndEmpresa(userId,empresaId,async client=>{
@@ -122,8 +123,9 @@ export const laboralSunatService = {
    });
    return this.listar(empresaId,tipo,periodo);
   } catch(err) {
-   const codigo = err instanceof Error && ['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','RESPUESTA_INVALIDA','RESPUESTA_DUPLICADA','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(err.message) ? err.message : 'CONSULTA_FALLIDA';
-   await db.query(`UPDATE sunat_laboral_sincronizaciones SET estado=$4,proxima_consulta=now()+interval '10 minutes' WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo,codigo]);
+   const codigo = err instanceof Error && ['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','RESPUESTA_INVALIDA','RESPUESTA_DUPLICADA','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(err.message) ? err.message : 'CONSULTA_FALLIDA';
+   await db.query(`UPDATE sunat_laboral_sincronizaciones SET estado=$4,proxima_consulta=now()+CASE WHEN $4='REPORTE_TREGISTRO_NO_DISPONIBLE' THEN interval '1 minute' ELSE interval '10 minutes' END WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo,codigo]);
+   if(codigo==='REPORTE_TREGISTRO_NO_DISPONIBLE') return this.listar(empresaId,tipo,periodo);
    throw new Error(codigo);
   }
  },

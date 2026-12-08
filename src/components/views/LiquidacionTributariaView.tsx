@@ -95,7 +95,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
     return new Date().toISOString().slice(0, 10);
   };
 
-  // Hidratar estado persistido e historial desde PostgreSQL (/api/tributos/pdt621)
+  // Hidratar estado persistido e historial (/api/tributos/pdt621)
   useEffect(() => {
     let cancelado = false;
     const cargarEstadoPersistido = async () => {
@@ -466,7 +466,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
       setEstadoDeclaracion('PRELIQUIDADO');
       setAsientoDeterminacion(String(numeroVoucher));
       success(
-        `Declaración PDT 621 (${periodo} v${data?.version || versionActual}) guardada y preliquidada en PostgreSQL.`,
+        `Declaración PDT 621 (${periodo} v${data?.version || versionActual}) guardada y preliquidada.`,
         'Preliquidación Persistida'
       );
     } catch (err: any) {
@@ -494,7 +494,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
       setFechaPresentacionManual(fechaIso);
       setModalPresentarOpen(false);
       success(
-        `Declaración PDT 621 guardada como PRESENTADA en PostgreSQL (N° Orden ${inputNumeroOrden.trim()}).`,
+        `Declaración PDT 621 guardada como PRESENTADA (N° Orden ${inputNumeroOrden.trim()}).`,
         'Declaración Presentada'
       );
     } catch (err: any) {
@@ -540,7 +540,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
       setAsientoDeterminacion(data?.asientoDeterminacionId || null);
       setNumeroOrdenPresentado('');
       setFechaPresentacionManual('');
-      info(`Declaración Rectificatoria v${nuevaVer} registrada en PostgreSQL.`, 'Rectificatoria');
+      info(`Declaración Rectificatoria v${nuevaVer} registrada.`, 'Rectificatoria');
     } catch (err: any) {
       error(err?.message || 'Error generando rectificatoria PDT 621.', 'Error PDT 621');
     } finally {
@@ -740,7 +740,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
       {/* ========================================================================= */}
       <BarraHerramientasLocal
         titulo={`Declaración Mensual IGV - Renta (PDT 621) — Período ${periodo}`}
-        subtitulo="Estructura formal SUNAT 0621 con casillas oficiales y liquidación automática"
+
         acciones={[
           {
             id: 'btn-preliquidar',

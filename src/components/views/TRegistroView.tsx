@@ -152,7 +152,6 @@ export const TRegistroView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Exportador Independiente de T-Registro (Carga Masiva PVS / SOL)"
-        subtitulo="Generación de estructuras oficiales .ide (Est. 04), .tra (Est. 05), .per (Est. 11) y .est (Est. 17) conforme al Anexo 3 R.M. N° 121-2011-TR"
         acciones={[
           {
             id: 'refrescar-treg',

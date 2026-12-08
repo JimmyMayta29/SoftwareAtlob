@@ -1,13 +1,5 @@
 import React from 'react';
-import { 
-  FolderOpen, 
-  Plus, 
-  Upload, 
-  FileSpreadsheet, 
-  HelpCircle, 
-  CheckCircle2, 
-  AlertCircle 
-} from 'lucide-react';
+import { FolderOpen, Plus, Upload, FileSpreadsheet, HelpCircle, CheckCircle2 } from 'lucide-react';
 
 export interface ChecklistItem {
   titulo: string;
@@ -45,30 +37,23 @@ export const EmptyStateInstructivo: React.FC<EmptyStateInstructivoProps> = ({
   icono
 }) => {
   return (
-    <div className="bg-white rounded-xl border border-black/[0.08] p-8 text-center max-w-2xl mx-auto my-6">
-      <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-black/[0.03] border border-black/[0.06] flex items-center justify-center text-[#6E6E73]">
+    <div className="bg-white rounded-lg border border-black/[0.08] p-4 text-center max-w-xl mx-auto my-4">
+      <div className="w-9 h-9 mx-auto mb-2 rounded-lg bg-black/[0.03] flex items-center justify-center text-[#6E6E73]">
         {icono || <FolderOpen className="w-6 h-6" strokeWidth={1.5} />}
       </div>
 
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/[0.04] text-[#6E6E73] mb-2">
-        <span>Módulo: {moduloNombre}</span>
-      </div>
-
-      <h3 className="text-[16px] font-medium tracking-[-0.01em] text-[#1D1D1F] mb-2">
+      <h3 className="text-[14px] font-medium text-[#1D1D1F] mb-1">
         {titulo}
       </h3>
-      <p className="text-[13px] text-[#6E6E73] max-w-lg mx-auto mb-6 leading-relaxed">
+      <p className="text-[12px] text-[#6E6E73] max-w-lg mx-auto mb-3">
         {descripcion}
       </p>
 
       {/* Checklist de requisitos previos si existe */}
       {checklist.length > 0 && (
-        <div className="mb-6 p-4 bg-[#F7F7F8] border border-black/[0.06] rounded-lg text-left">
-          <p className="text-[11px] font-medium text-[#6E6E73] uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-            Checklist de requisitos previos para {moduloNombre}
-          </p>
-          <ul className="space-y-2 text-[12px] text-[#6E6E73]">
+        <details className="mb-3 p-3 bg-[#F7F7F8] border border-black/[0.06] rounded-md text-left">
+          <summary className="text-[12px] text-[#6E6E73] cursor-pointer">Requisitos de {moduloNombre}</summary>
+          <ul className="mt-2 space-y-2 text-[12px] text-[#6E6E73]">
             {checklist.map((item, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <CheckCircle2 
@@ -87,7 +72,7 @@ export const EmptyStateInstructivo: React.FC<EmptyStateInstructivoProps> = ({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
 
       {/* Botones de acción directa: 1 primario + resto ghost */}

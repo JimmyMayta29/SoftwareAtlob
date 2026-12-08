@@ -1003,7 +1003,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
 
       {/* Modal de Auditoría / Marca de Asiento */}
       {modalMarcaOpen && movimientoParaMarca && (
-        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto border border-black/[0.08] shadow-2xl text-[#1D1D1F]">
             <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md flex items-center justify-between px-5 py-3.5 border-b border-black/[0.08]">
               <div className="flex items-center gap-2">
@@ -1123,7 +1123,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
 
       {/* Modal Voucher Contable Completo (Doble Clic) */}
       {modalVoucherOpen && asientoVoucher && (
-        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="ui-modal-overlay fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] rounded-xl max-w-3xl w-full border border-black/[0.08] shadow-2xl text-[#1D1D1F] flex flex-col max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md flex items-start justify-between px-5 py-3.5 border-b border-black/[0.08]">
               <div>

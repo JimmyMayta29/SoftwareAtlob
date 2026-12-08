@@ -90,7 +90,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cajasChicas', empresaId] });
       setModalApertura(false);
-      success('Fondo fijo de caja chica aperturado en PostgreSQL.');
+      success('Fondo fijo de caja chica aperturado.');
     },
     onError: (err: any) => error(err?.message || 'Error aperturando caja chica.'),
   });
@@ -140,7 +140,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
         tituloModulo="Caja Chica (Fondo Fijo — Cuenta 1021)"
-        subtitulo="Gestión unificada de apertura, rendiciones de gastos y reposición contable sobre PostgreSQL"
+
         acciones={[
           {
             id: 'apertura-cc',

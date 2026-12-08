@@ -584,7 +584,6 @@ export const ConciliacionBancariaV2View: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
         titulo="Conciliación Bancaria"
-        subtitulo="Extracto bancario vs. libros contables"
         onRefrescar={handleRefrescar}
         acciones={[
           {

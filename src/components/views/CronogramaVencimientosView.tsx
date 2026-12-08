@@ -94,7 +94,7 @@ export const CronogramaVencimientosView: React.FC = () => {
       )}
 
       {isLoading ? (
-        <div className="py-8 text-center text-[#6E6E73]">Consultando cronograma desde backend…</div>
+        <div className="py-8 text-center text-[#6E6E73]">Consultando cronograma…</div>
       ) : (
         <TablaDensa
           datos={filas}

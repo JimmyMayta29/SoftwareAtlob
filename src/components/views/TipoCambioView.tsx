@@ -41,7 +41,7 @@ export const TipoCambioView: React.FC = () => {
       await guardarMutation.mutateAsync({ fecha, compra, venta, fuente });
       setModalOpen(false);
       success(
-        `Tipo de cambio del ${fecha} guardado en PostgreSQL (Compra: ${compra.toFixed(3)} / Venta: ${venta.toFixed(3)}).`,
+        `Tipo de cambio del ${fecha} guardado (Compra: ${compra.toFixed(3)} / Venta: ${venta.toFixed(3)}).`,
         'Tipo de Cambio SBS'
       );
     } catch (err: any) {
@@ -55,8 +55,8 @@ export const TipoCambioView: React.FC = () => {
         tituloModulo="Tipo de Cambio Diario SBS / SUNAT (USD - PEN)"
         subtitulo={
           isLoading
-            ? 'Cargando histórico desde PostgreSQL…'
-            : `${tiposCambio.length} registros persistidos en la tabla tipos_cambio`
+            ? 'Cargando histórico…'
+            : `${tiposCambio.length} tipos de cambio registrados`
         }
         onNuevo={() => setModalOpen(true)}
         labelNuevo="Registrar TC del Día"
