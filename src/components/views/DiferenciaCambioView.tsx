@@ -145,7 +145,7 @@ export const DiferenciaCambioView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Ajuste Mensual por Diferencia de Cambio (NIC 21 / Art. 61° LIR)"
+        titulo="Diferencia de cambio"
 
         acciones={[
           {

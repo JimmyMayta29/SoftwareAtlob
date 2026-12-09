@@ -57,7 +57,7 @@ export const ControlCalidadEstudioView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Matriz de Control de Calidad Contable y Tributario del Estudio"
+        titulo="Control de calidad"
 
       />
 

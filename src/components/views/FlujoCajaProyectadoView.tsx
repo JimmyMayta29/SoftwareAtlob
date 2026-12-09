@@ -41,7 +41,7 @@ export const FlujoCajaProyectadoView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Flujo de Caja Proyectado de Tesorería (Horizonte de 4 Semanas)"
+        titulo="Flujo de caja proyectado"
 
       />
 

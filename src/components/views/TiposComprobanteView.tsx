@@ -29,7 +29,7 @@ export const TiposComprobanteView: React.FC = () => {
   return (
     <div className="space-y-2">
       <BarraHerramientasLocal
-        tituloModulo="Tabla 10 SUNAT — Tipos de Comprobante de Pago o Documento"
+        tituloModulo="Tipos de comprobante"
 
       />
 

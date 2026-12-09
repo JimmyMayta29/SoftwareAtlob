@@ -48,9 +48,7 @@ export const ReglasContabilizacionView: React.FC<ReglasContabilizacionViewProps>
             <SlidersHorizontal className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
             Reglas de Contabilización & Destinos Parametrizables
           </h2>
-          <p className="text-[11px] text-[#6E6E73] mt-0.5">
-            Configuración por empresa: define las cuentas predeterminadas y las proporciones de destino a gastos de administración (94) y ventas (95).
-          </p>
+
         </div>
       </div>
 

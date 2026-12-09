@@ -86,7 +86,7 @@ export const CentrosCostoView: React.FC = () => {
   return (
     <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Centros de Costo y Destinos Analíticos (Elemento 9)"
+        tituloModulo="Centros de costo"
         subtitulo={
           isLoading
             ? 'Cargando centros de costo…'

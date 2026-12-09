@@ -43,7 +43,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
   const [acumuladoAlMes, setAcumuladoAlMes] = useState<boolean>(true);
   const [correctorasEnNegativo, setCorrectorasEnNegativo] = useState<boolean>(false);
   const [incluirCierre, setIncluirCierre] = useState<boolean>(true);
-  
+
   // Interruptores de exportación / impresión
   const [incluirFechaImpresion, setIncluirFechaImpresion] = useState<boolean>(true);
   const [incluirUsuario, setIncluirUsuario] = useState<boolean>(true);
@@ -568,9 +568,7 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
                   <Settings2 className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.6} />
                   Mapeo Configurable: Cuenta → Rubro de Función
                 </h3>
-                <p className="text-[11.5px] text-[#6E6E73] mt-0.5">
-                  Establece la asignación para la columna Función con vigencia anual (Ejercicio 2026).
-                </p>
+
               </div>
               <button
                 type="button"

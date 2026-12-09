@@ -191,7 +191,7 @@ export const BoletasPagoView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Emisión de Boletas de Pago de Remuneraciones (D.S. N° 009-2011-TR)"
+        titulo="Boletas de pago"
         derecha={
           <div className="flex items-center gap-2">
             <label className="text-[11.5px] font-medium text-[#6E6E73]">Período:</label>

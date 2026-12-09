@@ -135,7 +135,7 @@ export const CierreAnualView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Cierre Contable Anual (Dinámica PCGE Elemento 8) y Asiento de Apertura"
+        titulo="Cierre anual"
         acciones={[
           {
             id: 'simular-cierre',

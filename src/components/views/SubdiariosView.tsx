@@ -222,9 +222,7 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
               <h3 className="text-[13.5px] font-semibold text-[#1D1D1F] truncate">
                 Seleccionar Libro o Subdiario de Registro
               </h3>
-              <p className="text-[11px] text-[#6E6E73] truncate">
-                Elija el módulo donde registrará operaciones — Período {periodo}
-              </p>
+
             </div>
           </div>
           {subdiarioActual && (
@@ -367,9 +365,7 @@ export const SubdiariosView: React.FC<SubdiariosViewProps> = ({
                 <h2 className="text-[13.5px] font-semibold text-[#1D1D1F] truncate leading-tight">
                   {subdiarioActual.nombre}
                 </h2>
-                <p className="text-[11px] text-[#6E6E73] truncate">
-                  Modo registro exclusivo · {subdiarioActual.tipoOperacion}
-                </p>
+
               </div>
             </>
           ) : (

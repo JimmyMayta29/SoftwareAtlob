@@ -124,7 +124,7 @@ export const ClientesProveedoresView: React.FC = () => {
   return (
     <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Padrón Maestro de Clientes y Proveedores (Anexos)"
+        tituloModulo="Clientes y proveedores"
         subtitulo={
           isLoading
             ? 'Cargando padrón…'

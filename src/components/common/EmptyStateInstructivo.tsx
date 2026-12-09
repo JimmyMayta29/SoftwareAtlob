@@ -1,5 +1,5 @@
 import React from 'react';
-import { FolderOpen, Plus, Upload, FileSpreadsheet, HelpCircle, CheckCircle2 } from 'lucide-react';
+import { FolderOpen, Plus, Upload, FileSpreadsheet, HelpCircle } from 'lucide-react';
 
 export interface ChecklistItem {
   titulo: string;
@@ -45,35 +45,13 @@ export const EmptyStateInstructivo: React.FC<EmptyStateInstructivoProps> = ({
       <h3 className="text-[14px] font-medium text-[#1D1D1F] mb-1">
         {titulo}
       </h3>
-      <p className="text-[12px] text-[#6E6E73] max-w-lg mx-auto mb-3">
-        {descripcion}
-      </p>
-
-      {/* Checklist de requisitos previos si existe */}
-      {checklist.length > 0 && (
-        <details className="mb-3 p-3 bg-[#F7F7F8] border border-black/[0.06] rounded-md text-left">
-          <summary className="text-[12px] text-[#6E6E73] cursor-pointer">Requisitos de {moduloNombre}</summary>
-          <ul className="mt-2 space-y-2 text-[12px] text-[#6E6E73]">
-            {checklist.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <CheckCircle2 
-                  className={`w-4 h-4 mt-0.5 shrink-0 ${
-                    item.cumplido ? 'text-emerald-600' : 'text-black/20'
-                  }`} 
-                />
-                <div>
-                  <span className={`font-medium ${item.cumplido ? 'text-[#1D1D1F] line-through opacity-70' : 'text-[#1D1D1F]'}`}>
-                    {item.titulo}
-                  </span>
-                  {item.descripcion && (
-                    <p className="text-[11.5px] text-[#6E6E73] mt-0.5">{item.descripcion}</p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <details className="mb-3 text-left text-[12px] text-[#6E6E73]">
+        <summary className="cursor-pointer text-center">Ayuda</summary>
+        <p className="mt-2">{descripcion}</p>
+        {checklist.length > 0 && <ul className="mt-2 space-y-1">
+          {checklist.map((item,idx)=><li key={idx}>{item.titulo}{item.descripcion && `: ${item.descripcion}`}</li>)}
+        </ul>}
+      </details>
 
       {/* Botones de acción directa: 1 primario + resto ghost */}
       <div className="flex flex-wrap items-center justify-center gap-2.5">

@@ -24,7 +24,7 @@ export const BancosView: React.FC = () => {
   return (
     <div className="space-y-2">
       <BarraHerramientasLocal
-        tituloModulo="Tabla 03 SUNAT — Entidades Financieras y Bancarias"
+        tituloModulo="Bancos"
 
       />
 

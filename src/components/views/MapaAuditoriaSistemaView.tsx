@@ -151,9 +151,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
                   {mapa?.sistema.estadoMotorDatos || 'MOTOR ACTIVO'}
                 </span>
               </div>
-              <p className="text-[11px] text-[#6E6E73] mt-0.5">
-                Dossier técnico para auditoría externa: topología de módulos, diccionario de datos, reglas tributarias SUNAT y verificación de integridad criptográfica.
-              </p>
+
             </div>
           </div>
         </div>
@@ -278,7 +276,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
             <div className="p-3 border-b border-black/[0.08] bg-[#FFFFFF] flex items-center justify-between">
               <div>
                 <h3 className="text-[12px] font-bold text-[#1D1D1F]">Módulos Funcionales y Rutas del Sistema</h3>
-                <p className="text-[11px] text-[#6E6E73]">Mapeo entre interfaz de usuario, endpoints de API REST y tablas de base de datos afectadas.</p>
+
               </div>
               <span className="text-[10.5px] font-bold text-[#1D1D1F] bg-[#FFFFFF] px-2 py-0.5 rounded-md border border-black/[0.10] tabular-nums">
                 {mapa?.topologiaModulos.length || 8} Módulos Registrados
@@ -456,7 +454,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
               <FileCheck2 className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
               <div>
                 <h3 className="text-[12px] font-bold text-[#1D1D1F]">Impuesto General a las Ventas (IGV) & Crédito Fiscal</h3>
-                <p className="text-[11px] text-[#6E6E73]">Reglas de cálculo conforme al TUO de la Ley del IGV (Decreto Supremo Nº 055-99-EF)</p>
+
               </div>
             </div>
 
@@ -493,7 +491,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           {/* Regímenes de Renta */}
           <div className="bg-[#FFFFFF] border border-black/[0.10] rounded-md p-4 space-y-3">
             <h3 className="text-[12px] font-bold text-[#1D1D1F] border-b border-black/[0.08] pb-2">Regímenes Tributarios del Impuesto a la Renta</h3>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="p-3 bg-[#FFFFFF] rounded-md border border-black/[0.10] space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -638,7 +636,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           {/* Hallazgos y Observaciones */}
           <div className="bg-[#FFFFFF] border border-black/[0.10] rounded-md p-3 space-y-3">
             <h3 className="text-[12px] font-bold text-[#1D1D1F] border-b border-black/[0.08] pb-1.5">Detalle de Hallazgos y Alertas de Auditoría</h3>
-            
+
             {diagnostico?.hallazgosCriticos && diagnostico.hallazgosCriticos.length > 0 && (
               <div className="p-3 bg-[#FFFFFF] border border-[#B91C1C] rounded-md space-y-1.5">
                 <span className="text-[11px] font-bold text-[#B91C1C] flex items-center gap-1.5">
@@ -682,7 +680,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           <div className="bg-[#FFFFFF] border border-black/[0.10] rounded-md overflow-hidden">
             <div className="p-3 border-b border-black/[0.08] bg-[#FFFFFF]">
               <h3 className="text-[12px] font-bold text-[#1D1D1F]">Matriz de Roles y Permisos (RBAC)</h3>
-              <p className="text-[11px] text-[#6E6E73]">Control granular de operaciones por perfil en cada empresa cliente.</p>
+
             </div>
 
             <div className="overflow-x-auto">
@@ -726,7 +724,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
               <Lock className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
               <div>
                 <h3 className="text-[12px] font-bold text-[#1D1D1F]">Cadena de Auditoría Inmutable (SHA-256 Hash Chaining)</h3>
-                <p className="text-[11px] text-[#6E6E73]">Mecanismo de no repudio criptográfico para cumplimiento de la Ley 29733 y normas contables</p>
+
               </div>
             </div>
 
@@ -751,9 +749,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
               <h3 className="text-[13px] font-semibold text-[#1D1D1F]">
                 Libro de Auditoría Inmutable (Trazabilidad Dual SHA-256)
               </h3>
-              <p className="text-[11px] text-[#6E6E73]">
-                Registro cronológico de eventos operativos y cadena criptográfica SHA-256 con usuario, tabla, acción, IP y detalle de cambios.
-              </p>
+
             </div>
             <div className="flex items-center gap-2">
               {(['TODOS', 'ENCADENADA', 'OPERATIVA'] as FiltroOrigenAuditoria[]).map((orig) => (
@@ -905,7 +901,7 @@ export const MapaAuditoriaSistemaView: React.FC<MapaAuditoriaSistemaViewProps> =
           <div className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
             <div>
               <h3 className="text-[12px] font-bold text-[#1D1D1F]">Dossier Técnico Estructurado para Auditores</h3>
-              <p className="text-[11px] text-[#6E6E73]">Documento unificado listo para revisión técnica, auditoría contable y cumplimiento fiscal.</p>
+
             </div>
 
             <div className="flex items-center gap-1.5">

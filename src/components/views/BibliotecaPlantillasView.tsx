@@ -59,7 +59,7 @@ export const BibliotecaPlantillasView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Biblioteca de Plantillas de Contabilización Automática del Estudio"
+        titulo="Plantillas contables"
 
       />
 

@@ -193,7 +193,7 @@ export const SireAjustesReemplazoView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
-        titulo="SIRE — Matriz Oficial de 13 Anexos (RVIE 2–5 y RCE 8–13) y Ajustes Posteriores"
+        titulo="Ajustes SIRE"
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
       />
 

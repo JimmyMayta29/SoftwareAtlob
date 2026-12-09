@@ -366,9 +366,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             <Landmark className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
             Registro de Caja y Bancos — Subdiario {codigoSubdiarioActivo}
           </h2>
-          <p className="text-[12px] text-[#6E6E73] mt-0.5">
-            Seleccione la cuenta financiera y registre la operación. Para consultas y exportación use Reportes › Libro Caja y Bancos; para conciliación use Tesorería › Conciliación bancaria.
-          </p>
+
         </div>
       )}
 

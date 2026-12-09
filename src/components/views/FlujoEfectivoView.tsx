@@ -74,7 +74,7 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Estado de Flujos de Efectivo (NIC 7 / Formato 3.18 SUNAT)"
+        titulo="Estado de Flujos de Efectivo"
 
         acciones={[
           {

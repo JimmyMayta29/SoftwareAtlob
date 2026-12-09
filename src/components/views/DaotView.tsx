@@ -114,7 +114,7 @@ export const DaotView: React.FC = () => {
   return (
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Declaración Anual de Operaciones con Terceros (DAOT — PDT 3500)"
+        tituloModulo="DAOT"
         subtitulo={
           daot
             ? `Ejercicio ${daot.anio} · UIT S/ ${daot.uitAnual.toFixed(2)} · Umbral 2 UIT: S/ ${daot.umbral2Uit.toFixed(2)}`

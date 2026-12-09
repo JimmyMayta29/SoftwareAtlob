@@ -235,7 +235,7 @@ export const EmitirComprobanteView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Emisión de Factura y Boleta de Venta Electrónica (Estándar UBL 2.1)"
+        titulo="Emitir comprobante"
         acciones={[
           {
             id: 'agregar-item',

@@ -448,9 +448,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
               <FileSpreadsheet className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
               Reportes y Verificación de Registros
             </h2>
-            <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Audite registros por mes, acumulado anual o rango exacto de fechas y genere reportes oficiales en PDF o Excel.
-            </p>
+
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

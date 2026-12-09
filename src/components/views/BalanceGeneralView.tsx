@@ -126,7 +126,7 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Estado de Situación Financiera (NIC 1 / Formato 3.1 SUNAT)"
+        titulo="Estado de Situación Financiera"
 
         acciones={[
           {

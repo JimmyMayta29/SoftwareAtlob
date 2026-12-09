@@ -129,9 +129,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
           <Settings2 className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
           <div>
             <h1 className="font-bold text-[#1D1D1F] text-[14px] tracking-tight">Administración de Subdiarios Contables</h1>
-            <p className="text-[11px] text-[#6E6E73]">
-              Catálogo oficial de libros auxiliares y subdiarios de la empresa conforme a normativa
-            </p>
+
           </div>
         </div>
 

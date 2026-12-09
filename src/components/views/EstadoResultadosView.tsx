@@ -76,7 +76,7 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Estado de Resultados Integrales (NIC 1 / Formato 3.20 SUNAT)"
+        titulo="Estado de Resultados"
 
         acciones={[
           {

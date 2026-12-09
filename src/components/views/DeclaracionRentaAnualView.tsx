@@ -87,7 +87,7 @@ export const DeclaracionRentaAnualView: React.FC = () => {
   return (
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Declaración Jurada Anual del Impuesto a la Renta (3ra Categoría)"
+        tituloModulo="Renta anual"
 
         acciones={[
           {

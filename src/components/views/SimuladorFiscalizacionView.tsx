@@ -94,7 +94,7 @@ export const SimuladorFiscalizacionView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Simulador de Fiscalización Preventiva (Cruces Electrónicos SUNAT)"
+        titulo="Revisión tributaria"
 
         acciones={[
           {

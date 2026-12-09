@@ -10,6 +10,9 @@ export const seleccionarDescargaTRegistro = `(() => {
   if (t.includes('descarga de informacion del prestador') || t.includes('descarga de informacion de prestadores')) return true;
   if (!/^consultas(?:,| y)? reportes(?: y descargas)?$/.test(t)) return false;
   for (let p=el.parentElement;p && p!==document.body;p=p.parentElement) {
+   const etiqueta=norm(p.previousElementSibling?.textContent);
+   if (etiqueta.length<160 && /^registro de trabaj/.test(etiqueta)) return !etiqueta.includes('del hogar');
+   if (etiqueta.length<160 && /^registro (?:de (?:derechohabientes|pensionistas)|del empleador)/.test(etiqueta)) return false;
    const contexto=norm(p.textContent);
    if (contexto.length<2500 && (/^registro de trabaj/.test(contexto) && !contexto.includes('del hogar'))) return true;
   }

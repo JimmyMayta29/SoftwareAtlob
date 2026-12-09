@@ -143,12 +143,9 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
         <div>
           <h2 className="text-[15px] font-semibold flex items-center gap-2">
             <Layers className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
-            Consolidación Mensual de Inventarios y Costo de Ventas
+            Consolidación mensual
           </h2>
-          <p className="text-[12px] text-[#6E6E73] mt-0.5">
-            Conectado al motor backend <span className="font-mono">/api/consolidacion</span> — Período {periodo} · Método{' '}
-            <strong className="text-[#1D1D1F]">{metodoInventario}</strong>
-          </p>
+          <p className="text-[12px] text-[#6E6E73] mt-0.5">Método: {metodoInventario}</p>
         </div>
 
         <div className="flex items-center gap-2">

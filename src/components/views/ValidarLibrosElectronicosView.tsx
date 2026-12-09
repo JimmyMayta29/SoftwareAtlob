@@ -88,7 +88,7 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
   return (
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Validador de Estructura TXT — Libros Electrónicos PLE 5.2"
+        tituloModulo="Validar libros electrónicos"
 
         acciones={[
           {

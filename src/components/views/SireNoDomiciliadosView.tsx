@@ -251,7 +251,7 @@ export const SireNoDomiciliadosView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F]">
       <BarraHerramientasLocal
-        titulo="SIRE RCE — Compras a Sujetos No Domiciliados (Anexo 9 — Libro 080500)"
+        titulo="Compras a no domiciliados"
         acciones={[
           { id: 'nuevo', label: 'Nuevo No Domiciliado', icono: Plus, primario: true, onClick: abrirNuevo },
           { id: 'zip', label: 'Exportar .ZIP (080500)', icono: Download, onClick: () => generarAnexo9('ZIP', false) },

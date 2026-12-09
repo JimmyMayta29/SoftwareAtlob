@@ -138,7 +138,7 @@ export const SirePropuestaComprasView: React.FC = () => {
         className="hidden"
       />
       <BarraHerramientasLocal
-        titulo="SIRE — Propuesta RCE (Anexo 8) y Reemplazo Oficial (Anexo 11 — 080400)"
+        titulo="Propuesta de compras"
 
         acciones={[
           {

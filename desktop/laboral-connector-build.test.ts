@@ -19,6 +19,16 @@ const raizAjena={textContent:'T-Registro Registro de derechohabientes Consultas 
 const reporteAjeno={textContent:'Consultas y reportes',parentElement:raizAjena,click:()=>{throw Error('No debe abrir reportes de otra categoría');}};
 assert.equal(vm.runInNewContext(seleccionarDescargaTRegistro,{document:{querySelectorAll:()=>[reporteAjeno,raizAjena]}}),false,'La raíz T-Registro no acredita que la opción pertenezca a trabajadores');
 let pedidos=0,descargas=0;
+for(const categoria of ['Registro de Trabaj., Pension., Pers. en forma','Registro de Derechohabientes','Registro del Empleador','Registro de Trabajadores del hogar']) {
+ let clics=0;
+ const raiz={textContent:'Registro de DerechohabientesRegistroCarga MasivaConsultas y reportes Registro del EmpleadorRegistro Registro de Trabaj., Pension., Pers. en formaRegistro individualCarga masivaConsultas y reportes',parentElement:null};
+ const grupo={textContent:'Registro individualCarga masivaConsultas y reportes',parentElement:raiz,previousElementSibling:{textContent:categoria}};
+ const item={textContent:'Consultas y reportes',parentElement:grupo,previousElementSibling:{textContent:'Carga masiva'},click:()=>clics++};
+ const hoja={textContent:'Consultas y reportes',parentElement:item,click:()=>clics++};
+ const esperado=categoria.startsWith('Registro de Trabaj.');
+ assert.equal(vm.runInNewContext(seleccionarDescargaTRegistro,{document:{querySelectorAll:()=>[hoja]}}),esperado);
+ assert.equal(clics,esperado?1:0,'El menú real usa la etiqueta de categoría como hermano anterior de la lista');
+}
 const fila=(textContent:string,ticket=1)=>({textContent,querySelector:()=>({textContent:String(ticket)})});
 const registrar={textContent:'Registrar pedido',getAttribute:()=>'',getClientRects:()=>[{}],closest:()=>null,click:()=>pedidos++};
 const selector={value:'',getClientRects:()=>[{}],dispatchEvent:()=>{},options:[{textContent:'TR3: Datos de identificación (IDE)',value:'3'},{textContent:'TR5: Datos laborales del trabajador (TRA)',value:'5'},{textContent:'TR6: Datos de seguridad social y adicionales (SSA)',value:'6'}]};

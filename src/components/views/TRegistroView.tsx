@@ -151,7 +151,7 @@ export const TRegistroView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Exportador Independiente de T-Registro (Carga Masiva PVS / SOL)"
+        titulo="Exportar T-Registro"
         acciones={[
           {
             id: 'refrescar-treg',

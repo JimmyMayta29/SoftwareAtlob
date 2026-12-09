@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { SincronizacionLaboralSunat, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
+import { useSincronizacionLaboralSunat, BotonSincronizarSunat, PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
 import { 
   FileText, 
   Plus, 
@@ -30,6 +30,7 @@ import { useToast } from '../../context/ToastContext';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { PestanasTexto } from '../ui/PestanasTexto';
+import { unirHonorarios, puedeRegistrarHonorario } from '../planillas/registrosLaborales';
 
 interface HonorariosViewProps {
   honorarios?: ReciboHonorario[];
@@ -52,6 +53,8 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 }) => {
   const { success, error } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
+  const [pagina,setPagina]=useState(0);
+  useEffect(()=>setPagina(0),[empresa.id,periodo,searchTerm]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalAnular, setModalAnular] = useState<{ open: boolean; id: string; motivo: string }>({
     open: false,
@@ -62,6 +65,8 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   // Queries
   const { data: apiHonorarios = [], isLoading, isError: errorHonorarios } = useHonorarios(empresa.id);
   const { data: anexos = [] } = useAnexosList(empresa.id);
+
+  const sincronizacion=useSincronizacionLaboralSunat(empresa.id,'HONORARIOS',periodo);
 
   // Mutations
   const regHonorarioMutation = useRegistrarHonorario(empresa.id);
@@ -79,7 +84,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const [moneda,setMoneda]=useState<'PEN'|'USD'>('PEN');
   const [tipoCambio,setTipoCambio]=useState(1);
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
-  useEffect(()=>{setRevisionSunat(null);setMontoTotal(0);setNumero('');setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
+  useEffect(()=>{if(soloResumen)setActiveSubTab('lista');setRevisionSunat(null);setMontoTotal(0);setNumero('');setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
   const [cuentaGasto, setCuentaGasto] = useState('63211');
   const [pctAdmin, setPctAdmin] = useState<number>(60);
   const [pctVentas, setPctVentas] = useState<number>(40);
@@ -204,7 +209,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     };
   }, [montoTotal, suspensionCuarta, cuentaGasto, pctAdmin, pctVentas,moneda,tipoCambio]);
 
-  const items = apiHonorarios.filter(h=>h.fechaEmision.startsWith(periodo));
+  const items = unirHonorarios(apiHonorarios.filter(h=>h.fechaEmision.startsWith(periodo)),sincronizacion.registros,empresa.id);
 
   const filtered = items.filter(h => 
     (h.proveedorNombre || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -212,9 +217,11 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     `${h.serie}-${h.numero}`.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const totalBruto = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.importeBruto * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
-  const totalRetenciones = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.retencion * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
-  const totalNeto = filtered.reduce((a, b) => a + (b.estado !== 'ANULADO' ? b.netoPagar * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
+  const paginaActual=Math.min(pagina,Math.max(0,Math.ceil(filtered.length/50)-1));
+
+  const totalBruto = filtered.reduce((a, b) => a + (!b.descargaSunat && b.estado !== 'ANULADO' ? b.importeBruto * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
+  const totalRetenciones = filtered.reduce((a, b) => a + (!b.descargaSunat && b.estado !== 'ANULADO' ? b.retencion * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
+  const totalNeto = filtered.reduce((a, b) => a + (!b.descargaSunat && b.estado !== 'ANULADO' ? b.netoPagar * (b.moneda==='USD'?b.tipoCambio:1) : 0), 0);
 
   const handleCrear = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -251,6 +258,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
       setIsModalOpen(false);
       setRevisionSunat(null);
+      setActiveSubTab('lista');
       setNumero('');
       setMontoTotal(0);
       setGlosa('');
@@ -277,39 +285,36 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     }
   };
 
-  return (
-    <div className="space-y-4 bg-[#FFFFFF] text-[#1D1D1F]">
-      <SincronizacionLaboralSunat empresaId={empresa.id} tipo="HONORARIOS" periodo={periodo} onRevisar={soloResumen ? undefined : r=>{
+  const revisarDesdeSunat = (r:RegistroLaboralSunat) => {
         const d=r.datos;setRevisionSunat(r);setActiveSubTab('digitacion');setSerie(d.serie);setNumero(d.numero);
         setFechaEmision(d.fecha_emision);setFechaPago('');setMontoTotal(d.renta_bruta);setMoneda(d.moneda);setTipoCambio(d.moneda==='PEN'?1:0);
         setGlosa(d.descripcion);setSuspensionCuarta(false);setNumResolucion('');
         setProveedorId(anexos.find((a:any)=>a.numeroDocumento===d.nro_doc_emisor)?.id || '');
-      }}/>
+  };
+
+  return (
+    <div className="space-y-4 bg-[#FFFFFF] text-[#1D1D1F]">
       {revisionSunat && <div className="p-3 border border-black/10 rounded-md text-[12px] space-y-2">
-        <p>Revisión de SUNAT: {revisionSunat.datos.razon_emisor} · RUC {revisionSunat.datos.nro_doc_emisor}. Retención informada: {revisionSunat.datos.moneda} {revisionSunat.datos.impuesto_renta.toFixed(2)}. Confirme prestador, cuenta de gasto y suspensión antes de registrar y contabilizar.</p>
+        <p>Revisión de SUNAT: {revisionSunat.datos.razon_emisor} · RUC {revisionSunat.datos.nro_doc_emisor}. Retención informada: {revisionSunat.datos.moneda} {revisionSunat.datos.impuesto_renta.toFixed(2)}. </p>
         <label>Moneda: {moneda}{moneda==='USD' && <> · Tipo de cambio S/ <input aria-label="Tipo de cambio del honorario" type="number" min="0.001" step="0.001" value={tipoCambio || ''} onChange={e=>setTipoCambio(Number(e.target.value))} className="border border-black/10 rounded px-2 py-1 w-24"/></>}</label>
-        <button type="button" className="ml-4 underline" onClick={()=>{setRevisionSunat(null);setNumero('');setMontoTotal(0);setMoneda('PEN');setTipoCambio(1);}}>Volver a digitación manual</button>
+        <button type="button" className="ml-4 underline" onClick={()=>{setRevisionSunat(null);setActiveSubTab('lista');setNumero('');setMontoTotal(0);setMoneda('PEN');setTipoCambio(1);}}>Volver a recibos</button>
       </div>}
       {errorHonorarios && <p role="alert" className="text-[12px] text-red-700">No se pudo consultar el registro contable. Revise la conexión antes de confirmar los totales.</p>}
+      {sincronizacion.mensaje && <p role="alert" className="text-[12px] text-amber-800">{sincronizacion.mensaje}</p>}
       {/* Top Header & Sub-tabs Switcher */}
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2 tracking-[-0.01em]">
               <FileText className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
-              {soloResumen
-                ? 'Resumen de 4ta Categoría — Recibos por Honorarios (PLAME)'
-                : 'Subdiario 06: Recibos por Honorarios Electrónicos (4ta Categoría)'}
+              Recibos por honorarios
             </h2>
-            <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              {soloResumen
-                ? 'Vista de verificación laboral y tributaria (retenciones 8% y suspensiones). El registro de nuevos recibos se realiza en Contabilidad › Registro por subdiario (Subdiario 06).'
-                : 'Registro de honorarios con cálculo automático de retención 8%, destinos PCGE y comprobantes electrónicos SUNAT.'}
-            </p>
+
           </div>
+          <BotonSincronizarSunat sincronizacion={sincronizacion}/>
         </div>
 
-      {!soloRegistro && !soloResumen && (
+      {!soloResumen && (
         <PestanasTexto
           ariaLabel="Secciones de Recibos por Honorarios"
           activa={activeSubTab}
@@ -330,7 +335,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       </div>
 
       {/* MODO 1: DIGITACIÓN RÁPIDA (DUAL PANEL CON PREVISUALIZACIÓN PCGE) */}
-      {!soloResumen && (soloRegistro || activeSubTab === 'digitacion') && (
+      {activeSubTab === 'digitacion' && (!soloResumen || revisionSunat) && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Columna Izquierda: Formulario de RH */}
           <div className="lg:col-span-7 bg-[#FFFFFF] rounded-lg border border-black/[0.08] p-4 space-y-4">
@@ -341,9 +346,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   <h3 className="text-[12.5px] font-medium text-[#1D1D1F]">
                     Digitación de Recibo por Honorarios Electrónico (Tipo 02)
                   </h3>
-                  <p className="text-[11.5px] text-[#6E6E73]">
-                    Provisión del servicio, retención 8% y asiento automático de destino
-                  </p>
+
                 </div>
               </div>
               <span className="text-[10.5px] font-mono font-medium px-2 py-0.5 rounded-md bg-black/[0.03] text-[#1D1D1F] border border-black/[0.08]">
@@ -608,6 +611,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   )}
                 </table>
               </div>
+            <PaginacionLaboral total={filtered.length} pagina={paginaActual} onChange={setPagina}/>
 
               {/* Estado de Partida Doble */}
               <AvisoBanner
@@ -630,7 +634,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleCrear()}
-                disabled={!previsualizacion.cuadrado || previsualizacion.lineas.length === 0}
+                disabled={!previsualizacion.cuadrado || previsualizacion.lineas.length === 0 || regHonorarioMutation.isPending || errorHonorarios || isLoading}
                 className="w-full bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <FileCheck className="w-3.5 h-3.5" />
@@ -655,7 +659,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       )}
 
       {/* MODO 2: LISTA DE HONORARIOS Y REPORTES */}
-      {!soloRegistro && (soloResumen || activeSubTab === 'lista') && (
+      {((soloResumen && !revisionSunat) || activeSubTab === 'lista') && (
         <div className="space-y-4">
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -664,7 +668,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <div className="text-lg font-semibold text-[#1D1D1F] font-mono tabular-nums mt-1">
                 S/ {totalBruto.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-[#6E6E73]">{filtered.length} comprobantes</span>
+              <span className="text-[11px] text-[#6E6E73]">Registrados</span>
             </div>
 
             <div className="p-4 bg-[#FFFFFF] rounded-lg border border-black/[0.08]">
@@ -672,7 +676,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <div className="text-lg font-semibold text-[#1D1D1F] font-mono tabular-nums mt-1">
                 S/ {totalRetenciones.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-[#6E6E73]">Cuenta contable 40172</span>
+
             </div>
 
             <div className="p-4 bg-[#FFFFFF] rounded-lg border border-black/[0.08]">
@@ -680,7 +684,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <div className="text-lg font-semibold text-[#1D1D1F] font-mono tabular-nums mt-1">
                 S/ {totalNeto.toLocaleString('es-PE', { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-[#6E6E73]">Genera CxP en cartera</span>
+
             </div>
           </div>
 
@@ -726,7 +730,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    filtered.map(h => {
+                    filtered.slice(paginaActual*50,paginaActual*50+50).map(h => {
                       const isAnulado = h.estado === 'ANULADO';
                       return (
                         <tr
@@ -770,7 +774,9 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                             </span>
                           </td>
                           <td className="py-2.5 px-3 text-center">
-                            {!isAnulado && (
+                            {h.descargaSunat ? (
+                              <button type="button" disabled={!puedeRegistrarHonorario(h.descargaSunat) || errorHonorarios || isLoading} onClick={()=>revisarDesdeSunat(h.descargaSunat!)} className="py-2 px-3 border border-black/10 rounded-md text-[11.5px] hover:bg-black/[0.04] disabled:opacity-40 whitespace-nowrap">Agregar y contabilizar</button>
+                            ) : !isAnulado && (
                               <button
                                 type="button"
                                 onClick={() => handleSolicitarAnular(h.id)}
@@ -788,7 +794,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 {filtered.length > 0 && (
                   <tfoot className="bg-black/[0.02] font-medium text-[11.5px] text-[#1D1D1F]">
                     <tr className="border-t border-black/[0.10]">
-                      <td colSpan={5} className="py-2.5 px-3">Totales ({filtered.length} recibos)</td>
+                      <td colSpan={5} className="py-2.5 px-3">Total registrado</td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                         S/ {totalBruto.toFixed(2)}
                       </td>

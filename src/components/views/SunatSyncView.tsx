@@ -113,9 +113,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
             <KeyRound className="w-5 h-5 text-[#1D1D1F]" />
             Integración SUNAT, XML UBL y Libros Electrónicos (PLE)
           </h2>
-          <p className="text-[11px] text-[#6E6E73] mt-0.5">
-            Gestión criptográfica de credenciales SOL (AES-256-GCM), validador seguro anti-XXE y generación oficial PLE 5.2.
-          </p>
+
         </div>
 
         {/* State Banner */}
@@ -214,9 +212,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
                   <Info className="w-4 h-4 text-[#1D1D1F]" />
                   Política de Seguridad Estricta
                 </div>
-                <p className="text-[11px] text-[#6E6E73]">
-                  Las credenciales nunca viajan en claro al navegador en las respuestas GET. Toda comunicación externa se realiza exclusivamente desde el backend en segundo plano con límites de tasa.
-                </p>
+
               </div>
             </div>
           </div>
@@ -231,9 +227,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
               <UploadCloud className="w-4 h-4 text-[#1D1D1F]" />
               Importación Individual y Masiva de Comprobantes XML UBL 2.1 & CDR
             </h3>
-            <p className="text-[11px] text-[#6E6E73]">
-              Procesador protegido contra ataques XXE (entidades externas deshabilitadas), archivos sobredimensionados y bombas ZIP.
-            </p>
+
 
             <label className="flex flex-col items-center justify-center p-6 border border-dashed border-black/[0.10] hover:bg-black/[0.04] rounded-md bg-[#FFFFFF] cursor-pointer transition">
               <FileCode className="w-8 h-8 text-[#1D1D1F] mb-2" />
@@ -324,9 +318,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
                   <FileText className="w-4 h-4 text-[#1D1D1F]" />
                   Generador de Libros Electrónicos PLE 5.2 (SUNAT)
                 </h3>
-                <p className="text-[11px] text-[#6E6E73] mt-0.5">
-                  Generación oficial a partir de asientos y registros contabilizados con validación de semáforo previo.
-                </p>
+
               </div>
 
               <div className="flex items-center gap-2">

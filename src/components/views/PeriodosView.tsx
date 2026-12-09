@@ -101,9 +101,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
             <Calendar className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
             Control de Períodos Contables & Cierres Mensuales
           </h2>
-          <p className="text-[11px] text-[#6E6E73] mt-0.5">
-            Gestión inmutable del estado contable (ABIERTO / CERRADO). Los períodos cerrados bloquean cualquier adición o modificación de asientos.
-          </p>
+
         </div>
 
         <div className="flex items-center gap-1.5">

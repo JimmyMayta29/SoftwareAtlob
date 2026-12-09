@@ -25,7 +25,7 @@ export const UnidadesMedidaView: React.FC = () => {
   return (
     <div className="space-y-2">
       <BarraHerramientasLocal
-        tituloModulo="Tabla 06 SUNAT / UNECE Rec 20 — Unidades de Medida"
+        tituloModulo="Unidades de medida"
 
       />
 

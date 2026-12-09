@@ -581,9 +581,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               <FileSpreadsheet className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
               Registro de Compras (RCE)
             </h2>
-            <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Captura de comprobantes con contabilización automática PCGE e importación masiva de registros.
-            </p>
+
           </div>
           {registradosSesion > 0 && (
             <span className="text-[11.5px] text-emerald-800 bg-emerald-500/[0.08] px-2.5 py-1 rounded-md font-medium tabular-nums self-start sm:self-auto">
@@ -620,9 +618,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     Asistente de Registro Completo de Compras
                   </h3>
                 </div>
-                <p className="text-[11.5px] text-[#6E6E73] mt-0.5">
-                  Registro detallado con bases gravadas (destinos 1, 2, 3), exoneradas, ISC, ICBPER, SPOT, percepciones, retenciones y centros de costo.
-                </p>
+
               </div>
 
               <BotonAyudaAtajos
@@ -1601,9 +1597,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               {loadingPreview && <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73] animate-spin" />}
             </div>
 
-            <p className="text-[11.5px] text-[#6E6E73]">
-              Generado en tiempo real según las cuentas, bases tributarias, SPOT y percepciones configuradas.
-            </p>
+
 
             {previewAsiento ? (
               <div className="space-y-3">

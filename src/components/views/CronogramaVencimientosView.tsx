@@ -63,7 +63,7 @@ export const CronogramaVencimientosView: React.FC = () => {
   return (
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Cronograma Oficial de Vencimientos SUNAT (PDT 621 / PLAME / SIRE)"
+        tituloModulo="Vencimientos"
         subtitulo={`Empresa RUC ${rucEmpresa} (Último dígito: ${digitoActivo}) · Período ${periodoConsulta}`}
         acciones={[
           {

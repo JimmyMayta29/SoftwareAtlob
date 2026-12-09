@@ -394,13 +394,9 @@ export const LibroCajaBancosReporteView: React.FC<LibroCajaBancosReporteViewProp
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.08]">
         <div>
           <h1 className="text-base font-semibold text-slate-900 tracking-tight">
-            Libro Caja y Bancos — Reportes Oficiales (Formatos 1.1 y 1.2)
+            Libro Caja y Bancos
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Emisión y verificación oficial en PDF, XLSX y TXT (PLE). El registro de movimientos se realiza en{' '}
-            <span className="font-medium text-slate-700">Contabilidad › Registro por subdiario</span> y la conciliación en{' '}
-            <span className="font-medium text-slate-700">Tesorería › Conciliación bancaria</span>.
-          </p>
+
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

@@ -262,9 +262,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                 Mayor Analítico y Cartera
               </span>
             </div>
-            <p className="text-[12px] text-[#6E6E73] mt-0.5">
-              Inspección analítica por anexo y comprobante, antigüedad de saldos, evolución de 12 meses, cuentas de control y auditoría.
-            </p>
+
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -720,9 +718,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                 <h2 className="text-[13px] font-semibold text-[#1D1D1F]">
                   Evolución Mensual y Comparativo Anual de Cuenta ({anioActual})
                 </h2>
-                <p className="text-[12px] text-[#6E6E73] mt-0.5">
-                  Comportamiento mes a mes de cargos, abonos y variación porcentual respecto al mes anterior.
-                </p>
+
               </div>
 
               <div className="flex items-center gap-2">
@@ -874,9 +870,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
               <h2 className="text-[13px] font-semibold text-[#1D1D1F] mb-0.5">
                 Conciliación Automática entre Cuentas de Balance y Módulos Auxiliares
               </h2>
-              <p className="text-[12px] text-[#6E6E73]">
-                Verificación cruzada instantánea entre saldos del Libro Mayor y registros tributarios u operativos.
-              </p>
+
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -956,9 +950,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                 <h2 className="text-[13px] font-semibold text-[#1D1D1F] mb-0.5">
                   Alertas Preventivas de Auditoría y Consistencia Contable
                 </h2>
-                <p className="text-[12px] text-[#6E6E73]">
-                  Detección de cuentas con saldo contra su naturaleza, sobregiros en cuentas 104, falta de sustento y duplicados.
-                </p>
+
               </div>
               <button
                 type="button"

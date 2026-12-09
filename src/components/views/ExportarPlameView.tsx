@@ -215,7 +215,7 @@ export const ExportarPlameView: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
-        titulo="Exportador Oficial de Archivos PDT PLAME (Formulario Virtual 0601)"
+        titulo="Exportar PLAME"
         derecha={
           <div className="flex items-center gap-2">
             <label className="text-[11px] font-bold text-[#1D1D1F]">Período:</label>

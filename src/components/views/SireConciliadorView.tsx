@@ -799,9 +799,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               <Sparkles className="w-5 h-5 text-[#1D1D1F]" />
               Motor de Clasificación y Reglas Automáticas por Proveedor
             </h3>
-            <p className="text-[12px] text-[#6E6E73] mt-1 max-w-3xl leading-relaxed">
-              Define para cada RUC proveedor su tipo de destino fiscal (Destinos 1 al 4 de la R.S. N° 000112-2021/SUNAT), su cuenta contable de costo o gasto PCGE (60, 63, 65) y centro de costos. Al aceptar una propuesta SIRE en bloque o individualmente, el sistema aplicará automáticamente estas reglas sin intervención manual.
-            </p>
+
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1022,9 +1020,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               <History className="w-5 h-5 text-[#1D1D1F]" />
               Módulo de Ajustes Posteriores SIRE (Anexos 11, 12 y 13)
             </h3>
-            <p className="text-[12px] text-[#6E6E73] mt-1 max-w-3xl leading-relaxed">
-              Permite rectificar y modificar registros de meses ya cerrados en el SIRE conforme a la Resolución de Superintendencia N° 000112-2021/SUNAT. Cada ajuste queda vinculado al período original afectado, garantizando consistencia tributaria en fiscalizaciones posteriores.
-            </p>
+
           </div>
 
           <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5 max-w-2xl">

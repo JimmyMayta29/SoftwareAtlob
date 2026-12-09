@@ -221,9 +221,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
             <Boxes className="w-5 h-5 text-[#1D1D1F]" />
             Activos Fijos (Libro 7.1), Kardex (Libro 13.1) & Prorrata IGV
           </h2>
-          <p className="text-[12px] text-[#6E6E73] mt-0.5">
-            Depreciación financiera (NIC 16) vs tributaria (LIR Art. 22), control valorado de existencias (Promedio/PEPS) y prorrata de crédito fiscal común.
-          </p>
+
         </div>
       </div>
 
@@ -320,7 +318,7 @@ export const ActivosKardexView: React.FC<ActivosKardexViewProps> = ({ empresa, p
             <div className="px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] flex items-center justify-between">
               <div>
                 <h4 className="text-sm font-semibold text-[#1D1D1F]">Catálogo de Propiedades, Planta y Equipo (Libro 7.1)</h4>
-                <p className="text-[11px] text-[#6E6E73]">Control de vida útil, cuentas PCGE, depreciación acumulada y valor neto en libros.</p>
+
               </div>
             </div>
 

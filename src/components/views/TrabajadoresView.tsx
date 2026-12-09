@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
-import { SincronizacionLaboralSunat, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
-import { Upload, Edit3, UserX, Settings, ShieldCheck } from 'lucide-react';
+import { useSincronizacionLaboralSunat, BotonSincronizarSunat, PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
+import { Upload, Edit3, UserX, Settings } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import {
@@ -15,6 +15,7 @@ import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
 import { VentanaModal } from '../ui/VentanaModal';
 import { CampoNumerico } from '../ui/CampoNumerico';
+import { unirTrabajadores } from '../planillas/registrosLaborales';
 
 const CODIGOS_PARAMETROS_LABORALES = [
   'RMV',
@@ -45,7 +46,9 @@ export const TrabajadoresView: React.FC = () => {
   const { empresaActiva } = useEmpresaPeriodo();
   const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
 
-  const { data: trabajadores = [], isLoading } = useTrabajadores(empresaId);
+  const { data: trabajadores = [], isLoading, isError } = useTrabajadores(empresaId);
+  const sincronizacion=useSincronizacionLaboralSunat(empresaId,'TREGISTRO');
+  const filas=unirTrabajadores(trabajadores,sincronizacion.registros);
   const actualizarMutation = useActualizarTrabajador(empresaId);
   const queryClient=useQueryClient();
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
@@ -208,7 +211,8 @@ export const TrabajadoresView: React.FC = () => {
 
   const revisarDesdeSunat = (r: RegistroLaboralSunat) => {
     const d=r.datos;
-    const existente=trabajadores.find(t=>t.id===r.trabajador_id);
+    const local=filas.find(t=>t.descargaSunat?.id===r.id && !t.soloDescarga);
+    const existente=trabajadores.find(t=>t.id===local?.id);
     if(existente) abrirEdicion(existente); else abrirNuevo();
     setRevisionSunat(r);
     setTipoDocumento(d.tip_doc==='01'?'1':d.tip_doc==='04'?'4':'7');
@@ -324,6 +328,11 @@ export const TrabajadoresView: React.FC = () => {
     }
   };
 
+  const [pagina,setPagina]=useState(0);
+  useEffect(()=>setPagina(0),[empresaId,busqueda,filtroEstado]);
+  const filtrados=filas.filter(t => (filtroEstado === 'TODOS' || (filtroEstado === 'ACTIVOS' ? t.activo : !t.activo)) && `${t.apellidos} ${t.nombres} ${t.numeroDocumento}`.toLowerCase().includes(busqueda.toLowerCase()));
+  const paginaActual=Math.min(pagina,Math.max(0,Math.ceil(filtrados.length/50)-1));
+
   const columnas: ColumnaTablaDensa<any>[] = [
     {
       key: 'numeroDocumento',
@@ -347,7 +356,7 @@ export const TrabajadoresView: React.FC = () => {
       width: '135px',
       render: (r) => (
         <div className="text-[11px]">
-          <span className="font-semibold text-[#111827]">{r.tipoContrato || 'INDETERMINADO'}</span>
+          <span className="font-semibold text-[#111827]">{r.tipoContrato || (r.soloDescarga?'Sin confirmar':'INDETERMINADO')}</span>
           <span className="block font-mono text-[10px] text-[#4B5563]">Ing: {r.fechaIngreso || '-'}</span>
         </div>
       )
@@ -365,7 +374,7 @@ export const TrabajadoresView: React.FC = () => {
       render: (r) => (
         <div className="text-[11px]">
           <span className="font-mono font-bold text-[#111827]">
-            {r.sistemaPensiones === 'AFP' ? `AFP ${r.afpAdministradora || ''}` : 'ONP (13%)'}
+            {r.sistemaPensiones === 'AFP' ? `AFP ${r.afpAdministradora || ''}` : r.sistemaPensiones==='ONP' ? 'ONP (13%)' : r.sistemaPensiones}
           </span>
           {r.sistemaPensiones === 'AFP' && (
             <span className="block text-[10px] text-[#4B5563]">
@@ -381,7 +390,7 @@ export const TrabajadoresView: React.FC = () => {
       width: '100px',
       align: 'right',
       numeric: true,
-      render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{Number(r.sueldoBase || 0).toFixed(2)}</span>
+      render: (r) => <span className="font-mono font-bold tabular-nums text-[#111827]">{r.sueldoBase ? Number(r.sueldoBase).toFixed(2) : 'Sin confirmar'}</span>
     },
     {
       key: 'asignacionFamiliar',
@@ -389,7 +398,7 @@ export const TrabajadoresView: React.FC = () => {
       width: '115px',
       align: 'center',
       render: (r) =>
-        r.tieneAsignacionFamiliar || (r.cargasFamiliares || 0) > 0 ? (
+        r.soloDescarga ? <span>Sin confirmar</span> : r.tieneAsignacionFamiliar || (r.cargasFamiliares || 0) > 0 ? (
           <span className="text-[#111827] font-bold text-[11px] tabular-nums">
             SÍ ({r.cargasFamiliares || 1}) S/ {(rmvActual * 0.1).toFixed(2)}
           </span>
@@ -414,7 +423,9 @@ export const TrabajadoresView: React.FC = () => {
       width: '85px',
       align: 'center',
       render: (r) =>
-        r.activo ? (
+        r.descargaSunat && !r.descargaSunat.revisado ? (
+          <span className="text-[11px] text-amber-800">{r.descargaSunat.presente?'Pendiente de revisión':'Sin confirmar en SUNAT'}</span>
+        ) : r.activo ? (
           <span className="px-2 py-0.5 bg-[#ECFDF5] text-[#065F46] font-semibold text-[10.5px] border border-[#A7F3D0] rounded-md">
             ACTIVO
           </span>
@@ -434,6 +445,7 @@ export const TrabajadoresView: React.FC = () => {
       align: 'right',
       render: (r) => (
         <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+          {r.descargaSunat && !r.descargaSunat.revisado ? <button type="button" disabled={!r.descargaSunat.presente || isError} onClick={()=>revisarDesdeSunat(r.descargaSunat)} className="py-1.5 px-2.5 text-[11.5px] border border-black/10 rounded-md hover:bg-black/[0.04] disabled:opacity-40">Revisar</button> : !r.soloDescarga && <>
           <button
             type="button"
             onClick={() => abrirEdicion(r)}
@@ -459,6 +471,7 @@ export const TrabajadoresView: React.FC = () => {
               <span>Baja</span>
             </button>
           )}
+          </>}
         </div>
       )
     }
@@ -470,8 +483,8 @@ export const TrabajadoresView: React.FC = () => {
         const file=e.target.files?.[0];e.target.value='';if(file) importarPdf.mutate(file);
       }}/>
       <BarraHerramientasLocal
-        titulo="Padrón Maestro de Trabajadores (T-Registro SUNAT)"
-        subtitulo={`RMV del período: S/ ${rmvActual.toFixed(2)}`}
+        titulo="Trabajadores"
+        accionesExtra={<BotonSincronizarSunat sincronizacion={sincronizacion}/>}
         acciones={[
           {
             id: 'parametros-laborales',
@@ -489,31 +502,8 @@ export const TrabajadoresView: React.FC = () => {
         ]}
       />
 
-      <div className="p-4 shrink-0 max-h-[440px] overflow-y-auto"><SincronizacionLaboralSunat empresaId={empresaId} tipo="TREGISTRO" onRevisar={revisarDesdeSunat}/></div>
-
-      <div className="px-4 py-2 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#1D1D1F]">
-        <div className="flex flex-wrap items-center gap-5">
-          <span>
-            <span className="text-[#6E6E73]">Total Trabajadores:</span>{' '}
-            <strong className="font-medium tabular-nums">
-              {trabajadores.length} ({trabajadores.filter((t: any) => t.activo).length} activos /{' '}
-              {trabajadores.filter((t: any) => !t.activo).length} cesados)
-            </strong>
-          </span>
-          <span>
-            <span className="text-[#6E6E73]">RMV del período:</span>{' '}
-            <strong className="font-mono font-semibold tabular-nums">S/ {rmvActual.toFixed(2)}</strong>
-          </span>
-          <span>
-            <span className="text-[#6E6E73]">Asignación Familiar (10% RMV):</span>{' '}
-            <strong className="font-mono font-semibold tabular-nums">S/ {(rmvActual * 0.1).toFixed(2)}</strong>
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 text-[#6E6E73]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-          <span>Padrón local para preparar T-Registro</span>
-        </div>
-      </div>
+      {sincronizacion.mensaje && <p role="alert" className="px-4 py-2 text-[12px] text-amber-800">{sincronizacion.mensaje}</p>}
+      {isError && <p role="alert" className="px-4 py-2 text-[12px] text-red-700">No se pudo consultar el padrón local.</p>}
 
       <div className="px-4 py-2 flex flex-wrap gap-3 text-[12px]">
         <label className="flex-1">Buscar trabajador<input aria-label="Buscar trabajador" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Documento, apellidos o nombres" className="w-full mt-1 px-3 py-2 border border-black/15 rounded-md" /></label>
@@ -523,15 +513,16 @@ export const TrabajadoresView: React.FC = () => {
         {isLoading ? (
           <div className="p-6 text-center text-[12px] text-[#6E6E73]">Cargando padrón de trabajadores…</div>
         ) : (
-          <TablaDensa columnas={columnas} datos={trabajadores.filter(t => (filtroEstado === 'TODOS' || (filtroEstado === 'ACTIVOS' ? t.activo : !t.activo)) && `${t.apellidos} ${t.nombres} ${t.numeroDocumento}`.toLowerCase().includes(busqueda.toLowerCase()))} rowKey={(r) => r.id} />
+          <TablaDensa columnas={columnas} datos={filtrados.slice(paginaActual*50,paginaActual*50+50)} rowKey={(r) => r.id} />
         )}
+        <PaginacionLaboral total={filtrados.length} pagina={paginaActual} onChange={setPagina}/>
       </div>
 
       {/* MODAL ALTA / EDICIÓN DE TRABAJADOR */}
       <VentanaModal
         abierto={modalAbierto}
         onCerrar={() => setModalAbierto(false)}
-        titulo={modoEdicionId ? 'Actualización de Ficha Laboral (T-Registro)' : 'Alta de Trabajador en Padrón T-Registro'}
+        titulo={revisionSunat ? 'Revisar trabajador' : 'Editar trabajador'}
         ancho="lg"
         footer={
           <>
@@ -555,7 +546,7 @@ export const TrabajadoresView: React.FC = () => {
       >
         {revisionSunat && <div className="mb-4 p-3 bg-black/[0.03] text-[12px] rounded-md">
           Fuente SUNAT: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
-          Confirme remuneración, régimen laboral y pensión antes de aplicar. La descarga puede omitirlos; se conservan los valores locales existentes.
+          Confirme remuneración, régimen y pensión.
           Pensión informada: {revisionSunat.datos.regimen_pensionario || 'Sin dato'} · CUSPP: {revisionSunat.datos.cuspp || 'Sin dato'}.
           {revisionSunat.datos.fuente==='CONSTANCIA_PDF' && <p className="mt-2">Fuente de respaldo: constancia de alta PDF. Remuneración inicial informada: S/ {Number(revisionSunat.datos.sueldo_basico).toFixed(2)}; si la ficha ya existe se conserva la remuneración local para su revisión.</p>}
           {revisionSunat.datos.advertencias?.map((a:string)=><p key={a} className="mt-1">{a}</p>)}
@@ -871,7 +862,7 @@ export const TrabajadoresView: React.FC = () => {
       <VentanaModal
         abierto={modalParametrosAbierto}
         onCerrar={() => setModalParametrosAbierto(false)}
-        titulo="Parámetros Laborales y Previsionales (RMV, UIT, Tasas AFP/ONP/EsSalud)"
+        titulo="Parámetros laborales"
         ancho="xl"
         footer={
           <button

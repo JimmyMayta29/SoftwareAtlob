@@ -4,7 +4,7 @@ La conexión laboral reutiliza RUC, usuario y clave SOL cifrados en la configura
 
 ## Trabajadores
 
-En Planillas → Trabajadores, la sección **T-Registro · Padrón SUNAT** descarga los reportes del portal SOL mediante el cliente Go del proyecto actualizado proporcionado por el usuario.
+En Planillas → Trabajadores, el botón **Sincronizar desde SUNAT** descarga los reportes del portal SOL mediante el cliente Go del proyecto actualizado proporcionado por el usuario.
 
 1. Pulsar **Sincronizar desde SUNAT** o esperar la consulta automática de la vista.
 2. Los trabajadores aparecen pendientes de revisión. Repetir la descarga actualiza la misma fila, sin crear duplicados.
@@ -24,13 +24,13 @@ El resultado queda en la misma bandeja pendiente de revisión; no crea al trabaj
 
 ## Honorarios recibidos
 
-La sección **Honorarios recibidos · SUNAT** utiliza Consulta Receptor del portal SOL, para el mes seleccionado. Funciona con cualquier período iniciado admitido por el portal; no está fijada a noviembre de 2026. Se consulta por fecha de emisión. No se supone que la fecha de emisión sea la fecha de pago.
+El botón **Sincronizar desde SUNAT** de **Recibos por honorarios** utiliza Consulta Receptor del portal SOL, para el mes seleccionado. Funciona con cualquier período iniciado admitido por el portal; no está fijada a noviembre de 2026. Se consulta por fecha de emisión. No se supone que la fecha de emisión sea la fecha de pago.
 
 - Los documentos se descargan a una bandeja persistente pendiente de revisión. No crean asientos ni cuentas por pagar.
-- En el registro contable de honorarios, **Revisar** carga el documento en el formulario manual existente. Debe seleccionarse o registrarse el prestador y confirmarse la cuenta de gasto, la suspensión y, en dólares, el tipo de cambio.
+- **Agregar y contabilizar** abre el documento en el formulario existente, tanto desde Planillas como desde el registro contable. La acción solo prepara la revisión; la contabilización exige confirmar el formulario. Debe seleccionarse o registrarse el prestador y confirmarse la cuenta de gasto, la suspensión y, en dólares, el tipo de cambio.
 - La retención se compara con la informada por SUNAT antes de contabilizar. Una diferencia bloquea la confirmación.
 - Documentos anulados, revertidos u otros tipos no se contabilizan desde esta bandeja. Los ya registrados se identifican por empresa, RUC del emisor, serie y número.
-- La vista de resumen laboral permite consultar la bandeja; la confirmación contable conserva su ubicación en el registro de honorarios.
+- Las descargas y los recibos locales comparten una sola tabla, sin duplicar identidades. Los pendientes no se incluyen en los totales registrados. Los trabajadores también comparten la tabla del padrón; no se sustituyen los parámetros locales sin aplicar la ficha revisada.
 
 La actualización automática consulta cada cinco minutos mientras la vista esté visible. No es un canal de notificaciones instantáneas ni una tarea que continúe con el ERP cerrado. El servidor impide consultas simultáneas y limita los reintentos por empresa y período; esta protección persiste al reiniciar. Una solicitud durante la espera devuelve el estado actual sin iniciar otra descarga ni producir un error. Mientras otro usuario consulta, la vista obtiene el estado cada dos segundos. Los errores transitorios se reintentan al vencer el intervalo; CAPTCHA o rechazo SOL requieren intervención del usuario tras la pausa de diez minutos. Los errores conservan la descarga anterior. Los documentos ausentes de una descarga posterior se conservan como evidencia, identificados como no confirmados, sin permitir aplicar esa versión antigua. Las constancias PDF siguen disponibles para revisión aunque una descarga posterior no incluya al trabajador.
 
@@ -83,3 +83,13 @@ El 8 de diciembre de 2026, `npm run verify` terminó con código cero: 51 suites
 La comprobación del puente Go con el overlay y la etiqueta `laboral_overlay` forma parte de `npm run verify`. Incluye el selector de reportes, pedidos recientes, continuidad del pedido pendiente y rechazo de descargas parciales o duplicadas. La prueba real de esta entrega avanzó hasta el portal, pero terminó con `TREGISTRO_CONTROLES_NO_DISPONIBLES`. No se descargaron ni aplicaron trabajadores. Se corrigió la selección de la categoría del menú y el manejo del contexto de los marcos. La validación real de este último ajuste sigue pendiente; el control de Windows se detuvo al pulsar Escape durante la comprobación de tamaño de ventana. La revisión de nombres e historial examinó veinte versiones distintas de README, sin hallazgos.
 
 Después de la verificación completa se repitió la prueba específica del menú con un caso adicional: no seleccionar una consulta ajena solo porque comparta la raíz T-Registro. El puente Go con su overlay y las pruebas de contexto nativo y orígenes autorizados también aprobaron.
+
+## Tabla única y revisión explícita
+
+La interfaz muestra un solo encabezado, un botón de sincronización y la tabla de trabajo. Se retiraron el panel duplicado de descarga, los textos repetidos y los encabezados extensos de los demás módulos. Las tablas laborales paginan de cincuenta en cincuenta y conservan los datos locales hasta confirmar la revisión. La búsqueda abarca todos los registros, no solo la página visible.
+
+La validación final del 8 de diciembre de 2026 completó `npm run verify` con código cero: 52 suites, 4.932 aserciones y todas las pruebas de PostgreSQL real. La visibilidad multiusuario fue de 72,22 ms y la latencia p95 de 2.322,00 ms; permanecen los límites de 5.000 ms y 2.500 ms. En el portable se comprobó que los dos honorarios pendientes aparecen en la tabla única y que **Agregar y contabilizar** abre el formulario de revisión; volver a la lista no los contabiliza. No se crearon recibos contables durante esta comprobación.
+
+El diagnóstico real de T-Registro encontró dos hojas «Consultas y reportes» bajo categorías distintas. El menú presenta la categoría como un elemento hermano anterior del listado, no como texto de su contenedor. El selector identifica **Registro de Trabaj., Pension., Pers. en forma** y descarta las categorías ajenas; las pruebas reproducen esa estructura real. La sesión real ya alcanzó el formulario de descarga y solicitó los reportes. La primera espera devolvió `REPORTE_TREGISTRO_NO_DISPONIBLE`; aún no se afirma una descarga completa ni se aplican trabajadores por ese estado.
+
+El portable compilado fue contrastado por SHA-256 con los cuatro componentes de la entrega: archivo de aplicación, servidor y ambos puentes Go. El escáner del paquete revisó 67 archivos y 49 textos sin hallazgos; la revisión de nombres y contenidos incluyó archivos ocultos y quince versiones disponibles de README, sin referencias a marcas contables ajenas.

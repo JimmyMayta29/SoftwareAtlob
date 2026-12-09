@@ -133,9 +133,7 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
             <Calculator className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.6} />
             Libro Mayor (PCGE SUNAT)
           </h2>
-          <p className="text-[11.5px] text-[#6E6E73] mt-0.5">
-            Movimientos centralizados por cuenta contable oficial del período {periodo}.
-          </p>
+
         </div>
 
         {cruceNavegacion && (

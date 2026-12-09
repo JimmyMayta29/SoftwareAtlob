@@ -237,9 +237,7 @@ export const UsuariosPermisosView: React.FC = () => {
             <Users className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
             Usuarios, Licencia y Seguridad (2FA)
           </h2>
-          <p className="text-[11px] text-[#6E6E73] mt-0.5">
-            Administre la cuenta titular, sus colaboradores activos y la autenticación opcional en dos pasos.
-          </p>
+
         </div>
 
         {esAdmin && (

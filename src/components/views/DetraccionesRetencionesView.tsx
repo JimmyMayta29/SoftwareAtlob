@@ -84,7 +84,7 @@ export const DetraccionesRetencionesView: React.FC = () => {
   return (
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Control de Detracciones SPOT y Habilitación de Crédito Fiscal"
+        tituloModulo="Detracciones y retenciones"
 
         acciones={[
           {
