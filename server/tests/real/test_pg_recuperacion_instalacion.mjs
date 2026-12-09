@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -241,6 +241,7 @@ try {
     assert.equal(extraccion.status, 0, extraccion.stderr);
   };
   extraer(join(respaldo, 'base.tar'), destino);
+  if (!esWindows) chmodSync(destino, 0o700);
   const carpetaWal = join(destino, 'pg_wal');
   mkdirSync(carpetaWal, { recursive: true });
   extraer(join(respaldo, 'pg_wal.tar'), carpetaWal);
