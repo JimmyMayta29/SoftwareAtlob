@@ -1,9 +1,13 @@
 import { apiClient } from './client';
+import { descargarArchivoBlob } from './conciliacionV2Api';
 
 export interface ActivoFijoModel {
   id: string;
   empresaId: string;
   codigoActivo: string;
+  marca?: string;
+  modelo?: string;
+  seriePlaca?: string;
   descripcion: string;
   categoria: 'EDIFICIOS' | 'VEHICULOS' | 'MAQUINARIA' | 'EQUIPOS_COMPUTO' | 'MUEBLES_ENSERES' | 'OTROS';
   fechaAdquisicion: string;
@@ -25,6 +29,7 @@ export interface ActivoFijoModel {
 }
 
 export interface CalculoDepreciacionPeriodo {
+  asientoNumero?: string;
   periodo: string;
   totalActivosDepreciados: number;
   totalDepreciacionFinanciera: number;
@@ -48,6 +53,7 @@ export interface ProductoKardexModel {
   id: string;
   empresaId: string;
   codigoProducto: string;
+  establecimiento?: string;
   descripcion: string;
   unidadMedidaSUNAT: string;
   tipoExistenciaSUNAT: string;
@@ -104,6 +110,23 @@ function extractData<T>(res: any, fallback?: T): T {
 }
 
 export const activosKardexApi = {
+  async descargarLibro(empresaId: string, ruc: string, formato: '7.1'|'12.1'|'13.1', periodo: string) {
+    try {
+      const resultado = await apiClient.get<Blob, Blob>(`/empresas/${empresaId}/libros-inventarios-activos/${formato}`, {
+        params: { periodo }, responseType: 'blob'
+      });
+      if (!(resultado instanceof Blob) || !resultado.type.includes('spreadsheetml')) {
+        throw new Error('El servidor no devolvió el libro solicitado.');
+      }
+      descargarArchivoBlob(resultado,`Registro-${formato}-${ruc}-${periodo}.xlsx`);
+    } catch (err: any) {
+      if (err.response?.data instanceof Blob) {
+        const detalle = await err.response.data.text().then(JSON.parse).catch(() => null);
+        if (typeof detalle?.error === 'string') throw new Error(detalle.error);
+      }
+      throw err;
+    }
+  },
   // Activos Fijos
   async listarActivos(empresaId: string): Promise<ActivoFijoModel[]> {
     const res = await apiClient.get<ActivoFijoModel[]>(`/empresas/${empresaId}/activos-fijos`);

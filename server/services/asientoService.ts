@@ -477,17 +477,20 @@ export const asientoService = {
 
         return { ...asientoCreado, totalDebe: Money.toNumber(sumDebe), totalHaber: Money.toNumber(sumHaber), detalles: input.detalles };
       };
-      const asiento = conexion ? await persistir(conexion) : await db.withTenantAndEmpresa(userId, empresaId, persistir);
-      const { detalles, ...cabecera } = asiento;
-      await auditoriaRepository.registrar({
-        empresaId,
-        usuarioId: userId,
-        tablaAfectada: 'asientos',
-        registroId: asiento.id,
-        accion: 'INSERT',
-        datosNuevos: cabecera
-      }, conexion);
-      return asiento;
+      const guardar = async (client: PoolClient) => {
+        const asiento = await persistir(client);
+        const { detalles, ...cabecera } = asiento;
+        await auditoriaRepository.registrar({
+          empresaId,
+          usuarioId: userId,
+          tablaAfectada: 'asientos',
+          registroId: asiento.id,
+          accion: 'INSERT',
+          datosNuevos: cabecera
+        }, client);
+        return asiento;
+      };
+      return conexion ? guardar(conexion) : db.withTenantAndEmpresa(userId, empresaId, guardar);
     }
 
     const subCodMem = (input.subdiarioId || '').replace(/^sub-/, '');
@@ -801,40 +804,38 @@ export const asientoService = {
           throw new Error('ASIENTO_DESCUADRADO: El importe total del asiento debe ser estrictamente mayor a 0.00.');
         }
 
-        // 1. Obtener y bloquear correlativo de forma atómica (Sin saltos ni duplicados)
-        const corrRes = await client.query(`
-          INSERT INTO correlativos (empresa_id, periodo_id, subdiario_id, ultimo_numero)
-          VALUES ($1, $2, $3, 1)
-          ON CONFLICT (empresa_id, periodo_id, subdiario_id) DO UPDATE
-          SET ultimo_numero = correlativos.ultimo_numero + 1, updated_at = CURRENT_TIMESTAMP
-          RETURNING ultimo_numero
-        `, [empresaId, asiento.periodo_id, asiento.subdiario_id]);
-
-        const correlativoNum = corrRes.rows[0].ultimo_numero;
-        subdiarioService.validarLimiteCorrelativo(correlativoNum);
         const mesStr = asiento.codigo_periodo.split('-')[1] || '09';
-        const numeroCorrelativo = `${asiento.subdiario_codigo}${mesStr}${String(correlativoNum).padStart(4, '0')}`;
-        const cuoOficial = asiento.cuo || `CUO-${asiento.subdiario_codigo}-${mesStr}-${String(correlativoNum).padStart(4, '0')}`;
-
-        // Validar unicidad del CUO en el período
-        const cuoCheck = await client.query(`
-          SELECT id FROM asientos
-          WHERE empresa_id = $1 AND periodo_id = $2 AND cuo = $3 AND id <> $4
-        `, [empresaId, asiento.periodo_id, cuoOficial, asientoId]);
-        if (cuoCheck.rows.length > 0) {
-          throw new Error(`CUO_DUPLICADO: El CUO ${cuoOficial} ya se encuentra asignado a otro asiento en el mismo período.`);
+        // Asignar el número y contabilizar en una sola consulta mientras dura el bloqueo del correlativo.
+        try {
+          const { rows: [resultado] } = await client.query(`
+            WITH correlativo AS (
+              INSERT INTO correlativos (empresa_id, periodo_id, subdiario_id, ultimo_numero)
+              VALUES ($1, $2, $3, 1)
+              ON CONFLICT (empresa_id, periodo_id, subdiario_id) DO UPDATE
+              SET ultimo_numero = correlativos.ultimo_numero + 1, updated_at = CURRENT_TIMESTAMP
+              RETURNING ultimo_numero
+            ), contabilizado AS (
+              UPDATE asientos a SET
+                numero = $4 || lpad(c.ultimo_numero::text, 4, '0'),
+                cuo = COALESCE($5, $6 || lpad(c.ultimo_numero::text, 4, '0')),
+                estado = 'CONTABILIZADO', version = version + 1,
+                updated_by = $7, updated_at = CURRENT_TIMESTAMP
+              FROM correlativo c
+              WHERE a.id = $8 AND a.empresa_id = $1 AND c.ultimo_numero <= 9999
+              RETURNING a.*
+            )
+            SELECT contabilizado.*, c.ultimo_numero FROM correlativo c LEFT JOIN contabilizado ON true
+          `, [empresaId, asiento.periodo_id, asiento.subdiario_id, `${asiento.subdiario_codigo}${mesStr}`,
+            asiento.cuo || null, `CUO-${asiento.subdiario_codigo}-${mesStr}-`, userId, asientoId]);
+          const { ultimo_numero, ...contabilizado } = resultado;
+          subdiarioService.validarLimiteCorrelativo(ultimo_numero);
+          return contabilizado;
+        } catch (error) {
+          if ((error as { constraint?: string }).constraint === 'uq_asiento_empresa_periodo_cuo') {
+            throw new Error('CUO_DUPLICADO: El CUO ya se encuentra asignado a otro asiento en el mismo período.');
+          }
+          throw error;
         }
-
-        // 2. Actualizar estado a CONTABILIZADO
-        const updateRes = await client.query(`
-          UPDATE asientos SET
-            numero = $1, cuo = $2, estado = 'CONTABILIZADO', version = version + 1,
-            updated_by = $3, updated_at = CURRENT_TIMESTAMP
-          WHERE id = $4 AND empresa_id = $5
-          RETURNING *
-        `, [numeroCorrelativo, cuoOficial, userId, asientoId, empresaId]);
-
-        return updateRes.rows[0];
       };
       const asiento = conexion ? await persistir(conexion) : await db.withTenantAndEmpresa(userId, empresaId, persistir);
       await auditoriaRepository.registrar({

@@ -478,10 +478,22 @@ export const MENU_DATA: MenuGroup[] = [
     label: 'Inventarios y Activos',
     items: [
       {
-        id: 'activos-kardex',
-        label: 'Activos fijos y Kardex',
+        id: 'activos-fijos',
+        label: 'Activos fijos',
         estado: 'activo',
-        vista: 'ActivosKardexView'
+        vista: 'ActivosFijosView'
+      },
+      {
+        id: 'depreciacion-activos',
+        label: 'Depreciación',
+        estado: 'activo',
+        vista: 'DepreciacionActivosView'
+      },
+      {
+        id: 'inventario-kardex',
+        label: 'Inventarios y Kardex',
+        estado: 'activo',
+        vista: 'InventarioKardexView'
       }
     ]
   },

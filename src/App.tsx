@@ -82,7 +82,9 @@ import { FlujoCajaProyectadoView } from './components/views/FlujoCajaProyectadoV
 import { CuentasPorCobrarView } from './components/views/CuentasPorCobrarView';
 import { CuentasPorPagarView } from './components/views/CuentasPorPagarView';
 import { CajaChicaGestionView } from './components/views/CajaChicaGestionView';
-import { ActivosKardexView } from './components/views/ActivosKardexView';
+import { ActivosFijosView } from './components/views/ActivosFijosView';
+import { DepreciacionActivosView } from './components/views/DepreciacionActivosView';
+import { InventarioKardexView } from './components/views/InventarioKardexView';
 import { ReglasContabilizacionView } from './components/views/ReglasContabilizacionView';
 import { HojaTrabajo10ColumnasView } from './components/views/HojaTrabajo10ColumnasView';
 import { BalanceGeneralView } from './components/views/BalanceGeneralView';
@@ -778,11 +780,14 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               )}
 
               {/* Inventarios y Activos */}
-              {activeModuleId === 'activos-kardex' && (
-                <ActivosKardexView
-                  empresa={empresaActual}
-                  periodo={periodo}
-                />
+              {(activeModuleId === 'activos-fijos' || activeModuleId === 'activos-kardex') && (
+                <ActivosFijosView key={empresaId} empresa={empresaActual} periodo={periodo} />
+              )}
+              {activeModuleId === 'depreciacion-activos' && (
+                <DepreciacionActivosView key={empresaId + periodo} empresa={empresaActual} periodo={periodo} />
+              )}
+              {activeModuleId === 'inventario-kardex' && (
+                <InventarioKardexView key={empresaId + periodo} empresa={empresaActual} periodo={periodo} />
               )}
 
               {/* Estados Financieros */}

@@ -1,18 +1,16 @@
-import crypto from 'crypto';
+import type { PoolClient } from 'pg';
+import { bloquearPeriodoInventario, finMes } from './periodoInventario';
 import { db, contexto } from '../config/database';
 import { Money } from '../utils/decimal';
 import { ASIENTOS_MEMORIA, asientoService } from './asientoService';
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-function toUuid(id?: string): string {
-  if (id && UUID_REGEX.test(id)) return id;
-  return crypto.randomUUID();
-}
 
 export interface ActivoFijoModel {
   id: string;
   empresaId: string;
   codigoActivo: string;
+  marca?: string;
+  modelo?: string;
+  seriePlaca?: string;
   descripcion: string;
   categoria: 'EDIFICIOS' | 'VEHICULOS' | 'MAQUINARIA' | 'EQUIPOS_COMPUTO' | 'MUEBLES_ENSERES' | 'OTROS';
   fechaAdquisicion: string;
@@ -78,17 +76,25 @@ export const activosFijosService = {
     tipoCambio?: number;
     vidaUtilMesesFinanciera?: number;
     centroCosto?: string;
+    marca?: string;
+    modelo?: string;
+    seriePlaca?: string;
+    tasaDepreciacionTributariaAnual?: number;
   }): Promise<ActivoFijoModel> {
     const rawId = `act-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     const moneda = input.moneda || 'PEN';
-    const tc = input.tipoCambio || 3.75;
+    if (moneda === 'USD' && (!input.tipoCambio || input.tipoCambio <= 0)) throw new Error('Indique el tipo de cambio de adquisición.');
+    const tc = moneda === 'USD' ? input.tipoCambio! : 1;
+    if (input.fechaInicioUso < input.fechaAdquisicion) throw new Error('El inicio de uso no puede preceder a la adquisición.');
     const valorSoles = moneda === 'USD' 
       ? Money.toNumber(Money.mul(input.valorAdquisicion, tc))
       : input.valorAdquisicion;
 
-    const tasaTrib = this.obtenerTasaTributariaOficial(input.categoria);
+    const tasaMaxima = this.obtenerTasaTributariaOficial(input.categoria);
+    const tasaTrib = input.tasaDepreciacionTributariaAnual ?? tasaMaxima;
+    if (tasaTrib < 0 || tasaTrib > tasaMaxima) throw new Error(`La tasa anual debe estar entre 0 y ${tasaMaxima}%.`);
     // Vida útil tributaria equivalente en meses = (100 / tasaTrib) * 12
-    const vidaUtilFinanciera = input.vidaUtilMesesFinanciera || Math.round((100 / tasaTrib) * 12);
+    const vidaUtilFinanciera = input.vidaUtilMesesFinanciera || Math.round((100 / tasaMaxima) * 12);
 
     // Cuentas PCGE predeterminadas según categoría
     let cuentaActivo = '33511';
@@ -109,50 +115,26 @@ export const activosFijosService = {
 
     let finalId = rawId;
     if (db.isPostgresConnected()) {
-      try {
-        const uuidVal = toUuid(rawId);
-        const res = await db.query(`
-          INSERT INTO activos_fijos (
-            id, empresa_id, codigo_activo, descripcion, categoria, fecha_adquisicion, fecha_inicio_uso,
-            moneda, valor_adquisicion, tipo_cambio, valor_adquisicion_soles, vida_util_meses_financiera,
-            tasa_depreciacion_tributaria_anual, cuenta_activo_pcge, cuenta_depreciacion_pcge,
-            centro_costo, depreciacion_acumulada_financiera, depreciacion_acumulada_tributaria,
-            valor_neto_en_libros_financiero, valor_neto_en_libros_tributario, estado
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, 0, 0, $11, $11, 'ACTIVO')
-          ON CONFLICT (empresa_id, codigo_activo) DO UPDATE SET
-            descripcion = EXCLUDED.descripcion,
-            categoria = EXCLUDED.categoria,
-            fecha_adquisicion = EXCLUDED.fecha_adquisicion,
-            fecha_inicio_uso = EXCLUDED.fecha_inicio_uso,
-            moneda = EXCLUDED.moneda,
-            valor_adquisicion = EXCLUDED.valor_adquisicion,
-            tipo_cambio = EXCLUDED.tipo_cambio,
-            valor_adquisicion_soles = EXCLUDED.valor_adquisicion_soles,
-            vida_util_meses_financiera = EXCLUDED.vida_util_meses_financiera,
-            tasa_depreciacion_tributaria_anual = EXCLUDED.tasa_depreciacion_tributaria_anual,
-            cuenta_activo_pcge = EXCLUDED.cuenta_activo_pcge,
-            cuenta_depreciacion_pcge = EXCLUDED.cuenta_depreciacion_pcge,
-            centro_costo = EXCLUDED.centro_costo,
-            updated_at = CURRENT_TIMESTAMP
-          RETURNING id
-        `, [
-          uuidVal, empresaId, input.codigoActivo, input.descripcion, input.categoria,
-          input.fechaAdquisicion, input.fechaInicioUso, moneda, input.valorAdquisicion,
-          tc, valorSoles, vidaUtilFinanciera, tasaTrib, cuentaActivo, cuentaDeprec,
-          input.centroCosto || 'CC-ADMINISTRACION'
-        ]);
-        if (res.rows.length > 0) {
-          finalId = String(res.rows[0].id);
-        }
-      } catch {
-        // Fallback a memoria
-      }
+      const res = await db.query(`INSERT INTO activos_fijos (
+        empresa_id, codigo_activo, descripcion, categoria, fecha_adquisicion, fecha_inicio_uso,
+        moneda, valor_adquisicion, tipo_cambio, valor_adquisicion_soles, vida_util_meses_financiera,
+        tasa_depreciacion_tributaria_anual, cuenta_activo_pcge, cuenta_depreciacion_pcge, centro_costo,
+        valor_neto_en_libros_financiero, valor_neto_en_libros_tributario, marca, modelo, serie_placa
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$10,$10,$16,$17,$18) RETURNING id`, [
+        empresaId,input.codigoActivo,input.descripcion,input.categoria,input.fechaAdquisicion,input.fechaInicioUso,
+        moneda,input.valorAdquisicion,tc,valorSoles,vidaUtilFinanciera,tasaTrib,cuentaActivo,cuentaDeprec,
+        input.centroCosto || 'CC-ADMINISTRACION',input.marca,input.modelo,input.seriePlaca
+      ]);
+      finalId = res.rows[0].id;
     }
 
     const nuevoActivo: ActivoFijoModel = {
       id: finalId,
       empresaId,
       codigoActivo: input.codigoActivo,
+      marca: input.marca,
+      modelo: input.modelo,
+      seriePlaca: input.seriePlaca,
       descripcion: input.descripcion,
       categoria: input.categoria,
       fechaAdquisicion: input.fechaAdquisicion,
@@ -175,25 +157,29 @@ export const activosFijosService = {
       updatedAt: new Date().toISOString()
     };
 
-    ACTIVOS_FIJOS_MEMORIA.push(nuevoActivo);
+    if (!db.isPostgresConnected()) ACTIVOS_FIJOS_MEMORIA.push(nuevoActivo);
     return nuevoActivo;
   },
 
   /**
    * Lista los activos fijos de la empresa
    */
-  async listarActivos(empresaId: string): Promise<ActivoFijoModel[]> {
+  async listarActivos(empresaId: string, client?: PoolClient): Promise<ActivoFijoModel[]> {
     if (db.isPostgresConnected()) {
-      try {
-        const res = await db.query(
-          `SELECT * FROM activos_fijos WHERE empresa_id = $1 ORDER BY codigo_activo ASC`,
-          [empresaId]
-        );
-        if (res.rows.length > 0) {
-          return res.rows.map(r => ({
+      const consultar = (sql: string, params: string[]) => client ? client.query(sql,params) : db.query(sql,params);
+      const res = await consultar(`SELECT f.*,
+        f.depreciacion_acumulada_financiera - COALESCE(d.revertido_fin,0) AS depreciacion_acumulada_financiera,
+        f.depreciacion_acumulada_tributaria - COALESCE(d.revertido_trib,0) AS depreciacion_acumulada_tributaria
+        FROM activos_fijos f LEFT JOIN LATERAL (
+          SELECT SUM(x.importe_financiero) AS revertido_fin, SUM(x.importe_tributario) AS revertido_trib
+          FROM depreciaciones_activos x JOIN asientos a ON a.id=x.asiento_id AND a.empresa_id=x.empresa_id
+          WHERE x.empresa_id=f.empresa_id AND x.activo_id=f.id AND a.estado='ANULADO'
+        ) d ON true WHERE f.empresa_id=$1 ORDER BY f.codigo_activo`, [empresaId]);
+      return res.rows.map(r => ({
             id: String(r.id),
             empresaId: String(r.empresa_id),
             codigoActivo: String(r.codigo_activo),
+            marca: r.marca, modelo: r.modelo, seriePlaca: r.serie_placa,
             descripcion: String(r.descripcion),
             categoria: r.categoria,
             fechaAdquisicion: r.fecha_adquisicion instanceof Date ? r.fecha_adquisicion.toISOString().slice(0, 10) : String(r.fecha_adquisicion).slice(0, 10),
@@ -209,16 +195,12 @@ export const activosFijosService = {
             centroCosto: String(r.centro_costo),
             depreciacionAcumuladaFinanciera: Number(r.depreciacion_acumulada_financiera),
             depreciacionAcumuladaTributaria: Number(r.depreciacion_acumulada_tributaria),
-            valorNetoEnLibrosFinanciero: Number(r.valor_neto_en_libros_financiero),
-            valorNetoEnLibrosTributario: Number(r.valor_neto_en_libros_tributario),
+            valorNetoEnLibrosFinanciero: Money.toNumber(Money.sub(r.valor_adquisicion_soles, r.depreciacion_acumulada_financiera)),
+            valorNetoEnLibrosTributario: Money.toNumber(Money.sub(r.valor_adquisicion_soles, r.depreciacion_acumulada_tributaria)),
             estado: r.estado,
             createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
             updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : new Date().toISOString()
           }));
-        }
-      } catch {
-        // Fallback a memoria
-      }
     }
     return ACTIVOS_FIJOS_MEMORIA.filter(a => a.empresaId === empresaId);
   },
@@ -226,7 +208,8 @@ export const activosFijosService = {
   /**
    * Calcula la depreciación de un período mensual para todos los activos de la empresa
    */
-  async calcularDepreciacionPeriodo(empresaId: string, periodo: string): Promise<{
+  async calcularDepreciacionPeriodo(empresaId: string, periodo: string, client?: PoolClient): Promise<{
+    asientoNumero?: string;
     periodo: string;
     totalActivosDepreciados: number;
     totalDepreciacionFinanciera: number;
@@ -235,8 +218,16 @@ export const activosFijosService = {
     totalIrDiferido: number;
     detalles: CalculoDepreciacionPeriodo[];
   }> {
-    const todosActivos = await this.listarActivos(empresaId);
-    const activos = todosActivos.filter(a => a.estado === 'ACTIVO');
+    finMes(periodo);
+    const consultar = (sql: string, params: string[]) => client ? client.query(sql,params) : db.query(sql,params);
+    const todosActivos = await this.listarActivos(empresaId, client);
+    const registrados = db.isPostgresConnected()
+      ? (await consultar(`SELECT d.activo_id, d.importe_financiero, d.importe_tributario, a.numero
+          FROM depreciaciones_activos d JOIN asientos a ON a.id=d.asiento_id AND a.empresa_id=d.empresa_id
+          WHERE d.empresa_id=$1 AND d.periodo=$2 AND a.estado='CONTABILIZADO'`, [empresaId,periodo])).rows : [];
+    const porActivo = new Map(registrados.map(r => [r.activo_id, r]));
+    const activos = todosActivos.filter(a => porActivo.has(a.id) ||
+      (!registrados.length && a.estado !== 'BAJA' && a.fechaInicioUso.slice(0,7) <= periodo));
     const detalles: CalculoDepreciacionPeriodo[] = [];
 
     let totalFin = Money.create(0);
@@ -245,11 +236,22 @@ export const activosFijosService = {
     let totalIrDif = Money.create(0);
 
     for (const act of activos) {
-      // Depreciación financiera mensual = Valor Soles / vida útil meses
-      const depFinMes = Money.toNumber(Money.div(act.valorAdquisicionSoles, act.vidaUtilMesesFinanciera));
-      // Depreciación tributaria mensual = (Valor Soles * tasaTrib / 100) / 12
-      const depTribAnual = Money.mul(act.valorAdquisicionSoles, act.tasaDepreciacionTributariaAnual / 100);
-      const depTribMes = Money.toNumber(Money.div(depTribAnual, 12));
+      const registrado = porActivo.get(act.id);
+      const base = Money.create(act.valorAdquisicionSoles);
+      const cuotaFin = Money.round(base.div(act.vidaUtilMesesFinanciera));
+      const cuotaTrib = Money.round(base.times(act.tasaDepreciacionTributariaAnual).div(1200));
+      const mesesUso = (Number(periodo.slice(0,4)) - Number(act.fechaInicioUso.slice(0,4))) * 12 +
+        Number(periodo.slice(5)) - Number(act.fechaInicioUso.slice(5,7)) + 1;
+      const cuotaLimitada = (cuota: ReturnType<typeof Money.create>, acumulado: number, meses: number) => {
+        const restante = Math.max(0, Money.sub(base,acumulado).toNumber());
+        // Absorbe únicamente la diferencia de redondeo de las cuotas anteriores.
+        if (mesesUso >= meses && Money.sub(restante,cuota).lte(meses / 200)) return restante;
+        return Math.min(restante,cuota.toNumber());
+      };
+      const vidaTributaria = act.tasaDepreciacionTributariaAnual > 0 ? Math.ceil(1200 / act.tasaDepreciacionTributariaAnual) : Infinity;
+      const depFinMes = registrado ? Number(registrado.importe_financiero) : cuotaLimitada(cuotaFin, act.depreciacionAcumuladaFinanciera, act.vidaUtilMesesFinanciera);
+      const depTribMes = registrado ? Number(registrado.importe_tributario) : cuotaLimitada(cuotaTrib, act.depreciacionAcumuladaTributaria, vidaTributaria);
+      if (!depFinMes && !depTribMes) continue;
 
       const difMes = Money.toNumber(Money.sub(depFinMes, depTribMes));
       const irDif = Money.toNumber(Money.mul(Math.abs(difMes), 0.295)); // 29.5% NIC 12
@@ -283,6 +285,7 @@ export const activosFijosService = {
 
     return {
       periodo,
+      asientoNumero: registrados[0]?.numero,
       totalActivosDepreciados: detalles.length,
       totalDepreciacionFinanciera: Money.toNumber(totalFin),
       totalDepreciacionTributaria: Money.toNumber(totalTrib),
@@ -301,6 +304,46 @@ export const activosFijosService = {
     totalDepreciado: number;
     mensaje: string;
   }> {
+    if (db.isPostgresConnected()) {
+      const actor = contexto.getStore()?.userId || userId;
+      return db.withTenantAndEmpresa(actor, empresaId, async client => {
+        const periodoId = await bloquearPeriodoInventario(client, empresaId, periodo);
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`depreciacion:${empresaId}`]);
+        const posterior = await client.query(`SELECT 1 FROM depreciaciones_activos d JOIN asientos a ON a.id=d.asiento_id AND a.empresa_id=d.empresa_id
+          WHERE d.empresa_id=$1 AND d.periodo>$2 AND a.estado='CONTABILIZADO' LIMIT 1`, [empresaId,periodo]);
+        if (posterior.rowCount) throw new Error('Ya existe una depreciación posterior. Revise el orden de los períodos.');
+        const previo = await client.query(`SELECT numero FROM asientos WHERE empresa_id=$1 AND periodo_id=$2 AND estado='CONTABILIZADO'
+          AND (origen_id='DEPRECIACION_ACTIVOS' OR glosa LIKE 'Depreciación mensual de activos fijos del período%')`, [empresaId,periodoId]);
+        if (previo.rowCount) throw new Error(`El período ya está contabilizado en el asiento ${previo.rows[0].numero}.`);
+        const calculo = await this.calcularDepreciacionPeriodo(empresaId, periodo, client);
+        const total = calculo.totalDepreciacionFinanciera;
+        if (total <= 0) throw new Error('No hay importe financiero para contabilizar en este período.');
+        const activos = await this.listarActivos(empresaId, client);
+        const porId = new Map(activos.map(a => [a.id,a]));
+        const abonos = new Map<string,number>();
+        for (const detalle of calculo.detalles) {
+          const codigo = porId.get(detalle.activoId)!.cuentaDepreciacionPCGE;
+          abonos.set(codigo, Money.toNumber(Money.add(abonos.get(codigo) || 0,detalle.depreciacionMensualFinanciera)));
+        }
+        const lineas = [{ codigoCuenta:'68141',debe:total,haber:0 },
+          ...Array.from(abonos).filter(([,importe]) => importe > 0).map(([codigoCuenta,haber]) => ({codigoCuenta,debe:0,haber})),
+          { codigoCuenta:'9411',debe:total,haber:0 }, { codigoCuenta:'7911',debe:0,haber:total }];
+        const asiento = await asientoService.crearAsiento(empresaId, {
+          periodoId, subdiario:'08', fecha:finMes(periodo), glosa:`Depreciación mensual de activos fijos ${periodo}`,
+          origen:'AJUSTE', origenId:'DEPRECIACION_ACTIVOS', prohibirAutoCreacionCuentas:true, lineas
+        }, actor, client);
+        for (const d of calculo.detalles) {
+          await client.query(`INSERT INTO depreciaciones_activos(empresa_id,activo_id,asiento_id,periodo,importe_financiero,importe_tributario)
+            VALUES ($1,$2,$3,$4,$5,$6)`,[empresaId,d.activoId,asiento.id,periodo,d.depreciacionMensualFinanciera,d.depreciacionMensualTributaria]);
+          await client.query(`UPDATE activos_fijos SET depreciacion_acumulada_financiera=depreciacion_acumulada_financiera+$3,
+            depreciacion_acumulada_tributaria=depreciacion_acumulada_tributaria+$4,
+            valor_neto_en_libros_financiero=valor_adquisicion_soles-depreciacion_acumulada_financiera-$3,
+            valor_neto_en_libros_tributario=valor_adquisicion_soles-depreciacion_acumulada_tributaria-$4,updated_at=CURRENT_TIMESTAMP
+            WHERE empresa_id=$1 AND id=$2`,[empresaId,d.activoId,d.depreciacionMensualFinanciera,d.depreciacionMensualTributaria]);
+        }
+        return { asientoId:asiento.id, numeroAsiento:asiento.numero, totalDepreciado:total, mensaje:`Asiento ${asiento.numero} contabilizado.` };
+      });
+    }
     const calculo = await this.calcularDepreciacionPeriodo(empresaId, periodo);
 
     if (calculo.totalActivosDepreciados === 0) {
@@ -351,37 +394,8 @@ export const activosFijosService = {
       }
     ];
 
-    let asientoId = `asiento-deprec-${empresaId}-${periodo}`;
-    let numAsientoFinal = numAsiento;
-
-    if (db.isPostgresConnected()) {
-      try {
-        const perRes = await db.query('SELECT id FROM periodos WHERE empresa_id = $1 AND (codigo_periodo = $2 OR anio || \'-\' || lpad(mes::text, 2, \'0\') = $2)', [empresaId, periodo]);
-        const pId = perRes.rows[0]?.id;
-
-        const userFinal = userId || contexto.getStore()?.userId || 'usr-sistema';
-        const asientoCreado = await asientoService.crearAsiento(empresaId, {
-          periodoId: pId || `per-${periodo}`,
-          subdiario: '08',
-          fecha: fechaAsiento,
-          moneda: 'PEN',
-          tipoCambio: 3.75,
-          glosa: `Depreciación mensual de activos fijos del período ${periodo}`,
-          origenModulo: 'ACTIVOS_FIJOS',
-          lineas: lineas.map(l => ({
-            codigoCuenta: l.codigoCuenta,
-            debe: l.debe,
-            haber: l.haber,
-            glosa: l.glosa
-          }))
-        }, userFinal);
-
-        asientoId = asientoCreado.id;
-        numAsientoFinal = asientoCreado.numero;
-      } catch (err) {
-        console.warn('⚠️ [activosFijosService] Error creando asiento de depreciación en DB:', err);
-      }
-    }
+    const asientoId = `asiento-deprec-${empresaId}-${periodo}`;
+    const numAsientoFinal = numAsiento;
 
     const asiento = {
       id: asientoId,
@@ -419,28 +433,7 @@ export const activosFijosService = {
       act.valorNetoEnLibrosTributario = Money.toNumber(Money.sub(act.valorAdquisicionSoles, act.depreciacionAcumuladaTributaria));
       act.updatedAt = new Date().toISOString();
 
-      if (db.isPostgresConnected()) {
-        try {
-          db.query(`
-            UPDATE activos_fijos
-            SET depreciacion_acumulada_financiera = $1,
-                depreciacion_acumulada_tributaria = $2,
-                valor_neto_en_libros_financiero = $3,
-                valor_neto_en_libros_tributario = $4,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE empresa_id = $5 AND codigo_activo = $6
-          `, [
-            act.depreciacionAcumuladaFinanciera,
-            act.depreciacionAcumuladaTributaria,
-            act.valorNetoEnLibrosFinanciero,
-            act.valorNetoEnLibrosTributario,
-            empresaId,
-            act.codigoActivo
-          ]).catch(() => {});
-        } catch {
-          // Fallback
-        }
-      }
+
     }
 
     return {
@@ -460,6 +453,7 @@ export const activosFijosService = {
     contenidoTxt: string;
     totalActivos: number;
   }> {
+    if (db.isPostgresConnected()) throw new Error('Use el Registro de Activos Fijos en formato 7.1.');
     const activos = await this.listarActivos(empresaId);
 
     const lineas = activos.map(a => {

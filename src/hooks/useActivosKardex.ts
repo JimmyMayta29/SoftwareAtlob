@@ -9,6 +9,19 @@ export function useActivosFijos(empresaId: string) {
   });
 }
 
+export function useRegistrarActivoFijo(empresaId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (datos: Parameters<typeof activosKardexApi.registrarActivo>[1]) => activosKardexApi.registrarActivo(empresaId,datos),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['activos-fijos',empresaId] }),
+        qc.invalidateQueries({ queryKey: ['depreciacion-periodo',empresaId] })
+      ]);
+    }
+  });
+}
+
 export function useCalcularDepreciacion(empresaId: string, periodo: string) {
   return useQuery({
     queryKey: ['depreciacion-periodo', empresaId, periodo],

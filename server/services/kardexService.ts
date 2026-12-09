@@ -1,4 +1,7 @@
 import crypto from 'crypto';
+import type { PoolClient } from 'pg';
+import Decimal from 'decimal.js';
+import { bloquearPeriodoInventario, finMes } from './periodoInventario';
 import { db, contexto } from '../config/database';
 import { Money } from '../utils/decimal';
 import { asientoService, ASIENTOS_MEMORIA } from './asientoService';
@@ -14,6 +17,7 @@ export interface ProductoKardexModel {
   cuentaExistenciasPCGE: string; // Ej: 20111
   cuentaCostoVentasPCGE: string; // Ej: 69111
   cuentaVariacionPCGE: string; // Ej: 6111
+  establecimiento?: string;
   stockActual: number;
   costoUnitarioActual: number;
   costoTotalValorado: number;
@@ -52,10 +56,26 @@ export const ARTICULOS_MEMORIA = PRODUCTOS_KARDEX_MEMORIA;
 export type ArticuloKardexModel = ProductoKardexModel;
 export const MOVIMIENTOS_KARDEX_MEMORIA: MovimientoKardexModel[] = [];
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-function toUuid(id?: string): string {
-  if (id && UUID_REGEX.test(id)) return id;
-  return crypto.randomUUID();
+function productoDb(r: any): ProductoKardexModel {
+  return {
+    id:r.id, empresaId:r.empresa_id, codigoProducto:r.codigo_producto, descripcion:r.descripcion,
+    unidadMedidaSUNAT:r.unidad_medida_sunat, tipoExistenciaSUNAT:r.tipo_existencia_sunat,
+    metodoValuacion:r.metodo_valuacion, cuentaExistenciasPCGE:r.cuenta_existencias_pcge,
+    cuentaCostoVentasPCGE:r.cuenta_costo_ventas_pcge, cuentaVariacionPCGE:r.cuenta_variacion_pcge,
+    establecimiento:r.establecimiento, stockActual:Number(r.stock_actual), costoUnitarioActual:Number(r.costo_unitario_actual),
+    costoTotalValorado:Number(r.costo_total_valorado), createdAt:new Date(r.created_at).toISOString(), updatedAt:new Date(r.updated_at).toISOString()
+  };
+}
+
+export function movimientoDb(m: any): MovimientoKardexModel {
+  return {
+    id:m.id, empresaId:m.empresa_id, productoId:m.producto_id, periodo:m.periodo, fecha:m.fecha,
+    tipoComprobanteSUNAT:m.tipo_comprobante_sunat, serieComprobante:m.serie_comprobante, numeroComprobante:m.numero_comprobante,
+    tipoOperacionSUNAT:m.tipo_operacion_sunat, cantidadEntrada:Number(m.cantidad_entrada), costoUnitarioEntrada:Number(m.costo_unitario_entrada),
+    costoTotalEntrada:Number(m.costo_total_entrada), cantidadSalida:Number(m.cantidad_salida), costoUnitarioSalida:Number(m.costo_unitario_salida),
+    costoTotalSalida:Number(m.costo_total_salida), saldoCantidad:Number(m.saldo_cantidad), saldoCostoUnitario:Number(m.saldo_costo_unitario),
+    saldoCostoTotal:Number(m.saldo_costo_total), glosa:m.glosa, createdAt:new Date(m.created_at).toISOString()
+  };
 }
 
 export const kardexService = {
@@ -68,45 +88,24 @@ export const kardexService = {
     unidadMedidaSUNAT?: string;
     tipoExistenciaSUNAT?: string;
     metodoValuacion?: 'PROMEDIO_PONDERADO' | 'PEPS';
+    establecimiento?: string;
     cuentaExistenciasPCGE?: string;
     cuentaCostoVentasPCGE?: string;
   }): Promise<ProductoKardexModel> {
     const rawId = `prod-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    if (input.metodoValuacion === 'PEPS') throw new Error('El registro de movimientos admite promedio ponderado móvil.');
     let finalId = rawId;
-
     if (db.isPostgresConnected()) {
-      try {
-        const uuidVal = toUuid(rawId);
-        const res = await db.query(`
-          INSERT INTO articulos_kardex (
-            id, empresa_id, codigo_producto, descripcion, unidad_medida_sunat, tipo_existencia_sunat,
-            metodo_valuacion, cuenta_existencias_pcge, cuenta_costo_ventas_pcge, cuenta_variacion_pcge,
-            stock_actual, costo_unitario_actual, costo_total_valorado
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0, 0, 0)
-          ON CONFLICT (empresa_id, codigo_producto) DO UPDATE SET
-            descripcion = EXCLUDED.descripcion,
-            unidad_medida_sunat = EXCLUDED.unidad_medida_sunat,
-            tipo_existencia_sunat = EXCLUDED.tipo_existencia_sunat,
-            metodo_valuacion = EXCLUDED.metodo_valuacion,
-            cuenta_existencias_pcge = EXCLUDED.cuenta_existencias_pcge,
-            cuenta_costo_ventas_pcge = EXCLUDED.cuenta_costo_ventas_pcge,
-            updated_at = CURRENT_TIMESTAMP
-          RETURNING id
-        `, [
-          uuidVal, empresaId, input.codigoProducto, input.descripcion,
-          input.unidadMedidaSUNAT || 'NIU', input.tipoExistenciaSUNAT || '01',
-          input.metodoValuacion || 'PROMEDIO_PONDERADO',
-          input.cuentaExistenciasPCGE || '20111', input.cuentaCostoVentasPCGE || '69111',
-          '6111'
-        ]);
-        if (res.rows.length > 0) {
-          finalId = String(res.rows[0].id);
-        }
-      } catch {
-        // Fallback a memoria
-      }
+      const res = await db.query(
+        `INSERT INTO articulos_kardex (empresa_id, codigo_producto, descripcion, unidad_medida_sunat,
+          tipo_existencia_sunat, cuenta_existencias_pcge, cuenta_costo_ventas_pcge, establecimiento)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [empresaId, input.codigoProducto, input.descripcion, input.unidadMedidaSUNAT || 'NIU',
+          input.tipoExistenciaSUNAT || '01', input.cuentaExistenciasPCGE || '20111',
+          input.cuentaCostoVentasPCGE || '69111', input.establecimiento || null]
+      );
+      finalId = res.rows[0].id;
     }
-
     const nuevo: ProductoKardexModel = {
       id: finalId,
       empresaId,
@@ -118,13 +117,14 @@ export const kardexService = {
       cuentaExistenciasPCGE: input.cuentaExistenciasPCGE || '20111',
       cuentaCostoVentasPCGE: input.cuentaCostoVentasPCGE || '69111',
       cuentaVariacionPCGE: '6111',
+      establecimiento: input.establecimiento,
       stockActual: 0,
       costoUnitarioActual: 0,
       costoTotalValorado: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    PRODUCTOS_KARDEX_MEMORIA.push(nuevo);
+    if (!db.isPostgresConnected()) PRODUCTOS_KARDEX_MEMORIA.push(nuevo);
     return nuevo;
   },
 
@@ -133,33 +133,8 @@ export const kardexService = {
    */
   async listarProductos(empresaId: string): Promise<ProductoKardexModel[]> {
     if (db.isPostgresConnected()) {
-      try {
-        const res = await db.query(
-          `SELECT * FROM articulos_kardex WHERE empresa_id = $1 ORDER BY codigo_producto ASC`,
-          [empresaId]
-        );
-        if (res.rows.length > 0) {
-          return res.rows.map(r => ({
-            id: String(r.id),
-            empresaId: String(r.empresa_id),
-            codigoProducto: String(r.codigo_producto),
-            descripcion: String(r.descripcion),
-            unidadMedidaSUNAT: String(r.unidad_medida_sunat),
-            tipoExistenciaSUNAT: String(r.tipo_existencia_sunat),
-            metodoValuacion: r.metodo_valuacion,
-            cuentaExistenciasPCGE: String(r.cuenta_existencias_pcge),
-            cuentaCostoVentasPCGE: String(r.cuenta_costo_ventas_pcge),
-            cuentaVariacionPCGE: String(r.cuenta_variacion_pcge),
-            stockActual: Number(r.stock_actual),
-            costoUnitarioActual: Number(r.costo_unitario_actual),
-            costoTotalValorado: Number(r.costo_total_valorado),
-            createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
-            updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : new Date().toISOString()
-          }));
-        }
-      } catch {
-        // Fallback a memoria
-      }
+      const res = await db.query('SELECT * FROM articulos_kardex WHERE empresa_id=$1 ORDER BY codigo_producto', [empresaId]);
+      return res.rows.map(productoDb);
     }
     return PRODUCTOS_KARDEX_MEMORIA.filter(p => p.empresaId === empresaId);
   },
@@ -178,162 +153,92 @@ export const kardexService = {
     cantidad: number;
     costoUnitario?: number; // Requerido para entradas
     glosa?: string;
-  }): Promise<MovimientoKardexModel> {
-    let prod = PRODUCTOS_KARDEX_MEMORIA.find(p => (p.id === input.productoId || p.codigoProducto === input.productoId) && p.empresaId === empresaId);
-    if (!prod && db.isPostgresConnected()) {
-      try {
-        const pRes = await db.query(
-          `SELECT * FROM articulos_kardex WHERE empresa_id = $1 AND (id::text = $2 OR codigo_producto = $2) LIMIT 1`,
-          [empresaId, input.productoId]
-        );
-        if (pRes.rows.length > 0) {
-          const r = pRes.rows[0];
-          prod = {
-            id: String(r.id),
-            empresaId: String(r.empresa_id),
-            codigoProducto: String(r.codigo_producto),
-            descripcion: String(r.descripcion),
-            unidadMedidaSUNAT: String(r.unidad_medida_sunat || 'NIU'),
-            tipoExistenciaSUNAT: String(r.tipo_existencia_sunat || '01'),
-            metodoValuacion: String(r.metodo_valuacion || 'PROMEDIO_PONDERADO') as any,
-            cuentaExistenciasPCGE: String(r.cuenta_existencias_pcge || '20111'),
-            cuentaCostoVentasPCGE: String(r.cuenta_costo_ventas_pcge || '69111'),
-            cuentaVariacionPCGE: '6111',
-            stockActual: Number(r.stock_actual || 0),
-            costoUnitarioActual: Number(r.costo_unitario_actual || 0),
-            costoTotalValorado: Number(r.costo_total_valorado || 0),
-            createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
-            updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : new Date().toISOString()
-          };
-          PRODUCTOS_KARDEX_MEMORIA.push(prod);
-        }
-      } catch {
-        // Fallback
-      }
+    sentidoAjuste?: 'ENTRADA' | 'SALIDA';
+  }, userId?: string): Promise<MovimientoKardexModel> {
+    if (!Number.isFinite(input.cantidad) || input.cantidad <= 0 || new Decimal(input.cantidad).decimalPlaces() > 4) {
+      throw new Error('Ingrese una cantidad positiva con hasta cuatro decimales.');
     }
-    if (!prod) {
-      throw new Error(`Producto con ID ${input.productoId} no encontrado.`);
+    const fechaFin = finMes(input.periodo);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.fecha) || !input.fecha.startsWith(input.periodo + '-') ||
+        input.fecha.endsWith('-00') || input.fecha > fechaFin) throw new Error('La fecha debe pertenecer al período seleccionado.');
+    const operacion = input.tipoOperacionSUNAT;
+    if (!['01','02','05','06','10','16','28'].includes(operacion) || (operacion === '28' && !input.sentidoAjuste)) {
+      throw new Error('Seleccione una operación de inventario válida.');
+    }
+    const esEntrada = ['02', '16', '05'].includes(operacion) || (operacion === '28' && input.sentidoAjuste === 'ENTRADA');
+    if (esEntrada && (!Number.isFinite(input.costoUnitario) || input.costoUnitario! < 0 || new Decimal(input.costoUnitario!).decimalPlaces() > 4)) {
+      throw new Error('Ingrese un costo unitario con hasta cuatro decimales.');
     }
 
-    const esEntrada = ['02', '16', '05'].includes(input.tipoOperacionSUNAT); // Compra, saldo inicial, devolución
-    const cantidad = Math.abs(input.cantidad);
-
-    let cantEntrada = 0;
-    let cuEntrada = 0;
-    let totEntrada = 0;
-
-    let cantSalida = 0;
-    let cuSalida = 0;
-    let totSalida = 0;
-
-    let nuevoStock = prod.stockActual;
-    let nuevoCostoTotal = prod.costoTotalValorado;
-    let nuevoCostoUnitario = prod.costoUnitarioActual;
-
-    if (esEntrada) {
-      cantEntrada = cantidad;
-      cuEntrada = input.costoUnitario || 0;
-      totEntrada = Money.toNumber(Money.mul(cantEntrada, cuEntrada));
-
-      nuevoStock = Money.toNumber(Money.add(prod.stockActual, cantEntrada));
-      nuevoCostoTotal = Money.toNumber(Money.add(prod.costoTotalValorado, totEntrada));
-      nuevoCostoUnitario = nuevoStock > 0 ? Money.toNumber(Money.div(nuevoCostoTotal, nuevoStock)) : 0;
-    } else {
-      // Es Salida (Venta)
-      if (cantidad > prod.stockActual) {
-        throw new Error(`Stock insuficiente para el producto ${prod.codigoProducto}. Stock actual: ${prod.stockActual}, solicitado: ${cantidad}.`);
-      }
-
-      cantSalida = cantidad;
-      // Valuación según costo promedio ponderado móvil
-      cuSalida = prod.costoUnitarioActual;
-      totSalida = Money.toNumber(Money.mul(cantSalida, cuSalida));
-
-      nuevoStock = Money.toNumber(Money.sub(prod.stockActual, cantSalida));
-      nuevoCostoTotal = Money.toNumber(Money.sub(prod.costoTotalValorado, totSalida));
-      nuevoCostoUnitario = nuevoStock > 0 ? Money.toNumber(Money.div(nuevoCostoTotal, nuevoStock)) : 0;
-    }
-
-    const movId = `mov-kdx-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const movUuid = toUuid(movId);
-    let prodDbId = prod.id;
-
-    if (db.isPostgresConnected()) {
-      try {
-        if (!UUID_REGEX.test(prodDbId)) {
-          const prodCheck = await db.query(
-            `SELECT id FROM articulos_kardex WHERE empresa_id = $1 AND codigo_producto = $2 LIMIT 1`,
-            [empresaId, prod.codigoProducto]
-          );
-          if (prodCheck.rows.length > 0) {
-            prodDbId = String(prodCheck.rows[0].id);
+    const registrar = async (client?: PoolClient): Promise<MovimientoKardexModel> => {
+      let producto: ProductoKardexModel | undefined;
+      if (client) {
+        const periodoId = await bloquearPeriodoInventario(client, empresaId, input.periodo);
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`kardex:${empresaId}:${input.periodo}`]);
+        const { rows: [fila] } = await client.query(`SELECT * FROM articulos_kardex
+          WHERE empresa_id=$1 AND (id::text=$2 OR codigo_producto=$2)
+          ORDER BY (id::text=$2) DESC LIMIT 1 FOR UPDATE`, [empresaId,input.productoId]);
+        if (fila) {
+          producto = productoDb(fila);
+          const { rows: [ultimo] } = await client.query(`SELECT fecha::text FROM movimientos_kardex
+            WHERE empresa_id=$1 AND producto_id=$2 ORDER BY fecha DESC LIMIT 1`, [empresaId,producto.id]);
+          if (ultimo && input.fecha < ultimo.fecha) throw new Error('La fecha es anterior al último movimiento. Revise el orden del Kardex.');
+          if (ultimo && operacion === '16') throw new Error('El saldo de apertura solo puede ser el primer movimiento.');
+          if (operacion === '01') {
+            const asiento = await client.query(`SELECT id FROM asientos WHERE empresa_id=$1 AND periodo_id=$2
+              AND estado='CONTABILIZADO' AND (origen_id='KARDEX_COSTO' OR glosa LIKE 'Asiento mensual de Costo de Ventas según Kardex Valorado%')`, [empresaId,periodoId]);
+            if (asiento.rowCount) throw new Error('El costo de ventas del mes ya fue contabilizado.');
           }
         }
-
-        if (UUID_REGEX.test(prodDbId)) {
-          await db.query(`
-            INSERT INTO movimientos_kardex (
-              id, empresa_id, producto_id, periodo, fecha, tipo_comprobante_sunat,
-              serie_comprobante, numero_comprobante, tipo_operacion_sunat,
-              cantidad_entrada, costo_unitario_entrada, costo_total_entrada,
-              cantidad_salida, costo_unitario_salida, costo_total_salida,
-              saldo_cantidad, saldo_costo_unitario, saldo_costo_total, glosa
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
-          `, [
-            movUuid, empresaId, prodDbId, input.periodo, input.fecha,
-            input.tipoComprobanteSUNAT || (esEntrada ? '01' : '01'),
-            input.serieComprobante || (esEntrada ? 'F001' : 'F001'),
-            input.numeroComprobante || '00000001',
-            input.tipoOperacionSUNAT,
-            cantEntrada, cuEntrada, totEntrada,
-            cantSalida, cuSalida, totSalida,
-            nuevoStock, nuevoCostoUnitario, nuevoCostoTotal,
-            input.glosa || (esEntrada ? 'Ingreso a almacén por compras' : 'Salida de almacén por venta')
-          ]);
-
-          await db.query(`
-            UPDATE articulos_kardex
-            SET stock_actual = $1, costo_unitario_actual = $2, costo_total_valorado = $3, updated_at = CURRENT_TIMESTAMP
-            WHERE id = $4 AND empresa_id = $5
-          `, [nuevoStock, nuevoCostoUnitario, nuevoCostoTotal, prodDbId, empresaId]);
-        }
-      } catch {
-        // Fallback a memoria
+      } else {
+        producto = PRODUCTOS_KARDEX_MEMORIA.find(p => p.empresaId === empresaId && (p.id === input.productoId || p.codigoProducto === input.productoId));
       }
-    }
+      if (!producto) throw new Error('Producto no encontrado.');
+      if (producto.metodoValuacion !== 'PROMEDIO_PONDERADO') throw new Error('Este producto tiene PEPS. Revise su historial antes de registrar movimientos.');
+      const cantidad = new Decimal(input.cantidad);
+      const stock = new Decimal(producto.stockActual);
+      const valor = new Decimal(producto.costoTotalValorado);
+      if (!esEntrada && cantidad.gt(stock)) throw new Error(`Stock insuficiente. Disponible: ${stock}.`);
+      const nuevoStock = esEntrada ? stock.plus(cantidad) : stock.minus(cantidad);
+      const costo = esEntrada ? new Decimal(input.costoUnitario!) : valor.div(stock);
+      const total = Money.round(cantidad.times(costo));
+      const nuevoValor = esEntrada ? valor.plus(total) : valor.minus(total);
 
-    const nuevoMovimiento: MovimientoKardexModel = {
-      id: db.isPostgresConnected() ? movUuid : movId,
-      empresaId,
-      productoId: prod.id,
-      periodo: input.periodo,
-      fecha: input.fecha,
-      tipoComprobanteSUNAT: input.tipoComprobanteSUNAT || (esEntrada ? '01' : '01'),
-      serieComprobante: input.serieComprobante || (esEntrada ? 'F001' : 'F001'),
-      numeroComprobante: input.numeroComprobante || '00000001',
-      tipoOperacionSUNAT: input.tipoOperacionSUNAT,
-      cantidadEntrada: cantEntrada,
-      costoUnitarioEntrada: cuEntrada,
-      costoTotalEntrada: totEntrada,
-      cantidadSalida: cantSalida,
-      costoUnitarioSalida: cuSalida,
-      costoTotalSalida: totSalida,
-      saldoCantidad: nuevoStock,
-      saldoCostoUnitario: nuevoCostoUnitario,
-      saldoCostoTotal: nuevoCostoTotal,
-      glosa: input.glosa || (esEntrada ? 'Ingreso a almacén por compras' : 'Salida de almacén por venta'),
-      createdAt: new Date().toISOString()
+      const mov: MovimientoKardexModel = {
+        id: crypto.randomUUID(), empresaId, productoId: producto.id, periodo: input.periodo, fecha: input.fecha,
+        tipoOperacionSUNAT: operacion, tipoComprobanteSUNAT: input.tipoComprobanteSUNAT,
+        serieComprobante: input.serieComprobante, numeroComprobante: input.numeroComprobante,
+        cantidadEntrada: esEntrada ? cantidad.toNumber() : 0,
+        costoUnitarioEntrada: esEntrada ? costo.toDecimalPlaces(4).toNumber() : 0,
+        costoTotalEntrada: esEntrada ? total.toNumber() : 0,
+        cantidadSalida: esEntrada ? 0 : cantidad.toNumber(),
+        costoUnitarioSalida: esEntrada ? 0 : costo.toDecimalPlaces(4).toNumber(),
+        costoTotalSalida: esEntrada ? 0 : total.toNumber(),
+        saldoCantidad: nuevoStock.toNumber(),
+        saldoCostoUnitario: nuevoStock.gt(0) ? nuevoValor.div(nuevoStock).toDecimalPlaces(4).toNumber() : 0,
+        saldoCostoTotal: nuevoValor.toNumber(), glosa: input.glosa, createdAt: new Date().toISOString()
+      };
+
+      if (client) {
+        await client.query(`INSERT INTO movimientos_kardex (id,empresa_id,producto_id,periodo,fecha,tipo_operacion_sunat,
+          tipo_comprobante_sunat,serie_comprobante,numero_comprobante,cantidad_entrada,costo_unitario_entrada,costo_total_entrada,
+          cantidad_salida,costo_unitario_salida,costo_total_salida,saldo_cantidad,saldo_costo_unitario,saldo_costo_total,glosa,created_at)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,clock_timestamp())`,
+          [mov.id,empresaId,producto.id,mov.periodo,mov.fecha,operacion,mov.tipoComprobanteSUNAT,mov.serieComprobante,mov.numeroComprobante,
+            mov.cantidadEntrada,mov.costoUnitarioEntrada,mov.costoTotalEntrada,mov.cantidadSalida,mov.costoUnitarioSalida,mov.costoTotalSalida,
+            mov.saldoCantidad,mov.saldoCostoUnitario,mov.saldoCostoTotal,mov.glosa]);
+        await client.query(`UPDATE articulos_kardex SET stock_actual=$1,costo_unitario_actual=$2,costo_total_valorado=$3,
+          updated_at=CURRENT_TIMESTAMP WHERE empresa_id=$4 AND id=$5`,
+          [mov.saldoCantidad,mov.saldoCostoUnitario,mov.saldoCostoTotal,empresaId,producto.id]);
+      } else {
+        Object.assign(producto, { stockActual: mov.saldoCantidad, costoUnitarioActual: mov.saldoCostoUnitario, costoTotalValorado: mov.saldoCostoTotal });
+        MOVIMIENTOS_KARDEX_MEMORIA.push(mov);
+      }
+      return mov;
     };
-
-    MOVIMIENTOS_KARDEX_MEMORIA.push(nuevoMovimiento);
-
-    // Actualizar producto
-    prod.stockActual = nuevoStock;
-    prod.costoUnitarioActual = nuevoCostoUnitario;
-    prod.costoTotalValorado = nuevoCostoTotal;
-    prod.updatedAt = new Date().toISOString();
-
-    return nuevoMovimiento;
+    return db.isPostgresConnected()
+      ? db.withTenantAndEmpresa(userId || contexto.getStore()?.userId || '', empresaId, registrar)
+      : registrar();
   },
 
   /**
@@ -346,69 +251,12 @@ export const kardexService = {
     totalSalidasValoradas: number;
     saldoFinalValorado: number;
   }> {
-    const prod = PRODUCTOS_KARDEX_MEMORIA.find(p => p.id === productoId && p.empresaId === empresaId);
-    if (!prod) {
-      throw new Error(`Producto ${productoId} no encontrado.`);
-    }
-
-    if (db.isPostgresConnected()) {
-      try {
-        let prodDbId = productoId;
-        if (!UUID_REGEX.test(prodDbId) && prod) {
-          const chk = await db.query(
-            `SELECT id FROM articulos_kardex WHERE empresa_id = $1 AND codigo_producto = $2 LIMIT 1`,
-            [empresaId, prod.codigoProducto]
-          );
-          if (chk.rows.length > 0) prodDbId = String(chk.rows[0].id);
-        }
-        if (UUID_REGEX.test(prodDbId)) {
-          const movRows = await db.query(
-            `SELECT * FROM movimientos_kardex WHERE empresa_id = $1 AND producto_id = $2 ORDER BY fecha ASC`,
-            [empresaId, prodDbId]
-          );
-          if (movRows.rows.length > 0) {
-            const movimientosPg: MovimientoKardexModel[] = movRows.rows.map(m => ({
-              id: String(m.id),
-              empresaId: String(m.empresa_id),
-              productoId: String(m.producto_id),
-              periodo: String(m.periodo),
-              fecha: m.fecha instanceof Date ? m.fecha.toISOString().slice(0, 10) : String(m.fecha).slice(0, 10),
-              tipoComprobanteSUNAT: m.tipo_comprobante_sunat,
-              serieComprobante: m.serie_comprobante,
-              numeroComprobante: m.numero_comprobante,
-              tipoOperacionSUNAT: m.tipo_operacion_sunat,
-              cantidadEntrada: Number(m.cantidad_entrada),
-              costoUnitarioEntrada: Number(m.costo_unitario_entrada),
-              costoTotalEntrada: Number(m.costo_total_entrada),
-              cantidadSalida: Number(m.cantidad_salida),
-              costoUnitarioSalida: Number(m.costo_unitario_salida),
-              costoTotalSalida: Number(m.costo_total_salida),
-              saldoCantidad: Number(m.saldo_cantidad),
-              saldoCostoUnitario: Number(m.saldo_costo_unitario),
-              saldoCostoTotal: Number(m.saldo_costo_total),
-              glosa: m.glosa,
-              createdAt: m.created_at ? new Date(m.created_at).toISOString() : new Date().toISOString()
-            }));
-            const totalEntradas = movimientosPg.reduce((acc, m) => acc + m.costoTotalEntrada, 0);
-            const totalSalidas = movimientosPg.reduce((acc, m) => acc + m.costoTotalSalida, 0);
-            return {
-              producto: prod,
-              movimientos: movimientosPg,
-              totalEntradasValoradas: totalEntradas,
-              totalSalidasValoradas: totalSalidas,
-              saldoFinalValorado: prod.costoTotalValorado
-            };
-          }
-        }
-      } catch {
-        // Fallback a memoria
-      }
-    }
-
-    const movimientos = MOVIMIENTOS_KARDEX_MEMORIA
-      .filter(m => m.productoId === productoId && m.empresaId === empresaId)
-      .sort((a, b) => a.fecha.localeCompare(b.fecha));
-
+    const prod = (await this.listarProductos(empresaId)).find(p => p.id === productoId);
+    if (!prod) throw new Error('Producto no encontrado.');
+    const movimientos = db.isPostgresConnected()
+      ? (await db.query(`SELECT m.*, m.fecha::text AS fecha FROM movimientos_kardex m WHERE empresa_id=$1 AND producto_id=$2
+          ORDER BY m.fecha, m.created_at, m.id`, [empresaId, productoId])).rows.map(movimientoDb)
+      : MOVIMIENTOS_KARDEX_MEMORIA.filter(m => m.productoId === productoId && m.empresaId === empresaId);
     const totalEntradas = movimientos.reduce((acc, m) => acc + m.costoTotalEntrada, 0);
     const totalSalidas = movimientos.reduce((acc, m) => acc + m.costoTotalSalida, 0);
 
@@ -432,29 +280,30 @@ export const kardexService = {
     costoVentasTotal: number;
     mensaje: string;
   }> {
-    let totalCostoVentas = 0;
     if (db.isPostgresConnected()) {
-      try {
-        const res = await db.query(
-          'SELECT COALESCE(SUM(costo_total_salida), 0)::numeric as total FROM movimientos_kardex WHERE empresa_id = $1 AND periodo = $2 AND cantidad_salida > 0',
-          [empresaId, periodo]
-        );
-        totalCostoVentas = Number(res.rows[0]?.total || 0);
-      } catch {}
+      return db.withTenantAndEmpresa(userId || contexto.getStore()?.userId || '', empresaId, async client => {
+        const periodoId = await bloquearPeriodoInventario(client, empresaId, periodo);
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`kardex:${empresaId}:${periodo}`]);
+        const previo = await client.query(`SELECT id FROM asientos WHERE empresa_id=$1 AND periodo_id=$2
+          AND estado='CONTABILIZADO' AND (origen_id='KARDEX_COSTO' OR glosa LIKE 'Asiento mensual de Costo de Ventas según Kardex Valorado%')`,
+          [empresaId, periodoId]);
+        if (previo.rowCount) throw new Error('El costo de ventas del mes ya fue contabilizado.');
+        const { rows } = await client.query(`SELECT p.cuenta_existencias_pcge, p.cuenta_costo_ventas_pcge, SUM(m.costo_total_salida) AS total
+          FROM movimientos_kardex m JOIN articulos_kardex p ON p.id=m.producto_id AND p.empresa_id=m.empresa_id
+          WHERE m.empresa_id=$1 AND m.periodo=$2 AND m.tipo_operacion_sunat='01' AND m.costo_total_salida>0 GROUP BY 1,2`, [empresaId,periodo]);
+        if (!rows.length) throw new Error('No hay ventas valorizadas en el período.');
+        const lineas = rows.flatMap(r => [{ codigoCuenta:r.cuenta_costo_ventas_pcge,debe:Number(r.total),haber:0 },
+          { codigoCuenta:r.cuenta_existencias_pcge,debe:0,haber:Number(r.total) }]);
+        const asiento = await asientoService.crearAsiento(empresaId, {
+          periodoId, subdiario:'11', fecha:finMes(periodo), glosa:`Costo de ventas de Kardex ${periodo}`,
+          origen:'AJUSTE', origenId:'KARDEX_COSTO', prohibirAutoCreacionCuentas:true, lineas
+        }, userId!, client);
+        return { asientoId:asiento.id, numeroAsiento:asiento.numero, costoVentasTotal:Money.toNumber(rows.reduce((n,r)=>Money.add(n,r.total),Money.create(0))), mensaje:`Asiento ${asiento.numero} contabilizado.` };
+      });
     }
-
-    if (totalCostoVentas <= 0) {
-      const salidasPeriodo = MOVIMIENTOS_KARDEX_MEMORIA.filter(m => 
-        m.empresaId === empresaId && 
-        m.periodo === periodo && 
-        m.cantidadSalida > 0
-      );
-      totalCostoVentas = salidasPeriodo.reduce((acc, m) => acc + m.costoTotalSalida, 0);
-    }
-
-    if (totalCostoVentas <= 0) {
-      throw new Error(`No existen salidas valoradas en el Kardex para el período ${periodo}.`);
-    }
+    const totalCostoVentas = MOVIMIENTOS_KARDEX_MEMORIA.filter(m => m.empresaId === empresaId && m.periodo === periodo && m.tipoOperacionSUNAT === '01')
+      .reduce((acc, m) => acc + m.costoTotalSalida, 0);
+    if (totalCostoVentas <= 0) throw new Error('No hay ventas valorizadas en el período.');
 
     const fechaAsiento = `${periodo}-28`;
     const numAsiento = `11${periodo.replace('-', '').slice(2)}0001`;
@@ -478,37 +327,8 @@ export const kardexService = {
       }
     ];
 
-    let asientoId = `asiento-cv-${empresaId}-${periodo}`;
-    let numAsientoFinal = numAsiento;
-
-    if (db.isPostgresConnected()) {
-      try {
-        const perRes = await db.query('SELECT id FROM periodos WHERE empresa_id = $1 AND (codigo_periodo = $2 OR anio || \'-\' || lpad(mes::text, 2, \'0\') = $2)', [empresaId, periodo]);
-        const pId = perRes.rows[0]?.id;
-
-        const userFinal = userId || contexto.getStore()?.userId || 'usr-sistema';
-        const asientoCreado = await asientoService.crearAsiento(empresaId, {
-          periodoId: pId || `per-${periodo}`,
-          subdiario: '11',
-          fecha: fechaAsiento,
-          moneda: 'PEN',
-          tipoCambio: 3.75,
-          glosa: `Asiento mensual de Costo de Ventas según Kardex Valorado ${periodo}`,
-          origenModulo: 'KARDEX',
-          lineas: lineas.map(l => ({
-            codigoCuenta: l.codigoCuenta,
-            debe: l.debe,
-            haber: l.haber,
-            glosa: l.glosa
-          }))
-        }, userFinal);
-
-        asientoId = asientoCreado.id;
-        numAsientoFinal = asientoCreado.numero;
-      } catch (err) {
-        console.warn('⚠️ [kardexService] Error creando asiento costo de ventas en DB:', err);
-      }
-    }
+    const asientoId = `asiento-cv-${empresaId}-${periodo}`;
+    const numAsientoFinal = numAsiento;
 
     const asiento = {
       id: asientoId,
@@ -553,63 +373,7 @@ export const kardexService = {
     const anio = periodo.split('-')[0];
     const mes = periodo.split('-')[1];
 
-    if (db.isPostgresConnected()) {
-      try {
-        const qMov = await db.query(`
-          SELECT m.id, m.fecha::text as fecha, m.tipo_comprobante_sunat, m.serie_comprobante, m.numero_comprobante,
-                 m.tipo_operacion_sunat, m.cantidad_entrada::numeric as cantidad_entrada,
-                 m.costo_unitario_entrada::numeric as costo_unitario_entrada,
-                 m.costo_total_entrada::numeric as costo_total_entrada,
-                 m.cantidad_salida::numeric as cantidad_salida,
-                 m.costo_unitario_salida::numeric as costo_unitario_salida,
-                 m.costo_total_salida::numeric as costo_total_salida,
-                 m.saldo_cantidad::numeric as saldo_cantidad,
-                 m.saldo_costo_unitario::numeric as saldo_costo_unitario,
-                 m.saldo_costo_total::numeric as saldo_costo_total,
-                 p.codigo_producto, p.tipo_existencia_sunat, p.descripcion,
-                 p.unidad_medida_sunat, p.metodo_valuacion
-          FROM movimientos_kardex m
-          JOIN productos_kardex p ON p.id = m.producto_id AND p.empresa_id = m.empresa_id
-          WHERE m.empresa_id = $1 AND m.periodo = $2
-          ORDER BY m.fecha ASC, m.created_at ASC
-        `, [empresaId, periodo]);
-
-        if (qMov.rows.length > 0) {
-          const lineas = qMov.rows.map(m => [
-            `${anio}${mes}00`,
-            String(m.id).slice(0, 10),
-            'M001',
-            m.tipo_existencia_sunat || '01',
-            m.codigo_producto || 'PROD',
-            String(m.descripcion || '').replace(/\|/g, ' '),
-            m.unidad_medida_sunat || 'NIU',
-            m.tipo_operacion_sunat || '01',
-            m.tipo_comprobante_sunat || '01',
-            m.serie_comprobante || 'F001',
-            m.numero_comprobante || '00000001',
-            Number(m.cantidad_entrada || 0).toFixed(2),
-            Number(m.costo_unitario_entrada || 0).toFixed(4),
-            Number(m.costo_total_entrada || 0).toFixed(2),
-            Number(m.cantidad_salida || 0).toFixed(2),
-            Number(m.costo_unitario_salida || 0).toFixed(4),
-            Number(m.costo_total_salida || 0).toFixed(2),
-            Number(m.saldo_cantidad || 0).toFixed(2),
-            Number(m.saldo_costo_unitario || 0).toFixed(4),
-            Number(m.saldo_costo_total || 0).toFixed(2),
-            '1',
-            ''
-          ].join('|'));
-
-          const nombreArchivo = `LE${ruc}${anio}${mes}00130100001111.txt`;
-          return {
-            nombreArchivo,
-            contenidoTxt: lineas.join('\r\n'),
-            totalLineas: lineas.length
-          };
-        }
-      } catch {}
-    }
-
+    if (db.isPostgresConnected()) throw new Error('Use el Registro de Inventario Permanente Valorizado en formato 13.1.');
     const movs = MOVIMIENTOS_KARDEX_MEMORIA.filter(m => m.empresaId === empresaId && m.periodo === periodo);
 
     const lineas = movs.map(m => {

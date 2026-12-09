@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { parse } from 'dotenv';
 import { Pool, PoolClient } from 'pg';
+import ExcelJS from 'exceljs';
 
 // Configurar entorno de prueba real
 const envConfig = existsSyncSafe('.env') ? parse(fs.readFileSync('.env')) : {};
@@ -126,7 +127,7 @@ async function ejecutar() {
       '4212', '4213', '422', '424', '591', '60111', '6111', '6211', '6214', '6215', '622', '6221',
       '6271', '6291', '63211', '6412', '6413', '6491', '65611', '673', '676', '68141', '69111',
       '69121', '70111', '70121', '70122', '70123', '7311', '7411', '776', '791', '801', '891',
-      '941', '9411', '951'
+      '941', '9411', '951', '7911'
     ];
     for (const cta of cuentasBase) {
       await client.query(`
@@ -1140,6 +1141,47 @@ async function ejecutar() {
     assert(activo.id, 'Activo fijo debe tener ID');
     const { rows: [actPg] } = await client.query('SELECT codigo_activo FROM activos_fijos WHERE id = $1', [activo.id]);
     assert.equal(actPg.codigo_activo, 'ACT-PG-01', 'Activo fijo debe estar persistido en activos_fijos en PostgreSQL');
+
+    const { conContextoEmpresa } = await import('../../config/database');
+    const { generarLibroInventariosActivos } = await import('../../services/librosInventariosActivos');
+    await conContextoEmpresa(empresaId, adminUserId, async () => {
+      const { rows } = await client.query('SELECT id FROM usuarios_estudio WHERE id=$1', [adminUserId]);
+      assert.ok(rows.length, 'Usuario de prueba para contabilizar');
+      const tarjeta = await kardexService.obtenerKardexProducto(empresaId, articulo.id);
+      assert.equal(tarjeta.movimientos.length, 1, 'La tarjeta lee el movimiento persistido sin depender de memoria');
+
+      const salida = { productoId: articulo.id, periodo: periodoStr, fecha:'2026-11-16', tipoOperacionSUNAT:'01', cantidad:60.1234 };
+      const ventas = await Promise.allSettled([
+        kardexService.registrarMovimiento(empresaId,salida,adminUserId),
+        kardexService.registrarMovimiento(empresaId,salida,adminUserId)
+      ]);
+      assert.equal(ventas.filter(r=>r.status==='fulfilled').length, 1, 'Dos ventas simultáneas no pueden consumir el mismo saldo');
+      const actual = await kardexService.obtenerKardexProducto(empresaId, articulo.id);
+      assert.equal(actual.producto.stockActual, 39.8766);
+      assert.equal(actual.producto.costoTotalValorado, 618.09);
+      await assert.rejects(kardexService.registrarMovimiento(empresaId,{...salida,fecha:'2026-11-12',cantidad:1},adminUserId), /anterior al último/);
+      const costo = await kardexService.generarAsientoCostoVentas(empresaId,periodoStr,adminUserId);
+      assert.equal(costo.costoVentasTotal,931.91);
+      await assert.rejects(kardexService.generarAsientoCostoVentas(empresaId,periodoStr,adminUserId), /ya fue contabilizado/);
+      await assert.rejects(kardexService.registrarMovimiento(empresaId,{...salida,cantidad:1},adminUserId), /ya fue contabilizado/);
+
+      const previa = await activosFijosService.calcularDepreciacionPeriodo(empresaId,periodoStr);
+      assert.equal(previa.totalDepreciacionFinanciera,93.75);
+      const ejecuciones = await Promise.allSettled(Array.from({length:2},()=>activosFijosService.generarAsientoDepreciacion(empresaId,periodoStr,adminUserId)));
+      assert.equal(ejecuciones.filter(r=>r.status==='fulfilled').length,1,'La depreciación concurrente se contabiliza una vez');
+      const deprec = await activosFijosService.calcularDepreciacionPeriodo(empresaId,periodoStr);
+      assert.ok(deprec.asientoNumero);
+      assert.equal(deprec.totalDepreciacionTributaria,93.75);
+      const libros = [['7.1','2026','A4','ACT-PG-01'],['12.1',periodoStr,'F6',100],['13.1',periodoStr,'H6',1550],['13.1','2026-12','N6',618.09]] as const;
+      for (const [formato, periodoLibro, celda, esperado] of libros) {
+        const exportado = await generarLibroInventariosActivos({id:empresaId,ruc:'20609999991',razonSocial:'EMPRESA DE PRUEBA'},formato,periodoLibro);
+        const excel = new ExcelJS.Workbook();
+        await excel.xlsx.load(new Uint8Array(exportado.contenido).buffer);
+        assert.equal(excel.worksheets[0].getCell(celda).value,esperado);
+        if (formato === '7.1') assert.equal(excel.worksheets[0].getCell('U4').value,93.75,'El libro incluye la depreciación contabilizada del año');
+      }
+      console.log('✔ Inventarios y Activos: concurrencia, partida doble, trazabilidad y formatos 7.1, 12.1 y 13.1 en PostgreSQL.');
+    });
 
     // Recibos por Honorarios
     const rh = await honorariosService.registrarRecibo(empresaId, {

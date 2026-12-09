@@ -59,7 +59,7 @@ function obtenerGrupoActivoId(activeModuleId?: string | null): string | null {
   if (['trabajadores', 'planilla-mensual', 'recibos-honorarios', 'boletas-pago', 'gratificaciones-cts', 'exportar-plame', 't-registro'].includes(activeModuleId)) return 'planillas';
   if (['sire-prop-compras', 'sire-prop-ventas', 'sire-conciliador', 'sire-txt-ajustes', 'libros-electronicos', 'validar-libros-electronicos'].includes(activeModuleId)) return 'registros-electronicos';
   if (['conciliacion-bancaria', 'flujo-caja-proyectado', 'cxc', 'cxp', 'caja-chica'].includes(activeModuleId)) return 'tesoreria';
-  if (['activos-kardex'].includes(activeModuleId)) return 'inventarios-activos';
+  if (['activos-kardex', 'activos-fijos', 'depreciacion-activos', 'inventario-kardex'].includes(activeModuleId)) return 'inventarios-activos';
   if (['hoja-trabajo', 'estado-situacion', 'estado-resultados', 'flujo-efectivo', 'analisis-cuentas'].includes(activeModuleId)) return 'estados-financieros';
   if (['cartera-empresas', 'indicadores-estudio', 'control-calidad', 'biblioteca-plantillas'].includes(activeModuleId)) return 'estudio';
   if (['tbl-clientes-prov', 'tbl-tipos-cp', 'tbl-tipo-cambio', 'tbl-bancos', 'tbl-unidades-medida', 'reglas-contabilizacion', 'usuarios-permisos', 'estado-conexion-sunat', 'auditoria-sistema'].includes(activeModuleId)) return 'herramientas';

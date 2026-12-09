@@ -41,7 +41,7 @@ async function ejecutar() {
     // -------------------------------------------------------------------------
     // CRITERIO B2.1: 100% de tablas y archivos incluidos según política aprobada
     // -------------------------------------------------------------------------
-    console.log('--- 1. Verificación de Política Declarativa de Respaldo (100 Tablas, 7 Carpetas) ---');
+    console.log('--- 1. Verificación de Política Declarativa de Respaldo (101 Tablas, 7 Carpetas) ---');
     const { rows: tablasReales } = await client.query<{ table_name: string }>(`
       SELECT table_name FROM information_schema.tables 
       WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
@@ -56,8 +56,8 @@ async function ejecutar() {
     const tablasEmpresa = REGISTRO_DATOS_EMPRESA.filter(t => t.exportar && t.ambito === 'empresa');
     console.log(`✔ Catálogo verificado: ${REGISTRO_DATOS_EMPRESA.length} tablas totales, ${tablasEmpresa.length} tablas exportables por empresa.`);
     console.log(`✔ Estructura de archivos físicos: ${REGISTRO_ARCHIVOS_EMPRESA.length} carpetas declaradas.`);
-    assert.equal(REGISTRO_DATOS_EMPRESA.length, 100, 'Deben registrarse exactamente 100 tablas');
-    assert.equal(tablasEmpresa.length, 76, 'Deben existir 76 tablas exportables de ámbito empresa');
+    assert.equal(REGISTRO_DATOS_EMPRESA.length, 101, 'Deben registrarse exactamente 101 tablas');
+    assert.equal(tablasEmpresa.length, 77, 'Deben existir 77 tablas exportables de ámbito empresa');
     assert.deepEqual(new Set(REGISTRO_DATOS_EMPRESA.map(t=>t.tabla)),nombresReales,'El catálogo real debe coincidir íntegramente con el registro');
 
     // -------------------------------------------------------------------------
@@ -173,6 +173,16 @@ async function ejecutar() {
 
         // Contabilizar asientos una vez que el detalle está cuadrado y verificado
         await client.query("UPDATE asientos SET estado = 'CONTABILIZADO' WHERE id IN ($1, $2)", [ast1Id, ast2Id]);
+
+        const activoId = crypto.randomUUID();
+        await client.query(`
+          INSERT INTO activos_fijos (id, empresa_id, codigo_activo, descripcion, categoria, fecha_adquisicion, fecha_inicio_uso)
+          VALUES ($1, $2, $3, 'EQUIPO DE PRUEBA', 'EQUIPOS_COMPUTO', '2026-11-01', '2026-11-01')
+        `, [activoId, empId, `AF-${sufijo}`]);
+        await client.query(`
+          INSERT INTO depreciaciones_activos (empresa_id, activo_id, asiento_id, periodo, importe_financiero, importe_tributario)
+          VALUES ($1, $2, $3, '2026-11', 20.00, 15.00)
+        `, [empId, activoId, ast1Id]);
 
         // Comprobante de Compra
         const cmpId = crypto.randomUUID();
@@ -470,6 +480,7 @@ async function ejecutar() {
     await client.query('DELETE FROM comprobantes_compra WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM asiento_detalle WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM asientos WHERE empresa_id = $1', [empresaA_id]);
+    await client.query('DELETE FROM activos_fijos WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM anexos WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM subdiarios WHERE empresa_id = $1', [empresaA_id]);
     await client.query('DELETE FROM plan_cuentas WHERE empresa_id = $1', [empresaA_id]);
@@ -506,6 +517,16 @@ async function ejecutar() {
     const {rows: laboralRestaurado}=await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaA_id]);
     assert.deepEqual(laboralRestaurado,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
     assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaA_id])).rows,[{estado:'COMPLETADO',total:1}]);
+    const { rows: depreciacionRestaurada } = await client.query(`
+      SELECT af.codigo_activo, a.numero, d.periodo, d.importe_financiero::float, d.importe_tributario::float
+      FROM depreciaciones_activos d
+      JOIN activos_fijos af ON (af.empresa_id, af.id) = (d.empresa_id, d.activo_id)
+      JOIN asientos a ON (a.empresa_id, a.id) = (d.empresa_id, d.asiento_id)
+      WHERE d.empresa_id = $1
+    `, [empresaA_id]);
+    assert.deepEqual(depreciacionRestaurada, [{
+      codigo_activo: 'AF-1', numero: '000001', periodo: '2026-11', importe_financiero: 20, importe_tributario: 15
+    }]);
 
     const { rows: [restauradoA] } = await client.query(`
       SELECT 
