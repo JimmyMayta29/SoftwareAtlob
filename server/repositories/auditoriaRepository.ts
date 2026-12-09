@@ -41,6 +41,34 @@ function filtrarRegistro<T extends RegistroAuditoria>(registro: T) {
 }
 
 export const auditoriaRepository = {
+  async registrarAcceso(acceso: {
+    usuario?: { id: string; email: string; rolGlobal: string };
+    identificador: string;
+    razon?: string;
+    direccionIp: string;
+    userAgent?: string;
+  }): Promise<void> {
+    const { usuario, razon, direccionIp, userAgent } = acceso;
+    const usuarioEmail = usuario?.email ?? acceso.identificador.trim().toLowerCase().slice(0, 120);
+    const registroId = usuario?.id ?? (usuarioEmail.slice(0, 64) || 'acceso');
+    const datosNuevos = usuario
+      ? { resultado: 'EXITO', rolGlobal: usuario.rolGlobal }
+      : { resultado: 'FALLIDO', razon: razon && /^[A-Z_]+$/.test(razon) ? razon : 'ERROR_ACCESO' };
+    if (db.isPostgresConnected()) {
+      const sql = `INSERT INTO auditoria
+        (tenant_id, usuario_id, usuario_email, tabla_afectada, registro_id, accion, direccion_ip, user_agent, datos_nuevos)
+        SELECT tenant_id, $1, $2, 'usuarios_estudio', $3, 'LOGIN', $4, $5, $6
+        FROM estudio_configuracion WHERE id = TRUE`;
+      const params = [usuario?.id ?? null, usuarioEmail, registroId, direccionIp.slice(0, 45), userAgent?.slice(0, 512) ?? null, JSON.stringify(datosNuevos)];
+      if (usuario) await db.withUsuarioTransaction(usuario.id, client => client.query(sql, params));
+      else await db.queryControl(sql, params);
+      return;
+    }
+    if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
+    await this.registrar({ usuarioId: usuario?.id, usuarioEmail, tablaAfectada: 'usuarios_estudio', registroId,
+      accion: usuario ? 'LOGIN_EXITOSO' : 'LOGIN_FALLIDO', direccionIp, userAgent, datosNuevos });
+  },
+
   async registrar(evento: RegistroAuditoria, client?: PoolClient): Promise<void> {
     const registro = filtrarRegistro(evento);
     if (db.isPostgresConnected()) {

@@ -59,8 +59,14 @@ export async function verificarRegistroDatosEmpresa(client: PoolClient, registro
       assert.equal(entrada.ambito, 'empresa', `HIJA_FUERA_DE_EMPRESA: ${entrada.tabla}.`);
       assert(entrada.referencias.some(ref => ref.columna === entrada.empresaDesde!.columna && ref.tabla === entrada.empresaDesde!.tabla), `PADRE_NO_DECLARADO: ${entrada.tabla}.`);
     }
+    for (const ref of entrada.referencias) {
+      const destino = porNombre.get(ref.tabla);
+      assert(tabla.columnas.includes(ref.columna), `COLUMNA_REFERENCIA_INEXISTENTE: ${entrada.tabla}.${ref.columna}.`);
+      assert(destino, `DEPENDENCIA_NO_REGISTRADA: ${ref.tabla}.`);
+      assert(tablas.rows.find(item => item.tabla === ref.tabla)?.columnas.includes(ref.columnaDestino), `COLUMNA_DESTINO_INEXISTENTE: ${ref.tabla}.${ref.columnaDestino}.`);
+      if (ref.tabla !== entrada.tabla) assert(destino.orden < porNombre.get(entrada.tabla)!.orden, `ORDEN_DEPENDENCIAS_INVALIDO: ${entrada.tabla} depende de ${ref.tabla}.`);
+    }
     const fks = restricciones.rows.filter(fila => fila.tabla === entrada.tabla && fila.tipo === 'f');
-    assert.equal(entrada.referencias.length, fks.length, `REFERENCIAS_INCOMPLETAS: ${entrada.tabla}.`);
     for (const fk of fks) {
       assert.equal(fk.esquema_destino, 'public', `DEPENDENCIA_EXTERNA: ${entrada.tabla}.`);
       const entradaDestino = porNombre.get(fk.destino)?.entrada;
@@ -71,11 +77,9 @@ export async function verificarRegistroDatosEmpresa(client: PoolClient, registro
       const posicion = compuestaEmpresa ? 1 : 0;
       const ref = entrada.referencias.find(item => item.columna === fk.columnas[posicion] && item.tabla === fk.destino && item.columnaDestino === fk.columnas_destino[posicion]);
       assert((fk.columnas.length === 1 || compuestaEmpresa) && ref, `REFERENCIA_NO_DECLARADA: ${entrada.tabla}.${fk.columnas.join(',')}.`);
-      const destino = porNombre.get(ref.tabla);
-      assert(destino, `DEPENDENCIA_NO_REGISTRADA: ${ref.tabla}.`);
-      assert(tablas.rows.find(item => item.tabla === ref.tabla)?.columnas.includes(ref.columnaDestino), `COLUMNA_DESTINO_INEXISTENTE: ${ref.tabla}.${ref.columnaDestino}.`);
-      if (ref.tabla !== entrada.tabla) assert(destino.orden < porNombre.get(entrada.tabla)!.orden, `ORDEN_DEPENDENCIAS_INVALIDO: ${entrada.tabla} depende de ${ref.tabla}.`);
-      if (ref.tabla === 'usuarios_estudio' || ref.tabla === 'usuarios') assert.equal(ref.remapeo, 'evidencia_origen', `ACTOR_NO_PRESERVADO: ${entrada.tabla}.${ref.columna}.`);
+      if (entrada.ambito === 'empresa' && (ref.tabla === 'usuarios_estudio' || ref.tabla === 'usuarios')) {
+        assert.equal(ref.remapeo, 'evidencia_origen', `ACTOR_NO_PRESERVADO: ${entrada.tabla}.${ref.columna}.`);
+      }
       if (ref.tabla === 'empresas') assert.equal(ref.remapeo, 'empresa_destino', `EMPRESA_NO_REMAPEADA: ${entrada.tabla}.${ref.columna}.`);
     }
   }
@@ -85,6 +89,7 @@ export async function verificarRegistroDatosEmpresa(client: PoolClient, registro
 async function ejecutar() {
   const connectionString = process.env.REGISTRO_TEST_DATABASE_URL || process.env.TEST_DATABASE_URL;
   assert(connectionString, 'Configure REGISTRO_TEST_DATABASE_URL o TEST_DATABASE_URL con una base PostgreSQL real descartable ya migrada.');
+  assert(/^\/atlob_test(?:_[a-z0-9]+)*$/.test(new URL(connectionString).pathname), 'La verificación del registro requiere una base de pruebas atlob_test.');
   const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5000 });
   let client: PoolClient | undefined;
   try {
@@ -106,7 +111,7 @@ async function ejecutar() {
     await client.query(`DROP TABLE public."${tablaHija}"`);
 
     const sinReferencia = REGISTRO_DATOS_EMPRESA.map(entrada => entrada.tabla === 'planilla_lineas' ? { ...entrada, referencias: entrada.referencias.slice(1) } : entrada);
-    await assert.rejects(verificarRegistroDatosEmpresa(client, sinReferencia), /PADRE_NO_DECLARADO|REFERENCIAS_INCOMPLETAS/);
+    await assert.rejects(verificarRegistroDatosEmpresa(client, sinReferencia), /PADRE_NO_DECLARADO|REFERENCIA_NO_DECLARADA/);
     const ordenInvalido = [...REGISTRO_DATOS_EMPRESA];
     const indiceHija = ordenInvalido.findIndex(entrada => entrada.tabla === 'planilla_lineas');
     ordenInvalido.unshift(...ordenInvalido.splice(indiceHija, 1));

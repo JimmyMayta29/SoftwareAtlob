@@ -38,8 +38,8 @@ function poolEnTransaccion(client: PoolClient) {
 }
 
 async function estadoRls(client: PoolClient, tablas: string[]) {
-  const { rows } = await client.query<{ relrowsecurity: boolean; relforcerowsecurity: boolean; politicas: number }>(`
-    SELECT relrowsecurity, relforcerowsecurity,
+  const { rows } = await client.query<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean; politicas: number }>(`
+    SELECT relname, relrowsecurity, relforcerowsecurity,
       (SELECT count(*)::int FROM pg_policy WHERE polrelid=c.oid) AS politicas
     FROM pg_class c WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY($1::text[]) ORDER BY c.relname
   `, [tablas]);
@@ -86,7 +86,7 @@ async function probarRls(client: PoolClient) {
     const previo = await estadoRls(client, tablas);
     assert(previo.every(r => !r.relrowsecurity && !r.relforcerowsecurity && r.politicas === 0));
     await aplicarEtapaRls(client, etapa);
-    assert((await estadoRls(client, tablas)).every(r => r.relrowsecurity && r.relforcerowsecurity && r.politicas === 1));
+    assert((await estadoRls(client, tablas)).every(r => r.relrowsecurity && r.relforcerowsecurity && r.politicas === (r.relname === 'auditoria' ? 2 : 1)));
     await client.query('SAVEPOINT datos_etapa');
 
     await guardarContexto(client, ['', '', '', '']);

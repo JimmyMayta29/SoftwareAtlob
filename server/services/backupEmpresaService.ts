@@ -1,5 +1,7 @@
 import crypto from 'crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import type { PoolClient } from 'pg';
 import AdmZip from 'adm-zip';
 import { db, establecerContextoEmpresa } from '../config/database';
 import { env } from '../config/env';
@@ -35,13 +37,19 @@ import { REGISTRO_ARCHIVOS_EMPRESA, REGISTRO_DATOS_EMPRESA } from '../storage/re
 import { archivosEmpresaService } from '../storage/archivosEmpresa';
 import { guardarRespaldoEmpresa, listarRespaldosEmpresa, obtenerRespaldoEmpresa } from '../storage/respaldosEmpresa';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
+import { cryptoService } from './cryptoService';
+import { TABLAS_RESPALDO, comprobarReferenciasRespaldo, type FilaRespaldo, type FilasRespaldo } from '../storage/filasRespaldoEmpresa';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const TABLAS_RESPALDO = REGISTRO_DATOS_EMPRESA.filter(t => t.exportar && t.ambito === 'empresa');
+
 const MAX_BYTES_RESPALDO = 256 * 1024 * 1024;
 const ESQUEMA_RESPALDO = '2.0.0-faseB2-completo';
+const CATALOGOS_RESPALDO = REGISTRO_DATOS_EMPRESA.filter(reg => reg.ambito === 'compartido' && reg.exportar);
+const EXCLUSIONES_RESPALDO = ['Credenciales y tokens SUNAT', 'Usuarios, roles y membresías del estudio', 'Respaldos y temporales'];
+const DATOS_BANCARIOS_NOMINA = ['cuenta_banco_sueldo_cifrada', 'cci_sueldo_cifrado'] as const;
+const rutaTabla = (tabla: string, formatoVersion?: number) => `${formatoVersion === 2 ? 'tablas/' : ''}${tabla}.ndjson`;
 
-export type OrigenBackup = 'MANUAL' | 'AUTO_ENTRADA' | 'PREVIO_CIERRE' | 'PREVIO_IMPORTACION' | 'PREVIO_RESET_DEMO';
+export type OrigenBackup = 'MANUAL' | 'AUTO_ENTRADA' | 'PREVIO_CIERRE' | 'PREVIO_IMPORTACION' | 'PREVIO_RESET_DEMO' | 'PREVIO_RESTAURACION' | 'PROGRAMADO';
 
 export interface AlcanceBackup {
   modo: 'PARCIAL_MEMORIA' | 'COMPLETO';
@@ -76,7 +84,7 @@ export function generarNombreArchivoDescargaBackup(params: {
   alcance?: AlcanceBackup;
   nombreArchivoFallback: string;
 }): string {
-  const esParcial = !params.alcance || params.alcance.modo !== 'COMPLETO' || params.alcance.no_incluye.length > 0;
+  const esParcial = params.alcance?.modo !== 'COMPLETO';
   if (!esParcial) {
     return params.nombreArchivoFallback;
   }
@@ -94,11 +102,14 @@ export interface ManifestBackup {
   ejercicio: number;
   esquemaVersion: string;
   fechaUtc: string;
+  formatoVersion?: number;
+  aplicacionVersion?: string;
+  rangoPeriodos?: { desde: string | null; hasta: string | null };
   usuarioId: string;
   origen: OrigenBackup;
   alcance?: AlcanceBackup;
   advertencia?: string;
-  archivos: Record<string, { lineas: number; sha256: string }>;
+  archivos: Record<string, { lineas: number; sha256: string; bytes?: number }>;
 }
 
 export interface MetadatosBackupItem {
@@ -116,6 +127,7 @@ export interface MetadatosBackupItem {
   usuarioId: string;
   origen: OrigenBackup;
   fechaCreacion: string;
+  periodoProgramado?: string;
   archivoZipBuffer?: Buffer;
 }
 
@@ -128,15 +140,22 @@ export interface EstadoMarcaAguaEmpresa {
 const MARCAS_AGUA_EMPRESA = new Map<string, EstadoMarcaAguaEmpresa>();
 
 export const backupEmpresaService = {
-  async recuperarRestauracionesPendientes() {
+  async recuperarRestauracionesPendientes(omitir = new Set<string>()) {
     if (!db.isPostgresConnected()) return;
     for (const { empresaId, id } of archivosEmpresaService.restauracionesPendientes()) {
-      await db.withEmpresaTransaction(empresaId, async client => {
+      if (omitir.has(empresaId)) continue;
+      const client = await db.getClient(empresaId);
+      try {
+        await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [empresaId]);
+        await establecerContextoEmpresa(client, empresaId);
         const { rowCount } = await client.query(`SELECT 1 FROM auditoria
           WHERE empresa_id = $1 AND tabla_afectada = 'restauracion_backup' AND registro_id = $2 AND accion = 'UPDATE'`, [empresaId, id]);
         archivosEmpresaService.finalizarRestauracion(empresaId, id, Boolean(rowCount));
-      });
+        await client.query('COMMIT');
+      } finally {
+        client.release(true);
+      }
     }
   },
   /**
@@ -214,9 +233,10 @@ export const backupEmpresaService = {
     empresaId: string,
     origen: OrigenBackup = 'MANUAL',
     userId: string = 'usr-admin-01',
-    passwordCifrado?: string
+    passwordCifrado?: string,
+    opciones: { incluirBuffer?: boolean; conexionExclusiva?: PoolClient; empresaActual?: EmpresaModel; periodoProgramado?: string } = {}
   ): Promise<MetadatosBackupItem> {
-    const empresa = await empresaRepository.obtenerPorId(empresaId);
+    const empresa = opciones.empresaActual ?? await empresaRepository.obtenerPorId(empresaId);
     if (!empresa) {
       throw new Error(`EMPRESA_NO_ENCONTRADA: No existe la empresa con ID ${empresaId}`);
     }
@@ -227,16 +247,18 @@ export const backupEmpresaService = {
     const timestampStr = now.toISOString().replace(/[-:T]/g, '').slice(0, 15);
     const nombreArchivo = `${ruc}_${ejercicio}_${timestampStr}.zip`;
 
-    const zipInterno = new AdmZip();
-    const manifestArchivos: Record<string, { lineas: number; sha256: string }> = {};
-
     const esCompleto = db.isPostgresConnected();
-    let tablasExportadas: Record<string, any[]> = {};
-    let archivosFisicos: ReturnType<typeof archivosEmpresaService.listarArchivosExportables> = [];
+    const clave = this.derivarClave(passwordCifrado || undefined);
+    let zipCifradoBuffer: Buffer | undefined;
+    let temporal: string | undefined;
+    let alcance: AlcanceBackup;
+    let hashFinalSha256: string;
+    let tamanoBytes: number;
 
     if (esCompleto) {
-      const client = await db.getClient(empresaId);
+      const client = opciones.conexionExclusiva ?? await db.getClient(empresaId);
       try {
+        const { exportarRespaldoFlujo } = await import('../storage/exportarRespaldoFlujo');
         await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
         const { rows: [bloqueo] } = await client.query<{ disponible: boolean }>(
           'SELECT pg_try_advisory_xact_lock_shared(hashtextextended($1, 0)) AS disponible', [empresaId]);
@@ -244,34 +266,44 @@ export const backupEmpresaService = {
           throw new Error('RESTAURACION_PENDIENTE_RECUPERACION');
         }
         await establecerContextoEmpresa(client, empresaId);
-        const { rows: rowsEmpresa } = await client.query('SELECT * FROM empresas WHERE id = $1', [empresaId]);
-        if (!rowsEmpresa[0] || rowsEmpresa[0].ruc !== ruc) throw new Error('BACKUP_EMPRESA_NO_DISPONIBLE');
-        tablasExportadas['empresa.json'] = rowsEmpresa;
-        for (const reg of TABLAS_RESPALDO) {
-          if (reg.columnaEmpresa === 'empresa_id') {
-            tablasExportadas[`${reg.tabla}.ndjson`] = (await client.query(
-              `SELECT * FROM "${reg.tabla}" WHERE empresa_id = $1`, [empresaId])).rows;
-          } else if (reg.empresaDesde) {
-            tablasExportadas[`${reg.tabla}.ndjson`] = (await client.query(`
-              SELECT c.* FROM "${reg.tabla}" c
-              JOIN "${reg.empresaDesde.tabla}" p ON c."${reg.empresaDesde.columna}" = p.id
-              WHERE p.empresa_id = $1`, [empresaId])).rows;
-          } else {
-            throw new Error(`BACKUP_TABLA_SIN_EMPRESA: ${reg.tabla}`);
-          }
-        }
-        archivosFisicos = archivosEmpresaService.listarArchivosExportables(empresaId);
+        const { rows: [identidad] } = await client.query('SELECT * FROM empresas WHERE id = $1', [empresaId]);
+        if (!identidad || identidad.ruc !== ruc) throw new Error('BACKUP_EMPRESA_NO_DISPONIBLE');
+        const { rows: [rangoPeriodos] } = await client.query<{ desde: string | null; hasta: string | null }>(
+          'SELECT min(codigo_periodo) AS desde, max(codigo_periodo) AS hasta FROM periodos WHERE empresa_id = $1', [empresaId]);
+        archivosEmpresaService.asegurarCarpetas(empresaId);
+        temporal = join(archivosEmpresaService.obtenerRutaCarpeta(empresaId, 'temporales'), `respaldo-${crypto.randomUUID()}.tmp`);
+        const resultado = await exportarRespaldoFlujo({ client, empresa: identidad, empresaId, clave, destino: temporal,
+          limiteBytes: MAX_BYTES_RESPALDO,
+          transformarFila: (tabla, fila) => {
+            if (tabla !== 'trabajadores') return fila;
+            for (const columna of DATOS_BANCARIOS_NOMINA) {
+              const valor = fila[columna];
+              if (typeof valor !== 'string' || !valor) continue;
+              const enClaro = cryptoService.descifrar(valor);
+              fila[columna] = `p1:${this.cifrarBufferAesGcm(Buffer.from(enClaro), clave).toString('base64')}`;
+            }
+            return fila;
+          },
+          crearManifiesto: archivos => ({ ruc, razonSocial: empresa.razonSocial, ejercicio, esquemaVersion: ESQUEMA_RESPALDO,
+            aplicacionVersion: process.env.npm_package_version || '2.0.0', formatoVersion: 2, rangoPeriodos,
+            fechaUtc: now.toISOString(), usuarioId: userId, origen, archivos,
+            alcance: { modo: 'COMPLETO', incluye: Object.keys(archivos), no_incluye: EXCLUSIONES_RESPALDO } }) });
         await client.query('COMMIT');
+        alcance = resultado.manifiesto.alcance!;
+        hashFinalSha256 = resultado.hashSha256;
+        tamanoBytes = resultado.tamanoBytes;
+        if (opciones.incluirBuffer !== false) zipCifradoBuffer = readFileSync(temporal);
       } catch (error) {
-        await client.query('ROLLBACK');
+        if (temporal) rmSync(temporal, { force: true });
+        await client.query('ROLLBACK').catch(() => {});
         throw error;
       } finally {
-        client.release();
+        if (!opciones.conexionExclusiva) client.release();
       }
     } else {
       if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
       // Fallback en memoria
-      tablasExportadas = {
+      const tablasExportadas = {
         'empresa.json': [{
           id: empresa.id,
           ruc: empresa.ruc,
@@ -304,73 +336,26 @@ export const backupEmpresaService = {
         'daot_exclusiones.ndjson': DAOT_EXCLUSIONES_MEMORIA.filter(d => d.empresaId === empresaId),
         'auditoria.ndjson': await auditoriaChainService.exportarPorEmpresa(empresaId)
       };
-    }
-
-    // Serializar tablas e incorporarlas al ZIP interno
-    for (const [filename, rows] of Object.entries(tablasExportadas)) {
-      let contenido = '';
-      if (filename.endsWith('.json')) {
-        contenido = JSON.stringify(rows[0] || {}, null, 2);
-      } else {
-        contenido = rows.map(r => JSON.stringify(r)).join('\n');
+      const zipInterno = new AdmZip();
+      const archivos: ManifestBackup['archivos'] = {};
+      for (const [nombre, filas] of Object.entries(tablasExportadas)) {
+        const texto = nombre === 'empresa.json' ? JSON.stringify(filas[0], null, 2) : filas.map(fila => JSON.stringify(fila)).join('\n');
+        const buffer = Buffer.from(texto);
+        archivos[nombre] = { lineas: filas.length, sha256: crypto.createHash('sha256').update(buffer).digest('hex') };
+        zipInterno.addFile(nombre, buffer);
       }
-      const buffer = Buffer.from(contenido, 'utf8');
-      const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
-      manifestArchivos[filename] = {
-        lineas: rows.length,
-        sha256
-      };
-      zipInterno.addFile(filename, buffer);
+      alcance = { modo: 'PARCIAL_MEMORIA', incluye: Object.keys(archivos), no_incluye: [...NO_INCLUYE_BACKUP_PARCIAL] };
+      const manifest: ManifestBackup = { ruc, razonSocial: empresa.razonSocial, ejercicio, esquemaVersion: '2.0.0-fase13',
+        fechaUtc: now.toISOString(), usuarioId: userId, origen, alcance, advertencia: ADVERTENCIA_BACKUP_PARCIAL, archivos };
+      zipInterno.addFile('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2)));
+      if (zipInterno.getEntries().reduce((total, entry) => total + entry.header.size, 0) > MAX_BYTES_RESPALDO) {
+        throw new Error('BACKUP_DEMASIADO_GRANDE: El respaldo excede el tamaño máximo admitido.');
+      }
+      zipCifradoBuffer = this.cifrarBufferAesGcm(zipInterno.toBuffer(), clave);
+      hashFinalSha256 = crypto.createHash('sha256').update(zipCifradoBuffer).digest('hex');
+      tamanoBytes = zipCifradoBuffer.length;
     }
 
-    // Exportar archivos físicos empresariales
-    for (const arch of archivosFisicos) {
-      const rutaZip = `archivos/${arch.carpeta}/${arch.nombre}`;
-      zipInterno.addFile(rutaZip, arch.buffer);
-      manifestArchivos[rutaZip] = {
-        lineas: 1,
-        sha256: arch.hashSha256
-      };
-    }
-
-    // Construir manifest.json
-    const alcance: AlcanceBackup = esCompleto
-      ? {
-          modo: 'COMPLETO',
-          incluye: Object.keys(manifestArchivos),
-          no_incluye: []
-        }
-      : {
-          modo: 'PARCIAL_MEMORIA',
-          incluye: Object.keys(tablasExportadas),
-          no_incluye: [...NO_INCLUYE_BACKUP_PARCIAL]
-        };
-
-    const manifest: ManifestBackup = {
-      ruc,
-      razonSocial: empresa.razonSocial,
-      ejercicio,
-      esquemaVersion: esCompleto ? ESQUEMA_RESPALDO : '2.0.0-fase13',
-      fechaUtc: now.toISOString(),
-      usuarioId: userId,
-      origen,
-      alcance,
-      advertencia: esCompleto ? undefined : ADVERTENCIA_BACKUP_PARCIAL,
-      archivos: manifestArchivos
-    };
-
-    const manifestBuffer = Buffer.from(JSON.stringify(manifest, null, 2), 'utf8');
-    zipInterno.addFile('manifest.json', manifestBuffer);
-    if (zipInterno.getEntries().reduce((total, entry) => total + entry.header.size, 0) > MAX_BYTES_RESPALDO) {
-      throw new Error('BACKUP_DEMASIADO_GRANDE: El respaldo excede el tamaño máximo admitido.');
-    }
-
-    // Cifrado simétrico AES-256-GCM
-    const zipPlanoBuffer = zipInterno.toBuffer();
-    const clave = this.derivarClave(passwordCifrado || undefined);
-    const zipCifradoBuffer = this.cifrarBufferAesGcm(zipPlanoBuffer, clave);
-
-    const hashFinalSha256 = crypto.createHash('sha256').update(zipCifradoBuffer).digest('hex');
     const backupId = `bkp-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
     const nombreArchivoDescarga = generarNombreArchivoDescargaBackup({
       ruc,
@@ -390,14 +375,19 @@ export const backupEmpresaService = {
       esParcial: !esCompleto,
       alcance,
       advertencia: esCompleto ? undefined : ADVERTENCIA_BACKUP_PARCIAL,
-      tamanoBytes: zipCifradoBuffer.length,
+      tamanoBytes,
       hashSha256: hashFinalSha256,
       usuarioId: userId,
       origen,
-      fechaCreacion: now.toISOString()
+      fechaCreacion: now.toISOString(),
+      periodoProgramado: opciones.periodoProgramado
     };
 
-    guardarRespaldoEmpresa(metadataItem, zipCifradoBuffer);
+    try {
+      guardarRespaldoEmpresa(metadataItem, temporal ?? zipCifradoBuffer!);
+    } finally {
+      if (temporal) rmSync(temporal, { force: true });
+    }
 
     const marca = MARCAS_AGUA_EMPRESA.get(empresaId) || { ultimaModificacion: Date.now(), ultimoRespaldo: 0 };
     marca.ultimoRespaldo = Date.now();
@@ -405,14 +395,28 @@ export const backupEmpresaService = {
     MARCAS_AGUA_EMPRESA.set(empresaId, marca);
 
     try {
-      await auditoriaRepository.registrar({
+      const evento = {
         empresaId,
         usuarioId: userId,
         tablaAfectada: 'backups_empresa',
         registroId: backupId,
         accion: 'INSERT',
-        datosNuevos: { nombreArchivo, origen, tamanoBytes: zipCifradoBuffer.length, hashSha256: hashFinalSha256 }
-      });
+        datosNuevos: { nombreArchivo, origen, tamanoBytes, hashSha256: hashFinalSha256 }
+      };
+      const client = opciones.conexionExclusiva;
+      if (client) {
+        await client.query('BEGIN');
+        try {
+          await establecerContextoEmpresa(client, empresaId, userId);
+          await auditoriaRepository.registrar(evento, client);
+          await client.query('COMMIT');
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw error;
+        }
+      } else {
+        await auditoriaRepository.registrar(evento);
+      }
     } catch {
       // Ignorar si auditoría falla
     }
@@ -446,11 +450,15 @@ export const backupEmpresaService = {
       const manifest: ManifestBackup = JSON.parse(manifestEntry.getData().toString('utf8'));
       const completo = manifest.alcance?.modo === 'COMPLETO';
       if (completo && manifest.esquemaVersion !== ESQUEMA_RESPALDO) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
+      if (manifest.formatoVersion !== undefined && manifest.formatoVersion !== 2) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
       const declarados = Object.keys(manifest.archivos);
       if (nombres.size !== declarados.length + 1 || declarados.includes('manifest.json') || !nombres.has('empresa.json')) {
         throw new Error('CORRUPTO: El paquete contiene entradas sin declarar o carece de los datos de empresa.');
       }
-      const permitidos = new Set(TABLAS_RESPALDO.map(reg => `${reg.tabla}.ndjson`));
+      const permitidos = new Set(TABLAS_RESPALDO.map(reg => rutaTabla(reg.tabla, manifest.formatoVersion)));
+      if (manifest.formatoVersion === 2) {
+        for (const { tabla } of CATALOGOS_RESPALDO) permitidos.add(`catalogos/${tabla}.ndjson`);
+      }
       if (completo && [...permitidos].some(nombre => !Object.hasOwn(manifest.archivos, nombre))) {
         throw new Error('BACKUP_INCOMPLETO: Faltan tablas declaradas para la empresa.');
       }
@@ -474,6 +482,7 @@ export const backupEmpresaService = {
         if (sha256Calculado !== info.sha256) {
           throw new Error(`CORRUPTO_HASH: El archivo ${filename} no coincide con el hash del manifest.`);
         }
+        if (manifest.formatoVersion === 2 && data.length !== info.bytes) throw new Error(`CORRUPTO: Tamaño inválido para ${filename}.`);
         if (filename === 'empresa.json') {
           const empresa = JSON.parse(data.toString('utf8'));
           if (empresa.ruc !== manifest.ruc || info.lineas !== 1 || (completo && !UUID_REGEX.test(empresa.id))) {
@@ -509,12 +518,54 @@ export const backupEmpresaService = {
    * Restaura los datos de una empresa a partir de un archivo ZIP de backup verificado
    * Reemplaza en transacción atómica solo los datos de esa empresa sin afectar a terceros.
    */
+  recifrarNomina(filas: FilasRespaldo, clave: Buffer) {
+    for (const fila of filas.get('trabajadores') ?? []) {
+      for (const columna of DATOS_BANCARIOS_NOMINA) {
+        const valor = fila[columna];
+        if (typeof valor !== 'string' || !valor) continue;
+        try {
+          if (valor.startsWith('p1:')) {
+            fila[columna] = cryptoService.cifrar(this.descifrarBufferAesGcm(Buffer.from(valor.slice(3), 'base64'), clave).toString('utf8'));
+          } else {
+            cryptoService.descifrar(valor);
+          }
+        } catch {
+          throw new Error('BACKUP_DATO_LABORAL_NO_PORTABLE: La cuenta de nómina requiere la clave del respaldo original.');
+        }
+      }
+    }
+  },
+
+  leerRespaldoPersistente(archivo: Buffer, passwordCifrado?: string) {
+    const verificacion = this.verificarIntegridadBackup(archivo, passwordCifrado);
+    if (!verificacion.valida) throw new Error(`BACKUP_RECHAZADO: ${verificacion.detalle}`);
+    if (verificacion.manifest.alcance?.modo !== 'COMPLETO') throw new Error('BACKUP_INCOMPLETO');
+    const clave = this.derivarClave(passwordCifrado);
+    const zip = new AdmZip(this.descifrarBufferAesGcm(archivo, clave));
+    const empresa: FilaRespaldo = JSON.parse(zip.readAsText('empresa.json'));
+    const leerFilas = (ruta: string): FilaRespaldo[] => {
+      const texto = zip.readAsText(ruta).trim();
+      return texto ? texto.split('\n').map(linea => JSON.parse(linea)) : [];
+    };
+    const filas: FilasRespaldo = new Map(TABLAS_RESPALDO.map(({ tabla }) => [tabla, leerFilas(rutaTabla(tabla, verificacion.manifest.formatoVersion))]));
+    const catalogos = verificacion.manifest.formatoVersion === 2 ? new Map(CATALOGOS_RESPALDO.map(({ tabla }) =>
+      [tabla, leerFilas(`catalogos/${tabla}.ndjson`)])) : undefined;
+    comprobarReferenciasRespaldo(filas, empresa.id);
+    this.recifrarNomina(filas, clave);
+    const archivos = zip.getEntries().filter(entrada => entrada.entryName.startsWith('archivos/')).map(entrada => {
+      const [, carpeta, nombre] = entrada.entryName.split('/');
+      return { carpeta, nombre, buffer: entrada.getData() };
+    });
+    return { empresa, filas, archivos, catalogos, manifest: verificacion.manifest };
+  },
+
   async restaurarBackup(
     empresaIdDestino: string,
     backupBuffer: Buffer,
     confirmacionRuc: string,
     userId: string = 'usr-admin-01',
-    passwordCifrado?: string
+    passwordCifrado?: string,
+    passwordRespaldoPrevio?: string
   ): Promise<{ exito: boolean; registrosRestaurados: number; mensaje: string }> {
     const empresa = await empresaRepository.obtenerPorId(empresaIdDestino);
     if (!empresa) {
@@ -548,38 +599,32 @@ export const backupEmpresaService = {
 
     if (db.isPostgresConnected()) {
       if (verificacion.manifest.alcance?.modo !== 'COMPLETO') throw new Error('BACKUP_INCOMPLETO: Se requiere un respaldo persistente completo.');
+      const origen = JSON.parse(zip.getEntry('empresa.json')!.getData().toString('utf8'));
+      if (origen.id !== empresaIdDestino) throw new Error('RESPALDO_EMPRESA_DISTINTA: Esta operación restaura la misma empresa.');
+      const filasPorTabla = new Map(TABLAS_RESPALDO.map(reg => [reg.tabla,
+        leerNdjson<Record<string, any>>(rutaTabla(reg.tabla, verificacion.manifest.formatoVersion))]));
+      comprobarReferenciasRespaldo(filasPorTabla, origen.id);
+      this.recifrarNomina(filasPorTabla, clave);
+      const clavePrevia = passwordRespaldoPrevio || passwordCifrado ||
+        await (await import('./respaldoProgramadoService')).claveRespaldoProgramado(empresaIdDestino);
+      if (!clavePrevia?.trim()) throw new Error('RESPALDO_PREVIO_REQUIERE_CLAVE: Indique una contraseña para el respaldo previo.');
       const client = await db.getClient(empresaIdDestino);
       const idRestauracion = crypto.randomUUID();
       let confirmacionIniciada = false;
 
       try {
-        await client.query('BEGIN');
-        await establecerContextoEmpresa(client, empresaIdDestino, userId);
-        await client.query("SELECT set_config('app.restaurando_backup', 'true', true)");
-        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [empresaIdDestino]);
+        await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))', [empresaIdDestino]);
         if (archivosEmpresaService.restauracionesPendientes().some(restauracion => restauracion.empresaId === empresaIdDestino)) {
           throw new Error('RESTAURACION_PENDIENTE_RECUPERACION');
         }
-        const origen = JSON.parse(zip.getEntry('empresa.json')!.getData().toString('utf8'));
-        if (origen.id !== empresaIdDestino) throw new Error('RESPALDO_EMPRESA_DISTINTA: Esta operación restaura la misma empresa.');
-
-        const filasPorTabla = new Map(TABLAS_RESPALDO.map(reg => [reg.tabla, leerNdjson<Record<string, any>>(`${reg.tabla}.ndjson`)]));
-        const indices = new Map<string, Set<unknown>>();
-        for (const reg of TABLAS_RESPALDO) {
-          for (const fila of filasPorTabla.get(reg.tabla)!) {
-            if (reg.columnaEmpresa === 'empresa_id' && fila.empresa_id !== origen.id) {
-              throw new Error(`BACKUP_FILA_DE_OTRA_EMPRESA: ${reg.tabla}`);
-            }
-            for (const ref of reg.referencias) {
-              const destino = filasPorTabla.get(ref.tabla);
-              const valor = fila[ref.columna];
-              if (ref.remapeo !== 'identificador' || !destino || valor == null) continue;
-              const clave = `${ref.tabla}.${ref.columnaDestino}`;
-              if (!indices.has(clave)) indices.set(clave, new Set(destino.map(r => r[ref.columnaDestino])));
-              if (!indices.get(clave)!.has(valor)) throw new Error(`BACKUP_REFERENCIA_INVALIDA: ${reg.tabla}.${ref.columna}`);
-            }
-          }
+        const respaldoPrevio = await this.generarBackupZip(empresaIdDestino, 'PREVIO_RESTAURACION', userId, clavePrevia,
+          { conexionExclusiva: client, empresaActual: empresa });
+        if (!respaldoPrevio.archivoZipBuffer || !this.verificarIntegridadBackup(respaldoPrevio.archivoZipBuffer, clavePrevia).valida) {
+          throw new Error('RESPALDO_PREVIO_INVALIDO');
         }
+        await client.query('BEGIN');
+        await establecerContextoEmpresa(client, empresaIdDestino, userId);
+        await client.query("SELECT set_config('app.restaurando_backup', 'true', true)");
 
         // A. Limpieza de datos en orden REVERSO
         const enOrdenReverso = [...TABLAS_RESPALDO].reverse();
@@ -694,11 +739,11 @@ export const backupEmpresaService = {
         try {
           if (!confirmacionIniciada) archivosEmpresaService.finalizarRestauracion(empresaIdDestino, idRestauracion, false);
         } finally {
-          await client.query('ROLLBACK');
+          await client.query('ROLLBACK').catch(() => {});
         }
         throw err;
       } finally {
-        client.release();
+        client.release(true);
       }
       this.notificarCambioEmpresa(empresaIdDestino);
       return { exito: true, registrosRestaurados: totalRestaurados, mensaje: `Restauración exitosa para ${empresa.razonSocial}. Se restablecieron ${totalRestaurados} registros.` };

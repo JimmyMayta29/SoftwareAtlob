@@ -50,7 +50,7 @@ async function ejecutar() {
     // -------------------------------------------------------------------------
     // CRITERIO B2.1: 100% de tablas y archivos incluidos según política aprobada
     // -------------------------------------------------------------------------
-    console.log('--- 1. Verificación de Política Declarativa de Respaldo (101 Tablas, 7 Carpetas) ---');
+    console.log('--- 1. Verificación del registro de tablas y carpetas ---');
     const { rows: tablasReales } = await client.query<{ table_name: string }>(`
       SELECT table_name FROM information_schema.tables 
       WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
@@ -65,8 +65,7 @@ async function ejecutar() {
     const tablasEmpresa = REGISTRO_DATOS_EMPRESA.filter(t => t.exportar && t.ambito === 'empresa');
     console.log(`✔ Catálogo verificado: ${REGISTRO_DATOS_EMPRESA.length} tablas totales, ${tablasEmpresa.length} tablas exportables por empresa.`);
     console.log(`✔ Estructura de archivos físicos: ${REGISTRO_ARCHIVOS_EMPRESA.length} carpetas declaradas.`);
-    assert.equal(REGISTRO_DATOS_EMPRESA.length, 101, 'Deben registrarse exactamente 101 tablas');
-    assert.equal(tablasEmpresa.length, 77, 'Deben existir 77 tablas exportables de ámbito empresa');
+    assert.equal(new Set(REGISTRO_DATOS_EMPRESA.map(t => t.tabla)).size, REGISTRO_DATOS_EMPRESA.length, 'Cada tabla se declara una sola vez');
     assert.deepEqual(new Set(REGISTRO_DATOS_EMPRESA.map(t=>t.tabla)),nombresReales,'El catálogo real debe coincidir íntegramente con el registro');
 
     // -------------------------------------------------------------------------
@@ -407,7 +406,7 @@ async function ejecutar() {
         return {
           ...conexion,
           query: (sql: string, params?: unknown[]) => {
-            if (sql.includes('SELECT * FROM "asientos"')) throw new Error('LECTURA_INCOMPLETA_PRUEBA');
+            if (sql.includes('FROM "asientos"')) throw new Error('LECTURA_INCOMPLETA_PRUEBA');
             return conexion.query(sql, params);
           },
           release: () => conexion.release(),
@@ -421,10 +420,10 @@ async function ejecutar() {
     await assert.rejects(backupEmpresaService.restaurarBackup(empresaB_id, bufferZip, rucB, usuarioAdminId), /RESPALDO_EMPRESA_DISTINTA/);
     console.log(`✔ Integridad del archivo verificada satisfactoriamente con SHA-256: ${verificacion.detalle}`);
     console.log('Manifest archivos clave:', {
-      ejercicios: verificacion.manifest.archivos['ejercicios.ndjson'],
-      periodos: verificacion.manifest.archivos['periodos.ndjson'],
-      subdiarios: verificacion.manifest.archivos['subdiarios.ndjson'],
-      asientos: verificacion.manifest.archivos['asientos.ndjson'],
+      ejercicios: verificacion.manifest.archivos['tablas/ejercicios.ndjson'],
+      periodos: verificacion.manifest.archivos['tablas/periodos.ndjson'],
+      subdiarios: verificacion.manifest.archivos['tablas/subdiarios.ndjson'],
+      asientos: verificacion.manifest.archivos['tablas/asientos.ndjson'],
     });
 
     // -------------------------------------------------------------------------
@@ -453,27 +452,54 @@ async function ejecutar() {
     console.log('4.2. Probando paquete con contenido NDJSON adulterado (hash mismatch)...');
     const claveSecreta = (backupEmpresaService as any).derivarClave(undefined);
     const zipPlano = (backupEmpresaService as any).descifrarBufferAesGcm(bufferZip, claveSecreta);
+    const zipAnterior = new AdmZip(zipPlano);
+    const manifestAnterior = JSON.parse(zipAnterior.readAsText('manifest.json'));
+    for (const nombre of Object.keys(manifestAnterior.archivos)) {
+      if (nombre.startsWith('catalogos/')) {
+        delete manifestAnterior.archivos[nombre];
+        zipAnterior.deleteFile(nombre);
+      } else if (nombre.startsWith('tablas/')) {
+        const nombreAnterior = nombre.slice('tablas/'.length);
+        manifestAnterior.archivos[nombreAnterior] = manifestAnterior.archivos[nombre];
+        delete manifestAnterior.archivos[nombre];
+        zipAnterior.addFile(nombreAnterior, zipAnterior.readFile(nombre)!);
+        zipAnterior.deleteFile(nombre);
+      }
+    }
+    delete manifestAnterior.formatoVersion;
+    manifestAnterior.alcance.incluye = Object.keys(manifestAnterior.archivos);
+    zipAnterior.updateFile('manifest.json', Buffer.from(JSON.stringify(manifestAnterior)));
+    const cifradoAnterior = backupEmpresaService.cifrarBufferAesGcm(zipAnterior.toBuffer(), claveSecreta);
+    assert.equal(backupEmpresaService.leerRespaldoPersistente(cifradoAnterior).filas.get('asientos')?.length, 2);
+    manifestAnterior.formatoVersion = 99;
+    zipAnterior.updateFile('manifest.json', Buffer.from(JSON.stringify(manifestAnterior)));
+    const cifradoFuturo = backupEmpresaService.cifrarBufferAesGcm(zipAnterior.toBuffer(), claveSecreta);
+    assert.match(backupEmpresaService.verificarIntegridadBackup(cifradoFuturo).detalle, /BACKUP_VERSION_NO_COMPATIBLE/);
+
     const zipIncompleto = new AdmZip(zipPlano);
     const manifestIncompleto = JSON.parse(zipIncompleto.readAsText('manifest.json'));
-    delete manifestIncompleto.archivos['asientos.ndjson'];
-    zipIncompleto.deleteFile('asientos.ndjson');
+    delete manifestIncompleto.archivos['tablas/asientos.ndjson'];
+    zipIncompleto.deleteFile('tablas/asientos.ndjson');
     zipIncompleto.updateFile('manifest.json', Buffer.from(JSON.stringify(manifestIncompleto)));
     const cifradoIncompleto = backupEmpresaService.cifrarBufferAesGcm(zipIncompleto.toBuffer(), claveSecreta);
     assert.match(backupEmpresaService.verificarIntegridadBackup(cifradoIncompleto).detalle, /BACKUP_INCOMPLETO/);
-    assert(!zipIncompleto.getEntry('sunat_conexiones.ndjson'));
-    assert(!zipIncompleto.getEntry('credenciales_sunat.ndjson'));
-    assert(!zipIncompleto.getEntry('usuarios_estudio.ndjson'));
+    assert(!zipIncompleto.getEntry('tablas/sunat_conexiones.ndjson'));
+    assert(!zipIncompleto.getEntry('tablas/credenciales_sunat.ndjson'));
+    assert(!zipIncompleto.getEntry('tablas/usuarios_estudio.ndjson'));
 
     const zipReferencia = new AdmZip(zipPlano);
     const manifestReferencia = JSON.parse(zipReferencia.readAsText('manifest.json'));
-    const asientosReferencia = zipReferencia.readAsText('asientos.ndjson').split('\n').map(linea => JSON.parse(linea));
+    const asientosReferencia = zipReferencia.readAsText('tablas/asientos.ndjson').split('\n').map(linea => JSON.parse(linea));
     asientosReferencia[0].periodo_id = crypto.randomUUID();
     const datosReferencia = Buffer.from(asientosReferencia.map(fila => JSON.stringify(fila)).join('\n'));
-    zipReferencia.updateFile('asientos.ndjson', datosReferencia);
-    manifestReferencia.archivos['asientos.ndjson'].sha256 = crypto.createHash('sha256').update(datosReferencia).digest('hex');
+    zipReferencia.updateFile('tablas/asientos.ndjson', datosReferencia);
+    manifestReferencia.archivos['tablas/asientos.ndjson'].sha256 = crypto.createHash('sha256').update(datosReferencia).digest('hex');
+    manifestReferencia.archivos['tablas/asientos.ndjson'].bytes = datosReferencia.length;
     zipReferencia.updateFile('manifest.json', Buffer.from(JSON.stringify(manifestReferencia)));
     const cifradoReferencia = backupEmpresaService.cifrarBufferAesGcm(zipReferencia.toBuffer(), claveSecreta);
     await assert.rejects(backupEmpresaService.restaurarBackup(empresaA_id, cifradoReferencia, rucA, usuarioAdminId), /BACKUP_REFERENCIA_INVALIDA/);
+    await assert.rejects(backupEmpresaService.restaurarBackup(empresaA_id, bufferZip, rucA, usuarioAdminId), /RESPALDO_PREVIO_REQUIERE_CLAVE/);
+    const clavePrevia = crypto.randomBytes(18).toString('hex');
 
     const publicar = archivosEmpresaService.publicarRestauracion;
     try {
@@ -481,7 +507,7 @@ async function ejecutar() {
         publicar.call(this, empresaId, id);
         throw new Error('FALLO_PUBLICACION_DE_PRUEBA');
       };
-      await assert.rejects(backupEmpresaService.restaurarBackup(empresaA_id, bufferZip, rucA, usuarioAdminId), /FALLO_PUBLICACION_DE_PRUEBA/);
+      await assert.rejects(backupEmpresaService.restaurarBackup(empresaA_id, bufferZip, rucA, usuarioAdminId, undefined, clavePrevia), /FALLO_PUBLICACION_DE_PRUEBA/);
     } finally {
       archivosEmpresaService.publicarRestauracion = publicar;
     }
@@ -500,9 +526,9 @@ async function ejecutar() {
     const adm = new AdmZip(zipPlano);
     
     // Adulteramos asientos.ndjson
-    const asientosEntry = adm.getEntry('asientos.ndjson');
+    const asientosEntry = adm.getEntry('tablas/asientos.ndjson');
     assert(asientosEntry, 'asientos.ndjson debe existir');
-    adm.updateFile('asientos.ndjson', Buffer.from('{"id":"hack","numero":"999999"}', 'utf8'));
+    adm.updateFile('tablas/asientos.ndjson', Buffer.from('{"id":"hack","numero":"999999"}', 'utf8'));
     
     // Re-ciframos el zip alterado internamente
     const zipPlanoAdulterado = adm.toBuffer();
@@ -597,7 +623,7 @@ async function ejecutar() {
     // 5.3. Ejecutar Restauración Transaccional desde el Respaldo Verificado
     console.log('Ejecutando restauración transaccional de Empresa A...');
     const inicioRTO = Date.now();
-    const resRestauracion = await backupEmpresaService.restaurarBackup(empresaA_id, bufferZip, rucA, usuarioAdminId);
+    const resRestauracion = await backupEmpresaService.restaurarBackup(empresaA_id, bufferZip, rucA, usuarioAdminId, undefined, clavePrevia);
     const tiempoRTOMs = Date.now() - inicioRTO;
 
     console.log(`✔ Restauración ejecutada en ${tiempoRTOMs} ms.`);

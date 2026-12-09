@@ -6,6 +6,7 @@ import { apiRoutes } from '../routes';
 import { authJwtService, sembrarUsuariosPrueba, USUARIOS_EMPRESA_MEMORIA } from '../services/authJwtService';
 import { EMPRESAS_STORE, DATOS_EMPRESA_DEMO } from '../repositories/empresaRepository';
 import { asientoService } from '../services/asientoService';
+import { totpService } from '../services/totpService';
 import { env } from '../config/env';
 
 async function main() {
@@ -18,6 +19,9 @@ async function main() {
   }
   const contador = await authJwtService.login('contador@atlob.pe', passwordFixture);
   const auditor = await authJwtService.login('auditor@atlob.pe', passwordFixture);
+  const administradorFixture = await authJwtService.obtenerUsuarioPorId('usr-admin-01');
+  assert(administradorFixture?.mfaSecret);
+  const administrador = await authJwtService.login(administradorFixture.email, passwordFixture, totpService.generarToken(administradorFixture.mfaSecret));
   const app = express();
   app.use(express.json());
   app.use('/api', apiRoutes);
@@ -34,6 +38,14 @@ async function main() {
     assert.equal((await request('/empresas')).status, 401);
     assert.equal((await request('/empresas/demo/restablecer', undefined, 'POST')).status, 401);
     assert.equal((await request('/empresas/demo/restablecer', contador.accessToken, 'POST')).status, 403);
+    for (const ruta of ['/respaldos/empresa-nueva/vista-previa', '/respaldos/empresa-nueva']) {
+      assert.equal((await request(ruta, undefined, 'POST', {})).status, 401);
+      assert.equal((await request(ruta, contador.accessToken, 'POST', {})).status, 403);
+      assert.equal((await request(ruta, auditor.accessToken, 'POST', {})).status, 403);
+    }
+    const respaldoInvalido = await request('/respaldos/empresa-nueva/vista-previa', administrador.accessToken, 'POST', { archivoBase64: '%archivo' });
+    assert.equal(respaldoInvalido.status, 400);
+    assert.match((await respaldoInvalido.json()).error, /Seleccione un archivo de respaldo válido/);
     assert.equal((await request('/sunat/cpe/estado')).status, 401);
     const estadoCpe = await request('/sunat/cpe/estado', contador.accessToken);
     assert.equal(estadoCpe.status, 200);

@@ -27,6 +27,12 @@ export async function setupPostgresTestHarness() {
     implementation: () => 'PostgreSQL 15.0 (pg-mem automated test container)'
   });
 
+  // La exclusión entre conexiones se prueba aparte en PostgreSQL real.
+  const entero = memDb.public.getType('integer' as any);
+  memDb.public.registerFunction({ name: 'hashtextextended', args: [memDb.public.getType('text' as any), entero],
+    returns: entero, implementation: () => 1 });
+  memDb.public.registerFunction({ name: 'pg_advisory_xact_lock_shared', args: [entero], implementation: () => true });
+
   // Emulación de variables de sesión para RLS
   let currentEmpresaId = '';
   let currentUserId = '';

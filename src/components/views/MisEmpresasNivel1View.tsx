@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
-import { Building2, Search, Plus, ShieldCheck, Sparkles, ArrowRight, Upload, Archive } from 'lucide-react';
+import { Building2, Search, Plus, ShieldCheck, Sparkles, ArrowRight, Upload, Archive, RotateCcw } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
@@ -9,6 +9,7 @@ import atlobIsotipo from '../../assets/brand/atlob_isotipo.webp';
 import { ModalNuevaEmpresaBlanco } from '../modals/ModalNuevaEmpresaBlanco';
 import { ModalImportacionCsv } from '../modals/ModalImportacionCsv';
 import { ModalBackupEmpresa } from '../modals/ModalBackupEmpresa';
+import { ModalRestaurarEmpresa } from '../modals/ModalRestaurarEmpresa';
 import { EmptyStateInstructivo } from '../common/EmptyStateInstructivo';
 import { ConfiguracionSunatEmpresa } from '../sire/ConfiguracionSunatEmpresa';
 import { VentanaModal } from '../ui/VentanaModal';
@@ -35,6 +36,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
   const [isModalBlancoOpen, setIsModalBlancoOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
+  const [isRestauracionOpen, setIsRestauracionOpen] = useState(false);
   const [cargandoDemo, setCargandoDemo] = useState(false);
   const [empresaConfiguracion, setEmpresaConfiguracion] = useState<EmpresaCliente | null>(null);
 
@@ -118,6 +120,16 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
               <Archive className="w-3.5 h-3.5 text-[#6E6E73]" />
               <span>Copias de seguridad</span>
             </button>
+
+            {usuario.rolGlobal === 'ADMINISTRADOR' && (
+              <button
+                onClick={() => setIsRestauracionOpen(true)}
+                className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-[#6E6E73]" />
+                <span>Restaurar empresa</span>
+              </button>
+            )}
 
             {onAbrirUsuarios && (usuario.rolGlobal === 'ADMINISTRADOR' || usuario.rolGlobal === 'ADMIN_ESTUDIO') && (
               <button
@@ -291,6 +303,11 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
         isOpen={isBackupModalOpen}
         onClose={() => setIsBackupModalOpen(false)}
       />
+      {isRestauracionOpen && <ModalRestaurarEmpresa onClose={() => setIsRestauracionOpen(false)} onRestaurada={() => {
+        setIsRestauracionOpen(false);
+        void queryClient.invalidateQueries({ queryKey: ['empresas'] });
+        success('Empresa restaurada.');
+      }} />}
     </div>
   );
 };

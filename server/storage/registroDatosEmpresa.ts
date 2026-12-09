@@ -36,6 +36,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
     { columna: 'rol_id', tabla: 'roles', columnaDestino: 'id', remapeo: 'control_destino' },
   ] },
   { tabla: 'schema_migrations', ambito: 'control', exportar: false, motivoExclusion: 'Datos de control, identidades o permisos excluidos.', clavePrimaria: ['nombre'], remapearClave: false, columnaEmpresa: null, referencias: [] },
+  { tabla: 'usuarios_estudio', ambito: 'control', exportar: false, motivoExclusion: 'Datos de control, identidades o permisos excluidos.', clavePrimaria: ['id'], remapearClave: false, columnaEmpresa: null, referencias: [] },
   { tabla: 'tenants', ambito: 'control', exportar: false, motivoExclusion: 'Datos de control, identidades o permisos excluidos.', clavePrimaria: ['id'], remapearClave: false, columnaEmpresa: null, referencias: [] },
   { tabla: 'empresas', ambito: 'control', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'id', referencias: [
     { columna: 'tenant_id', tabla: 'tenants', columnaDestino: 'id', remapeo: 'control_destino' },
@@ -132,6 +133,8 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
     { columna: 'propuesta_id', tabla: 'sire_propuestas', columnaDestino: 'id', remapeo: 'identificador' },
   ] },
   { tabla: 'subdiarios', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
+    { columna: 'creado_por', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
+    { columna: 'cuenta_financiera_id', tabla: 'cuentas_financieras', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
   ] },
   { tabla: 'sunat_conexiones', ambito: 'empresa', exportar: false, motivoExclusion: 'Credenciales, tokens o claves SUNAT excluidos.', clavePrimaria: ['id'], remapearClave: false, columnaEmpresa: 'empresa_id', referencias: [
@@ -153,7 +156,14 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   { tabla: 'usuarios', ambito: 'control', exportar: false, motivoExclusion: 'Datos de control, identidades o permisos excluidos.', clavePrimaria: ['id'], remapearClave: false, columnaEmpresa: null, referencias: [
     { columna: 'tenant_id', tabla: 'tenants', columnaDestino: 'id', remapeo: 'control_destino' },
   ] },
-  { tabla: 'usuarios_estudio', ambito: 'control', exportar: false, motivoExclusion: 'Datos de control, identidades o permisos excluidos.', clavePrimaria: ['id'], remapearClave: false, columnaEmpresa: null, referencias: [] },
+  { tabla: 'almacenamiento_empresas', ambito: 'control', exportar: false, motivoExclusion: 'Enrutamiento local de bases de empresa.', clavePrimaria: ['empresa_id'], remapearClave: false, columnaEmpresa: 'empresa_id', referencias: [
+    { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
+    { columna: 'usuario_id', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'control_destino' },
+  ] },
+  { tabla: 'respaldo_programacion', ambito: 'control', exportar: false, motivoExclusion: 'Programación y secreto de cifrado de esta instalación.', clavePrimaria: ['empresa_id'], remapearClave: false, columnaEmpresa: 'empresa_id', referencias: [
+    { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
+    { columna: 'usuario_id', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'control_destino' },
+  ] },
   { tabla: 'auditoria', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
     { columna: 'tenant_id', tabla: 'tenants', columnaDestino: 'id', remapeo: 'control_destino' },
@@ -217,6 +227,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
     { columna: 'updated_by', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
   ] },
   { tabla: 'conciliaciones_bancarias', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
+    { columna: 'cerrada_por', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
     { columna: 'cuenta_financiera_id', tabla: 'cuentas_financieras', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
     { columna: 'periodo_id', tabla: 'periodos', columnaDestino: 'id', remapeo: 'identificador' },
@@ -230,6 +241,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   { tabla: 'movimientos_tesoreria', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'anexo_id', tabla: 'anexos', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'asiento_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
+    { columna: 'created_by', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
     { columna: 'cuenta_financiera_id', tabla: 'cuentas_financieras', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
     { columna: 'periodo_id', tabla: 'periodos', columnaDestino: 'id', remapeo: 'identificador' },
@@ -288,6 +300,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   { tabla: 'planillas', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'asiento_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'asiento_pago_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
+    { columna: 'created_by', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
     { columna: 'periodo_id', tabla: 'periodos', columnaDestino: 'id', remapeo: 'identificador' },
   ] },
@@ -307,6 +320,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   ] },
   { tabla: 'recibos_honorarios', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'asiento_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
+    { columna: 'created_by', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
     { columna: 'cuenta_por_pagar_id', tabla: 'cuentas_por_pagar', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
     { columna: 'periodo_id', tabla: 'periodos', columnaDestino: 'id', remapeo: 'identificador' },
@@ -318,6 +332,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   { tabla: 'rendiciones_caja_chica', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'asiento_reposicion_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'caja_chica_id', tabla: 'cajas_chicas', columnaDestino: 'id', remapeo: 'identificador' },
+    { columna: 'created_by', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
     { columna: 'movimiento_reposicion_id', tabla: 'movimientos_tesoreria', columnaDestino: 'id', remapeo: 'identificador' },
   ] },
@@ -333,6 +348,7 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   ] },
   { tabla: 'transferencias_cuentas', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'asiento_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
+    { columna: 'created_by', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
     { columna: 'cuenta_destino_id', tabla: 'cuentas_financieras', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'cuenta_origen_id', tabla: 'cuentas_financieras', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
@@ -387,7 +403,9 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
     { columna: 'usuario_id', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
   ] },
   { tabla: 'marcas_analisis_cuenta', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
+    { columna: 'asiento_id', tabla: 'asientos', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
+    { columna: 'linea_id', tabla: 'asiento_detalle', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'usuario_id', tabla: 'usuarios_estudio', columnaDestino: 'id', remapeo: 'evidencia_origen' },
   ] },
   { tabla: 'sire_no_domiciliados', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
@@ -462,7 +480,7 @@ export const ARCHIVOS_RESPALDO_EMPRESA = {
 } as const;
 
 export const REGISTRO_ARCHIVOS_EMPRESA = [
-  { carpeta: 'adjuntos', exportar: true },
+  { carpeta: 'adjuntos', exportar: true, evidenciaRestauracion: 'auditoria-origen-<sha256>.ndjson' },
   { carpeta: 'xml', exportar: true },
   { carpeta: 'cdr', exportar: true },
   { carpeta: 'pdf', exportar: true },

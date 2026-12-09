@@ -96,6 +96,17 @@ async function verificarConfiguracion() {
     if (real) {
       assert.deepEqual((await db.query('SELECT (SELECT count(*) FROM tenants) AS tenants, (SELECT count(*) FROM usuarios_estudio) AS usuarios')).rows[0], antes);
       assert.equal(Number((await db.query('SELECT count(*) FROM refresh_tokens')).rows[0].count), 0);
+      const { auditoriaRepository } = await import('../repositories/auditoriaRepository');
+      const registrar = auditoriaRepository.registrar;
+      auditoriaRepository.registrar = async () => { throw new Error('FALLO_AUDITORIA_INYECTADO'); };
+      try {
+        input.mfaCodigoVerificacion = totpService.generarToken(mfa.secret);
+        await assert.rejects(() => setupService.inicializarEstudio(input), /FALLO_AUDITORIA_INYECTADO/);
+      } finally {
+        auditoriaRepository.registrar = registrar;
+      }
+      assert.equal(await setupService.estaConfigurado(), false, 'Un fallo al registrar el alta revierte la configuración.');
+      assert.equal((await setupService.obtenerEstadoSetup()).estudio, null);
     }
 
     input.mfaCodigoVerificacion = totpService.generarToken(mfa.secret);
@@ -108,6 +119,20 @@ async function verificarConfiguracion() {
     assert.deepEqual(inicial.empresasPermitidas, []);
     assert.equal(inicial.usuario.rolGlobal, 'ADMINISTRADOR');
     assert.ok(inicial.estudio.tenantId);
+    if (real) {
+      const { rows } = await db.withUsuarioTransaction(inicial.usuario.id, client => client.query(
+        `SELECT tenant_id, usuario_id, empresa_id, registro_id, accion, datos_nuevos FROM auditoria
+         WHERE tabla_afectada = 'estudio_configuracion' AND registro_id = $1`, [inicial.estudio.tenantId]
+      ));
+      assert.deepEqual(rows, [{
+        tenant_id: inicial.estudio.tenantId,
+        usuario_id: inicial.usuario.id,
+        empresa_id: null,
+        registro_id: inicial.estudio.tenantId,
+        accion: 'INSERT',
+        datos_nuevos: { nombreEstudio: input.nombreEstudio, rucEstudio: input.rucEstudio, mfaRequerido: true },
+      }], 'Debe quedar un único evento de alta del estudio, sin credenciales');
+    }
     assert.equal(authJwtService.verificarAccessToken(inicial.accessToken).mfaVerificado, true);
     assert.throws(() => authJwtService.verificarAccessToken(inicial.refreshToken), /TOKEN_INVALIDO/);
     await assert.rejects(() => authJwtService.login(input.adminEmail, 'equivocada'), /CREDENCIALES_INVALIDAS/);
@@ -124,6 +149,25 @@ async function verificarConfiguracion() {
       try {
         const base = `http://127.0.0.1:${(servidor.address() as { port: number }).port}/api`;
         const headers = { Authorization: `Bearer ${inicial.accessToken}` };
+        const login = (password: string) => fetch(`${base}/auth/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: input.adminEmail, password, totpCode: totpService.generarToken(mfa.secret) })
+        });
+        assert.equal((await login(input.adminPassword)).status, 200);
+        assert.equal((await login('password-incorrecto')).status, 401);
+        const { rows: ingresos } = await db.withUsuarioTransaction(inicial.usuario.id, client => client.query(
+          `SELECT tenant_id, usuario_id, datos_nuevos FROM auditoria
+           WHERE empresa_id IS NULL AND tabla_afectada = 'usuarios_estudio' AND accion = 'LOGIN' ORDER BY created_at`
+        ));
+        assert.deepEqual(ingresos, [
+          { tenant_id: inicial.estudio.tenantId, usuario_id: inicial.usuario.id, datos_nuevos: { resultado: 'EXITO', rolGlobal: 'ADMINISTRADOR' } },
+          { tenant_id: inicial.estudio.tenantId, usuario_id: null, datos_nuevos: { resultado: 'FALLIDO', razon: 'CREDENCIALES_INVALIDAS' } },
+        ]);
+        const sinContexto = await db.query('SELECT count(*)::int AS total FROM auditoria WHERE tenant_id = $1', [inicial.estudio.tenantId]);
+        assert.equal(sinContexto.rows[0].total, 0, 'Sin sesión no se pueden consultar eventos de control.');
+        await assert.rejects(db.query(`INSERT INTO auditoria (tenant_id, tabla_afectada, registro_id, accion, datos_nuevos)
+          VALUES ($1, 'usuarios_estudio', 'prueba', 'INSERT', '{"resultado":"FALLIDO"}')`, [inicial.estudio.tenantId]), { code: '42501' });
+        console.log('AUDITORIA_ALTA_POSTGRES_OK: alta única, primer ingreso, intento rechazado y lectura protegida.');
         const inicializar = () => fetch(`${base}/empresas/demo/restablecer`, { method: 'POST', headers });
         assert.equal((await fetch(`${base}/empresas/demo/restablecer`, { method: 'POST' })).status, 401);
         const [creacion, recarga] = await Promise.all([inicializar(), inicializar()]);

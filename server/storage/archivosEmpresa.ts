@@ -88,39 +88,41 @@ export const archivosEmpresaService = {
     return rutaCompleta;
   },
 
-  /**
-   * Lista todos los archivos exportables de una empresa
-   */
-  listarArchivosExportables(empresaId: string): ArchivoEmpresaItem[] {
-    const items: ArchivoEmpresaItem[] = [];
+  *iterarRutasExportables(empresaId: string): Generator<{ carpeta: string; nombre: string; ruta: string }> {
     const baseEmpresa = this.obtenerRutaCarpeta(empresaId);
-    if (!fs.existsSync(baseEmpresa)) return items;
+    if (!fs.existsSync(baseEmpresa)) return;
+
+    for (const entrada of fs.readdirSync(baseEmpresa, { withFileTypes: true })) {
+      if (!entrada.isDirectory() || !REGISTRO_ARCHIVOS_EMPRESA.some(reg => reg.carpeta === entrada.name)) {
+        throw new Error('ARCHIVO_EMPRESA_INVALIDO: La empresa contiene datos en una carpeta sin registrar.');
+      }
+    }
 
     for (const reg of REGISTRO_ARCHIVOS_EMPRESA) {
       if (!reg.exportar) continue; // Excluir temporales y respaldos recursivos
       const rutaCarpeta = this.obtenerRutaCarpeta(empresaId, reg.carpeta);
       if (!fs.existsSync(rutaCarpeta)) continue;
 
-      const archivos = fs.readdirSync(rutaCarpeta, { withFileTypes: true });
-      for (const arch of archivos) {
-        if (!arch.isFile() || !nombreSeguro(arch.name)) throw new Error('ARCHIVO_EMPRESA_INVALIDO: Existe una entrada no exportable.');
-        {
-          const rutaArchivo = path.join(rutaCarpeta, arch.name);
-          const buffer = fs.readFileSync(rutaArchivo);
-          const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
-          items.push({
-            carpeta: reg.carpeta,
-            nombre: arch.name,
-            rutaRelativa: path.posix.join(reg.carpeta, arch.name),
-            tamanoBytes: buffer.length,
-            hashSha256: sha256,
-            buffer
-          });
+      const directorio = fs.opendirSync(rutaCarpeta);
+      try {
+        let archivo: fs.Dirent | null;
+        while ((archivo = directorio.readSync())) {
+          if (!archivo.isFile() || !nombreSeguro(archivo.name)) throw new Error('ARCHIVO_EMPRESA_INVALIDO: Existe una entrada no exportable.');
+          yield { carpeta: reg.carpeta, nombre: archivo.name, ruta: path.join(rutaCarpeta, archivo.name) };
         }
+      } finally {
+        directorio.closeSync();
       }
     }
+  },
 
-    return items;
+  /** Lista archivos y sus bytes para los consumidores que comparan el contenido. */
+  listarArchivosExportables(empresaId: string): ArchivoEmpresaItem[] {
+    return Array.from(this.iterarRutasExportables(empresaId), ({ carpeta, nombre, ruta }) => {
+      const buffer = fs.readFileSync(ruta);
+      return { carpeta, nombre, rutaRelativa: path.posix.join(carpeta, nombre), tamanoBytes: buffer.length,
+        hashSha256: crypto.createHash('sha256').update(buffer).digest('hex'), buffer };
+    });
   },
 
   /**

@@ -264,7 +264,7 @@ const LISTA_BLANCA_POR_TABLA: Record<string, readonly string[]> = {
   backups_empresa: ['nombreArchivo', 'origen', 'tamanoBytes', 'hashSha256'],
   restauracion_backup: ['ruc', 'totalRestaurados', 'origenBackup', 'fechaBackup'],
   estudio_configuracion: ['nombreEstudio', 'rucEstudio', 'mfaRequerido', 'mfaActivado'],
-  usuarios_estudio: ['email', 'nombre', 'rolGlobal', 'isActive', 'mfaActivado', 'mfaRequerido'],
+  usuarios_estudio: ['email', 'nombre', 'rolGlobal', 'isActive', 'mfaActivado', 'mfaRequerido', 'resultado', 'razon'],
   MIGRACION_LOCALSTORAGE: [
     'totalEmpresas', 'totalCompras', 'totalVentas', 'totalAsientos',
     'totalHonorarios', 'totalTrabajadores', 'totalMovimientos', 'errores',

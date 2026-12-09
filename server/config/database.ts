@@ -1,7 +1,7 @@
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { env } from './env';
-import { abrirBasesEmpresas } from './almacenamientoEmpresas';
+import { abrirBasesEmpresas, BLOQUEO_MANTENIMIENTO_EMPRESAS, prepararActoresEmpresa } from './almacenamientoEmpresas';
 
 type OpcionesTransaccion = { reutilizarConsultas?: boolean };
 
@@ -13,19 +13,70 @@ export interface DatabaseService {
   withEmpresaTransaction<T>(empresaId: string, action: (client: PoolClient) => Promise<T>): Promise<T>;
   withUsuarioTransaction<T>(userId: string, action: (client: PoolClient) => Promise<T>): Promise<T>;
   queryControl<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>>;
+  getControlClient(): Promise<PoolClient>;
 }
 
 let pool: Pool | null = null;
 let basesEmpresas = new Map<string, Pool>();
 let isConnected = false;
+let rutasPersistentes = false;
+const empresasCompartidas = new Set<string>();
+let conexionServidor: PoolClient | undefined;
+let refrescoBases: Promise<void> | undefined;
 export const contexto = new AsyncLocalStorage<{ empresaId?: string; userId: string }>();
 export function obtenerContextoActual() { return contexto.getStore(); }
 
-function resolverPool(empresaId?: string): Pool | null {
-  if (!empresaId || !basesEmpresas.size) return pool;
-  const destino = basesEmpresas.get(empresaId.toLowerCase());
+async function resolverPool(empresaId?: string): Promise<Pool | null> {
+  if (!empresaId || !pool || !rutasPersistentes) return pool;
+  const id = empresaId.toLowerCase();
+  const existente = basesEmpresas.get(id);
+  if (existente) return existente;
+  if (!basesEmpresas.size) {
+    if (empresasCompartidas.has(id)) return pool;
+    const { rows: [ruta] } = await pool.query<{ estado: string | null; activa: boolean }>(`SELECT a.estado, e.is_active AS activa FROM empresas e
+      LEFT JOIN almacenamiento_empresas a ON a.empresa_id = e.id WHERE e.id = $1`, [id]);
+    if (!ruta) return pool;
+    if (ruta.activa && ruta.estado === null) {
+      empresasCompartidas.add(id);
+      return pool;
+    }
+    if (!ruta.activa || ruta.estado !== 'ACTIVO') throw new Error('BASE_EMPRESA_NO_APROVISIONADA');
+  }
+  await refrescarBasesEmpresas();
+  const destino = basesEmpresas.get(id);
   if (!destino) throw new Error('BASE_EMPRESA_NO_APROVISIONADA');
   return destino;
+}
+
+export async function refrescarBasesEmpresas() {
+  if (!pool) throw new Error('DATABASE_NO_DISPONIBLE');
+  const control = pool;
+  refrescoBases ??= abrirBasesEmpresas(control, process.env.EMPRESA_DATABASE_CONFIG).then(async destinos => {
+    if (pool === control) {
+      const anteriores = basesEmpresas;
+      basesEmpresas = destinos;
+      empresasCompartidas.clear();
+      void Promise.allSettled([...anteriores.values()].map(base => base.end()));
+    } else {
+      await Promise.allSettled([...destinos.values()].map(base => base.end()));
+    }
+  }).finally(() => { refrescoBases = undefined; });
+  await refrescoBases;
+}
+
+export async function protegerServidorDuranteMigraciones() {
+  if (!pool) return;
+  const client = await pool.connect();
+  try {
+    const { rows: [estado] } = await client.query<{ libre: boolean }>(
+      'SELECT pg_try_advisory_lock_shared($1) AS libre', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
+    if (!estado.libre) throw new Error('MIGRACION_EMPRESAS_EN_CURSO');
+    client.on('error', () => { isConnected = false; });
+    conexionServidor = client;
+  } catch (error) {
+    client.release(true);
+    throw error;
+  }
 }
 
 const transaccionActivaStorage = new AsyncLocalStorage<boolean>();
@@ -55,18 +106,19 @@ export async function establecerContextoUsuario(client: PoolClient, userId: stri
     set_config('app.current_empresa_id', '', true), set_config('app.empresa_id', '', true)`, [userId]);
 }
 
-export async function establecerContextoEmpresa(client: PoolClient, empresaId: string, userId?: string) {
+export async function establecerContextoEmpresa(client: PoolClient, empresaId: string, userId?: string, bloqueoCompartido = false) {
   const actual = contexto.getStore();
   if (actual && ((actual.empresaId && actual.empresaId !== empresaId) || (userId && actual.userId !== userId))) {
     throw new Error('CONTEXTO_EMPRESA_INCOMPATIBLE');
   }
   const actor = actual?.userId ?? userId;
+  const bloqueo = bloqueoCompartido ? ', pg_advisory_xact_lock_shared(hashtextextended($1, 0))' : '';
   if (actor) {
     await client.query(`SELECT set_config('app.current_empresa_id', $1, true), set_config('app.empresa_id', $1, true),
-      set_config('app.current_user_id', $2, true), set_config('app.usuario_id', $2, true)`, [empresaId, actor]);
+      set_config('app.current_user_id', $2, true), set_config('app.usuario_id', $2, true)${bloqueo}`, [empresaId, actor]);
   } else {
     await client.query(`SELECT set_config('app.current_empresa_id', $1, true), set_config('app.empresa_id', $1, true),
-      set_config('app.current_user_id', '', true), set_config('app.usuario_id', '', true)`, [empresaId]);
+      set_config('app.current_user_id', '', true), set_config('app.usuario_id', '', true)${bloqueo}`, [empresaId]);
   }
 }
 
@@ -87,9 +139,11 @@ export async function initializeDatabase(): Promise<void> {
     basesEmpresas = await abrirBasesEmpresas(candidate, process.env.EMPRESA_DATABASE_CONFIG);
     pool = candidate;
     isConnected = true;
+    rutasPersistentes = true;
   } catch (error) {
     await candidate.end();
-    if (env.NODE_ENV === 'production' || process.env.NODE_ENV === 'production' || process.env.EMPRESA_DATABASE_CONFIG !== undefined) {
+    if (env.NODE_ENV === 'production' || process.env.NODE_ENV === 'production' || process.env.EMPRESA_DATABASE_CONFIG !== undefined ||
+        (error instanceof Error && error.message.startsWith('BASES_EMPRESA_CONFIGURACION_FALLIDA'))) {
       throw error;
     }
     console.warn(`⚠️ [Database] No se pudo conectar a PostgreSQL (${(error as Error).message}). Operando en modo DESARROLLO/TEST con almacén en memoria.`);
@@ -102,8 +156,12 @@ export async function closeDatabase(): Promise<void> {
   const current = pool;
   const empresas = [...basesEmpresas.values()];
   basesEmpresas = new Map();
+  empresasCompartidas.clear();
   pool = null;
   isConnected = false;
+  rutasPersistentes = false;
+  conexionServidor?.release(true);
+  conexionServidor = undefined;
   await Promise.all([current?.end(), ...empresas.map(empresa => empresa.end())]);
 }
 
@@ -111,6 +169,7 @@ export function setPostgresPool(customPool: Pool | any, connected = true) {
   if (env.NODE_ENV !== 'test') throw new Error('El reemplazo de PostgreSQL solo está disponible en pruebas.');
   pool = customPool;
   isConnected = connected && customPool !== null;
+  rutasPersistentes = false;
 }
 
 async function transaction<T>(empresaId: string | undefined, userId: string | undefined, action: (client: PoolClient) => Promise<T>, opciones?: OpcionesTransaccion): Promise<T> {
@@ -118,12 +177,17 @@ async function transaction<T>(empresaId: string | undefined, userId: string | un
     if (env.NODE_ENV !== 'production' && process.env.EMPRESA_DATABASE_CONFIG === undefined) return transaccionActivaStorage.run(true, () => action({} as PoolClient));
     throw new Error('DATABASE_NO_DISPONIBLE');
   }
-  const client = await resolverPool(empresaId)!.connect();
+  const destino = (await resolverPool(empresaId))!;
+  const client = await destino.connect();
   const consultas = opciones?.reutilizarConsultas ? { cliente: client, activa: true } : undefined;
   try {
     await client.query('BEGIN');
-    if (empresaId) await establecerContextoEmpresa(client, empresaId, userId);
+    if (empresaId) await establecerContextoEmpresa(client, empresaId, userId, true);
     else if (userId) await establecerContextoUsuario(client, userId);
+    const actor = contexto.getStore()?.userId ?? userId;
+    if (destino !== pool && actor && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(actor)) {
+      await prepararActoresEmpresa(client, [actor]);
+    }
     const result = await transaccionActivaStorage.run(true, () => consultasTransaccionales.run(consultas, () => action(client)));
     if (consultas) consultas.activa = false;
     await client.query('COMMIT');
@@ -167,12 +231,16 @@ export const db: DatabaseService = {
     }
     const contextoEmpresa = contexto.getStore()?.empresaId;
     if (empresaId && contextoEmpresa && empresaId !== contextoEmpresa) throw new Error('CONTEXTO_EMPRESA_INCOMPATIBLE');
-    return resolverPool(empresaId ?? contextoEmpresa)!.connect();
+    return (await resolverPool(empresaId ?? contextoEmpresa))!.connect();
   },
   async queryControl<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>> {
     const actual = contexto.getStore();
     if (actual) return transaction(undefined, actual.userId, client => client.query<T>(text, params));
     return this.query<T>(text, params);
+  },
+  async getControlClient() {
+    if (!pool || !isConnected) throw new Error('DATABASE_NO_DISPONIBLE');
+    return pool.connect();
   },
   withTenantAndEmpresa: (userId, empresaId, action, opciones) => opciones?.reutilizarConsultas
     ? conContextoEmpresa(empresaId, userId, () => transaction(empresaId, userId, action, opciones))

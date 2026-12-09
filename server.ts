@@ -7,10 +7,12 @@ import { createServer as createHttpsServer, type Server as HttpsServer } from 'n
 import { apiRoutes } from './server/routes';
 import { runMigrations } from './server/db/migrate';
 import { env } from './server/config/env';
-import { db, initializeDatabase, closeDatabase } from './server/config/database';
+import { db, initializeDatabase, closeDatabase, protegerServidorDuranteMigraciones } from './server/config/database';
 import { fileURLToPath } from 'node:url';
 import { sanitizarMensaje } from './server/utils/seguridadDatos';
 import { backupEmpresaService } from './server/services/backupEmpresaService';
+import { recuperarTrasladosEmpresas } from './server/services/trasladoEmpresaService';
+import { ejecutarRespaldosProgramados } from './server/services/respaldoProgramadoService';
 
 const escritorio = process.env.ATLOB_DESKTOP === '1';
 
@@ -42,8 +44,15 @@ async function verificarBaseEscritorio() {
 
 async function startServer() {
   await initializeDatabase();
+  await protegerServidorDuranteMigraciones();
   await runMigrations({ verifyOnly: escritorio && await verificarBaseEscritorio() });
-  await backupEmpresaService.recuperarRestauracionesPendientes();
+  const trasladosPendientes = await recuperarTrasladosEmpresas();
+  await backupEmpresaService.recuperarRestauracionesPendientes(trasladosPendientes);
+  if (db.isPostgresConnected() && env.NODE_ENV !== 'test') {
+    setInterval(() => void ejecutarRespaldosProgramados().catch(() => {
+      console.warn('[Respaldo] No se pudo revisar la programación de respaldos.');
+    }), 60_000).unref();
+  }
 
   const app = express();
   let origenLocal = '';

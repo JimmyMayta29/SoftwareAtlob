@@ -6,6 +6,7 @@ import { db } from '../config/database';
 import { env } from '../config/env';
 import { runSeeds } from '../db/seed';
 import { runCatalogosSeeds } from '../db/seed_catalogos';
+import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import {
   REFRESH_TOKENS_MEMORIA,
   USUARIOS_ESTUDIO_MEMORIA,
@@ -444,6 +445,15 @@ export const setupService = {
           maxUsuarios: 3
         });
         const sesion = await authJwtService.emitirSesion(nuevoAdmin, mfaActivado, undefined, client);
+        await auditoriaRepository.registrar({
+          tenantId: estudio.tenantId,
+          usuarioId: nuevoAdmin.id,
+          usuarioEmail: nuevoAdmin.email,
+          tablaAfectada: 'estudio_configuracion',
+          registroId: estudio.tenantId,
+          accion: 'INSERT',
+          datosNuevos: { nombreEstudio: estudio.nombreEstudio, rucEstudio: estudio.rucEstudio, mfaRequerido },
+        }, client);
         await client.query('COMMIT');
         return { estudio, licencia, ...sesion };
       } catch (err) {

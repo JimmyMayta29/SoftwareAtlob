@@ -1,9 +1,51 @@
 import { NextFunction, Request, Response } from 'express';
+import { z } from 'zod';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { backupEmpresaService, OrigenBackup } from '../services/backupEmpresaService';
+import { restaurarEmpresaNueva, vistaPreviaRestauracionNueva } from '../services/trasladoEmpresaService';
 import { successResponse, errorResponse } from '../utils/response';
+import { leerProgramacionRespaldo, programarRespaldo } from '../services/respaldoProgramadoService';
+import { auditoriaRepository } from '../repositories/auditoriaRepository';
+
+const solicitudVistaPrevia = z.object({ archivoBase64: z.string().min(1), passwordCifrado: z.string().optional() });
+const solicitudEmpresaNueva = solicitudVistaPrevia.extend({
+  confirmacionRuc: z.string().regex(/^\d{11}$/),
+  alias: z.string().regex(/^EMPRESA_DATABASE_URL_[A-Z0-9_]+$/),
+});
+
+function leerArchivoBase64(valor: string) {
+  const archivo = Buffer.from(valor, 'base64');
+  if (!archivo.length || archivo.toString('base64') !== valor) throw new Error('Seleccione un archivo de respaldo válido.');
+  return archivo;
+}
 
 export const backupEmpresaController = {
+  async vistaPreviaEmpresaNueva(req: Request, res: Response) {
+    const solicitud = solicitudVistaPrevia.safeParse(req.body);
+    if (!solicitud.success) return errorResponse(res, 'Seleccione un archivo de respaldo.');
+    try {
+      const { archivoBase64, passwordCifrado } = solicitud.data;
+      const datos = await vistaPreviaRestauracionNueva({ archivo: leerArchivoBase64(archivoBase64), usuarioId: req.user!.id, passwordCifrado });
+      return successResponse(res, datos);
+    } catch (err) {
+      return errorResponse(res, sanitizarMensaje(err, 'No se pudo revisar el respaldo.'));
+    }
+  },
+
+  async restaurarEmpresaNueva(req: Request, res: Response) {
+    const solicitud = solicitudEmpresaNueva.safeParse(req.body);
+    if (!solicitud.success) return errorResponse(res, 'Seleccione el respaldo y la base de destino, y confirme el RUC.');
+    try {
+      const { archivoBase64, confirmacionRuc, alias, passwordCifrado } = solicitud.data;
+      const creada = await restaurarEmpresaNueva({
+        archivo: leerArchivoBase64(archivoBase64), confirmacionRuc, alias, usuarioId: req.user!.id, passwordCifrado,
+      });
+      return successResponse(res, creada, 'Empresa restaurada.', 201);
+    } catch (err) {
+      return errorResponse(res, sanitizarMensaje(err, 'No se pudo restaurar la empresa.'));
+    }
+  },
+
   listar(req: Request, res: Response) {
     try {
       const { empresaId } = req.params;
@@ -24,7 +66,8 @@ export const backupEmpresaController = {
         empresaId,
         (origen as OrigenBackup) || 'MANUAL',
         userId,
-        passwordCifrado
+        passwordCifrado,
+        { incluirBuffer: false }
       );
 
       const { archivoZipBuffer, ...metadata } = backup;
@@ -45,7 +88,7 @@ export const backupEmpresaController = {
     }
   },
 
-  descargar(req: Request, res: Response, next: NextFunction) {
+  async descargar(req: Request, res: Response, next: NextFunction) {
     try {
       const { empresaId, backupId } = req.params;
       const archivo = backupEmpresaService.obtenerArchivoDescarga(empresaId, backupId);
@@ -54,6 +97,8 @@ export const backupEmpresaController = {
       }
 
       const nombreDescarga = archivo.metadatos.nombreArchivoDescarga || archivo.metadatos.nombreArchivo;
+      await auditoriaRepository.registrar({ empresaId, usuarioId: req.user?.id, tablaAfectada: 'descarga_respaldo',
+        registroId: backupId, accion: 'INSERT' });
       return res.download(archivo.rutaArchivo, nombreDescarga, { dotfiles: 'allow' }, (err) => {
         if (!err) return;
         if (res.headersSent) return next(err);
@@ -95,7 +140,7 @@ export const backupEmpresaController = {
   async restaurar(req: Request, res: Response) {
     try {
       const { empresaId } = req.params;
-      const { backupId, archivoBase64, confirmacionRuc, passwordCifrado } = req.body;
+      const { backupId, archivoBase64, confirmacionRuc, passwordCifrado, passwordRespaldoPrevio } = req.body;
       const userId = (req as any).user?.id || 'usr-admin-01';
 
       if (!confirmacionRuc) {
@@ -119,12 +164,34 @@ export const backupEmpresaController = {
         buffer,
         confirmacionRuc,
         userId,
-        passwordCifrado
+        passwordCifrado,
+        passwordRespaldoPrevio
       );
 
       return successResponse(res, resultado, resultado.mensaje);
     } catch (err: any) {
       return errorResponse(res, sanitizarMensaje(err, 'Error al restaurar respaldo'));
     }
-  }
+  },
+
+  async leerProgramacion(req: Request, res: Response) {
+    try {
+      return successResponse(res, await leerProgramacionRespaldo(req.params.empresaId));
+    } catch (error) {
+      return errorResponse(res, sanitizarMensaje(error, 'No se pudo consultar la programación.'));
+    }
+  },
+
+  async guardarProgramacion(req: Request, res: Response) {
+    try {
+      const { activa, hora, zona, clave } = req.body;
+      if (activa !== false && (typeof hora !== 'string' || typeof zona !== 'string' || typeof clave !== 'string')) {
+        return errorResponse(res, 'Indique la hora, zona y contraseña de respaldo.');
+      }
+      const programa = await programarRespaldo(req.params.empresaId, req.user!.id, activa === false ? null : { hora, zona, clave });
+      return successResponse(res, programa);
+    } catch (error) {
+      return errorResponse(res, sanitizarMensaje(error, 'No se pudo guardar la programación.'));
+    }
+  },
 };

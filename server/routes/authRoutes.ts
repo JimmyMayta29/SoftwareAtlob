@@ -21,37 +21,17 @@ router.post('/login', async (req: Request, res: Response) => {
   if (!identificador || !password) {
     return errorResponse(res, 'El usuario y la contraseña son obligatorios.', 400);
   }
+  const datosAcceso = { identificador: String(identificador), direccionIp: ip, userAgent: req.get('user-agent') };
 
   try {
     const resultado = await authJwtService.login(identificador, password, totpCode, empresaPreferencia, ip);
-
-    // Auditoría de ingreso exitoso (sin contraseñas)
-    void auditoriaRepository.registrar({
-      usuarioId: resultado.usuario.id,
-      usuarioEmail: resultado.usuario.email,
-      tablaAfectada: 'usuarios_estudio',
-      registroId: resultado.usuario.id,
-      accion: 'LOGIN_EXITOSO',
-      direccionIp: ip,
-      userAgent: (req.headers['user-agent'] as string) || 'ATLOB-Desktop',
-      datosNuevos: { resultado: 'EXITO', rolGlobal: resultado.usuario.rolGlobal }
-    }).catch(() => {});
-
+    await auditoriaRepository.registrarAcceso({ ...datosAcceso, usuario: resultado.usuario })
+      .catch(error => console.error('Error al registrar el ingreso:', sanitizarMensaje(error)));
     return successResponse(res, resultado, 'Autenticación exitosa.');
   } catch (err: any) {
     const codigoError = String(err.message || '').split(':')[0].trim();
-
-    // Auditoría de ingreso fallido (sin contraseñas)
-    void auditoriaRepository.registrar({
-      usuarioEmail: String(identificador).toLowerCase().trim(),
-      tablaAfectada: 'usuarios_estudio',
-      registroId: String(identificador).toLowerCase().trim(),
-      accion: 'LOGIN_FALLIDO',
-      direccionIp: ip,
-      userAgent: (req.headers['user-agent'] as string) || 'ATLOB-Desktop',
-      datosNuevos: { resultado: 'FALLIDO', razon: codigoError }
-    }).catch(() => {});
-
+    await auditoriaRepository.registrarAcceso({ ...datosAcceso, razon: codigoError })
+      .catch(error => console.error('Error al registrar el intento de ingreso:', sanitizarMensaje(error)));
     const status = err.message.includes('CUENTA_BLOQUEADA_TEMPORALMENTE')
       ? 429
       : err.message.includes('MFA_')

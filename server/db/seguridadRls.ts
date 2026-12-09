@@ -52,6 +52,7 @@ export async function aplicarEtapaRls(client: PoolClient, etapa: (typeof ETAPAS_
   for (const [tabla, expresion] of etapa.tablas) {
     await client.query(`DROP POLICY IF EXISTS aislamiento_atlob ON public.${tabla}`);
     await client.query(`CREATE POLICY aislamiento_atlob ON public.${tabla} USING (${expresion}) WITH CHECK (${expresion})`);
+    if (tabla === 'auditoria') await client.query(readFileSync(new URL('./schema_auditoria_ingresos.sql', import.meta.url), 'utf8'));
     await client.query(`ALTER TABLE public.${tabla} ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY`);
   }
 }
@@ -59,6 +60,7 @@ export async function aplicarEtapaRls(client: PoolClient, etapa: (typeof ETAPAS_
 export async function revertirEtapaRls(client: PoolClient, etapa: (typeof ETAPAS_RLS)[number]) {
   for (const [tabla] of [...etapa.tablas].reverse()) {
     await client.query(`DROP POLICY IF EXISTS aislamiento_atlob ON public.${tabla}`);
+    if (tabla === 'auditoria') await client.query('DROP POLICY IF EXISTS auditoria_ingreso_control ON public.auditoria');
     await client.query(`ALTER TABLE public.${tabla} NO FORCE ROW LEVEL SECURITY, DISABLE ROW LEVEL SECURITY`);
   }
 }
@@ -172,7 +174,7 @@ export async function aplicarEtapasRlsEnAtlobTest(connectionString: string): Pro
              ORDER BY c.relname
           `, [nombresTablas]);
           assert.equal(verifPoliticas.length, nombresTablas.length);
-          assert(verifPoliticas.every(r => r.relrowsecurity && r.relforcerowsecurity && r.politicas === 1));
+          assert(verifPoliticas.every(r => r.relrowsecurity && r.relforcerowsecurity && r.politicas === (r.relname === 'auditoria' ? 2 : 1)));
 
           await client.query('SAVEPOINT verificacion_etapa');
           try {

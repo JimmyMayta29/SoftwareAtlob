@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { db } from '../config/database';
 import { runSeeds } from './seed';
 import { runCatalogosSeeds } from './seed_catalogos';
@@ -7,11 +8,11 @@ import { MIGRATION_FILES } from './migration-files';
 
 export { MIGRATION_FILES };
 
-export async function runMigrations({ verifyOnly = false } = {}) {
-  if (!db.isPostgresConnected()) {
+export async function runMigrations({ verifyOnly = false, externo }: { verifyOnly?: boolean; externo?: PoolClient } = {}) {
+  if (!externo && !db.isPostgresConnected()) {
     return;
   }
-  const client = await db.getClient();
+  const client = externo ?? await db.getClient();
   try {
     await client.query(verifyOnly ? 'BEGIN READ ONLY' : 'BEGIN');
     if (verifyOnly) {
@@ -59,6 +60,6 @@ export async function runMigrations({ verifyOnly = false } = {}) {
     await client.query('ROLLBACK');
     throw error;
   } finally {
-    client.release();
+    if (!externo) client.release();
   }
 }

@@ -71,14 +71,24 @@ function eliminarCarpetaRespaldo(ruta: string): void {
   fs.rmdirSync(ruta);
 }
 
-export function guardarRespaldoEmpresa(metadatos: Metadatos, cifrado: Buffer): void {
+export function guardarRespaldoEmpresa(metadatos: Metadatos, cifrado: Buffer | string): void {
   const { empresaId, id } = metadatos;
   if (!ID_RESPALDO.test(id)) throw new Error('RESPALDO_ID_INVALIDO');
   const raiz = rutaRespaldos(empresaId);
   fs.mkdirSync(raiz, { recursive: true, mode: 0o700 });
   const pendiente = fs.mkdtempSync(path.join(raiz, '.pendiente-'));
   try {
-    fs.writeFileSync(path.join(pendiente, contenido.cifrado), cifrado, { flag: 'wx', mode: 0o600, flush: true });
+    const destino = path.join(pendiente, contenido.cifrado);
+    if (typeof cifrado === 'string') {
+      const temporal = path.resolve(cifrado);
+      const directorio = archivosEmpresaService.obtenerRutaCarpeta(empresaId, 'temporales');
+      if (path.dirname(temporal) !== directorio) throw new Error('RESPALDO_RUTA_TEMPORAL_INVALIDA');
+      const archivo = fs.lstatSync(temporal);
+      if (!archivo.isFile() || archivo.size === 0 || archivo.size !== metadatos.tamanoBytes) throw new Error('RESPALDO_TEMPORAL_INVALIDO');
+      fs.renameSync(temporal, destino);
+    } else {
+      fs.writeFileSync(destino, cifrado, { flag: 'wx', mode: 0o600, flush: true });
+    }
     fs.writeFileSync(path.join(pendiente, contenido.metadatos), JSON.stringify({ version: VERSION_METADATOS, metadatos }),
       { flag: 'wx', mode: 0o600, flush: true });
     // La carpeta aparece en el catálogo cuando ambos archivos están completos.

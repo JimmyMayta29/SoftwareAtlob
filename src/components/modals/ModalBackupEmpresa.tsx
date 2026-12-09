@@ -1,511 +1,298 @@
-import React, { useState, useEffect } from 'react';
-import {
-  X,
-  Archive,
-  Download,
-  RotateCcw,
-  ShieldCheck,
-  AlertTriangle,
-  HardDrive,
-  Clock,
-  FileCheck,
-  RefreshCw
-} from 'lucide-react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Archive, Download, FileCheck, RotateCcw } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../api/client';
-import { obtenerAccessToken } from '../../api/session';
 import { BannerPersistenciaTemporal } from '../common/BannerPersistenciaTemporal';
-
-interface ModalBackupEmpresaProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
+import { VentanaModal } from '../ui/VentanaModal';
 
 export const TEXTOS_RESPALDO_PARCIAL = {
   titulo: 'Respaldo lógico PARCIAL (no reemplaza respaldo físico PostgreSQL)',
   referenciaDocs: 'docs/BACKUP_BASE_DATOS.md',
   noIncluye: [
-    'Tablas PostgreSQL de empresa no volcadas desde caché en memoria tras reinicio',
-    'Módulos solo en memoria fuera del paquete (caja chica, honorarios, conciliación bancaria, activos fijos, cierre anual, auditoría preventiva, lotes CSV)',
-    'Archivos físicos en disco (XML, CDR, PDF, TXT y adjuntos)',
-    'Credenciales SUNAT (SOL/SIRE) ni usuarios, roles, sesiones MFA o licencias del estudio'
+    'Tablas PostgreSQL fuera de las colecciones en memoria',
+    'Módulos sin datos en esas colecciones',
+    'Archivos XML, CDR, PDF, TXT y adjuntos',
+    'Credenciales SUNAT, usuarios, roles, sesiones y licencias',
   ],
-  instruccionFisica:
-    'Para un respaldo completo de producción, ejecute el respaldo físico de PostgreSQL (pg_dump) conforme a docs/BACKUP_BASE_DATOS.md.'
 } as const;
 
-export const ModalBackupEmpresa: React.FC<ModalBackupEmpresaProps> = ({
-  isOpen,
-  onClose
-}) => {
-  const { empresaActiva } = useEmpresaPeriodo();
-  const { success, error: toastError } = useToast();
+interface Respaldo {
+  id: string;
+  nombreArchivo: string;
+  nombreArchivoDescarga?: string;
+  origen: string;
+  tamanoBytes: number;
+  fechaCreacion: string;
+  esParcial?: boolean;
+  alcance?: { modo?: string };
+}
 
-  const [backups, setBackups] = useState<any[]>([]);
-  const [cargando, setCargando] = useState(false);
-  const [generando, setGenerando] = useState(false);
+interface HorarioRespaldo {
+  hora: string;
+  zona: string;
+  proxima: string | null;
+  ultimoResultado: 'COMPLETADO' | 'ERROR' | null;
+}
 
-  // Confirmación previa de exportación (M2.2)
-  const [mostrarConfirmacionExportar, setMostrarConfirmacionExportar] = useState(false);
-  const [aceptoAlcanceExportar, setAceptoAlcanceExportar] = useState(false);
+type AccionRespaldo = { tipo: 'generar' } | { tipo: 'verificar' | 'restaurar' | 'descargar'; respaldo: Respaldo };
+type Respuesta<T> = { data: T };
 
-  // Estado para modal de restauración (M2.2)
-  const [backupParaRestaurar, setBackupParaRestaurar] = useState<any | null>(null);
-  const [rucConfirmacion, setRucConfirmacion] = useState('');
-  const [aceptoAlcanceRestaurar, setAceptoAlcanceRestaurar] = useState(false);
-  const [restaurando, setRestaurando] = useState(false);
-  const [verificandoId, setVerificandoId] = useState<string | null>(null);
+const claseCampo = 'w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm';
+const boton = 'rounded-md border border-black/10 px-3 py-2 text-xs font-medium hover:bg-black/[0.04] disabled:opacity-50';
+const botonPrincipal = 'rounded-md bg-[#1D1D1F] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50';
+const parcial = (respaldo: Respaldo) => respaldo.esParcial === true || respaldo.alcance?.modo === 'PARCIAL_MEMORIA';
+const nombre = (respaldo: Respaldo) => respaldo.nombreArchivoDescarga || respaldo.nombreArchivo;
+const mensajeError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.';
+const formatoBytes = (bytes: number) => new Intl.NumberFormat('es-PE', { style: 'unit', unit: 'megabyte', maximumFractionDigits: 2 }).format(bytes / (1024 * 1024));
 
-  useEffect(() => {
-    if (isOpen && empresaActiva?.id) {
-      cargarBackups();
-    }
-  }, [isOpen, empresaActiva?.id]);
+async function descargar(ruta: string, respaldo: Respaldo) {
+  const archivo = await apiClient.get<unknown, Blob>(`${ruta}/${respaldo.id}/descargar`, { responseType: 'blob' });
+  const url = URL.createObjectURL(archivo);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre(respaldo);
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
-  const cargarBackups = async () => {
-    if (!empresaActiva?.id) return;
-    setCargando(true);
+function Programacion({ ruta, programa, onGuardado }: {
+  ruta: string; programa: HorarioRespaldo | null; onGuardado: (programa: HorarioRespaldo | null) => void;
+}) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const { success } = useToast();
+
+  async function guardar(configuracion: { hora: string; zona: string; clave: string } | { activa: false }) {
+    setOcupado(true);
+    setError('');
     try {
-      const data: any = await apiClient.get(`/empresas/${empresaActiva.id}/backups`);
-      if (data?.success) {
-        setBackups(data.data || []);
-      }
+      const { data } = await apiClient.put<unknown, Respuesta<HorarioRespaldo | null>>(`${ruta}/programacion`, configuracion);
+      onGuardado(data);
+      success(data ? 'Horario de respaldo guardado.' : 'Respaldo automático desactivado.');
+      return true;
     } catch (err) {
-      console.error('Error cargando backups:', err);
+      setError(mensajeError(err));
+      return false;
     } finally {
-      setCargando(false);
+      setOcupado(false);
     }
-  };
+  }
 
-  if (!isOpen) return null;
-
-  const handleAbrirConfirmacionExportar = () => {
-    setAceptoAlcanceExportar(false);
-    setMostrarConfirmacionExportar(true);
-  };
-
-  const handleGenerarBackup = async () => {
-    if (!empresaActiva?.id || !aceptoAlcanceExportar) return;
-    setGenerando(true);
-    try {
-      const data: any = await apiClient.post(`/empresas/${empresaActiva.id}/backups/generar`, {
-        origen: 'MANUAL'
-      });
-      if (!data?.success) {
-        throw new Error(data?.error || 'Error generando respaldo');
-      }
-      const nombreVisible = data.data?.nombreArchivoDescarga || data.data?.nombreArchivo;
-      success(`Copia de seguridad parcial generada: ${nombreVisible}`);
-      setMostrarConfirmacionExportar(false);
-      setAceptoAlcanceExportar(false);
-      cargarBackups();
-    } catch (err: any) {
-      toastError(err.message || 'No se pudo generar la copia de seguridad.');
-    } finally {
-      setGenerando(false);
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const formulario = evento.currentTarget;
+    const datos = new FormData(formulario);
+    if (await guardar({ hora: String(datos.get('hora')), zona: String(datos.get('zona')).trim(), clave: String(datos.get('clave')) })) {
+      const inputClave = formulario.elements.namedItem('clave') as HTMLInputElement | null;
+      if (inputClave) inputClave.value = '';
     }
-  };
-
-  const handleVerificarIntegridad = async (b: any) => {
-    if (!empresaActiva?.id) return;
-    setVerificandoId(b.id);
-    try {
-      const data: any = await apiClient.post(`/empresas/${empresaActiva.id}/backups/verificar`, {
-        backupId: b.id
-      });
-      if (!data?.success || !data?.data?.valida) {
-        throw new Error(data?.data?.detalle || data?.error || 'Fallo de integridad');
-      }
-      success('Integridad verificada con éxito (AES-256-GCM y Checksum SHA-256 válidos).');
-    } catch (err: any) {
-      toastError(err.message || 'Error verificando integridad del archivo.');
-    } finally {
-      setVerificandoId(null);
-    }
-  };
-
-  const handleDescargarBackup = async (b: any) => {
-    if (!empresaActiva?.id) return;
-    try {
-      const token = obtenerAccessToken();
-      const base = (import.meta as any).env?.VITE_API_URL || '/api';
-      const resp = await fetch(`${base}/empresas/${empresaActiva.id}/backups/${b.id}/descargar`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      if (!resp.ok) {
-        throw new Error('No se pudo descargar el archivo de respaldo.');
-      }
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = b.nombreArchivoDescarga || b.nombreArchivo;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (err: any) {
-      toastError(err.message || 'Error descargando copia de seguridad.');
-    }
-  };
-
-  const handleEjecutarRestauracion = async () => {
-    if (!empresaActiva?.id || !backupParaRestaurar) return;
-    if (!aceptoAlcanceRestaurar) {
-      toastError('Debe confirmar que conoce el alcance parcial de este respaldo antes de restaurar.');
-      return;
-    }
-    if (rucConfirmacion.trim() !== empresaActiva.ruc) {
-      toastError('El RUC ingresado no coincide exactamente con el RUC de la empresa activa.');
-      return;
-    }
-
-    setRestaurando(true);
-    try {
-      const data: any = await apiClient.post(`/empresas/${empresaActiva.id}/backups/restaurar`, {
-        backupId: backupParaRestaurar.id,
-        confirmacionRuc: rucConfirmacion.trim()
-      });
-      if (!data?.success) {
-        throw new Error(data?.error || 'Error restaurando datos');
-      }
-
-      success(`Restauración atómica completada: ${data.data.registrosRestaurados} registros restablecidos.`);
-      setBackupParaRestaurar(null);
-      setRucConfirmacion('');
-      setAceptoAlcanceRestaurar(false);
-      onClose();
-      window.location.reload();
-    } catch (err: any) {
-      toastError(err.message || 'Error al ejecutar restauración.');
-    } finally {
-      setRestaurando(false);
-    }
-  };
-
-  const formatBytes = (bytes: number) => {
-    if (!bytes) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
+  }
 
   return (
-    <div className="ui-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden my-6">
-
-        {/* Cabecera */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-500/20 border border-indigo-400/30 rounded-lg text-indigo-400">
-              <Archive className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-base leading-tight">Copias de seguridad por empresa</h3>
-              <p className="text-xs text-slate-300">
-                Empresa: <span className="text-white font-semibold">{empresaActiva?.razonSocial || 'Empresa Activa'}</span> (RUC: {empresaActiva?.ruc})
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <details className="rounded-md border border-black/10 p-3">
+      <summary className="cursor-pointer text-sm font-semibold">Respaldo diario {programa && `· ${programa.hora}`}</summary>
+      <form onSubmit={enviar} className="mt-3 space-y-3">
+        {programa?.proxima && <p className="text-xs text-[#52525B]">Próxima ejecución {new Date(programa.proxima).toLocaleString('es-PE', { timeZone: programa.zona })}</p>}
+        {programa?.ultimoResultado && <p className="text-xs text-[#52525B]">Última ejecución {programa.ultimoResultado === 'COMPLETADO' ? 'completada' : 'con error'}</p>}
+        <fieldset disabled={ocupado} className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr]">
+          <label className="block space-y-1"><span>Hora</span><input name="hora" type="time" defaultValue={programa?.hora ?? '02:00'} required className={claseCampo} /></label>
+          <label className="block space-y-1"><span>Zona horaria</span><input name="zona" defaultValue={programa?.zona ?? 'America/Lima'} required className={claseCampo} /></label>
+          <label className="block space-y-1"><span>Contraseña del respaldo</span><input name="clave" type="password" autoComplete="off" required maxLength={256} className={claseCampo} /></label>
+        </fieldset>
+        <div className="flex flex-wrap justify-end gap-2">
+          {programa && <button type="button" disabled={ocupado} className={boton} onClick={() => void guardar({ activa: false })}>Desactivar</button>}
+          <button type="submit" disabled={ocupado} className={botonPrincipal}>Guardar horario</button>
         </div>
-
-        {/* Barra superior de acciones */}
-        <div className="p-6 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-xs flex items-center gap-2 text-xs text-slate-700">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Cifrado AES-256-GCM con Checksum SHA-256</span>
-            </div>
-            <div className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-xs flex items-center gap-2 text-xs text-slate-700">
-              <Clock className="w-4 h-4 text-blue-600" />
-              <span>Política de Rotación: Últimos 10 Respaldos</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={cargarBackups}
-              className="p-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-lg transition-colors cursor-pointer"
-              title="Actualizar lista"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleAbrirConfirmacionExportar}
-              disabled={generando}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-lg shadow-sm transition-colors cursor-pointer"
-            >
-              <Archive className="w-4 h-4" />
-              <span>{generando ? 'Generando Copia...' : 'Generar Respaldo Ahora'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Tabla de Backups */}
-        <div className="p-6 max-h-[60vh] overflow-y-auto">
-          <BannerPersistenciaTemporal vistaMenuId="respaldos" />
-
-          <div className="mb-3 p-3 bg-[#FEF3C7] border border-[#FCD34D] text-[#111827] text-xs rounded-lg">
-            <p className="font-semibold text-[#D97706] flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>{TEXTOS_RESPALDO_PARCIAL.titulo}</span>
-            </p>
-            <p className="mt-1 text-slate-700">{TEXTOS_RESPALDO_PARCIAL.instruccionFisica}</p>
-          </div>
-
-          {cargando ? (
-            <div className="p-8 text-center text-slate-500 text-xs">Cargando copias de seguridad...</div>
-          ) : backups.length === 0 ? (
-            <div className="p-10 text-center bg-slate-50 border border-slate-200 rounded-xl">
-              <HardDrive className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-slate-700">No existen copias de seguridad generadas</p>
-              <p className="text-[11px] text-slate-500 mt-1 max-w-sm mx-auto">
-                Haga clic en "Generar Respaldo Ahora" para crear un paquete ZIP parcial cifrado tras confirmar su alcance.
-              </p>
-            </div>
-          ) : (
-            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="p-3">Archivo ZIP</th>
-                    <th className="p-3">Origen / Alcance</th>
-                    <th className="p-3">Tamaño</th>
-                    <th className="p-3">Fecha de Creación</th>
-                    <th className="p-3 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {backups.map((b) => (
-                    <tr key={b.id} className="hover:bg-slate-50/80">
-                      <td className="p-3">
-                        <div className="font-mono font-medium text-slate-900">
-                          {b.nombreArchivoDescarga || b.nombreArchivo}
-                        </div>
-                        <div className="text-[10px] text-slate-400 font-mono truncate max-w-xs">
-                          SHA: {b.hashSha256 || 'N/A'}
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            b.origen === 'MANUAL' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'
-                          }`}>
-                            {b.origen}
-                          </span>
-                          <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FEF3C7] text-[#D97706] border border-[#FCD34D]">
-                            PARCIAL
-                          </span>
-                        </div>
-                      </td>
-                      <td className="p-3 font-mono">{formatBytes(b.tamanoBytes)}</td>
-                      <td className="p-3 text-slate-600">
-                        {new Date(b.fechaCreacion).toLocaleString()}
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleVerificarIntegridad(b)}
-                            disabled={verificandoId === b.id}
-                            className="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer"
-                            title="Verificar Integridad SHA-256"
-                          >
-                            <FileCheck className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDescargarBackup(b)}
-                            className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition-colors cursor-pointer"
-                            title="Descargar paquete ZIP parcial"
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBackupParaRestaurar(b);
-                              setRucConfirmacion('');
-                              setAceptoAlcanceRestaurar(false);
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md transition-colors cursor-pointer"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            Restaurar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* Modal de Confirmación Previa para Exportar (M2.2) */}
-        {mostrarConfirmacionExportar && (
-          <div className="ui-modal-overlay fixed inset-0 z-60 flex items-center justify-center bg-slate-900/70 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl border border-amber-300 p-6 max-w-lg w-full space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 bg-[#FEF3C7] text-[#D97706] border border-[#FCD34D] rounded-xl flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900">
-                    Confirmar exportación de respaldo parcial
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Este paquete se descargará como <span className="font-mono font-semibold">ATLOB_respaldo_PARCIAL_...zip</span> y contiene únicamente las colecciones en memoria y auditoría de la empresa.
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-2">
-                <p className="font-semibold text-slate-800">Qué NO incluye este archivo:</p>
-                <ul className="list-disc pl-4 space-y-1 text-slate-700">
-                  {TEXTOS_RESPALDO_PARCIAL.noIncluye.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <p className="pt-1 text-slate-700 border-t border-slate-200">
-                  Respaldo físico completo de PostgreSQL: <span className="font-mono font-semibold">{TEXTOS_RESPALDO_PARCIAL.referenciaDocs}</span>
-                </p>
-              </div>
-
-              <label className="flex items-start gap-2 text-xs text-slate-800 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={aceptoAlcanceExportar}
-                  onChange={(e) => setAceptoAlcanceExportar(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  Confirmo que este archivo es un respaldo parcial y no sustituye el respaldo físico de PostgreSQL descrito en{' '}
-                  <span className="font-mono">{TEXTOS_RESPALDO_PARCIAL.referenciaDocs}</span>.
-                </span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMostrarConfirmacionExportar(false);
-                    setAceptoAlcanceExportar(false);
-                  }}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGenerarBackup}
-                  disabled={generando || !aceptoAlcanceExportar}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
-                >
-                  {generando ? 'Generando Copia...' : 'Confirmar y generar respaldo parcial'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Modal de Confirmación para Restaurar (M2.2) */}
-        {backupParaRestaurar && (
-          <div className="ui-modal-overlay fixed inset-0 z-60 flex items-center justify-center bg-slate-900/70 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 p-6 max-w-lg w-full space-y-4">
-              <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center mx-auto">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div className="text-center">
-                <h4 className="text-base font-bold text-slate-900">
-                  ¿Confirmar Restauración de Copia de Seguridad Parcial?
-                </h4>
-                <p className="text-xs text-rose-600 font-semibold mt-1">
-                  ADVERTENCIA DE SOBRESCRITURA DE DATOS PARCIALES
-                </p>
-                <p className="text-xs text-slate-600 mt-2">
-                  Esta acción restaurará el estado de colecciones en memoria de la empresa desde el archivo{' '}
-                  <strong className="font-mono">{backupParaRestaurar.nombreArchivoDescarga || backupParaRestaurar.nombreArchivo}</strong>.
-                  Cualquier registro posterior en esas colecciones será reemplazado.
-                </p>
-              </div>
-
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5">
-                <p className="font-semibold text-slate-800">Qué NO restaura este paquete parcial:</p>
-                <ul className="list-disc pl-4 space-y-1 text-slate-700">
-                  {TEXTOS_RESPALDO_PARCIAL.noIncluye.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <p className="pt-1 text-slate-700 border-t border-slate-200">
-                  Para restaurar la base PostgreSQL completa use el respaldo físico descrito en{' '}
-                  <span className="font-mono font-semibold">{TEXTOS_RESPALDO_PARCIAL.referenciaDocs}</span>.
-                </p>
-              </div>
-
-              <label className="flex items-start gap-2 text-xs text-slate-800 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={aceptoAlcanceRestaurar}
-                  onChange={(e) => setAceptoAlcanceRestaurar(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  Confirmo que entiendo qué datos NO incluye esta restauración parcial ni la sustituye frente a{' '}
-                  <span className="font-mono">{TEXTOS_RESPALDO_PARCIAL.referenciaDocs}</span>.
-                </span>
-              </label>
-
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Para confirmar, escriba el RUC exacto de la empresa ({empresaActiva?.ruc}):
-                </label>
-                <input
-                  type="text"
-                  value={rucConfirmacion}
-                  onChange={e => setRucConfirmacion(e.target.value)}
-                  placeholder={empresaActiva?.ruc}
-                  className="w-full p-2 border border-slate-300 rounded-lg text-center font-mono font-bold tracking-wider"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBackupParaRestaurar(null);
-                    setAceptoAlcanceRestaurar(false);
-                  }}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleEjecutarRestauracion}
-                  disabled={restaurando || !aceptoAlcanceRestaurar || rucConfirmacion.trim() !== empresaActiva?.ruc}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer"
-                >
-                  {restaurando ? 'Restaurando...' : 'Sobrescribir y Restaurar'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-      </div>
-    </div>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      </form>
+    </details>
   );
-};
+}
+
+function AccionModal({ accion, ruta, ruc, claveProgramada, onClose, onCambio }: {
+  accion: AccionRespaldo; ruta: string; ruc: string; claveProgramada: boolean; onClose: () => void; onCambio: () => void;
+}) {
+  const formulario = useId();
+  const { success } = useToast();
+  const [clave, setClave] = useState('');
+  const [clavePrevia, setClavePrevia] = useState('');
+  const [rucConfirmacion, setRucConfirmacion] = useState('');
+  const [aceptoAlcanceExportar, setAceptoAlcanceExportar] = useState(false);
+  const [aceptoAlcanceRestaurar, setAceptoAlcanceRestaurar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const respaldo = 'respaldo' in accion ? accion.respaldo : undefined;
+  const esParcial = respaldo ? parcial(respaldo) : false;
+  const necesitaClavePrevia = accion.tipo === 'restaurar' && !esParcial && !claveProgramada;
+  const acciones = {
+    generar: { titulo: 'Generar respaldo', boton: 'Generar' },
+    verificar: { titulo: 'Verificar respaldo', boton: 'Verificar' },
+    restaurar: { titulo: esParcial ? '¿Confirmar Restauración de Copia de Seguridad Parcial?' : 'Reemplazar datos de la empresa', boton: 'Restaurar' },
+    descargar: { titulo: 'Confirmar exportación de respaldo parcial', boton: 'Descargar' },
+  };
+  const disponible = accion.tipo === 'generar' ? Boolean(clave.trim())
+    : accion.tipo === 'descargar' ? aceptoAlcanceExportar
+    : accion.tipo === 'restaurar' ? rucConfirmacion.trim() === ruc && (!esParcial || aceptoAlcanceRestaurar) && (!necesitaClavePrevia || Boolean(clavePrevia.trim()))
+    : true;
+  const cerrar = () => { if (!ocupado) onClose(); };
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (!disponible || ocupado) return;
+    setOcupado(true);
+    setError('');
+    const passwordCifrado = clave || undefined;
+    try {
+      if (accion.tipo === 'generar') {
+        const { data } = await apiClient.post<unknown, Respuesta<Respaldo>>(`${ruta}/generar`, { origen: 'MANUAL', passwordCifrado });
+        success(parcial(data) ? 'Respaldo parcial generado.' : 'Respaldo generado.');
+        onCambio();
+      } else if (accion.tipo === 'verificar') {
+        const { data } = await apiClient.post<unknown, Respuesta<{ valida: boolean; detalle: string }>>(`${ruta}/verificar`, { backupId: accion.respaldo.id, passwordCifrado });
+        if (!data.valida) throw new Error(data.detalle || 'El respaldo no superó la verificación.');
+        success('Integridad del respaldo verificada.');
+      } else if (accion.tipo === 'descargar') {
+        await descargar(ruta, accion.respaldo);
+      } else {
+        await apiClient.post(`${ruta}/restaurar`, {
+          backupId: accion.respaldo.id, confirmacionRuc: rucConfirmacion.trim(), passwordCifrado,
+          passwordRespaldoPrevio: clavePrevia || undefined,
+        });
+        success('Respaldo restaurado.');
+        window.location.reload();
+      }
+      onClose();
+    } catch (err) {
+      setError(mensajeError(err));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <VentanaModal isOpen titulo={acciones[accion.tipo].titulo} ancho="md" onClose={cerrar} footer={(
+      <>
+        <button type="button" onClick={cerrar} disabled={ocupado} className={boton}>Cancelar</button>
+        <button type="submit" form={formulario} disabled={!disponible || ocupado} className={botonPrincipal}>{ocupado ? 'Procesando…' : acciones[accion.tipo].boton}</button>
+      </>
+    )}>
+      <form id={formulario} onSubmit={enviar} className="space-y-3" aria-busy={ocupado}>
+        {respaldo && <p className="break-all text-xs text-[#52525B]">{nombre(respaldo)}</p>}
+        {esParcial && accion.tipo !== 'verificar' && (
+          <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <p className="font-medium">{TEXTOS_RESPALDO_PARCIAL.titulo}</p>
+            <ul className="list-disc pl-4">{TEXTOS_RESPALDO_PARCIAL.noIncluye.map(item => <li key={item}>{item}</li>)}</ul>
+            <p>Consulte {TEXTOS_RESPALDO_PARCIAL.referenciaDocs}.</p>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" disabled={ocupado} checked={accion.tipo === 'restaurar' ? aceptoAlcanceRestaurar : aceptoAlcanceExportar}
+                onChange={evento => (accion.tipo === 'restaurar' ? setAceptoAlcanceRestaurar : setAceptoAlcanceExportar)(evento.target.checked)} />
+              <span>Confirmo el alcance parcial.</span>
+            </label>
+          </div>
+        )}
+        {accion.tipo !== 'descargar' && (
+          <label className="block space-y-1">
+            <span>{accion.tipo === 'generar' ? 'Contraseña del nuevo respaldo' : 'Contraseña del ZIP, si corresponde'}</span>
+            <input type="password" autoComplete="off" disabled={ocupado} value={clave} onChange={evento => setClave(evento.target.value)} className={claseCampo} />
+          </label>
+        )}
+        {accion.tipo === 'restaurar' && (
+          <>
+            {!esParcial && <p>La restauración sustituye los datos actuales. Se guardará primero un respaldo de la empresa.</p>}
+            {!esParcial && <label className="block space-y-1">
+              <span>Contraseña del respaldo previo{claveProgramada ? ' (opcional si usa la programada)' : ''}</span>
+              <input type="password" autoComplete="off" disabled={ocupado} value={clavePrevia} onChange={evento => setClavePrevia(evento.target.value)} className={claseCampo} />
+            </label>}
+            <label className="block space-y-1">
+              <span>Escriba el RUC {ruc} para confirmar</span>
+              <input type="text" inputMode="numeric" autoComplete="off" maxLength={11} disabled={ocupado} value={rucConfirmacion}
+                onChange={evento => setRucConfirmacion(evento.target.value)} className={claseCampo} />
+            </label>
+          </>
+        )}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      </form>
+    </VentanaModal>
+  );
+}
+
+export function ModalBackupEmpresa({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const { empresaActiva, rolEnEmpresa } = useEmpresaPeriodo();
+  const { error: toastError } = useToast();
+  const queryClient = useQueryClient();
+  const [accion, setAccion] = useState<AccionRespaldo>();
+  const puedeAdministrar = rolEnEmpresa === 'ADMINISTRADOR';
+  const ruta = `/empresas/${empresaActiva?.id}/backups`;
+  const claveLista = ['respaldos', empresaActiva?.id];
+  const claveHorario = ['respaldos', empresaActiva?.id, 'programacion'];
+  const respaldos = useQuery({
+    queryKey: claveLista,
+    queryFn: async () => (await apiClient.get<unknown, Respuesta<Respaldo[]>>(ruta)).data,
+    enabled: isOpen && Boolean(empresaActiva),
+  });
+  const horario = useQuery({
+    queryKey: claveHorario,
+    queryFn: async () => (await apiClient.get<unknown, Respuesta<HorarioRespaldo | null>>(`${ruta}/programacion`)).data,
+    enabled: isOpen && puedeAdministrar && Boolean(empresaActiva),
+  });
+  useEffect(() => { if (!isOpen) setAccion(undefined); }, [isOpen]);
+
+  if (!isOpen) return null;
+  if (accion && empresaActiva) return <AccionModal accion={accion} ruta={ruta} ruc={empresaActiva.ruc} claveProgramada={Boolean(horario.data)}
+    onClose={() => setAccion(undefined)} onCambio={() => void queryClient.invalidateQueries({ queryKey: claveLista, exact: true })} />;
+
+  return (
+    <VentanaModal isOpen titulo="Respaldo de empresa" subtitulo={empresaActiva?.razonSocial} ancho="xl" onClose={onClose}>
+      {!empresaActiva ? <p>Seleccione una empresa para consultar sus respaldos.</p> : (
+        <div className="space-y-3">
+          {puedeAdministrar && <div className="flex justify-end">
+            <button type="button" className={`${botonPrincipal} inline-flex items-center gap-2`} onClick={() => setAccion({ tipo: 'generar' })}>
+              <Archive className="h-4 w-4" /> Generar respaldo
+            </button>
+          </div>}
+          {puedeAdministrar && (
+            horario.isError ? <p role="alert" className="text-red-700">No se pudo consultar el horario de respaldo.</p>
+              : horario.isSuccess && <Programacion key={`${horario.data?.hora ?? ''}/${horario.data?.zona ?? ''}`} ruta={ruta} programa={horario.data}
+                onGuardado={programa => queryClient.setQueryData(claveHorario, programa)} />
+          )}
+          {respaldos.data?.some(parcial) && <BannerPersistenciaTemporal vistaMenuId="respaldos" />}
+          {respaldos.isPending ? <p role="status">Cargando respaldos…</p> : respaldos.isError ? <p role="alert">No se pudieron cargar los respaldos.</p>
+            : respaldos.data.length === 0 ? <p>Sin respaldos.</p> : (
+              <div className="overflow-auto rounded-md border border-black/10">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-black/10 bg-slate-50 text-[#52525B]">
+                    <tr><th scope="col" className="p-3">Archivo</th><th scope="col" className="p-3">Tamaño</th><th scope="col" className="p-3">Fecha</th><th scope="col" className="p-3 text-right">Acciones</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/10">
+                    {respaldos.data.map(respaldo => (
+                      <tr key={respaldo.id}>
+                        <td className="p-3"><div className="break-all font-mono">{nombre(respaldo)}</div>
+                          <div className="text-[#52525B]">{respaldo.origen}{parcial(respaldo) && ' · Parcial'}</div>
+                        </td>
+                        <td className="whitespace-nowrap p-3 tabular-nums">{formatoBytes(respaldo.tamanoBytes)}</td>
+                        <td className="whitespace-nowrap p-3 tabular-nums">{new Date(respaldo.fechaCreacion).toLocaleString('es-PE')}</td>
+                        <td className="p-3"><div className="flex flex-wrap justify-end gap-1.5">
+                          <button type="button" className={boton} aria-label="Descargar respaldo" title="Descargar respaldo" onClick={() => {
+                            if (parcial(respaldo)) setAccion({ tipo: 'descargar', respaldo });
+                            else void descargar(ruta, respaldo).catch(err => toastError(mensajeError(err)));
+                          }}><Download className="h-4 w-4" /></button>
+                          {puedeAdministrar && <>
+                            <button type="button" className={boton} aria-label="Verificar respaldo" title="Verificar respaldo" onClick={() => setAccion({ tipo: 'verificar', respaldo })}><FileCheck className="h-4 w-4" /></button>
+                            <button type="button" className={`${boton} inline-flex items-center gap-1`} onClick={() => setAccion({ tipo: 'restaurar', respaldo })}><RotateCcw className="h-4 w-4" /> Restaurar</button>
+                          </>}
+                        </div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+        </div>
+      )}
+    </VentanaModal>
+  );
+}
