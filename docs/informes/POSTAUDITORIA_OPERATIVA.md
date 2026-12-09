@@ -21,15 +21,15 @@ El [enlace de ERP del sitio comercial](https://atlobconsultores.com/app/erp) abr
 
 La prueba de recuperación completa usó dos clústeres PostgreSQL 18.6 en directorios y puertos separados de la misma PC. Con las escrituras del origen detenidas, se copió el clúster con su WAL y se verificó el manifiesto junto con los adjuntos. El destino recuperó la base de control, dos bases de empresa, roles restringidos y dos cuentas del ERP. Tras reiniciar el servicio y PostgreSQL coincidieron cuatro asientos, los saldos de CxP y CxC, las huellas del Libro Diario y las de dos adjuntos. Cada usuario mantuvo acceso solo a su empresa. El adjunto mayor pesó 24 MiB.
 
-La copia verificada tomó 36,3 s. La restauración, el arranque y el cotejo tomaron 71,0 s en el destino local. Queda pendiente repetir la recuperación en otro equipo. [Procedimiento de recuperación](../operaciones/OPCIONES_DESPLIEGUE_ERP.md#piloto-por-invitación)
+La copia verificada tomó 36,3 s. La restauración, el arranque y el cotejo tomaron 71,0 s en el destino local. El mismo ensayo pasó en una máquina virtual Linux independiente de GitHub Actions con datos generados allí. La prueba AWS queda pendiente de un destino dedicado. [Ensayo remoto aprobado](https://github.com/JimmyMayta29/SoftwareAtlob/actions/runs/48425477142) · [Procedimiento de recuperación](../operaciones/OPCIONES_DESPLIEGUE_ERP.md#piloto-por-invitación)
 
 ## Portable actualizado
 
 Se reemplazó `release/ATLOB-ERP-2.0.0-Portable-x64-actualizado.exe` en su ruta existente. El cotejo verificó 24 componentes y conservó los otros dos ejecutables de entrega. La huella SHA-256 es `7c204537b587e2e6c4813de2953c461e9740e736dc6d18dbf427882b1f845264`. El portable sigue sin firma de Windows. Para instalaciones anteriores con bases separadas, respaldar la instalación y cerrar las sesiones antes de preparar la estructura desde el asistente del portable.
 
-La batería general pasó 60 suites y 5.299 aserciones. El bloque B2 completó por separado la reversión del lote CSV restaurado y recuperó 1.717 registros y un respaldo de 33.728.382 bytes. La corrida integral anterior excedió el límite de p95 a 2.855,29 ms. La repetición aislada obtuvo 2.028,35 ms con los mismos límites. [Prueba de bases separadas](../../server/tests/real/test_pg_bases_empresa.ts) · [Medición multiusuario](../../server/tests/real/test_pg_fase_d_multiusuario.ts)
+La corrida final de `npm run verify` completó las 60 suites generales y 5.299 aserciones, los bloques de PostgreSQL real, las pruebas de recuperación y el ensayo multiusuario. B2 verificó la reversión del lote CSV restaurado y recuperó 1.717 registros de un respaldo de 33.728.396 bytes. El p95 final fue de 1.847,50 ms y la visibilidad entre usuarios registró 57,07 ms. Algunas corridas previas excedieron el umbral de p95 bajo la misma batería. Los límites se mantuvieron en 2.500 ms de p95 y 5 segundos de visibilidad. [Prueba de bases separadas](../../server/tests/real/test_pg_bases_empresa.ts) · [Medición multiusuario](../../server/tests/real/test_pg_fase_d_multiusuario.ts)
 
-Se agregó un ensayo repetible de recuperación en una máquina virtual estándar de GitHub Actions. Genera sus propias bases y archivos de demostración y verifica los datos tras reiniciar el destino. [Ensayo de recuperación](../../.github/workflows/recuperacion-demo.yml)
+La batería general del flujo remoto preexistente sigue requiriendo el proyecto de referencia del conector laboral. El ejecutor remoto no lo encuentra en un checkout del ERP. El ensayo de recuperación independiente no requiere ese proyecto externo. [Batería remota general](https://github.com/JimmyMayta29/SoftwareAtlob/actions/runs/48425477087/job/148737804254)
 
 ## Correcciones de rendimiento y Libro Diario
 
