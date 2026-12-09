@@ -29,6 +29,7 @@ import { conciliacionV2Routes } from './conciliacionV2Routes';
 import { centrosCostoRoutes } from './centrosCostoRoutes';
 import { requireAuth, requireEmpresaMembership } from '../middlewares/auth';
 import { empresaGuard } from '../middlewares/empresaGuard';
+import { xmlImportController } from '../controllers/xmlImportController';
 import { db } from '../config/database';
 import {
   MODULOS_SOLO_MEMORIA,
@@ -85,6 +86,8 @@ router.use((req, res, next) => {
 });
 router.use('/', usuariosRoutes);
 router.use('/empresas/:empresaId', requireEmpresaMembership());
+router.get('/empresas/:empresaId/comprobantes-xml', xmlImportController.listar);
+router.post('/empresas/:empresaId/comprobantes-xml/importar', xmlImportController.importar);
 router.use('/empresas/:empresaId/plan-cuentas', pcgeRoutes);
 router.use('/empresas/:empresaId/subdiarios', subdiarioRoutes);
 router.use('/empresas/:empresaId/analisis-cuentas', analisisCuentaRoutes);

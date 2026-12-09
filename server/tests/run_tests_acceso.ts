@@ -42,6 +42,13 @@ async function main() {
     }
     assert.equal((await request('/empresas/empresa-ajena', contador.accessToken)).status, 403);
     assert.equal((await request('/empresas/empresa-ajena/movimientos-tesoreria', contador.accessToken)).status, 403);
+    for (const [ruta, metodo] of [['comprobantes-xml', 'GET'], ['comprobantes-xml/importar', 'POST']]) {
+      assert.equal((await request(`/empresas/emp-01/${ruta}`, undefined, metodo, metodo === 'POST' ? {} : undefined)).status, 401);
+      assert.equal((await request(`/empresas/empresa-ajena/${ruta}`, contador.accessToken, metodo, metodo === 'POST' ? {} : undefined)).status, 403);
+    }
+    assert.equal((await request('/empresas/emp-01/comprobantes-xml', contador.accessToken)).status, 503, 'XML exige persistencia y la ruta existe');
+    assert.equal((await request('/empresas/emp-01/comprobantes-xml/importar', contador.accessToken, 'POST', { archivos: [] })).status, 400);
+    assert.equal((await request('/empresas/emp-01/comprobantes-xml/importar', auditor.accessToken, 'POST', { archivos: [] })).status, 403);
     for (const accion of ['calcular', 'contabilizar', 'extornar']) {
       const ajena = await request(`/consolidacion/${accion}`, contador.accessToken, 'POST', {
         empresaId: 'empresa-ajena', periodoId: '2026-09', motivo: 'Prueba de acceso'

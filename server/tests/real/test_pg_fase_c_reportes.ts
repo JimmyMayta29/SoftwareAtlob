@@ -359,6 +359,9 @@ async function ejecutar() {
       assert.ok(docPagar, 'Comprobante de compra debe figurar en cuentas por pagar');
       assert.equal(docPagar.saldo, 11800.00, 'Saldo inicial debe ser S/ 11,800.00');
 
+      const { probarPagosXml } = await import('./test_pg_pagos_xml');
+      await probarPagosXml(empresaId, usuarioEfectivoId, periodoId, docPagar.id);
+
       // Aplicar pago
       const pagoResultado = await saldosService.aplicarPago(empresaId, {
         fechaPago: '2026-03-22',
@@ -453,6 +456,11 @@ async function ejecutar() {
     await conContextoEmpresa(empresaId, usuarioEfectivoId, async () => {
       const mayorPostReinicio = await librosEEFFService.generarLibroMayor(empresaId, periodo);
       const balancePostReinicio = await librosEEFFService.generarBalanceComprobacion(empresaId, periodo);
+      const { xmlImportService } = await import('../../services/xmlImportService');
+      const xmlPostReinicio = await xmlImportService.listarComprobantes(empresaId);
+      assert.equal(xmlPostReinicio.length, 2, 'Los XML confirmados persisten tras reconectar; el fallido no aparece');
+      assert.equal(xmlPostReinicio[0].baseGravada, 100);
+      assert.equal(xmlPostReinicio[0].igv, 18);
 
       assert.equal(mayorPostReinicio.totalSumasDebe, mayorTotalSumasDebe, 'Suma del mayor post reinicio debe ser idéntica');
       assert.equal(balancePostReinicio.totales.sumasDebe, mayorPostReinicio.totalSumasDebe, 'Balance de comprobación debe calcular idéntico tras reinicio');

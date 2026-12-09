@@ -3,7 +3,7 @@ import { authJwtService, sembrarUsuariosPrueba, USUARIOS_ESTUDIO_MEMORIA } from 
 import { totpService } from '../services/totpService';
 import { cryptoService } from '../services/cryptoService';
 import { auditoriaChainService, AUDITORIA_LOG_CHAIN_MEMORIA } from '../services/auditoriaChainService';
-import { xmlImportService, COMPROBANTES_XML_MEMORIA } from '../services/xmlImportService';
+import { xmlImportService } from '../services/xmlImportService';
 import { asientoService, ASIENTOS_MEMORIA } from '../services/asientoService';
 import { periodoService } from '../services/periodoService';
 import { setupService } from '../services/setupService';

@@ -1,10 +1,9 @@
 import crypto from 'crypto';
 import path from 'path';
-import { XMLParser } from 'fast-xml-parser';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import AdmZip from 'adm-zip';
 import { db } from '../config/database';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
-import { consultaValidezCpeService } from './consultaValidezCpeService';
 
 export interface ComprobanteXmlModel {
   id: string;
@@ -20,8 +19,8 @@ export interface ComprobanteXmlModel {
   rucReceptor: string;
   fechaEmision: string;
   moneda: 'PEN' | 'USD';
-  baseGravada: number;
-  igv: number;
+  baseGravada: number | null;
+  igv: number | null;
   total: number;
   isc?: number;
   icbper?: number;
@@ -53,8 +52,6 @@ export interface ComprobanteXmlModel {
   errorMensaje?: string;
   createdAt: string;
 }
-
-export const COMPROBANTES_XML_MEMORIA: ComprobanteXmlModel[] = [];
 
 export const xmlImportService = {
   // Constantes de seguridad y cuotas
@@ -219,24 +216,22 @@ export const xmlImportService = {
     // 2. Hash SHA-256 para control de duplicados
     const hashSha256 = crypto.createHash('sha256').update(contenidoBuffer).digest('hex');
 
-    const duplicado = COMPROBANTES_XML_MEMORIA.find(
-      x => x.empresaId === empresaId && x.hashSha256 === hashSha256
-    );
-    if (duplicado) {
-      throw new Error(`XML_DUPLICADO: El comprobante ${nombreArchivo} ya fue importado previamente (Hash: ${hashSha256.substring(0, 12)}).`);
-    }
-
     // 3. Decodificación segura de encodings
     const xmlTexto = this.decodificarBufferXml(contenidoBuffer);
 
     // 4. Validación de seguridad anti-XXE y DTD
     this.validarSeguridadXml(xmlTexto);
+    if (XMLValidator.validate(xmlTexto) !== true) {
+      throw new Error('XML_MALFORMADO: Estructura sintáctica XML inválida.');
+    }
 
     // 5. Parser XML seguro con fast-xml-parser (sin procesamiento de entidades)
     const parser = new XMLParser({
       ignoreAttributes: false,
       attributeNamePrefix: '@_',
       processEntities: false, // Prevents entity expansion attacks
+      removeNSPrefix: true,
+      parseTagValue: false,
       trimValues: true
     });
 
@@ -246,18 +241,28 @@ export const xmlImportService = {
     } catch (parseErr: any) {
       throw new Error(`XML_MALFORMADO: Estructura sintáctica XML inválida: ${parseErr.message}`);
     }
+    const raiz = Object.keys(parsedDoc).find(key => /^(Invoice|CreditNote|DebitNote|ApplicationResponse)$/.test(key));
+    if (!raiz) {
+      throw new Error('XML_NO_SOPORTADO: Se requiere un comprobante UBL o CDR.');
+    }
+    const documento = parsedDoc[raiz];
+    const texto = (valor: any): string => String(valor?.['#text'] ?? valor ?? '').trim();
+    const fechaEmision = texto(documento.IssueDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaEmision) || !Number.isFinite(Date.parse(fechaEmision)) || new Date(fechaEmision).toISOString().slice(0,10) !== fechaEmision) {
+      throw new Error('XML_INVALIDO: Falta una fecha de emisión válida.');
+    }
 
     // 6. Determinar si es CDR (ApplicationResponse) o Comprobante UBL
-    const esCdr = xmlTexto.includes('ApplicationResponse') || nombreArchivo.toLowerCase().startsWith('r-');
+    const esCdr = raiz === 'ApplicationResponse';
     if (esCdr) {
-      const responseCode = this.extraerTag(xmlTexto, 'ResponseCode') || '0';
-      const referenceId = this.extraerTag(xmlTexto, 'ReferenceID') || nombreArchivo;
-      const partes = referenceId.split('-');
-      const serie = partes[1] || 'F001';
-      const numero = partes[2] || '0000001';
+      const responseCode = this.extraerTag(xmlTexto, 'ResponseCode');
+      if (!/^\d{1,4}$/.test(responseCode)) throw new Error('CDR_INVALIDO: Falta el código de respuesta.');
+      const referencia = this.extraerTag(xmlTexto, 'ReferenceID').match(/(?:^|-)([A-Za-z0-9]{1,10})-(\d{1,20})$/);
+      if (!referencia) throw new Error('CDR_INVALIDO: Falta la referencia del comprobante.');
+      const [, serie, numero] = referencia;
 
       const registroCdr: ComprobanteXmlModel = {
-        id: `xml-cdr-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        id: crypto.randomUUID(),
         empresaId,
         nombreArchivo,
         hashSha256,
@@ -265,28 +270,28 @@ export const xmlImportService = {
         tipoDocumento: 'CDR',
         serie,
         numero,
-        rucEmisor: '20000000001',
-        razonSocialEmisor: 'SUPERINTENDENCIA NACIONAL DE ADUANAS Y DE ADMINISTRACION TRIBUTARIA',
+        rucEmisor: '',
+        razonSocialEmisor: '',
         rucReceptor: '',
-        fechaEmision: new Date().toISOString().split('T')[0],
+        fechaEmision,
         moneda: 'PEN',
         baseGravada: 0,
         igv: 0,
         total: 0,
         tieneCdr: true,
-        cdrEstado: responseCode === '0' ? 'ACEPTADO' : 'OBSERVADO',
+        cdrEstado: responseCode === '0' ? 'ACEPTADO' : `RESPUESTA ${responseCode}`,
         estadoProcesamiento: 'IMPORTADO',
         createdAt: new Date().toISOString()
       };
-      COMPROBANTES_XML_MEMORIA.push(registroCdr);
       return registroCdr;
     }
 
     // 7. Extracción y validación UBL 2.1
     const ublVersion = this.extraerTag(xmlTexto, 'UBLVersionID') || '2.1';
-    const idFull = this.extraerTag(xmlTexto, 'ID');
-    const [serieDoc, numDoc] = idFull.includes('-') ? idFull.split('-') : ['F001', '0000001'];
-    const issueDate = this.extraerTag(xmlTexto, 'IssueDate') || new Date().toISOString().split('T')[0];
+    const identificador = texto(documento.ID).match(/^([A-Za-z0-9]{1,10})-(\d{1,20})$/);
+    if (!identificador) throw new Error('XML_INVALIDO: Falta serie y número del comprobante.');
+    const [, serieDoc, numDoc] = identificador;
+    const issueDate = fechaEmision;
 
     // Datos del emisor
     let rucEmisor = '';
@@ -314,9 +319,7 @@ export const xmlImportService = {
       }
     }
 
-    if (!rucEmisor) {
-      rucEmisor = '20100000001';
-    }
+    if (!/^\d{11}$/.test(rucEmisor)) throw new Error('XML_INVALIDO: Falta el RUC del emisor.');
 
     const razonSocialEmisor = this.extraerTag(xmlTexto, 'RegistrationName') || nombreArchivo.replace('.xml', '');
 
@@ -326,6 +329,9 @@ export const xmlImportService = {
     const taxAmount = parseFloat(this.extraerTag(xmlTexto, 'TaxAmount') || '0');
     const baseGravada = parseFloat(this.extraerTag(xmlTexto, 'TaxableAmount') || String(Math.max(0, payableAmount - taxAmount)));
     const total = payableAmount > 0 ? payableAmount : baseGravada + taxAmount;
+    if (![payableAmount, taxAmount, baseGravada, total].every(n => Number.isFinite(n) && n >= 0) || !['PEN','USD'].includes(moneda)) {
+      throw new Error('XML_INVALIDO: Importes o moneda inválidos.');
+    }
 
     // Tipo de comprobante (InvoiceTypeCode)
     const invoiceTypeCode = this.extraerTag(xmlTexto, 'InvoiceTypeCode') || (serieDoc.startsWith('FC') || serieDoc.startsWith('F') ? '01' : (serieDoc.startsWith('B') ? '03' : '01'));
@@ -422,14 +428,8 @@ export const xmlImportService = {
     const tieneFirma = xmlTexto.includes('Signature') || xmlTexto.includes('ds:Signature');
     const digestValue = this.extraerTag(xmlTexto, 'DigestValue') || this.extraerTag(xmlTexto, 'ds:DigestValue');
 
-    // Consulta de Validez Integrada de Comprobante (CPE SUNAT)
-    let estadoValidezSunat: 'ACEPTADO' | 'ANULADO' | 'NO_EXISTE' | 'RECHAZADO' = 'ACEPTADO';
-    if (numDoc.includes('99999')) {
-      estadoValidezSunat = 'ANULADO';
-    }
-
     const registro: ComprobanteXmlModel = {
-      id: `xml-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: crypto.randomUUID(),
       empresaId,
       nombreArchivo,
       hashSha256,
@@ -439,7 +439,8 @@ export const xmlImportService = {
       numero: numDoc,
       rucEmisor,
       razonSocialEmisor,
-      rucReceptor: '',
+      rucReceptor: texto(documento.AccountingCustomerParty?.Party?.PartyIdentification?.ID)
+        || texto(documento.AccountingCustomerParty?.Party?.PartyTaxScheme?.CompanyID),
       fechaEmision: issueDate,
       moneda,
       baseGravada: Number(baseGravada.toFixed(2)),
@@ -458,7 +459,6 @@ export const xmlImportService = {
       esNotaCredito,
       esNotaDebito,
       documentoModificado,
-      estadoValidezSunat,
       tieneCdr: false,
       cdrEstado: 'PENDIENTE',
       tieneFirmaDigital: tieneFirma,
@@ -468,73 +468,68 @@ export const xmlImportService = {
       createdAt: new Date().toISOString()
     };
 
-    COMPROBANTES_XML_MEMORIA.push(registro);
-
-    if (db.isPostgresConnected()) {
-      try {
-        const xmlUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(registro.id)
-          ? registro.id
-          : crypto.randomUUID();
-        db.query(`
-          INSERT INTO comprobantes_xml (
-            id, empresa_id, nombre_archivo, hash_sha256, tamano_bytes,
-            tipo_documento, serie, numero, ruc_emisor, ruc_receptor,
-            fecha_emision, moneda, total, tiene_cdr, cdr_estado, estado_procesamiento
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-          ON CONFLICT DO NOTHING
-        `, [
-          xmlUuid, empresaId, registro.nombreArchivo, registro.hashSha256, registro.tamanoBytes,
-          registro.tipoDocumento, registro.serie, registro.numero, registro.rucEmisor, registro.rucReceptor,
-          registro.fechaEmision, registro.moneda, registro.total, registro.tieneCdr,
-          registro.cdrEstado, registro.estadoProcesamiento
-        ]).catch(() => {});
-      } catch {
-        // Fallback a memoria
-      }
-    }
-
     return registro;
+  },
+
+  async guardarComprobante(registro: ComprobanteXmlModel, contenido: Buffer, userId: string): Promise<void> {
+    if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+    await db.withTenantAndEmpresa(userId, registro.empresaId, async client => {
+      const { id, empresaId, createdAt, ...datosUbl } = registro;
+      const insertado = await client.query(`
+        INSERT INTO comprobantes_xml (
+          id, empresa_id, nombre_archivo, hash_sha256, tamano_bytes,
+          tipo_documento, serie, numero, ruc_emisor, ruc_receptor,
+          fecha_emision, moneda, total, tiene_cdr, cdr_estado, estado_procesamiento,
+          datos_ubl, contenido_base64
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+        ON CONFLICT (empresa_id, hash_sha256) DO NOTHING RETURNING id
+      `, [id, empresaId, registro.nombreArchivo, registro.hashSha256, registro.tamanoBytes,
+        registro.tipoDocumento, registro.serie, registro.numero, registro.rucEmisor, registro.rucReceptor,
+        registro.fechaEmision, registro.moneda, registro.total, registro.tieneCdr,
+        registro.cdrEstado, registro.estadoProcesamiento, datosUbl, contenido.toString('base64')]);
+      if (!insertado.rows.length) throw new Error('XML_DUPLICADO: El archivo ya fue importado en esta empresa.');
+      await auditoriaRepository.registrar({
+        empresaId, usuarioId: userId, tablaAfectada: 'comprobantes_xml', registroId: id,
+        accion: 'INSERT', datosNuevos: { nombreArchivo: registro.nombreArchivo, hashSha256: registro.hashSha256 }
+      }, client);
+    });
   },
 
   /**
    * Lista comprobantes XML importados
    */
   async listarComprobantes(empresaId: string): Promise<ComprobanteXmlModel[]> {
-    if (db.isPostgresConnected()) {
-      try {
-        const res = await db.query(
-          `SELECT * FROM comprobantes_xml WHERE empresa_id = $1 ORDER BY created_at DESC`,
-          [empresaId]
-        );
-        if (res.rows.length > 0) {
-          return res.rows.map(r => ({
-            id: String(r.id),
-            empresaId: String(r.empresa_id),
-            nombreArchivo: String(r.nombre_archivo),
-            hashSha256: String(r.hash_sha256),
-            tamanoBytes: Number(r.tamano_bytes),
-            tipoDocumento: String(r.tipo_documento),
-            serie: String(r.serie),
-            numero: String(r.numero),
-            rucEmisor: String(r.ruc_emisor),
-            razonSocialEmisor: '',
-            rucReceptor: String(r.ruc_receptor),
-            fechaEmision: r.fecha_emision instanceof Date ? r.fecha_emision.toISOString().slice(0, 10) : String(r.fecha_emision).slice(0, 10),
-            moneda: r.moneda,
-            baseGravada: 0,
-            igv: 0,
-            total: Number(r.total),
-            tieneCdr: Boolean(r.tiene_cdr),
-            cdrEstado: String(r.cdr_estado || 'ACEPTADO'),
-            estadoProcesamiento: r.estado_procesamiento,
-            createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString()
-          }));
-        }
-      } catch {
-        // Fallback a memoria
-      }
-    }
-    return COMPROBANTES_XML_MEMORIA.filter(x => x.empresaId === empresaId);
+    if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+    const res = await db.query(
+      `SELECT id, empresa_id, nombre_archivo, hash_sha256, tamano_bytes, tipo_documento,
+         serie, numero, ruc_emisor, ruc_receptor, fecha_emision, moneda, total, tiene_cdr,
+         cdr_estado, estado_procesamiento, created_at, datos_ubl
+       FROM comprobantes_xml WHERE empresa_id = $1 ORDER BY created_at DESC`,
+      [empresaId]
+    );
+    return res.rows.map(r => ({
+      ...r.datos_ubl,
+      id: String(r.id),
+      empresaId: String(r.empresa_id),
+      nombreArchivo: String(r.nombre_archivo),
+      hashSha256: String(r.hash_sha256),
+      tamanoBytes: Number(r.tamano_bytes),
+      tipoDocumento: String(r.tipo_documento),
+      serie: String(r.serie),
+      numero: String(r.numero),
+      rucEmisor: String(r.ruc_emisor),
+      razonSocialEmisor: r.datos_ubl?.razonSocialEmisor || '',
+      rucReceptor: String(r.ruc_receptor),
+      fechaEmision: r.fecha_emision instanceof Date ? r.fecha_emision.toISOString().slice(0, 10) : String(r.fecha_emision).slice(0, 10),
+      moneda: r.moneda,
+      baseGravada: r.datos_ubl?.baseGravada ?? null,
+      igv: r.datos_ubl?.igv ?? null,
+      total: Number(r.total),
+      tieneCdr: Boolean(r.tiene_cdr),
+      cdrEstado: r.tiene_cdr ? String(r.cdr_estado || 'PENDIENTE') : 'PENDIENTE',
+      estadoProcesamiento: r.estado_procesamiento,
+      createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString()
+    }));
   },
 
   /**
@@ -550,6 +545,7 @@ export const xmlImportService = {
     fallidos: number;
     detalles: Array<{ nombre: string; success: boolean; comprobante?: ComprobanteXmlModel; error?: string }>;
   }> {
+    if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
     if (archivos.length > this.MAX_ARCHIVOS_ZIP) {
       throw new Error(`LIMITE_EXCEDIDO: Máximo permitido de ${this.MAX_ARCHIVOS_ZIP} archivos por lote.`);
     }
@@ -565,6 +561,7 @@ export const xmlImportService = {
           for (const item of descomprimidos) {
             try {
               const res = this.procesarXmlIndividual(empresaId, item.nombre, item.buffer);
+              await this.guardarComprobante(res, item.buffer, userId);
               exitosos++;
               detalles.push({ nombre: item.nombre, success: true, comprobante: res });
             } catch (innerErr: any) {
@@ -574,6 +571,7 @@ export const xmlImportService = {
           }
         } else {
           const resultado = this.procesarXmlIndividual(empresaId, archivo.nombre, archivo.buffer);
+          await this.guardarComprobante(resultado, archivo.buffer, userId);
           exitosos++;
           detalles.push({
             nombre: archivo.nombre,
@@ -591,15 +589,6 @@ export const xmlImportService = {
       }
     }
 
-    await auditoriaRepository.registrar({
-      empresaId,
-      usuarioId: userId,
-      tablaAfectada: 'comprobantes_xml',
-      registroId: `batch-${Date.now()}`,
-      accion: 'INSERT',
-      datosNuevos: { operacionAuditoria: 'IMPORTACION_XML_LOTE', totalArchivos: archivos.length, exitosos, fallidos }
-    });
-
     return {
       totalArchivos: archivos.length,
       exitosos,
@@ -609,6 +598,6 @@ export const xmlImportService = {
   },
 
   async listarComprobantesXml(empresaId: string): Promise<ComprobanteXmlModel[]> {
-    return COMPROBANTES_XML_MEMORIA.filter(x => x.empresaId === empresaId);
+    return this.listarComprobantes(empresaId);
   }
 };

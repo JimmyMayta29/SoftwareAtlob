@@ -375,8 +375,19 @@ export const tesoreriaService = {
     userId: string,
     conexion?: PoolClient
   ): Promise<MovimientoTesoreriaModel> {
+    const totalSolicitado = (datos.aplicaciones || []).reduce(
+      (total, app) => Money.add(total, Money.round(app.importeAplicado)), Money.create(0)
+    );
+    if (totalSolicitado.gt(Money.round(datos.importe))) {
+      throw new Error('IMPORTE_INSUFICIENTE: La suma de aplicaciones supera el importe del movimiento.');
+    }
     if (conexion) {
       return this.registrarMovimientoEnConexion(empresaId, datos, userId, conexion);
+    }
+    if (db.isPostgresConnected()) {
+      return db.withTenantAndEmpresa(userId, empresaId, client =>
+        this.registrarMovimientoEnConexion(empresaId, datos, userId, client)
+      );
     }
 
     // 1. Validar Período Contable Abierto

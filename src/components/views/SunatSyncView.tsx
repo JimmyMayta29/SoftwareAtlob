@@ -51,7 +51,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
   // Queries & Mutations
   const { data: estadoConexion, isLoading: loadingEstado, refetch: refetchEstado } = useSunatConexionEstado(empresa.id);
   const validarMutation = useValidarConexionSunat(empresa.id);
-  const { data: xmlList = [], refetch: refetchXml } = useComprobantesXmlList(empresa.id);
+  const { data: xmlList = [], refetch: refetchXml, error: xmlError, isLoading: cargandoXml } = useComprobantesXmlList(empresa.id);
   const importarXmlMutation = useImportarComprobantesXml(empresa.id);
   const { data: pleLibros = [] } = usePleLibrosCatalogo(empresa.id);
   const exportarPleMutation = useExportarPle(empresa.id);
@@ -85,7 +85,12 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
       const res: any = await importarXmlMutation.mutateAsync(payloadArchivos);
       setUploadFeedback(`Importación completada: ${res.exitosos} exitoso(s), ${res.fallidos} fallido(s).`);
       await refetchXml();
-      success(`Importación de XML completada: ${res.exitosos} comprobante(s) procesados.`, 'Carga UBL');
+      if (res.fallidos > 0) {
+        const primero = res.detalles.find((d: any) => !d.success);
+        warning(`${primero.nombre}: ${primero.error}`, 'Archivos no importados');
+      } else {
+        success(`${res.exitosos} archivo(s) importados.`, 'Carga UBL');
+      }
     } catch (err: any) {
       error('Error en importación XML: ' + (err.message || 'Error'), 'Fallo XML');
     }
@@ -253,7 +258,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
           {/* List of XMLs */}
           <div className="bg-[#FFFFFF] border border-black/[0.10] rounded-md overflow-hidden">
             <div className="p-3 bg-[#FFFFFF] border-b border-black/[0.08] font-bold text-[11px] text-[#1D1D1F]">
-              Comprobantes XML & CDRs Procesados ({xmlList.length})
+              Comprobantes XML y CDR {xmlError || cargandoXml ? '' : `(${xmlList.length})`}
             </div>
             <table className="w-full text-left border-collapse bg-[#FFFFFF]">
               <thead className="bg-[#FFFFFF] text-[#1D1D1F] uppercase text-[10.5px] font-bold border-b border-black/[0.08]">
@@ -271,7 +276,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
                 {xmlList.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-6 text-center text-[#6E6E73]">
-                      No se han importado archivos XML en este período.
+                      {xmlError ? 'No se pudo cargar el listado XML.' : cargandoXml ? 'Cargando…' : 'No hay archivos XML importados.'}
                     </td>
                   </tr>
                 ) : (
@@ -291,7 +296,7 @@ export const SunatSyncView: React.FC<SunatSyncViewProps> = ({ empresa }) => {
                             ? 'text-[#B91C1C] border-[#B91C1C]'
                             : 'text-[#1D1D1F] border-black/[0.10]'
                         }`}>
-                          {x.cdrEstado || 'ACEPTADO'}
+                          {x.cdrEstado || 'PENDIENTE'}
                         </span>
                       </td>
                       <td className="py-2 px-3 text-center">

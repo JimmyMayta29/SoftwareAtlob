@@ -14,6 +14,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'XML: validación y rechazo de fallos de persistencia', path: 'server/services/xmlImportService.test.ts' },
   { name: 'Tablas laborales y recibos pendientes de revisión', path: 'src/components/planillas/registrosLaborales.test.ts' },
   { name: 'Escritorio: entorno, configuración y espera de descargas', path: 'desktop/desktop-config.test.cjs' },
   { name: 'Compatibilidad del menú T-Registro', path: 'desktop/laboral-connector-build.test.ts' },

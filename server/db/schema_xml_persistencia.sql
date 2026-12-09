@@ -1,0 +1,3 @@
+ALTER TABLE comprobantes_xml
+  ADD COLUMN IF NOT EXISTS datos_ubl JSONB NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS contenido_base64 TEXT;

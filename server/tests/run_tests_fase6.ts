@@ -8,7 +8,7 @@ import { conciliadorSireService, CONCILIACIONES_SIRE_MEMORIA } from '../services
 import { sireLayoutService, generarCarOficial } from '../services/sireLayoutService';
 import { archivoValidadorService } from '../services/archivoValidadorService';
 import { historialGeneracionesService, HISTORIAL_GENERACIONES_MEMORIA } from '../services/historialGeneracionesService';
-import { xmlImportService, COMPROBANTES_XML_MEMORIA } from '../services/xmlImportService';
+import { xmlImportService } from '../services/xmlImportService';
 import { pleExportService, PLE_EXPORTACIONES_MEMORIA } from '../services/pleExportService';
 import { sunatJobsService, SUNAT_JOBS_MEMORIA } from '../services/sunatJobsService';
 import { periodoService } from '../services/periodoService';
