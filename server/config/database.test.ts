@@ -3,7 +3,7 @@ import { AsyncResource } from 'node:async_hooks';
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = '';
-const { conContextoEmpresa, establecerContextoEmpresa, db, setPostgresPool } = await import('./database');
+const { conContextoEmpresa, establecerContextoEmpresa, establecerContextoUsuario, db, setPostgresPool } = await import('./database');
 const consultas: Array<{ sql: string; parametros: string[] }> = [];
 const client = { query: async (sql: string, parametros: string[]) => { consultas.push({ sql, parametros }); } } as any;
 
@@ -24,7 +24,10 @@ await establecerContextoEmpresa(client, 'empresa-b', 'usuario-b');
 assert.deepEqual(consultas[1].parametros, ['empresa-b', 'usuario-b']);
 await establecerContextoEmpresa(client, 'empresa-c');
 assert.deepEqual(consultas[2].parametros, ['empresa-c']);
-assert.ok(!consultas[2].sql.includes('app.usuario_id'));
+assert.ok(consultas[2].sql.includes("set_config('app.usuario_id', '', true)"));
+await establecerContextoUsuario(client, 'usuario-b');
+assert.ok(consultas[3].sql.includes("set_config('app.empresa_id', '', true)"));
+assert.ok(consultas[3].sql.includes("set_config('app.current_empresa_id', '', true)"));
 
 const eventos: Array<[number, string]> = [];
 let conexiones = 0;

@@ -425,16 +425,13 @@ async function ejecutarSuiteFase9() {
   // --------------------------------------------------------------------------
   console.log('\n🔹 Test 5: Cierre Oficial del Ciclo SIRE: Aceptación de Propuesta');
   {
-    const resCierre = await conciliadorSireService.aceptarPropuestaSireOficial(
-      EMPRESA_A,
-      'COMPRAS',
-      PERIODO_TEST,
-      USER_ID
-    );
-
-    assert(resCierre.success, 'Aceptación oficial de propuesta procesada');
-    assert(Boolean(resCierre.ticket), `Ticket SUNAT emitido: ${resCierre.ticket}`);
-    assert(resCierre.especificacionNormativa.includes('R.S. N° 000112-2021'), 'Certificación con R.S. N° 000112-2021/SUNAT');
+    let errorAceptacion: string | undefined;
+    try {
+      await conciliadorSireService.aceptarPropuestaSireOficial(EMPRESA_A, 'COMPRAS', PERIODO_TEST, USER_ID);
+    } catch (error) {
+      errorAceptacion = (error as Error).message;
+    }
+    assert(Boolean(errorAceptacion?.includes('ACEPTACION_SUNAT_NO_DISPONIBLE')), 'La aceptación requiere una constancia real de SUNAT');
   }
 
   // --------------------------------------------------------------------------
@@ -465,7 +462,7 @@ async function ejecutarSuiteFase9() {
     );
 
     assert(resReemplazo.success, 'Reemplazo de propuesta oficial procesado');
-    assert(resReemplazo.ticket.startsWith('TCK-REEMP-'), 'Ticket de reemplazo emitido');
+    assert(!('ticket' in resReemplazo), 'La preparación del reemplazo no contiene un ticket ficticio');
     assert(resReemplazo.estadoApiSunat === 'PENDIENTE_VERIFICAR_SUNAT', 'Estado de cola fijado en PENDIENTE_VERIFICAR_SUNAT');
   }
 

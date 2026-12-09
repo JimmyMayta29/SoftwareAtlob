@@ -974,32 +974,14 @@ export const conciliadorSireService = {
     return { procesados, fallidos, detalles };
   },
 
-  async aceptarPropuestaSireOficial(empresaId: string, tipo: 'COMPRAS' | 'VENTAS', periodo: string, userId: string) {
+  async aceptarPropuestaSireOficial(empresaId: string, tipo: 'COMPRAS' | 'VENTAS', periodo: string, _userId: string) {
     const propuesta = await sireService.obtenerPropuesta(empresaId, tipo, periodo);
     if (!propuesta) throw new Error('PROPUESTA_NO_ENCONTRADA: No existe propuesta descargada.');
     if (propuesta.esSimulado) {
       throw new Error('OPERACION_SIMULADA_BLOQUEADA: No se puede aceptar formalmente ni marcar como enviada ante SUNAT una propuesta en modo [SIMULADO]. Configure credenciales SOL reales.');
     }
 
-    (propuesta as any).estado = 'ACEPTADA_OFICIAL';
-    (propuesta as any).fechaAceptacion = new Date().toISOString();
-    (propuesta as any).ticketAceptacion = `TCK-SUNAT-${Date.now()}`;
-
-    await auditoriaRepository.registrar({
-      empresaId,
-      usuarioId: userId,
-      tablaAfectada: 'sire_propuestas',
-      registroId: propuesta.id,
-      accion: 'ACEPTAR_PROPUESTA_OFICIAL_SIRE',
-      datosNuevos: { tipo, periodo, ticket: (propuesta as any).ticketAceptacion }
-    });
-
-    return {
-      success: true,
-      mensaje: `Propuesta ${tipo} para el período ${periodo} aceptada exitosamente ante SUNAT.`,
-      ticket: (propuesta as any).ticketAceptacion,
-      especificacionNormativa: 'R.S. N° 000112-2021/SUNAT y modif. R.S. N° 000040-2022/SUNAT'
-    };
+    throw new Error('ACEPTACION_SUNAT_NO_DISPONIBLE: Confirme la propuesta en el portal de SUNAT para obtener la constancia oficial.');
   },
 
   async reemplazarPropuestaSireOficial(
@@ -1014,10 +996,9 @@ export const conciliadorSireService = {
       throw new Error('OPERACION_SIMULADA_BLOQUEADA: No se puede exportar ni descargar para SOL un archivo de reemplazo basado en una propuesta en modo [SIMULADO]. Configure credenciales SOL reales.');
     }
 
-    const ticketReemplazo = `TCK-REEMP-${Date.now()}`;
-
     const empresa = await empresaRepository.obtenerPorId(empresaId);
-    const ruc = empresa?.ruc || '20601234567';
+    if (!empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
+    const ruc = empresa.ruc;
     const archivoGen = tipo === 'COMPRAS'
       ? sireLayoutService.generarReemplazoRce(ruc, periodo, comprobantesReemplazo)
       : sireLayoutService.generarReemplazoRvie(ruc, periodo, comprobantesReemplazo);
@@ -1027,12 +1008,11 @@ export const conciliadorSireService = {
       usuarioId: userId,
       tablaAfectada: 'sire_propuestas',
       registroId: `reemp-${periodo}`,
-      accion: 'REEMPLAZAR_PROPUESTA_OFICIAL_SIRE',
+      accion: 'PREPARAR_ARCHIVO_REEMPLAZO_SIRE',
       datosNuevos: {
         tipo,
         periodo,
         totalComprobantes: comprobantesReemplazo.length,
-        ticket: ticketReemplazo,
         nombreArchivo: archivoGen.nombreArchivoTxt,
         hashSha256: archivoGen.hashSha256,
         estadoApiSunat: 'PENDIENTE_VERIFICAR_SUNAT'
@@ -1042,8 +1022,8 @@ export const conciliadorSireService = {
     return {
       success: true,
       mensaje: `Reemplazo de propuesta ${tipo} ${periodo} generado con ${comprobantesReemplazo.length} comprobante(s).`,
-      ticket: ticketReemplazo,
       archivoGenerado: archivoGen.nombreArchivoTxt,
+      contenidoTxt: archivoGen.contenidoTxt,
       hashSha256: archivoGen.hashSha256,
       estadoApiSunat: 'PENDIENTE_VERIFICAR_SUNAT'
     };

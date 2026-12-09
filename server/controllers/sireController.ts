@@ -248,7 +248,7 @@ export const sireController = {
         hashSha256: propuesta.hashArchivo,
         totalRegistros: propuesta.totalRegistros,
         totalImporte: propuesta.totalImporte,
-        esOficial: true,
+        esOficial: propuesta.origen === 'SUNAT',
         usuarioId: userId
       });
 
@@ -276,7 +276,7 @@ export const sireController = {
         hashSha256: propuesta.hashArchivo,
         totalRegistros: propuesta.totalRegistros,
         totalImporte: propuesta.totalImporte,
-        esOficial: true,
+        esOficial: false,
         usuarioId: userId
       });
 
@@ -402,9 +402,10 @@ export const sireController = {
       const data = aceptarPropuestaOficialSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const resultado = await conciliadorSireService.aceptarPropuestaSireOficial(empresaId, data.tipo, data.periodo, userId);
-      return successResponse(res, resultado, 'Propuesta oficial SIRE aceptada ante SUNAT.');
+      return successResponse(res, resultado);
     } catch (err: any) {
-      return errorResponse(res, sanitizarMensaje(err));
+      const mensaje = sanitizarMensaje(err);
+      return errorResponse(res, mensaje, mensaje.startsWith('ACEPTACION_SUNAT_NO_DISPONIBLE') ? 503 : 400);
     }
   },
 
@@ -421,7 +422,7 @@ export const sireController = {
         data.comprobantesReemplazo,
         userId
       );
-      return successResponse(res, resultado, 'Propuesta oficial SIRE reemplazada exitosamente.');
+      return successResponse(res, resultado, 'Archivo de reemplazo preparado para cargar en SUNAT.');
     } catch (err: any) {
       return errorResponse(res, sanitizarMensaje(err));
     }

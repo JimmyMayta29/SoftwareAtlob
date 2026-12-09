@@ -10,6 +10,7 @@ import { env } from './server/config/env';
 import { db, initializeDatabase, closeDatabase } from './server/config/database';
 import { fileURLToPath } from 'node:url';
 import { sanitizarMensaje } from './server/utils/seguridadDatos';
+import { backupEmpresaService } from './server/services/backupEmpresaService';
 
 const escritorio = process.env.ATLOB_DESKTOP === '1';
 
@@ -42,6 +43,7 @@ async function verificarBaseEscritorio() {
 async function startServer() {
   await initializeDatabase();
   await runMigrations({ verifyOnly: escritorio && await verificarBaseEscritorio() });
+  await backupEmpresaService.recuperarRestauracionesPendientes();
 
   const app = express();
   let origenLocal = '';

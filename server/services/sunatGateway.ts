@@ -362,6 +362,7 @@ export class RealSunatGateway implements ISunatGateway {
       try {
         return await operacion();
       } catch (err: any) {
+        if (err instanceof Error && /^(SUNAT_TICKET_NO_CONFIRMADO|SUNAT_ESTADO_TICKET_INVALIDO)$/.test(err.message)) throw err;
         intento++;
         const status = err?.response?.status;
         if (status && (status === 400 || status === 401 || status === 403)) {
@@ -456,7 +457,8 @@ export class RealSunatGateway implements ISunatGateway {
         },
         timeout: 15000
       });
-      const numTicket = res.data.numTicket || res.data.codTicket || String(Date.now());
+      const numTicket = res.data?.numTicket ?? res.data?.codTicket;
+      if (!numTicket || typeof numTicket !== 'string') throw new Error('SUNAT_TICKET_NO_CONFIRMADO');
       return {
         numTicket,
         mensaje: `Solicitud de descarga SIRE ${tipo} registrada en SUNAT. Ticket N° ${numTicket}`
@@ -482,7 +484,8 @@ export class RealSunatGateway implements ISunatGateway {
         timeout: 15000
       });
 
-      const codEstado = res.data.codEstado || res.data.estado || '01';
+      const codEstado = res.data?.codEstado ?? res.data?.estado;
+      if (!['01', '02', '03'].includes(codEstado)) throw new Error('SUNAT_ESTADO_TICKET_INVALIDO');
       const nomArchivo = res.data.nomArchivoReporte || res.data.archivoReporte;
       const desEstado = res.data.desEstado || (codEstado === '03' ? 'Terminado con archivo' : 'En proceso');
 
@@ -514,60 +517,33 @@ export class RealSunatGateway implements ISunatGateway {
   }
 
   async descargarPropuestaCompras(ruc: string, periodo: string, token?: string): Promise<{ hash: string; comprobantes: ComprobantePropuestaSire[]; esSimulado: boolean }> {
-    try {
-      const sol = await this.solicitarDescargaPropuesta(ruc, periodo, 'COMPRAS', token);
-      const ticket = await this.consultarTicket(ruc, sol.numTicket, 'COMPRAS', token);
-      if (ticket.estado === '02') {
-        throw new Error(ticket.mensajeError || 'Error en ticket SUNAT');
-      }
-      if (ticket.estado === '01') {
-        throw new Error('SUNAT_TICKET_PENDIENTE: El ticket aún se encuentra en procesamiento en SUNAT.');
-      }
-      const zipBuffer = await this.descargarArchivoTicket(ruc, ticket.numTicket, ticket.archivoReporte!, token);
-      const zip = new AdmZip(zipBuffer);
-      const entries = zip.getEntries();
-      let comprobantes: ComprobantePropuestaSire[] = [];
-      for (const e of entries) {
-        if (e.entryName.endsWith('.txt')) {
-          comprobantes = sireLayoutService.parsearPropuestaSireTxt(e.getData().toString('utf8'), 'COMPRAS');
-          break;
-        }
-      }
-      const hash = crypto.createHash('sha256').update(zipBuffer).digest('hex');
-      return { hash, comprobantes, esSimulado: false };
-    } catch {
-      const mock = new MockSunatGateway();
-      return mock.descargarPropuestaCompras(ruc, periodo);
-    }
+    return this.descargarPropuesta(ruc, periodo, 'COMPRAS', token);
   }
 
   async descargarPropuestaVentas(ruc: string, periodo: string, token?: string): Promise<{ hash: string; comprobantes: ComprobantePropuestaSire[]; esSimulado: boolean }> {
-    try {
-      const sol = await this.solicitarDescargaPropuesta(ruc, periodo, 'VENTAS', token);
-      const ticket = await this.consultarTicket(ruc, sol.numTicket, 'VENTAS', token);
-      if (ticket.estado === '02') {
-        throw new Error(ticket.mensajeError || 'Error en ticket SUNAT');
-      }
-      if (ticket.estado === '01') {
-        throw new Error('SUNAT_TICKET_PENDIENTE: El ticket aún se encuentra en procesamiento en SUNAT.');
-      }
-      const zipBuffer = await this.descargarArchivoTicket(ruc, ticket.numTicket, ticket.archivoReporte!, token);
-      const zip = new AdmZip(zipBuffer);
-      const entries = zip.getEntries();
-      let comprobantes: ComprobantePropuestaSire[] = [];
-      for (const e of entries) {
-        if (e.entryName.endsWith('.txt')) {
-          comprobantes = sireLayoutService.parsearPropuestaSireTxt(e.getData().toString('utf8'), 'VENTAS');
-          break;
-        }
-      }
-      const hash = crypto.createHash('sha256').update(zipBuffer).digest('hex');
-      return { hash, comprobantes, esSimulado: false };
-    } catch {
-      const mock = new MockSunatGateway();
-      return mock.descargarPropuestaVentas(ruc, periodo);
-    }
+    return this.descargarPropuesta(ruc, periodo, 'VENTAS', token);
   }
+
+  private async descargarPropuesta(ruc: string, periodo: string, tipo: 'COMPRAS' | 'VENTAS', token?: string) {
+    if (!token) throw new Error('SUNAT_TOKEN_REQUERIDO');
+    const solicitud = await this.solicitarDescargaPropuesta(ruc, periodo, tipo, token);
+    const ticket = await this.consultarTicket(ruc, solicitud.numTicket, tipo, token);
+    if (ticket.estado === '01') throw new Error(`SUNAT_TICKET_PENDIENTE: ${solicitud.numTicket}`);
+    if (ticket.estado !== '03') throw new Error('SUNAT_TICKET_ERROR: SUNAT no completó la descarga.');
+    if (!ticket.archivoReporte) throw new Error('SUNAT_REPORTE_NO_DISPONIBLE');
+    const buffer = await this.descargarArchivoTicket(ruc, ticket.numTicket, ticket.archivoReporte, token);
+    return {
+      hash: crypto.createHash('sha256').update(buffer).digest('hex'),
+      comprobantes: leerPropuestaZip(buffer, tipo), esSimulado: false,
+    };
+  }
+}
+
+export function leerPropuestaZip(buffer: Buffer, tipo: 'COMPRAS' | 'VENTAS') {
+  const txt = new AdmZip(buffer).getEntries().filter(e => !e.isDirectory && /\.txt$/i.test(e.entryName));
+  if (txt.length !== 1) throw new Error('SUNAT_REPORTE_INVALIDO: Se esperaba un único TXT de propuesta.');
+  if (txt[0].header.size > 64 * 1024 * 1024) throw new Error('SUNAT_REPORTE_DEMASIADO_GRANDE');
+  return sireLayoutService.parsearPropuestaSireTxt(txt[0].getData().toString('utf8'), tipo);
 }
 
 export function obtenerSunatGateway(modoSimulado = true): ISunatGateway {

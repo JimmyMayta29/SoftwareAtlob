@@ -167,7 +167,7 @@ const COLUMNAS_USUARIO = `id, email, password_hash AS "passwordHash", nombre, ro
   mfa_secret AS "mfaSecret", mfa_activado AS "mfaActivado", is_active AS "isActive", created_at AS "createdAt"`;
 
 function consultarControl(sql: string, parametros: any[], client?: PoolClient) {
-  return client ? client.query(sql, parametros) : db.query(sql, parametros);
+  return client ? client.query(sql, parametros) : db.queryControl(sql, parametros);
 }
 
 function exigirAlmacenDisponible() {

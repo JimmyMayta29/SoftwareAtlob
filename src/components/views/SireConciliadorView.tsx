@@ -34,11 +34,11 @@ import {
   useRevertirLineaSire,
   useReglasProveedorSire,
   useGuardarReglaProveedorSire,
-  useAceptarPropuestaOficialSire,
   useReemplazarPropuestaOficialSire,
   useRegistrarAjustePosteriorSire
 } from '../../hooks/useSire';
 import { generarSireRceTxt } from '../../services/sireTxtGenerator';
+import { descargarArchivoTxtUtf8 } from '../../api/sireApi';
 import { useToast } from '../../context/ToastContext';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { AvisoBanner } from '../ui/AvisoBanner';
@@ -84,7 +84,6 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
   const [revertirMotivo, setRevertirMotivo] = useState('');
 
   // Ticket Modal state
-  const [ticketModal, setTicketModal] = useState<{ open: boolean; ticket: string; operacion: string; detalle: any } | null>(null);
 
   // New Rule Form
   const [nuevaRegla, setNuevaRegla] = useState({
@@ -119,7 +118,6 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
   const aplicarMutation = useAplicarConciliacionSire(empresa.id);
   const revertirMutation = useRevertirLineaSire(empresa.id);
   const guardarReglaMutation = useGuardarReglaProveedorSire(empresa.id);
-  const aceptarOficialMutation = useAceptarPropuestaOficialSire(empresa.id);
   const reemplazarOficialMutation = useReemplazarPropuestaOficialSire(empresa.id);
   const ajustePosteriorMutation = useRegistrarAjustePosteriorSire(empresa.id);
 
@@ -203,44 +201,19 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
     }
   };
 
-  const handleAceptarOficialPropuesta = async () => {
-    if (esModoSimulado) {
-      warning('Operación bloqueada: No se puede enviar a SUNAT una propuesta en modo [SIMULADO]. Configure credenciales SOL reales.', 'Simulación Bloqueada');
-      return;
-    }
-    try {
-      const res: any = await aceptarOficialMutation.mutateAsync({ tipo: tabRegistro, periodo });
-      setTicketModal({
-        open: true,
-        ticket: res.ticket,
-        operacion: 'ACEPTACION_PROPUESTA_SIRE',
-        detalle: res
-      });
-      success(`Propuesta oficial ${tabRegistro} aceptada. Ticket emitido: ${res.ticket}`, 'Ticket SUNAT Emitido');
-    } catch (err: any) {
-      error(err.message || 'Error en aceptación oficial', 'Fallo SUNAT');
-    }
-  };
-
   const handleReemplazarOficialPropuesta = async () => {
     if (esModoSimulado) {
       warning('Operación bloqueada: No se puede exportar ni enviar reemplazo para SOL en modo [SIMULADO]. Configure credenciales SOL reales.', 'Simulación Bloqueada');
       return;
     }
     try {
-      const { nombreArchivo, contenido } = generarSireRceTxt(empresa.ruc, periodo, compras);
       const res: any = await reemplazarOficialMutation.mutateAsync({
         tipo: tabRegistro,
         periodo,
-        archivoContenidoTxt: contenido
+        comprobantesReemplazo: compras.map(c => ({ ...c, tipoComprobante: c.tipoDoc, baseGravada: c.baseImponibleGravada }))
       });
-      setTicketModal({
-        open: true,
-        ticket: res.ticket,
-        operacion: 'REEMPLAZO_PROPUESTA_SIRE',
-        detalle: { ...res, archivoNombre: nombreArchivo }
-      });
-      success(`Archivo de reemplazo enviado. Ticket SUNAT emitido: ${res.ticket}`, 'Reemplazo Registrado');
+      descargarArchivoTxtUtf8(res.archivoGenerado, res.contenidoTxt);
+      success('Archivo preparado. Cárguelo y confirme el resultado en SUNAT.', 'Reemplazo');
     } catch (err: any) {
       error(err.message || 'Error reemplazando propuesta', 'Fallo SUNAT');
     }
@@ -320,7 +293,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-semibold text-[#1D1D1F] tracking-tight flex items-center gap-2">
               <FileCheck className="w-5 h-5 text-[#1D1D1F]" />
-              Conciliador & Cierre Automatizado SUNAT SIRE (RCE & RVIE)
+              Conciliador SIRE
             </h2>
             {esModoSimulado && (
               <span className="text-[11px] font-medium px-2 py-0.5 bg-[#FFFBEB] border border-[#F59E0B]/30 text-[#92400E] rounded-md flex items-center gap-1.5" title="Modo Simulado: Las operaciones de envío y descarga para SOL están bloqueadas">
@@ -329,9 +302,6 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               </span>
             )}
           </div>
-          <p className="text-[12px] text-[#6E6E73] mt-0.5">
-            Cruce algorítmico por clave única (RUC-Tipo-Serie-Número), clasificación en los 8 estados normativos y cierre oficial con Tickets SUNAT.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -925,10 +895,10 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
           <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-5">
             <h3 className="text-base font-semibold text-[#1D1D1F] flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-[#1D1D1F]" />
-              Cierre Oficial del Ciclo Mensual SIRE (R.S. N° 000112-2021/SUNAT)
+              Cierre mensual SIRE
             </h3>
             <p className="text-[12px] text-[#6E6E73] mt-1 max-w-3xl leading-relaxed">
-              Revise la propuesta antes de enviarla. Consulte en SUNAT el resultado del ticket recibido.
+              Revise la propuesta y confirme el cierre en el portal de SUNAT.
             </p>
           </div>
 
@@ -946,7 +916,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               </div>
 
               <p className="text-[12px] text-[#6E6E73] leading-relaxed">
-                Confirma la propuesta de SUNAT para el registro de {tabRegistro}. Esta acción formaliza el registro sin observaciones y genera el ticket de constancia electrónica emitido por la plataforma SIRE.
+                Confirme la propuesta en el portal de SUNAT para obtener la constancia oficial.
               </p>
 
               <div className="p-3 bg-[#FAFAFB] rounded-md border border-black/[0.06] text-[12px] space-y-1.5">
@@ -960,14 +930,6 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
                 </div>
               </div>
 
-              <button
-                onClick={handleAceptarOficialPropuesta}
-                disabled={aceptarOficialMutation.isPending}
-                className="w-full bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-50 text-white font-medium py-2 px-3.5 rounded-md text-[12px] flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <Check className="w-3.5 h-3.5" />
-                {aceptarOficialMutation.isPending ? 'Enviando a SUNAT...' : 'Aceptar Propuesta Oficial'}
-              </button>
             </div>
 
             {/* Action 2: Reemplazar Propuesta */}
@@ -983,7 +945,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               </div>
 
               <p className="text-[12px] text-[#6E6E73] leading-relaxed">
-                Sustituye íntegramente la propuesta de SUNAT por la información registrada y auditada en tu software contable. Emite un ticket de validación para seguimiento de estado en la cola asíncrona de SUNAT.
+                Genera el TXT de reemplazo para cargar en el portal de SUNAT.
               </p>
 
               <div className="p-3 bg-[#FAFAFB] rounded-md border border-black/[0.06] text-[12px] space-y-1.5">
@@ -999,11 +961,11 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
 
               <button
                 onClick={handleReemplazarOficialPropuesta}
-                disabled={reemplazarOficialMutation.isPending}
+                disabled={reemplazarOficialMutation.isPending || tabRegistro !== 'COMPRAS' || esModoSimulado || compras.length === 0}
                 className="w-full bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-50 font-normal py-2 px-3 rounded-md text-[12px] flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
-                {reemplazarOficialMutation.isPending ? 'Transmitiendo Reemplazo...' : 'Enviar Reemplazo Oficial con Ticket'}
+                {reemplazarOficialMutation.isPending ? 'Preparando reemplazo…' : 'Descargar reemplazo TXT'}
               </button>
             </div>
           </div>
@@ -1237,54 +1199,6 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
         </div>
       )}
 
-      {/* Modal Ticket SUNAT */}
-      {ticketModal && ticketModal.open && (
-        <div className="ui-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#FFFFFF] rounded-lg max-w-lg w-full p-6 space-y-4 border border-black/[0.10] shadow-lg">
-            <div className="flex items-center gap-3 text-[#1D1D1F] border-b border-black/[0.08] pb-3">
-              <ShieldCheck className="w-7 h-7" />
-              <div>
-                <h3 className="text-base font-semibold text-[#1D1D1F]">Constancia Electrónica SIRE Emitida</h3>
-                <p className="text-[12px] text-[#6E6E73]">Operación: {ticketModal.operacion}</p>
-              </div>
-            </div>
-
-            <div className="bg-[#FAFAFB] border border-black/[0.08] rounded-md p-4 space-y-2 text-[12px]">
-              <div className="flex justify-between items-center">
-                <span className="text-[#6E6E73]">Ticket SUNAT:</span>
-                <span className="font-mono font-semibold text-sm text-[#1D1D1F] bg-[#FFFFFF] px-2.5 py-1 rounded-md border border-black/[0.10]">
-                  {ticketModal.ticket}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6E6E73]">Período:</span>
-                <span className="font-medium text-[#1D1D1F]">{periodo}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6E6E73]">Normativa de Referencia:</span>
-                <span className="font-normal text-[#1D1D1F]">R.S. N° 000112-2021/SUNAT</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6E6E73]">Estado en Cola SUNAT:</span>
-                <span className="font-medium">{ticketModal.detalle?.estado || 'Pendiente de consulta'}</span>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-[#6E6E73] italic">
-              El ticket permite consultar el resultado de la solicitud en SUNAT.
-            </p>
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => setTicketModal(null)}
-                className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition cursor-pointer"
-              >
-                Cerrar y Continuar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

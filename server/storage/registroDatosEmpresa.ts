@@ -467,6 +467,6 @@ export const REGISTRO_ARCHIVOS_EMPRESA = [
   { carpeta: 'cdr', exportar: true },
   { carpeta: 'pdf', exportar: true },
   { carpeta: 'txt', exportar: true },
-  { carpeta: 'temporales', exportar: false, motivoExclusion: 'Archivos operativos transitorios.' },
+  { carpeta: 'temporales', exportar: false, motivoExclusion: 'Escrituras transitorias y restauraciones pendientes de recuperación.' },
   ARCHIVOS_RESPALDO_EMPRESA,
 ] as const;

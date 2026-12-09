@@ -25,7 +25,7 @@ async function ejecutar() {
   process.env.DATABASE_URL = connectionString;
 
   let pool = new Pool({ connectionString, connectionTimeoutMillis: 10000 });
-  const { setPostgresPool } = await import('../../config/database');
+  const { db, setPostgresPool } = await import('../../config/database');
   setPostgresPool(pool, true);
 
   const { backupEmpresaService } = await import('../../services/backupEmpresaService');
@@ -74,6 +74,8 @@ async function ejecutar() {
     // -------------------------------------------------------------------------
     console.log('\n--- 2. Preparación de Empresas y Datos Operativos en PostgreSQL Real ---');
     await client.query(`INSERT INTO tenants (id, nombre) VALUES ($1, 'Tenant Respaldo B2') ON CONFLICT (id) DO NOTHING`, [tenantId]);
+    await client.query(`INSERT INTO usuarios_estudio (id,email,password_hash,nombre,rol_global)
+      VALUES ($1,$2,'test','Administrador de prueba','ADMINISTRADOR')`, [usuarioAdminId, `${usuarioAdminId}@example.test`]);
 
     // Empresa A
     await client.query(`
@@ -344,6 +346,23 @@ async function ejecutar() {
     console.log('Poblando datos de prueba para Empresa B (Aislada)...');
     await poblarEmpresa(empresaB_id, rucB, '2');
 
+    const { sireService } = await import('../../services/sireService');
+    const { conciliadorSireService } = await import('../../services/conciliadorSireService');
+    const { conContextoEmpresa } = await import('../../config/database');
+    await conContextoEmpresa(empresaA_id, usuarioAdminId, async () => {
+      await sireService.guardarConexion(empresaA_id, { ruc: rucA, usuarioSol: 'DEMO', claveSol: 'CONEXION-DEMO', modoSimulado: true }, usuarioAdminId);
+      const descargada = await sireService.descargarPropuesta(empresaA_id, 'COMPRAS', '2026-09', usuarioAdminId);
+      assert.equal(descargada.origen, 'SIMULADO');
+      const recargada = await sireService.obtenerPropuesta(empresaA_id, 'COMPRAS', '2026-09');
+      assert.equal(recargada?.esSimulado, true);
+      assert.equal(recargada?.id, descargada.id);
+      await assert.rejects(conciliadorSireService.aceptarPropuestaSireOficial(empresaA_id, 'COMPRAS', '2026-09', usuarioAdminId), /OPERACION_SIMULADA_BLOQUEADA/);
+      await db.query(`UPDATE sire_propuestas SET raw_data = raw_data->'lineas' WHERE empresa_id = $1 AND id = $2`, [empresaA_id, descargada.id]);
+      const historica = await sireService.obtenerPropuesta(empresaA_id, 'COMPRAS', '2026-09');
+      assert.equal(historica?.origen, 'SIN_VERIFICAR');
+      assert.equal(historica?.esSimulado, true);
+    });
+
     // Guardar archivos físicos de prueba en Empresa A
     const xmlContenido = Buffer.from('<Invoice><ID>F001-00000101</ID><IssueDate>2026-11-10</IssueDate><PayableAmount>1180.00</PayableAmount></Invoice>', 'utf8');
     const pdfContenido = Buffer.from('%PDF-1.4 Mock Comprobante Electronico F001-00000101', 'utf8');
@@ -380,6 +399,26 @@ async function ejecutar() {
     assert(verificacion.manifest.alcance, 'El alcance debe existir en manifest');
     assert.equal(verificacion.manifest.alcance.modo, 'COMPLETO', 'El alcance debe ser COMPLETO');
     assert(verificacion.manifest.esquemaVersion.includes('completo'), 'La versión debe ser completo');
+    const getClientOriginal = db.getClient;
+    const respaldosPrevios = backupEmpresaService.listarBackupsEmpresa(empresaA_id).map(item => item.id);
+    try {
+      db.getClient = async empresaId => {
+        const conexion = await getClientOriginal(empresaId);
+        return {
+          ...conexion,
+          query: (sql: string, params?: unknown[]) => {
+            if (sql.includes('SELECT * FROM "asientos"')) throw new Error('LECTURA_INCOMPLETA_PRUEBA');
+            return conexion.query(sql, params);
+          },
+          release: () => conexion.release(),
+        } as typeof conexion;
+      };
+      await assert.rejects(backupEmpresaService.generarBackupZip(empresaA_id, 'MANUAL', usuarioAdminId), /LECTURA_INCOMPLETA_PRUEBA/);
+    } finally {
+      db.getClient = getClientOriginal;
+    }
+    assert.deepEqual(backupEmpresaService.listarBackupsEmpresa(empresaA_id).map(item => item.id), respaldosPrevios);
+    await assert.rejects(backupEmpresaService.restaurarBackup(empresaB_id, bufferZip, rucB, usuarioAdminId), /RESPALDO_EMPRESA_DISTINTA/);
     console.log(`✔ Integridad del archivo verificada satisfactoriamente con SHA-256: ${verificacion.detalle}`);
     console.log('Manifest archivos clave:', {
       ejercicios: verificacion.manifest.archivos['ejercicios.ndjson'],
@@ -414,6 +453,50 @@ async function ejecutar() {
     console.log('4.2. Probando paquete con contenido NDJSON adulterado (hash mismatch)...');
     const claveSecreta = (backupEmpresaService as any).derivarClave(undefined);
     const zipPlano = (backupEmpresaService as any).descifrarBufferAesGcm(bufferZip, claveSecreta);
+    const zipIncompleto = new AdmZip(zipPlano);
+    const manifestIncompleto = JSON.parse(zipIncompleto.readAsText('manifest.json'));
+    delete manifestIncompleto.archivos['asientos.ndjson'];
+    zipIncompleto.deleteFile('asientos.ndjson');
+    zipIncompleto.updateFile('manifest.json', Buffer.from(JSON.stringify(manifestIncompleto)));
+    const cifradoIncompleto = backupEmpresaService.cifrarBufferAesGcm(zipIncompleto.toBuffer(), claveSecreta);
+    assert.match(backupEmpresaService.verificarIntegridadBackup(cifradoIncompleto).detalle, /BACKUP_INCOMPLETO/);
+    assert(!zipIncompleto.getEntry('sunat_conexiones.ndjson'));
+    assert(!zipIncompleto.getEntry('credenciales_sunat.ndjson'));
+    assert(!zipIncompleto.getEntry('usuarios_estudio.ndjson'));
+
+    const zipReferencia = new AdmZip(zipPlano);
+    const manifestReferencia = JSON.parse(zipReferencia.readAsText('manifest.json'));
+    const asientosReferencia = zipReferencia.readAsText('asientos.ndjson').split('\n').map(linea => JSON.parse(linea));
+    asientosReferencia[0].periodo_id = crypto.randomUUID();
+    const datosReferencia = Buffer.from(asientosReferencia.map(fila => JSON.stringify(fila)).join('\n'));
+    zipReferencia.updateFile('asientos.ndjson', datosReferencia);
+    manifestReferencia.archivos['asientos.ndjson'].sha256 = crypto.createHash('sha256').update(datosReferencia).digest('hex');
+    zipReferencia.updateFile('manifest.json', Buffer.from(JSON.stringify(manifestReferencia)));
+    const cifradoReferencia = backupEmpresaService.cifrarBufferAesGcm(zipReferencia.toBuffer(), claveSecreta);
+    await assert.rejects(backupEmpresaService.restaurarBackup(empresaA_id, cifradoReferencia, rucA, usuarioAdminId), /BACKUP_REFERENCIA_INVALIDA/);
+
+    const publicar = archivosEmpresaService.publicarRestauracion;
+    try {
+      archivosEmpresaService.publicarRestauracion = function (empresaId, id) {
+        publicar.call(this, empresaId, id);
+        throw new Error('FALLO_PUBLICACION_DE_PRUEBA');
+      };
+      await assert.rejects(backupEmpresaService.restaurarBackup(empresaA_id, bufferZip, rucA, usuarioAdminId), /FALLO_PUBLICACION_DE_PRUEBA/);
+    } finally {
+      archivosEmpresaService.publicarRestauracion = publicar;
+    }
+    assert.deepEqual(archivosEmpresaService.listarArchivosExportables(empresaA_id), archivosA);
+    assert.equal(archivosEmpresaService.restauracionesPendientes().length, 0);
+
+    const marcador = crypto.randomUUID();
+    archivosEmpresaService.prepararRestauracion(empresaA_id, marcador, []);
+    archivosEmpresaService.publicarRestauracion(empresaA_id, marcador);
+    assert.equal(archivosEmpresaService.listarArchivosExportables(empresaA_id).length, 0);
+    await backupEmpresaService.recuperarRestauracionesPendientes();
+    assert.deepEqual(archivosEmpresaService.listarArchivosExportables(empresaA_id), archivosA,
+      'Un intercambio interrumpido sin confirmación recupera los archivos originales');
+    assert.equal(archivosEmpresaService.restauracionesPendientes().length, 0);
+
     const adm = new AdmZip(zipPlano);
     
     // Adulteramos asientos.ndjson
@@ -661,7 +744,7 @@ async function ejecutar() {
     console.log(`✔ RPO objetivo: <= 24 horas con respaldo programado o bajo demanda -> CUMPLIDO.`);
 
     console.log('\n========================================================================');
-    console.log('🎉 FASE B2 CERTIFICADA: 4/4 PRUEBAS OBLIGATORIAS APROBADAS EN POSTGRESQL REAL');
+    console.log('🎉 Pruebas de respaldo y reemplazo de la misma empresa aprobadas en PostgreSQL real');
     console.log('========================================================================\n');
 
   } finally {

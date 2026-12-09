@@ -2,10 +2,13 @@ import crypto from 'crypto';
 import AdmZip from 'adm-zip';
 import { db } from '../config/database';
 import { cryptoService } from './cryptoService';
-import { obtenerSunatGateway, CredencialesSunat, ComprobantePropuestaSire, TicketSireResponse } from './sunatGateway';
+import { obtenerSunatGateway, leerPropuestaZip, type ISunatGateway, CredencialesSunat, ComprobantePropuestaSire, TicketSireResponse } from './sunatGateway';
 import { sireLayoutService } from './sireLayoutService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
+import { empresaRepository } from '../repositories/empresaRepository';
+
+type OrigenPropuesta = 'MANUAL' | 'SUNAT' | 'SIMULADO' | 'SIN_VERIFICAR';
 
 export interface SunatConexionModel {
   empresaId: string;
@@ -34,6 +37,7 @@ export interface SirePropuestaModel {
   totalIgv: number;
   totalImporte: number;
   esSimulado?: boolean;
+  origen?: OrigenPropuesta;
   lineas: ComprobantePropuestaSire[];
 }
 
@@ -41,6 +45,7 @@ export const CONEXIONES_SUNAT_MEMORIA: Record<string, SunatConexionModel> = {};
 export const SIRE_PROPUESTAS_MEMORIA: SirePropuestaModel[] = [];
 
 async function cargarConexion(empresaId: string): Promise<SunatConexionModel | undefined> {
+  if (!db.isPostgresConnected() && process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
   if (!db.isPostgresConnected()) return CONEXIONES_SUNAT_MEMORIA[empresaId];
   const resultado = await db.query(`
     SELECT c.empresa_id AS "empresaId", c.ruc,
@@ -52,6 +57,43 @@ async function cargarConexion(empresaId: string): Promise<SunatConexionModel | u
     WHERE c.empresa_id = $1
   `, [empresaId]);
   return resultado.rows[0];
+}
+
+async function tokenDescarga(empresaId: string, gateway: ISunatGateway, conexion: SunatConexionModel) {
+  if (conexion.modoSimulado) return undefined;
+  const empresa = await empresaRepository.obtenerPorId(empresaId);
+  if (!empresa || empresa.ruc !== conexion.ruc) throw new Error('RUC_INCOMPATIBLE');
+  if (empresa.esDemo) throw new Error('EMPRESA_DEMO_BLOQUEO_SUNAT');
+  const token = await gateway.obtenerToken({
+    ruc: conexion.ruc, usuarioSol: cryptoService.descifrar(conexion.usuarioSolEncrypted),
+    claveSol: cryptoService.descifrar(conexion.claveSolEncrypted),
+    clientId: conexion.clientIdEncrypted ? cryptoService.descifrar(conexion.clientIdEncrypted) : undefined,
+    clientSecret: conexion.clientSecretEncrypted ? cryptoService.descifrar(conexion.clientSecretEncrypted) : undefined,
+  });
+  if (!token.accessToken) throw new Error('SUNAT_TOKEN_NO_CONFIRMADO');
+  return token.accessToken;
+}
+
+async function guardarPropuesta(propuesta: SirePropuestaModel, origen: OrigenPropuesta) {
+  propuesta.origen = origen;
+  if (!db.isPostgresConnected()) {
+    SIRE_PROPUESTAS_MEMORIA.unshift(propuesta);
+    return propuesta;
+  }
+  const { rows: [guardada] } = await db.withEmpresaTransaction(propuesta.empresaId, client => client.query(`
+    INSERT INTO sire_propuestas (id, empresa_id, tipo, periodo, fecha_descarga, hash_archivo,
+      total_registros, total_base_gravada, total_igv, total_importe, raw_data)
+    VALUES ($1,$2,$3,$4,CURRENT_TIMESTAMP,$5,$6,$7,$8,$9,$10)
+    ON CONFLICT (empresa_id,tipo,periodo,hash_archivo) DO UPDATE SET
+      fecha_descarga = EXCLUDED.fecha_descarga, total_registros = EXCLUDED.total_registros,
+      total_base_gravada = EXCLUDED.total_base_gravada, total_igv = EXCLUDED.total_igv,
+      total_importe = EXCLUDED.total_importe, raw_data = EXCLUDED.raw_data
+    WHERE (sire_propuestas.raw_data->>'origen') IS NULL OR (sire_propuestas.raw_data->>'origen') = $11
+    RETURNING id, fecha_descarga AS "fechaDescarga"`, [propuesta.id, propuesta.empresaId, propuesta.tipo,
+    propuesta.periodo, propuesta.hashArchivo, propuesta.totalRegistros, propuesta.totalBaseGravada,
+    propuesta.totalIgv, propuesta.totalImporte, JSON.stringify({ origen, lineas: propuesta.lineas }), origen]));
+  if (!guardada) throw new Error('SIRE_PROCEDENCIA_INCOMPATIBLE: El mismo archivo consta con un origen diferente.');
+  return Object.assign(propuesta, guardada);
 }
 
 export const sireService = {
@@ -231,7 +273,8 @@ export const sireService = {
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';
 
-    const resp = await gateway.solicitarDescargaPropuesta(ruc, periodo, tipo);
+    const token = conexion.modoSimulado ? undefined : await tokenDescarga(empresaId, gateway, conexion as SunatConexionModel);
+    const resp = await gateway.solicitarDescargaPropuesta(ruc, periodo, tipo, token);
 
     await auditoriaRepository.registrar({
       empresaId,
@@ -268,28 +311,14 @@ export const sireService = {
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';
 
-    const ticket = await gateway.consultarTicket(ruc, numTicket, tipo);
+    const token = conexion.modoSimulado ? undefined : await tokenDescarga(empresaId, gateway, conexion as SunatConexionModel);
+    const ticket = await gateway.consultarTicket(ruc, numTicket, tipo, token);
+    if (ticket.estado === '03' && !ticket.archivoReporte) throw new Error('SUNAT_REPORTE_NO_DISPONIBLE');
 
     if (ticket.estado === '03' && ticket.archivoReporte) {
       // Descargar ZIP binario y descomprimir
-      const zipBuffer = await gateway.descargarArchivoTicket(ruc, numTicket, ticket.archivoReporte);
-      const zip = new AdmZip(zipBuffer);
-      const entries = zip.getEntries();
-      let comprobantes: ComprobantePropuestaSire[] = [];
-
-      for (const e of entries) {
-        if (e.entryName.endsWith('.txt')) {
-          comprobantes = sireLayoutService.parsearPropuestaSireTxt(e.getData().toString('utf8'), tipo);
-          break;
-        }
-      }
-
-      if (comprobantes.length === 0) {
-        // Fallback a comprobantes estándar si no vino txt en el zip
-        comprobantes = tipo === 'COMPRAS'
-          ? (gateway as any).obtenerMockComprobantesCompras?.(ruc, periodo) || []
-          : (gateway as any).obtenerMockComprobantesVentas?.(ruc, periodo) || [];
-      }
+      const zipBuffer = await gateway.descargarArchivoTicket(ruc, numTicket, ticket.archivoReporte, token);
+      const comprobantes = leerPropuestaZip(zipBuffer, tipo);
 
       const hash = crypto.createHash('sha256').update(zipBuffer).digest('hex');
 
@@ -303,7 +332,7 @@ export const sireService = {
       }
 
       const nuevaPropuesta: SirePropuestaModel = {
-        id: `propuesta-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        id: crypto.randomUUID(),
         empresaId,
         tipo,
         periodo,
@@ -317,7 +346,7 @@ export const sireService = {
         lineas: comprobantes
       };
 
-      SIRE_PROPUESTAS_MEMORIA.push(nuevaPropuesta);
+      await guardarPropuesta(nuevaPropuesta, conexion.modoSimulado ? 'SIMULADO' : 'SUNAT');
 
       await auditoriaRepository.registrar({
         empresaId,
@@ -398,30 +427,7 @@ export const sireService = {
       lineas: comprobantes
     };
 
-    if (db.isPostgresConnected()) {
-      try {
-        await db.query(`
-          INSERT INTO sire_propuestas (
-            id, empresa_id, tipo, periodo, fecha_descarga, hash_archivo,
-            total_registros, total_base_gravada, total_igv, total_importe, raw_data
-          ) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, $5, $6, $7, $8, $9, $10)
-          ON CONFLICT (empresa_id, tipo, periodo, hash_archivo) DO UPDATE SET
-            total_registros = EXCLUDED.total_registros,
-            total_base_gravada = EXCLUDED.total_base_gravada,
-            total_igv = EXCLUDED.total_igv,
-            total_importe = EXCLUDED.total_importe,
-            raw_data = EXCLUDED.raw_data
-        `, [
-          nuevaPropuesta.id, nuevaPropuesta.empresaId, nuevaPropuesta.tipo, nuevaPropuesta.periodo,
-          nuevaPropuesta.hashArchivo, nuevaPropuesta.totalRegistros, nuevaPropuesta.totalBaseGravada,
-          nuevaPropuesta.totalIgv, nuevaPropuesta.totalImporte, JSON.stringify(nuevaPropuesta.lineas)
-        ]);
-      } catch (err) {
-        console.warn('⚠️ [sireService] Error persistiendo propuesta manual en PostgreSQL:', err);
-      }
-    }
-
-    SIRE_PROPUESTAS_MEMORIA.push(nuevaPropuesta);
+    await guardarPropuesta(nuevaPropuesta, 'MANUAL');
 
     await auditoriaRepository.registrar({
       empresaId,
@@ -454,16 +460,17 @@ export const sireService = {
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';
 
+    const token = conexion.modoSimulado ? undefined : await tokenDescarga(empresaId, gateway, conexion as SunatConexionModel);
     const propuestaData = tipo === 'COMPRAS'
-      ? await gateway.descargarPropuestaCompras(ruc, periodo)
-      : await gateway.descargarPropuestaVentas(ruc, periodo);
+      ? await gateway.descargarPropuestaCompras(ruc, periodo, token)
+      : await gateway.descargarPropuestaVentas(ruc, periodo, token);
+    if (Boolean(propuestaData.esSimulado) !== conexion.modoSimulado) throw new Error('SIRE_PROCEDENCIA_INCOMPATIBLE');
 
     const hash = crypto.createHash('sha256').update(JSON.stringify(propuestaData.comprobantes)).digest('hex');
 
     // Comprobar si ya existe con el mismo hash para evitar duplicados
-    const existente = SIRE_PROPUESTAS_MEMORIA.find(
-      p => p.empresaId === empresaId && p.tipo === tipo && p.periodo === periodo && p.hashArchivo === hash
-    );
+    const existente = !db.isPostgresConnected() && SIRE_PROPUESTAS_MEMORIA.find(
+      p => p.empresaId === empresaId && p.tipo === tipo && p.periodo === periodo && p.hashArchivo === hash && p.esSimulado === propuestaData.esSimulado);
     if (existente) {
       return existente;
     }
@@ -497,30 +504,7 @@ export const sireService = {
       lineas: propuestaData.comprobantes
     };
 
-    if (db.isPostgresConnected()) {
-      try {
-        await db.query(`
-          INSERT INTO sire_propuestas (
-            id, empresa_id, tipo, periodo, fecha_descarga, hash_archivo,
-            total_registros, total_base_gravada, total_igv, total_importe, raw_data
-          ) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, $5, $6, $7, $8, $9, $10)
-          ON CONFLICT (empresa_id, tipo, periodo, hash_archivo) DO UPDATE SET
-            total_registros = EXCLUDED.total_registros,
-            total_base_gravada = EXCLUDED.total_base_gravada,
-            total_igv = EXCLUDED.total_igv,
-            total_importe = EXCLUDED.total_importe,
-            raw_data = EXCLUDED.raw_data
-        `, [
-          nuevaPropuesta.id, nuevaPropuesta.empresaId, nuevaPropuesta.tipo, nuevaPropuesta.periodo,
-          nuevaPropuesta.hashArchivo, nuevaPropuesta.totalRegistros, nuevaPropuesta.totalBaseGravada,
-          nuevaPropuesta.totalIgv, nuevaPropuesta.totalImporte, JSON.stringify(nuevaPropuesta.lineas)
-        ]);
-      } catch (err) {
-        console.warn('⚠️ [sireService] Error persistiendo propuesta descargada en PostgreSQL:', err);
-      }
-    }
-
-    SIRE_PROPUESTAS_MEMORIA.push(nuevaPropuesta);
+    await guardarPropuesta(nuevaPropuesta, conexion.modoSimulado ? 'SIMULADO' : 'SUNAT');
 
     await auditoriaRepository.registrar({
       empresaId,
@@ -536,8 +520,7 @@ export const sireService = {
 
   async obtenerPropuesta(empresaId: string, tipo: 'COMPRAS' | 'VENTAS', periodo: string): Promise<SirePropuestaModel | null> {
     if (db.isPostgresConnected()) {
-      try {
-        const res = await db.query(`
+        const res = await db.withEmpresaTransaction(empresaId, client => client.query(`
           SELECT id, empresa_id as "empresaId", tipo, periodo,
                  fecha_descarga as "fechaDescarga", hash_archivo as "hashArchivo",
                  total_registros as "totalRegistros", total_base_gravada::numeric as "totalBaseGravada",
@@ -547,9 +530,12 @@ export const sireService = {
           WHERE empresa_id = $1 AND tipo = $2 AND periodo = $3
           ORDER BY fecha_descarga DESC
           LIMIT 1
-        `, [empresaId, tipo, periodo]);
+        `, [empresaId, tipo, periodo]));
         if (res.rows[0]) {
           const r = res.rows[0];
+          const datos = r.rawData;
+          const origen: OrigenPropuesta = datos?.origen === 'SUNAT' || datos?.origen === 'MANUAL' || datos?.origen === 'SIMULADO'
+            ? datos.origen : 'SIN_VERIFICAR';
           return {
             id: r.id,
             empresaId: r.empresaId,
@@ -561,13 +547,12 @@ export const sireService = {
             totalBaseGravada: Number(r.totalBaseGravada || 0),
             totalIgv: Number(r.totalIgv || 0),
             totalImporte: Number(r.totalImporte || 0),
-            esSimulado: false,
-            lineas: Array.isArray(r.rawData) ? r.rawData : (typeof r.rawData === 'string' ? JSON.parse(r.rawData) : [])
+            origen,
+            esSimulado: origen === 'SIMULADO' || origen === 'SIN_VERIFICAR',
+            lineas: Array.isArray(datos) ? datos : (Array.isArray(datos?.lineas) ? datos.lineas : [])
           };
         }
-      } catch (err) {
-        console.warn('⚠️ [sireService] Error obteniendo propuesta SIRE desde DB:', err);
-      }
+      return null;
     }
     const found = SIRE_PROPUESTAS_MEMORIA.find(p => p.empresaId === empresaId && p.tipo === tipo && p.periodo === periodo);
     return found || null;

@@ -2,6 +2,8 @@ import { Request, Router } from 'express';
 import { pleController } from '../controllers/pleController';
 import { requireEmpresaMembership } from '../middlewares/auth';
 import { pleExportService } from '../services/pleExportService';
+import { empresaRepository } from '../repositories/empresaRepository';
+import { empresaDemoService } from '../services/empresaDemoService';
 import { errorResponse } from '../utils/response';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 
@@ -16,7 +18,6 @@ function codigoLibroSolicitado(req: Request) {
 
 // 0. Generación directa compatible (/api/sunat/ple/generar)
 router.all('/sunat/ple/generar', (req, res, next) => {
-  if (codigoLibroSolicitado(req) !== '050100') return next();
   if (req.query.empresaId !== undefined) {
     if (typeof req.query.empresaId !== 'string') return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
     req.empresaId = req.query.empresaId;
@@ -24,17 +25,20 @@ router.all('/sunat/ple/generar', (req, res, next) => {
   return asegurarMembresia(req, res, next);
 }, async (req: any, res) => {
   try {
-    const empresaId = req.empresaId || req.query.empresaId || (req.user?.empresas && req.user.empresas[0]?.empresaId);
+    const empresaId = req.empresaId;
     if (!empresaId) return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
     const periodo = (req.query.periodo as string) || (req.body?.periodo as string) || '2026-03';
     const codigoLibro = codigoLibroSolicitado(req);
-    const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
+    const userId = req.user.id;
+    await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
+    const empresa = await empresaRepository.obtenerPorId(empresaId);
+    if (!empresa) return errorResponse(res, 'EMPRESA_NO_ENCONTRADA', 404);
 
     const exp = await pleExportService.exportarLibro(
       empresaId as string,
       periodo,
       codigoLibro,
-      '20601234567',
+      empresa.ruc,
       userId,
       { sinMovimiento: false, esOficial: true }
     );

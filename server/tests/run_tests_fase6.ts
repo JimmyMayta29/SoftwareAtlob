@@ -3,7 +3,7 @@ process.env.DATABASE_URL = '';
 
 import { rejects } from 'node:assert/strict';
 import { cryptoService } from '../services/cryptoService';
-import { obtenerSunatGateway, MockSunatGateway } from '../services/sunatGateway';
+import { obtenerSunatGateway, MockSunatGateway, RealSunatGateway } from '../services/sunatGateway';
 import { sireService, CONEXIONES_SUNAT_MEMORIA, SIRE_PROPUESTAS_MEMORIA } from '../services/sireService';
 import { conciliadorSireService, CONCILIACIONES_SIRE_MEMORIA } from '../services/conciliadorSireService';
 import { sireLayoutService, generarCarOficial } from '../services/sireLayoutService';
@@ -116,6 +116,14 @@ async function ejecutarSuiteFase6() {
       rechazoReemplazoSimulado = err.message.includes('OPERACION_SIMULADA_BLOQUEADA');
     }
     assert(rechazoReemplazoSimulado === true, 'Exportación y reemplazo para SOL bloqueados si la propuesta es SIMULADA');
+
+    const real = new RealSunatGateway();
+    real.solicitarDescargaPropuesta = async () => ({ numTicket: 'PRUEBA-123', mensaje: 'Prueba' });
+    real.consultarTicket = async () => ({ numTicket: 'PRUEBA-123', estado: '01', descripcion: 'Pendiente' });
+    await rejects(real.descargarPropuestaCompras('20601234567', PERIODO_TEST, 'token-de-prueba'), /SUNAT_TICKET_PENDIENTE/);
+    real.solicitarDescargaPropuesta = async () => { throw new Error('SUNAT_NO_DISPONIBLE'); };
+    await rejects(real.descargarPropuestaVentas('20601234567', PERIODO_TEST, 'token-de-prueba'), /SUNAT_NO_DISPONIBLE/);
+    await rejects(real.descargarPropuestaVentas('20601234567', PERIODO_TEST), /SUNAT_TOKEN_REQUERIDO/);
   }
 
   // --------------------------------------------------------------------------

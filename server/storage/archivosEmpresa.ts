@@ -3,6 +3,24 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { REGISTRO_ARCHIVOS_EMPRESA } from './registroDatosEmpresa';
 
+const exportables = REGISTRO_ARCHIVOS_EMPRESA.filter(reg => reg.exportar).map(reg => reg.carpeta);
+const identificadorSeguro = /^[a-zA-Z0-9_-]+$/;
+const nombreSeguro = (nombre: string) => nombre.length > 0 && !/[\\/:*?"<>|\x00-\x1f]/.test(nombre) &&
+  !/[. ]$/.test(nombre) && !/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(nombre);
+
+function comprobarRuta(ruta: string, directorio: boolean) {
+  const estado = fs.lstatSync(ruta, { throwIfNoEntry: false });
+  if (estado && (estado.isSymbolicLink() || (directorio ? !estado.isDirectory() : !estado.isFile()))) {
+    throw new Error('ARCHIVO_EMPRESA_INVALIDO: El almacenamiento contiene una ruta no admitida.');
+  }
+  return Boolean(estado);
+}
+
+function rutaRestauracion(empresaId: string, id: string) {
+  if (!identificadorSeguro.test(id)) throw new Error('RESTAURACION_ID_INVALIDA');
+  return path.join(archivosEmpresaService.obtenerRutaCarpeta(empresaId, 'temporales'), `restauracion-${id}`);
+}
+
 export interface ArchivoEmpresaItem {
   carpeta: string;
   nombre: string;
@@ -26,9 +44,15 @@ export const archivosEmpresaService = {
    * Obtiene la ruta de una carpeta de empresa específica
    */
   obtenerRutaCarpeta(empresaId: string, subcarpeta?: string): string {
+    if (!identificadorSeguro.test(empresaId) || (subcarpeta && !REGISTRO_ARCHIVOS_EMPRESA.some(reg => reg.carpeta === subcarpeta))) {
+      throw new Error('RUTA_EMPRESA_INVALIDA');
+    }
     const base = path.join(this.obtenerRutaBase(), empresaId);
+    comprobarRuta(base, true);
     if (subcarpeta) {
-      return path.join(base, subcarpeta);
+      const ruta = path.join(base, subcarpeta);
+      comprobarRuta(ruta, true);
+      return ruta;
     }
     return base;
   },
@@ -49,10 +73,18 @@ export const archivosEmpresaService = {
    * Guarda un archivo físico en la carpeta correspondiente de la empresa
    */
   guardarArchivo(empresaId: string, carpeta: string, nombre: string, contenido: Buffer): string {
+    if (!nombreSeguro(nombre)) throw new Error('ARCHIVO_EMPRESA_INVALIDO');
     this.asegurarCarpetas(empresaId);
     const rutaCarpeta = this.obtenerRutaCarpeta(empresaId, carpeta);
     const rutaCompleta = path.join(rutaCarpeta, nombre);
-    fs.writeFileSync(rutaCompleta, contenido);
+    comprobarRuta(rutaCompleta, false);
+    const temporal = path.join(this.obtenerRutaCarpeta(empresaId, 'temporales'), `${crypto.randomUUID()}.tmp`);
+    try {
+      fs.writeFileSync(temporal, contenido, { flag: 'wx' });
+      fs.renameSync(temporal, rutaCompleta);
+    } finally {
+      if (fs.existsSync(temporal)) fs.unlinkSync(temporal);
+    }
     return rutaCompleta;
   },
 
@@ -66,12 +98,13 @@ export const archivosEmpresaService = {
 
     for (const reg of REGISTRO_ARCHIVOS_EMPRESA) {
       if (!reg.exportar) continue; // Excluir temporales y respaldos recursivos
-      const rutaCarpeta = path.join(baseEmpresa, reg.carpeta);
+      const rutaCarpeta = this.obtenerRutaCarpeta(empresaId, reg.carpeta);
       if (!fs.existsSync(rutaCarpeta)) continue;
 
       const archivos = fs.readdirSync(rutaCarpeta, { withFileTypes: true });
       for (const arch of archivos) {
-        if (arch.isFile()) {
+        if (!arch.isFile() || !nombreSeguro(arch.name)) throw new Error('ARCHIVO_EMPRESA_INVALIDO: Existe una entrada no exportable.');
+        {
           const rutaArchivo = path.join(rutaCarpeta, arch.name);
           const buffer = fs.readFileSync(rutaArchivo);
           const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
@@ -101,6 +134,64 @@ export const archivosEmpresaService = {
       count++;
     }
     return count;
+  },
+
+  prepararRestauracion(empresaId: string, id: string, archivos: Array<{ carpeta: string; nombre: string; buffer: Buffer }>) {
+    this.asegurarCarpetas(empresaId);
+    const raiz = rutaRestauracion(empresaId, id);
+    fs.mkdirSync(raiz);
+    try {
+      fs.mkdirSync(path.join(raiz, 'nuevos'));
+      fs.mkdirSync(path.join(raiz, 'anteriores'));
+      for (const carpeta of exportables) fs.mkdirSync(path.join(raiz, 'nuevos', carpeta));
+      for (const archivo of archivos) {
+        if (!exportables.some(c => c === archivo.carpeta) || !nombreSeguro(archivo.nombre)) throw new Error('ARCHIVO_EMPRESA_INVALIDO');
+        fs.writeFileSync(path.join(raiz, 'nuevos', archivo.carpeta, archivo.nombre), archivo.buffer, { flag: 'wx', flush: true });
+      }
+      fs.writeFileSync(path.join(raiz, 'preparado'), '', { flag: 'wx', flush: true });
+    } catch (error) {
+      fs.rmSync(raiz, { recursive: true, force: true });
+      throw error;
+    }
+  },
+
+  publicarRestauracion(empresaId: string, id: string) {
+    const raiz = rutaRestauracion(empresaId, id);
+    for (const carpeta of exportables) {
+      const destino = this.obtenerRutaCarpeta(empresaId, carpeta);
+      fs.renameSync(destino, path.join(raiz, 'anteriores', carpeta));
+      fs.renameSync(path.join(raiz, 'nuevos', carpeta), destino);
+    }
+  },
+
+  finalizarRestauracion(empresaId: string, id: string, confirmada: boolean) {
+    const raiz = rutaRestauracion(empresaId, id);
+    if (!comprobarRuta(raiz, true)) return;
+    if (!confirmada && comprobarRuta(path.join(raiz, 'preparado'), false)) {
+      for (const carpeta of exportables) {
+        const anterior = path.join(raiz, 'anteriores', carpeta);
+        if (!comprobarRuta(anterior, true)) continue;
+        const destino = this.obtenerRutaCarpeta(empresaId, carpeta);
+        if (comprobarRuta(destino, true)) fs.rmSync(destino, { recursive: true });
+        fs.renameSync(anterior, destino);
+      }
+    }
+    fs.rmSync(raiz, { recursive: true, force: true });
+  },
+
+  restauracionesPendientes(): Array<{ empresaId: string; id: string }> {
+    const raiz = this.obtenerRutaBase();
+    if (!fs.existsSync(raiz)) return [];
+    return fs.readdirSync(raiz, { withFileTypes: true })
+      .filter(empresa => empresa.isDirectory() && identificadorSeguro.test(empresa.name))
+      .flatMap(empresa => {
+        const ruta = this.obtenerRutaCarpeta(empresa.name, 'temporales');
+        if (!fs.existsSync(ruta)) return [];
+        return fs.readdirSync(ruta, { withFileTypes: true }).flatMap(dir => {
+          const match = dir.isDirectory() && /^restauracion-([0-9a-f-]{36})$/i.exec(dir.name);
+          return match ? [{ empresaId: empresa.name, id: match[1] }] : [];
+        });
+      });
   },
 
   /**

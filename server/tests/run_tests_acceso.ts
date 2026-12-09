@@ -68,6 +68,10 @@ async function main() {
       assert.equal((await request(ruta)).status, 401);
       assert.equal((await request(ruta, contador.accessToken)).status, 403, 'El TXT debe verificar la membresía de la empresa solicitada');
     }
+    for (const codigo of ['080100', '060100', '140100']) {
+      const respuesta = await request(`/sunat/ple/generar?empresaId=empresa-ajena&codigoLibro=${codigo}`, contador.accessToken);
+      assert.equal(respuesta.status, 403, 'Todos los libros requieren membresía de la empresa solicitada');
+    }
     for (const ruta of rutasDiario('emp-01')) {
       const respuesta = await request(ruta, contador.accessToken);
       assert.equal(respuesta.status, 503, 'El TXT oficial requiere PostgreSQL');
