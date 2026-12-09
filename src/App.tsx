@@ -486,10 +486,15 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
     setUltimaAccion('Área de trabajo (módulo cerrado)');
   };
 
+  const recargarEmpresas = async () => {
+    const empresas = await empresasApi.listar();
+    setEmpresasLista(empresas);
+    return empresas;
+  };
+
   const handleAddEmpresa = async (nueva: EmpresaCliente) => {
     if (conectado) {
-      const empresas = await empresasApi.listar();
-      setEmpresasLista(empresas);
+      const empresas = await recargarEmpresas();
       if (await entrarAEmpresa(empresas.find(empresa => empresa.id === nueva.id) ?? nueva)) setActiveModuleId(null);
     } else {
       setEmpresasLista(prev => [nueva, ...prev]);
@@ -576,7 +581,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         {conectado && !empresaActiva && (!activeModuleId || activeModuleId === 'cartera-empresas') ? (
           <MisEmpresasNivel1View
             empresas={empresasLista}
-            onAddEmpresa={handleAddEmpresa}
+            onRecargarEmpresas={recargarEmpresas}
             onCrearEmpresa={() => setIsNuevaEmpresaOpen(true)}
             onAbrirUsuarios={() => handleTopBarAction('Herramientas › Usuarios y permisos', 'usuarios-permisos')}
           />
@@ -838,7 +843,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'cartera-empresas' && (
                 <MisEmpresasNivel1View
                   empresas={empresasLista}
-                  onAddEmpresa={handleAddEmpresa}
+                  onRecargarEmpresas={recargarEmpresas}
                   onCrearEmpresa={conectado ? () => setIsNuevaEmpresaOpen(true) : undefined}
                 />
               )}

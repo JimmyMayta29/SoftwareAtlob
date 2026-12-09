@@ -6,11 +6,13 @@ const http = require('node:http');
 const https = require('node:https');
 const { dirname, extname, join, resolve, sep } = require('node:path');
 const tls = require('node:tls');
+const { Readable, pipeline } = require('node:stream');
 const { fileURLToPath } = require('node:url');
 const { setTimeout: esperar } = require('node:timers/promises');
 const {
   construirUrl,
   entornoServidor,
+  esCargaRespaldo,
   esperaSolicitudBackend,
   guardarConfiguracion,
   leerConfiguracion,
@@ -426,7 +428,7 @@ function nuevaVentana(opciones, permiteNavegacion) {
   return ventana;
 }
 
-function solicitarBackend(metodo, pathAndQuery, headersIn = {}, bodyBuffer = null, destinoExplicito = null, timeoutMs = 15000) {
+function solicitarBackend(metodo, pathAndQuery, headersIn = {}, cuerpo = null, destinoExplicito = null, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
     const usaCliente = destinoExplicito ? true : activoModo === 'cliente';
     const targetRemoto = destinoExplicito || destinoCliente;
@@ -488,10 +490,11 @@ function solicitarBackend(metodo, pathAndQuery, headersIn = {}, bodyBuffer = nul
       req.destroy(new Error('BACKEND_TIMEOUT'));
     });
     req.on('error', err => reject(err));
-    if (bodyBuffer && bodyBuffer.length > 0 && !['GET', 'HEAD'].includes(metodo)) {
-      req.write(bodyBuffer);
+    if (cuerpo && !Buffer.isBuffer(cuerpo)) {
+      pipeline(Readable.fromWeb(cuerpo), req, error => { if (error) reject(error); });
+    } else {
+      req.end(cuerpo || undefined);
     }
-    req.end();
   });
 }
 
@@ -611,12 +614,11 @@ async function manejarProtocoloAtlob(request) {
       headersReq[lower] = v;
     }
 
-    const bodyBuffer = !['GET', 'HEAD'].includes(metodo)
-      ? Buffer.from(await request.arrayBuffer())
-      : null;
-
     try {
-      const res = await solicitarBackend(metodo, url.pathname + url.search, headersReq, bodyBuffer, null, esperaSolicitudBackend(metodo, url.pathname));
+      const cuerpo = ['GET', 'HEAD'].includes(metodo) ? null
+        : esCargaRespaldo(metodo, url.pathname, headersReq['content-type']) ? request.body
+        : Buffer.from(await request.arrayBuffer());
+      const res = await solicitarBackend(metodo, url.pathname + url.search, headersReq, cuerpo, null, esperaSolicitudBackend(metodo, url.pathname));
       if (url.pathname === '/api/health' && res.status >= 200 && res.status < 300) {
         try {
           const parsed = JSON.parse(res.body.toString('utf8'));

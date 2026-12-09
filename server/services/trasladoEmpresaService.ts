@@ -1,12 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { abrirBasesEmpresas, BLOQUEO_MANTENIMIENTO_EMPRESAS, configuracionBasesEmpresas, prepararActoresEmpresa } from '../config/almacenamientoEmpresas';
+import { aprovisionamientoAutomaticoDisponible, aprovisionarBaseAutomatica, DESTINO_AUTOMATICO, identidadBaseAutomatica,
+  REFERENCIA_AUTOMATICA, retirarBaseAutomaticaVacia, verificarAprovisionador } from '../config/aprovisionarBaseEmpresa';
 import { db, establecerContextoEmpresa, establecerContextoUsuario, refrescarBasesEmpresas } from '../config/database';
 import { archivosEmpresaService } from '../storage/archivosEmpresa';
 import { comprobarReferenciasRespaldo, escribirFilasEmpresa, leerFilasEmpresa, type FilaRespaldo, type FilasRespaldo } from '../storage/filasRespaldoEmpresa';
 import { REGISTRO_DATOS_EMPRESA } from '../storage/registroDatosEmpresa';
 import { remapearRespaldoEmpresa } from '../storage/remapeoRespaldoEmpresa';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
+import { CAMPOS_EMPRESA, inicializarContabilidadEmpresa, insertarFichaEmpresa, type DatosAltaEmpresa, type EmpresaModel,
+  type InicializadorEmpresa } from '../repositories/empresaRepository';
 import { backupEmpresaService } from './backupEmpresaService';
 
 const BLOQUEO_TRASLADO = 868139412;
@@ -17,6 +21,7 @@ const catalogos = REGISTRO_DATOS_EMPRESA.filter(t => t.ambito === 'compartido' &
 
 type Reserva = { empresaId: string; alias: string; usuarioId: string | null; nueva: boolean };
 type SolicitudNueva = { archivo: Buffer; confirmacionRuc: string; usuarioId: string; alias: string; passwordCifrado?: string };
+type Alta = { datos: DatosAltaEmpresa; inicializarDemo?: InicializadorEmpresa; ficha?: EmpresaModel };
 
 async function transaccion<T>(client: PoolClient, accion: () => Promise<T>, inicio = 'BEGIN') {
   await client.query(inicio);
@@ -55,7 +60,14 @@ async function exigirAdministrador(control: PoolClient, usuarioId: string) {
 }
 
 async function conDestino<T>(control: PoolClient, reserva: Reserva, recuperar: boolean, accion: (base: Pool) => Promise<T>) {
-  if (!aliasDestino.test(reserva.alias) || !process.env[reserva.alias]) throw new Error('BASE_DESTINO_NO_CONFIGURADA');
+  const automatica = REFERENCIA_AUTOMATICA.test(reserva.alias);
+  if (automatica) {
+    const estado = await configuracionBasesEmpresas(control, process.env.EMPRESA_DATABASE_CONFIG);
+    if (estado[reserva.empresaId]) throw new Error('BASE_YA_ASIGNADA');
+    await aprovisionarBaseAutomatica(control, reserva.empresaId);
+  } else if (!aliasDestino.test(reserva.alias) || !process.env[reserva.alias]) {
+    throw new Error('BASE_DESTINO_NO_CONFIGURADA');
+  }
   const bases = await abrirBasesEmpresas(control, process.env.EMPRESA_DATABASE_CONFIG,
     { id: reserva.empresaId, variable: reserva.alias, recuperar });
   try {
@@ -69,9 +81,16 @@ async function insertarEmpresa(client: PoolClient, empresa: FilaRespaldo) {
   await client.query('INSERT INTO empresas SELECT * FROM jsonb_populate_record(NULL::empresas, $1::jsonb)', [JSON.stringify(empresa)]);
 }
 
-async function reservar(control: PoolClient, reserva: Reserva, empresa: FilaRespaldo) {
+async function reservar(control: PoolClient, reserva: Reserva, empresa: FilaRespaldo, alta?: Alta) {
   await transaccion(control, async () => {
-    if (reserva.nueva) await insertarEmpresa(control, { ...empresa, is_active: false });
+    if (alta) {
+      alta.ficha = await insertarFichaEmpresa(control, alta.datos, reserva.empresaId, false, Boolean(alta.inicializarDemo));
+      if (!alta.ficha) throw new Error('EMPRESA_RUC_YA_EXISTE');
+      const { rows: [creada] } = await control.query<FilaRespaldo>('SELECT * FROM empresas WHERE id = $1', [reserva.empresaId]);
+      Object.assign(empresa, creada, { is_active: true });
+    } else if (reserva.nueva) {
+      await insertarEmpresa(control, { ...empresa, is_active: false });
+    }
     await control.query(`INSERT INTO almacenamiento_empresas (empresa_id, variable_entorno, estado, usuario_id)
       VALUES ($1, $2, $3, $4)`, [reserva.empresaId, reserva.alias, reserva.nueva ? 'PREPARANDO_RESTAURACION' : 'PREPARANDO_MIGRACION', reserva.usuarioId]);
   });
@@ -79,14 +98,14 @@ async function reservar(control: PoolClient, reserva: Reserva, empresa: FilaResp
 
 async function restaurarSolamenteDatos(base: Pool, reserva: Reserva, empresa: FilaRespaldo,
   estudio: Awaited<ReturnType<typeof exigirAdministrador>>, filas: FilasRespaldo,
-  archivos?: Array<{ carpeta: string; nombre: string; buffer: Buffer }>, catalogosOrigen?: FilasRespaldo) {
+  archivos?: Array<{ carpeta: string; nombre: string; buffer: Buffer }>, catalogosOrigen?: FilasRespaldo, alta?: Alta) {
   const client = await base.connect();
   try {
     return await transaccion(client, async () => {
       await client.query('SELECT pg_advisory_xact_lock($1)', [BLOQUEO_TRASLADO]);
       if ((await client.query('SELECT 1 FROM empresas LIMIT 1')).rowCount) throw new Error('BASE_DESTINO_NO_VACIA');
       await establecerContextoEmpresa(client, reserva.empresaId, reserva.usuarioId ?? undefined);
-      await client.query("SELECT set_config('app.restaurando_backup', 'true', true)");
+      if (!alta) await client.query("SELECT set_config('app.restaurando_backup', 'true', true)");
       await client.query('INSERT INTO tenants (id, nombre) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [estudio.tenant_id, estudio.nombre_estudio]);
       await insertarEmpresa(client, empresa);
       const tablas = reserva.nueva ? tablasTraslado.filter(t => t.exportar) : tablasTraslado;
@@ -110,13 +129,18 @@ async function restaurarSolamenteDatos(base: Pool, reserva: Reserva, empresa: Fi
         await escribirFilasEmpresa(client, catalogosOrigen, reserva.empresaId, catalogos);
       }
       const registrosRestaurados = await escribirFilasEmpresa(client, filas, reserva.empresaId, tablas);
-      const resultados = await leerFilasEmpresa(client, reserva.empresaId, tablas);
-      for (const { tabla } of tablas) {
-        if (resultados.get(tabla)!.length !== (filas.get(tabla)?.length ?? 0)) throw new Error(`BACKUP_CONTEO_INCORRECTO: ${tabla}`);
+      if (alta) {
+        await inicializarContabilidadEmpresa(client, reserva.empresaId, alta.datos.ejercicio);
+        await alta.inicializarDemo?.(client, reserva.empresaId);
+      } else {
+        const resultados = await leerFilasEmpresa(client, reserva.empresaId, tablas);
+        for (const { tabla } of tablas) {
+          if (resultados.get(tabla)!.length !== (filas.get(tabla)?.length ?? 0)) throw new Error(`BACKUP_CONTEO_INCORRECTO: ${tabla}`);
+        }
       }
       await auditoriaRepository.registrar({ empresaId: reserva.empresaId, tenantId: estudio.tenant_id, usuarioId: reserva.usuarioId ?? undefined,
         tablaAfectada: 'almacenamiento_empresas', registroId: reserva.empresaId, accion: 'INSERT',
-        datosNuevos: { operacion: reserva.nueva ? 'RESTAURACION_NUEVA' : 'MIGRACION', registrosRestaurados } }, client);
+        datosNuevos: { operacion: alta ? 'ALTA' : reserva.nueva ? 'RESTAURACION_NUEVA' : 'MIGRACION', registrosRestaurados } }, client);
       await client.query('SET CONSTRAINTS ALL IMMEDIATE');
       if (archivos) {
         archivosEmpresaService.prepararRestauracion(reserva.empresaId, reserva.empresaId, archivos);
@@ -147,12 +171,8 @@ async function resolverReserva(control: PoolClient, base: Pool, reserva: Reserva
   }
 
   if (reserva.nueva) archivosEmpresaService.finalizarRestauracion(reserva.empresaId, reserva.empresaId, confirmada);
+  if (!confirmada) return false;
   await transaccion(control, async () => {
-    if (!confirmada) {
-      await control.query('DELETE FROM almacenamiento_empresas WHERE empresa_id = $1', [reserva.empresaId]);
-      if (reserva.nueva) await control.query('DELETE FROM empresas WHERE id = $1 AND NOT is_active', [reserva.empresaId]);
-      return;
-    }
     if (reserva.nueva) {
       if (!reserva.usuarioId) throw new Error('ADMINISTRADOR_DE_RESTAURACION_NO_DISPONIBLE');
       await establecerContextoUsuario(control, reserva.usuarioId);
@@ -167,23 +187,68 @@ async function resolverReserva(control: PoolClient, base: Pool, reserva: Reserva
   return confirmada;
 }
 
+async function resolverDestino(control: PoolClient, reserva: Reserva) {
+  const confirmada = await conDestino(control, reserva, true, base => resolverReserva(control, base, reserva));
+  if (!confirmada) {
+    if (REFERENCIA_AUTOMATICA.test(reserva.alias)) await retirarBaseAutomaticaVacia(control, reserva.empresaId);
+    await transaccion(control, async () => {
+      await control.query('DELETE FROM almacenamiento_empresas WHERE empresa_id = $1', [reserva.empresaId]);
+      if (reserva.nueva) await control.query('DELETE FROM empresas WHERE id = $1 AND NOT is_active', [reserva.empresaId]);
+    });
+  }
+  return confirmada;
+}
+
 async function ejecutarTraslado(control: PoolClient, reserva: Reserva, empresa: FilaRespaldo,
   estudio: Awaited<ReturnType<typeof exigirAdministrador>>, filas: FilasRespaldo,
-  archivos?: Array<{ carpeta: string; nombre: string; buffer: Buffer }>, catalogosOrigen?: FilasRespaldo) {
-  return conDestino(control, reserva, false, async base => {
-    await reservar(control, reserva, empresa);
-    let registrosRestaurados: number;
-    try {
-      registrosRestaurados = await restaurarSolamenteDatos(base, reserva, empresa, estudio, filas, archivos, catalogosOrigen);
-    } catch (error) {
-      if (!await resolverReserva(control, base, reserva)) throw error;
-      registrosRestaurados = [...filas.values()].reduce((total, registros) => total + registros.length, 0);
-      await refrescarBasesEmpresas();
-      return { empresaId: reserva.empresaId, registrosRestaurados };
-    }
-    if (!await resolverReserva(control, base, reserva)) throw new Error('TRASLADO_SIN_CONFIRMACION');
+  archivos?: Array<{ carpeta: string; nombre: string; buffer: Buffer }>, catalogosOrigen?: FilasRespaldo, alta?: Alta) {
+  const automatica = reserva.alias === DESTINO_AUTOMATICO;
+  if (!automatica && REFERENCIA_AUTOMATICA.test(reserva.alias)) throw new Error('BASE_DESTINO_NO_CONFIGURADA');
+  let reservada = false;
+  if (automatica) {
+    if (!aprovisionamientoAutomaticoDisponible()) throw new Error('APROVISIONAMIENTO_NO_CONFIGURADO');
+    const rutas = await configuracionBasesEmpresas(control, process.env.EMPRESA_DATABASE_CONFIG);
+    if (rutas[reserva.empresaId]) throw new Error('BASE_YA_ASIGNADA');
+    await verificarAprovisionador(control, reserva.empresaId);
+    reserva.alias = identidadBaseAutomatica(reserva.empresaId).referencia;
+    await reservar(control, reserva, empresa, alta);
+    reservada = true;
+  }
+  let registrosRestaurados: number;
+  try {
+    registrosRestaurados = await conDestino(control, reserva, false, async base => {
+      if (!reservada) {
+        await reservar(control, reserva, empresa);
+        reservada = true;
+      }
+      return restaurarSolamenteDatos(base, reserva, empresa, estudio, filas, archivos, catalogosOrigen, alta);
+    });
+  } catch (error) {
+    if (!reservada || !await resolverDestino(control, reserva)) throw error;
+    registrosRestaurados = [...filas.values()].reduce((total, registros) => total + registros.length, 0);
     await refrescarBasesEmpresas();
     return { empresaId: reserva.empresaId, registrosRestaurados };
+  }
+  if (!await resolverDestino(control, reserva)) throw new Error('TRASLADO_SIN_CONFIRMACION');
+  await refrescarBasesEmpresas();
+  return { empresaId: reserva.empresaId, registrosRestaurados };
+}
+
+export async function altaEmpresaEnBase(datos: DatosAltaEmpresa, inicializarDemo?: InicializadorEmpresa): Promise<EmpresaModel> {
+  return conControl(async control => {
+    const estudio = await exigirAdministrador(control, datos.usuarioId);
+    if (datos.tenantId !== estudio.tenant_id) throw new Error('PERMISO_INSUFICIENTE');
+    const { rows: [existente] } = await control.query<EmpresaModel>(
+      `SELECT ${CAMPOS_EMPRESA} FROM empresas WHERE tenant_id = $1 AND ruc = $2`, [datos.tenantId, datos.ruc]);
+    if (existente) {
+      if (inicializarDemo && existente.esDemo && existente.isActive) return existente;
+      throw new Error('EMPRESA_RUC_YA_EXISTE');
+    }
+    const empresaId = randomUUID();
+    const alta: Alta = { datos, inicializarDemo };
+    await ejecutarTraslado(control, { empresaId, alias: DESTINO_AUTOMATICO, usuarioId: datos.usuarioId, nueva: true },
+      {}, estudio, new Map(), undefined, undefined, alta);
+    return { ...alta.ficha!, isActive: true };
   });
 }
 
@@ -195,7 +260,7 @@ export async function recuperarTrasladosEmpresas() {
     const pendientes = new Set<string>();
     for (const reserva of rows) {
       try {
-        await conDestino(control, reserva, true, base => resolverReserva(control, base, reserva));
+        await resolverDestino(control, reserva);
       } catch {
         pendientes.add(reserva.empresaId);
         console.warn(`[Respaldo] Traslado pendiente de recuperación para la empresa ${reserva.empresaId}.`);
@@ -232,7 +297,9 @@ export async function vistaPreviaRestauracionNueva({ archivo, usuarioId, passwor
     const { empresa, manifest } = backupEmpresaService.leerRespaldoPersistente(archivo, passwordCifrado);
     const conflicto = await control.query('SELECT 1 FROM empresas WHERE tenant_id = $1 AND ruc = $2', [estudio.tenant_id, empresa.ruc]);
     const mapeadas = await configuracionBasesEmpresas(control, process.env.EMPRESA_DATABASE_CONFIG);
-    const bases = Object.keys(process.env).filter(nombre => aliasDestino.test(nombre) && process.env[nombre] && !Object.values(mapeadas).includes(nombre));
+    const bases = Object.keys(process.env).filter(nombre => aliasDestino.test(nombre) && !REFERENCIA_AUTOMATICA.test(nombre) &&
+      process.env[nombre] && !Object.values(mapeadas).includes(nombre));
+    if (aprovisionamientoAutomaticoDisponible()) bases.unshift(DESTINO_AUTOMATICO);
     await transaccion(control, async () => {
       await establecerContextoUsuario(control, usuarioId);
       await auditoriaRepository.registrar({ tenantId: estudio.tenant_id, usuarioId, tablaAfectada: 'vista_previa_respaldo',

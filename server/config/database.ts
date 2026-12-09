@@ -21,6 +21,7 @@ let basesEmpresas = new Map<string, Pool>();
 let isConnected = false;
 let rutasPersistentes = false;
 const empresasCompartidas = new Set<string>();
+export const hayBasesEmpresasConfiguradas = () => basesEmpresas.size > 0;
 let conexionServidor: PoolClient | undefined;
 let refrescoBases: Promise<void> | undefined;
 export const contexto = new AsyncLocalStorage<{ empresaId?: string; userId: string }>();

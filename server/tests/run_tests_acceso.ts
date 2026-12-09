@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { request as httpRequest } from 'node:http';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { apiRoutes } from '../routes';
@@ -8,6 +9,7 @@ import { EMPRESAS_STORE, DATOS_EMPRESA_DEMO } from '../repositories/empresaRepos
 import { asientoService } from '../services/asientoService';
 import { totpService } from '../services/totpService';
 import { env } from '../config/env';
+import { LIMITE_ARCHIVO_RESPALDO } from '../storage/limiteCargaRespaldo';
 
 async function main() {
   assert.equal(env.NODE_ENV, 'test', 'Esta prueba requiere NODE_ENV=test');
@@ -46,6 +48,40 @@ async function main() {
     const respaldoInvalido = await request('/respaldos/empresa-nueva/vista-previa', administrador.accessToken, 'POST', { archivoBase64: '%archivo' });
     assert.equal(respaldoInvalido.status, 400);
     assert.match((await respaldoInvalido.json()).error, /Seleccione un archivo de respaldo válido/);
+    const vistaPrevia = `http://127.0.0.1:${port}/api/respaldos/empresa-nueva/vista-previa`;
+    const camposRepetidos = new FormData();
+    camposRepetidos.append('passwordCifrado', 'prueba');
+    camposRepetidos.append('passwordCifrado', 'repetido');
+    camposRepetidos.append('archivo', new Blob(['cifrado de la prueba']), 'respaldo.zip');
+    const pedirMultipart = (token?: string) => fetch(vistaPrevia, {
+      method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: camposRepetidos,
+    });
+    assert.equal((await pedirMultipart()).status, 401);
+    assert.equal((await pedirMultipart(contador.accessToken)).status, 403);
+    const respuestaCampos = await pedirMultipart(administrador.accessToken);
+    assert.equal(respuestaCampos.status, 400);
+    assert.equal((await respuestaCampos.json()).error, 'La carga contiene campos de respaldo inválidos o repetidos.');
+    const respuestaSinLimite = await fetch(vistaPrevia, {
+      method: 'POST', headers: { Authorization: `Bearer ${administrador.accessToken}`, 'Content-Type': 'multipart/form-data' }, body: 'prueba',
+    });
+    assert.equal(respuestaSinLimite.status, 400);
+    assert.equal((await respuestaSinLimite.json()).error, 'La carga del respaldo está incompleta o tiene un formato incorrecto.');
+    const respuestaExcesiva = await new Promise<{ status?: number; cuerpo: string }>((resolve, reject) => {
+      const solicitud = httpRequest(vistaPrevia, { method: 'POST', headers: {
+        Authorization: `Bearer ${administrador.accessToken}`, 'Content-Type': 'multipart/form-data; boundary=caso',
+        'Content-Length': LIMITE_ARCHIVO_RESPALDO + 1024 * 1024,
+      } }, respuesta => {
+        let cuerpo = '';
+        respuesta.setEncoding('utf8');
+        respuesta.on('data', bloque => { cuerpo += bloque; });
+        respuesta.on('end', () => resolve({ status: respuesta.statusCode, cuerpo }));
+      });
+      solicitud.on('error', reject);
+      solicitud.setTimeout(5000, () => solicitud.destroy(new Error('La API no rechazó el tamaño anunciado.')));
+      solicitud.end();
+    });
+    assert.equal(respuestaExcesiva.status, 413);
+    assert.match(JSON.parse(respuestaExcesiva.cuerpo).error, /257 MiB/);
     assert.equal((await request('/sunat/cpe/estado')).status, 401);
     const estadoCpe = await request('/sunat/cpe/estado', contador.accessToken);
     assert.equal(estadoCpe.status, 200);

@@ -154,7 +154,7 @@ En la fase E, **`npm run verify` debe incluir la prueba de ida y vuelta**, las r
 - Limpieza de nomenclatura: cambio separado de la corrección funcional.
 - A: implementada y comprobada con 19 suites de regresión, tipos y compilación; instalación limpia reproducible; configuración, identidad, sesión y reinicio sobre PostgreSQL real. El registro inicial de datos y sus exclusiones también se comprueba contra el catálogo real.
 - B2 en demo PostgreSQL: migración desde base compartida, restauración como empresa nueva y reemplazo de la misma empresa. El registro se comprueba contra el catálogo y la ida y vuelta forma parte de `npm run verify`. [Resultados y alcance](../informes/POSTAUDITORIA_OPERATIVA.md)
-- Activación en oficinas: preparar bases independientes con sus roles y ejecutar el traslado durante una ventana de mantenimiento. [Procedimiento](../operaciones/OPCIONES_DESPLIEGUE_ERP.md)
+- Activación en oficinas: configurar el rol técnico de preparación una vez y ejecutar los traslados durante una ventana de mantenimiento. Los roles de operación por empresa se crean al preparar sus destinos. [Procedimiento](../operaciones/OPCIONES_DESPLIEGUE_ERP.md)
 
 ### Verificación del cambio de nombres
 

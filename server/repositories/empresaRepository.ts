@@ -1,4 +1,4 @@
-import { db, establecerContextoEmpresa } from '../config/database';
+import { db, establecerContextoEmpresa, hayBasesEmpresasConfiguradas } from '../config/database';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { env } from '../config/env';
 import crypto from 'crypto';
@@ -56,13 +56,104 @@ export const DATOS_EMPRESA_DEMO: EmpresaModel = {
 // Almacén en memoria exclusivo: Solo contiene la Empresa Demo única al arranque normal
 export const EMPRESAS_STORE: EmpresaModel[] = [DATOS_EMPRESA_DEMO];
 
-const CAMPOS_EMPRESA = `id, tenant_id AS "tenantId", codigo_empresa AS "codigoEmpresa",
+export const CAMPOS_EMPRESA = `id, tenant_id AS "tenantId", codigo_empresa AS "codigoEmpresa",
   ruc, razon_social AS "razonSocial", nombre_comercial AS "nombreComercial",
   regimen_tributario AS "regimenTributario", domicilio_fiscal AS "domicilioFiscal",
   departamento, provincia, distrito, contacto_nombre AS "contactoNombre",
   contacto_telefono AS "contactoTelefono", contacto_email AS "contactoEmail",
   moneda_principal AS "monedaPrincipal", metodo_inventario AS "metodoInventario",
   es_demo AS "esDemo", is_active AS "isActive", created_at AS "createdAt", updated_at AS "updatedAt"`;
+
+export type DatosAltaEmpresa = Omit<EmpresaModel, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & { usuarioId: string; ejercicio?: number };
+export type InicializadorEmpresa = (client: PoolClient, empresaId: string) => Promise<void>;
+
+export async function insertarFichaEmpresa(client: PoolClient, empresaData: DatosAltaEmpresa, id: string, activa: boolean, esDemo: boolean) {
+  const insertRes = await client.query<EmpresaModel>(`
+    INSERT INTO empresas (
+      id, is_active, tenant_id, codigo_empresa, ruc, razon_social, nombre_comercial,
+      regimen_tributario, domicilio_fiscal, departamento, provincia, distrito,
+      contacto_nombre, contacto_telefono, contacto_email, moneda_principal, metodo_inventario, es_demo
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+    ${esDemo ? 'ON CONFLICT (tenant_id, ruc) DO NOTHING' : ''}
+    RETURNING ${CAMPOS_EMPRESA}
+  `, [
+    id, activa, empresaData.tenantId,
+    empresaData.codigoEmpresa,
+    empresaData.ruc,
+    empresaData.razonSocial,
+    empresaData.nombreComercial || null,
+    empresaData.regimenTributario,
+    empresaData.domicilioFiscal,
+    empresaData.departamento || null,
+    empresaData.provincia || null,
+    empresaData.distrito || null,
+    empresaData.contactoNombre || null,
+    empresaData.contactoTelefono || null,
+    empresaData.contactoEmail || null,
+    empresaData.monedaPrincipal || 'PEN',
+    empresaData.metodoInventario ?? null,
+    esDemo,
+  ]);
+
+  return insertRes.rows[0];
+}
+
+export async function inicializarContabilidadEmpresa(client: PoolClient, empresaId: string, ejercicio?: number) {
+  if (ejercicio !== undefined) {
+    const { rows: [nuevoEjercicio] } = await client.query(
+      'INSERT INTO ejercicios (empresa_id, anio) VALUES ($1, $2) RETURNING id',
+      [empresaId, ejercicio]
+    );
+    await client.query(`
+      INSERT INTO periodos (empresa_id, ejercicio_id, anio, mes, codigo_periodo)
+      SELECT $1, $2, $3::smallint, mes, $3::smallint::text || '-' || LPAD(mes::text, 2, '0')
+      FROM generate_series(0, 13) AS mes
+    `, [empresaId, nuevoEjercicio.id, ejercicio]);
+  }
+
+  // Clonar las cuentas de registro y conservar la plantilla para altas manuales.
+  await client.query(`
+    INSERT INTO plan_cuentas (
+      empresa_id, codigo, nombre, nivel, tipo_cuenta,
+      permite_movimiento, es_registro, clasificacion_eeff,
+      naturaleza_saldo, signo_eeff, cuenta_cierre_relacionada,
+      es_correctora, es_inactiva
+    )
+    SELECT $1, pb.codigo, pb.denominacion, pb.nivel, pb.tipo_cuenta,
+           pb.es_registro, pb.es_registro, pb.clasificacion_eeff,
+           pb.naturaleza_saldo, pb.signo_eeff, pb.cuenta_cierre_relacionada,
+           pb.es_correctora, FALSE
+    FROM pcge_base pb
+    WHERE pb.es_registro = TRUE
+    ON CONFLICT (empresa_id, codigo) DO NOTHING;
+  `, [empresaId]);
+
+  await client.query(`
+    INSERT INTO plan_cuentas (empresa_id, codigo, nombre, nivel, tipo_cuenta, permite_movimiento)
+    SELECT $1, codigo, nombre, nivel, tipo_cuenta, permite_movimiento
+    FROM plantilla_pcge
+    ON CONFLICT (empresa_id, codigo) DO NOTHING;
+  `, [empresaId]);
+
+  for (const sub of SUBDIARIOS_BASE_SISTEMA) {
+    await client.query(`
+      INSERT INTO subdiarios (
+        empresa_id, codigo, descripcion, nombre, tipo, tipo_operacion,
+        permite_asiento_manual, es_sistema, activo, orden
+      ) VALUES ($1, $2, $3, $3, $4, $4, $5, $6, $7, $8)
+      ON CONFLICT (empresa_id, codigo) DO NOTHING
+    `, [
+      empresaId,
+      sub.codigo,
+      sub.nombre,
+      sub.tipoOperacion,
+      sub.permiteAsientoManual,
+      sub.esSistema,
+      sub.activo,
+      sub.orden
+    ]);
+  }
+}
 
 export const empresaRepository = {
   async listarPorUsuario(userId: string): Promise<EmpresaModel[]> {
@@ -116,51 +207,32 @@ export const empresaRepository = {
   },
 
   async crear(
-    { ejercicio, ...empresaData }: Omit<EmpresaModel, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & { usuarioId: string; ejercicio?: number },
-    inicializarDemo?: (client: PoolClient, empresaId: string) => Promise<void>
+    { ejercicio, ...empresaData }: DatosAltaEmpresa,
+    inicializarDemo?: InicializadorEmpresa
   ): Promise<EmpresaModel> {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
 
     if (db.isPostgresConnected()) {
+      if (process.env.EMPRESA_DATABASE_PROVISION_URL?.trim()) {
+        const { altaEmpresaEnBase } = await import('../services/trasladoEmpresaService');
+        return altaEmpresaEnBase({ ...empresaData, ejercicio }, inicializarDemo);
+      }
+      if (hayBasesEmpresasConfiguradas()) {
+        if (inicializarDemo) {
+          const { rows: [demo] } = await db.queryControl<EmpresaModel>(
+            `SELECT ${CAMPOS_EMPRESA} FROM empresas WHERE tenant_id = $1 AND ruc = $2 AND es_demo AND is_active`,
+            [empresaData.tenantId, empresaData.ruc]);
+          if (demo) return demo;
+        }
+        throw new Error('APROVISIONAMIENTO_NO_CONFIGURADO');
+      }
       const client = await db.getClient();
       try {
         await client.query('BEGIN');
         
         // 1. Insertar Empresa
-        const insertRes = await client.query(`
-          INSERT INTO empresas (
-            tenant_id, codigo_empresa, ruc, razon_social, nombre_comercial,
-            regimen_tributario, domicilio_fiscal, departamento, provincia, distrito,
-            contacto_nombre, contacto_telefono, contacto_email, moneda_principal, metodo_inventario, es_demo
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-          ${inicializarDemo ? 'ON CONFLICT (tenant_id, ruc) DO NOTHING' : ''}
-          RETURNING id, tenant_id as "tenantId", codigo_empresa as "codigoEmpresa",
-                    ruc, razon_social as "razonSocial", nombre_comercial as "nombreComercial",
-                    regimen_tributario as "regimenTributario", domicilio_fiscal as "domicilioFiscal",
-                    contacto_nombre as "contactoNombre", contacto_telefono as "contactoTelefono",
-                    contacto_email as "contactoEmail", moneda_principal as "monedaPrincipal", metodo_inventario as "metodoInventario",
-                    es_demo as "esDemo", is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt"
-        `, [
-          empresaData.tenantId,
-          empresaData.codigoEmpresa,
-          empresaData.ruc,
-          empresaData.razonSocial,
-          empresaData.nombreComercial || null,
-          empresaData.regimenTributario,
-          empresaData.domicilioFiscal,
-          empresaData.departamento || null,
-          empresaData.provincia || null,
-          empresaData.distrito || null,
-          empresaData.contactoNombre || null,
-          empresaData.contactoTelefono || null,
-          empresaData.contactoEmail || null,
-          empresaData.monedaPrincipal || 'PEN',
-          empresaData.metodoInventario ?? null,
-          Boolean(inicializarDemo),
-        ]);
-
-        const nuevaEmpresa = insertRes.rows[0];
+        const nuevaEmpresa = await insertarFichaEmpresa(client, empresaData, id, true, Boolean(inicializarDemo));
         if (!nuevaEmpresa && inicializarDemo) {
           const { rows: [demo] } = await client.query<EmpresaModel>(
             `SELECT ${CAMPOS_EMPRESA} FROM empresas WHERE tenant_id = $1 AND ruc = $2 AND es_demo AND is_active`,
@@ -172,68 +244,12 @@ export const empresaRepository = {
         }
         await establecerContextoEmpresa(client, nuevaEmpresa.id, empresaData.usuarioId);
 
-        if (ejercicio !== undefined) {
-          const { rows: [nuevoEjercicio] } = await client.query(
-            'INSERT INTO ejercicios (empresa_id, anio) VALUES ($1, $2) RETURNING id',
-            [nuevaEmpresa.id, ejercicio]
-          );
-          await client.query(`
-            INSERT INTO periodos (empresa_id, ejercicio_id, anio, mes, codigo_periodo)
-            SELECT $1, $2, $3::smallint, mes, $3::smallint::text || '-' || LPAD(mes::text, 2, '0')
-            FROM generate_series(0, 13) AS mes
-          `, [nuevaEmpresa.id, nuevoEjercicio.id, ejercicio]);
-        }
-
         // 2. Asignar Membresía al creador (ADMINISTRADOR)
         await client.query(`
           INSERT INTO usuario_empresa (id, usuario_id, empresa_id, rol_en_empresa, estado)
           VALUES ($1, $2, $3, 'ADMINISTRADOR', 'ACTIVO')
         `, [crypto.randomUUID(), empresaData.usuarioId, nuevaEmpresa.id]);
-
-        // 3. Clonar Plan de Cuentas desde pcge_base (nivel registro) y conservar plantilla_pcge
-        await client.query(`
-          INSERT INTO plan_cuentas (
-            empresa_id, codigo, nombre, nivel, tipo_cuenta,
-            permite_movimiento, es_registro, clasificacion_eeff,
-            naturaleza_saldo, signo_eeff, cuenta_cierre_relacionada,
-            es_correctora, es_inactiva
-          )
-          SELECT $1, pb.codigo, pb.denominacion, pb.nivel, pb.tipo_cuenta,
-                 pb.es_registro, pb.es_registro, pb.clasificacion_eeff,
-                 pb.naturaleza_saldo, pb.signo_eeff, pb.cuenta_cierre_relacionada,
-                 pb.es_correctora, FALSE
-          FROM pcge_base pb
-          WHERE pb.es_registro = TRUE
-          ON CONFLICT (empresa_id, codigo) DO NOTHING;
-        `, [nuevaEmpresa.id]);
-
-        await client.query(`
-          INSERT INTO plan_cuentas (empresa_id, codigo, nombre, nivel, tipo_cuenta, permite_movimiento)
-          SELECT $1, codigo, nombre, nivel, tipo_cuenta, permite_movimiento
-          FROM plantilla_pcge
-          ON CONFLICT (empresa_id, codigo) DO NOTHING;
-        `, [nuevaEmpresa.id]);
-
-        // 4. Crear Subdiarios Oficiales por defecto (00 al 11)
-        for (const sub of SUBDIARIOS_BASE_SISTEMA) {
-          await client.query(`
-            INSERT INTO subdiarios (
-              empresa_id, codigo, descripcion, nombre, tipo, tipo_operacion,
-              permite_asiento_manual, es_sistema, activo, orden
-            ) VALUES ($1, $2, $3, $3, $4, $4, $5, $6, $7, $8)
-            ON CONFLICT (empresa_id, codigo) DO NOTHING
-          `, [
-            nuevaEmpresa.id,
-            sub.codigo,
-            sub.nombre,
-            sub.tipoOperacion,
-            sub.permiteAsientoManual,
-            sub.esSistema,
-            sub.activo,
-            sub.orden
-          ]);
-        }
-
+        await inicializarContabilidadEmpresa(client, nuevaEmpresa.id, ejercicio);
         await inicializarDemo?.(client, nuevaEmpresa.id);
         await client.query('COMMIT');
         return nuevaEmpresa;

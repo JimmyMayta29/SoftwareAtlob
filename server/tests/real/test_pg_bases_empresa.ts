@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import express from 'express';
 const periodo = '2026-11';
 const fecha = `${periodo}-15`;
 const clavePrueba = () => `M5#p_${randomBytes(18).toString('hex')}`;
-const rucs = ['2099909038', '2099909039'].map(base => {
+const rucs = ['2099909038', '2099909039', '2099909040'].map(base => {
   const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
   const suma = pesos.reduce((total, peso, i) => total + peso * Number(base[i]), 0);
   return `${base}${(11 - suma % 11) % 10}`;
@@ -31,12 +31,14 @@ async function levantarApi() {
   const puerto = direccion.port;
 
   async function pedir(ruta: string, token?: string, body?: object, estado?: number) {
+    const multipart = body instanceof FormData;
     const respuesta = await fetch(`http://127.0.0.1:${puerto}/api${ruta}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(25_000),
-    });
+      headers: { Connection: 'close', ...(multipart ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(90_000),
+    }).catch((error: unknown) => { throw new Error(`Error de transporte en ${ruta}`, { cause: error }); });
     const json = await respuesta.json();
     if (estado) assert.equal(respuesta.status, estado, `${ruta}: ${json.error || ''}`);
     else assert(respuesta.ok, `${ruta}: HTTP ${respuesta.status} ${json.error || ''}`);
@@ -51,6 +53,13 @@ async function levantarApi() {
 type Api = Awaited<ReturnType<typeof levantarApi>>['pedir'];
 type DocumentoCartera = { id: string; comprobanteId: string; saldo: number; estado: string };
 type DiarioFila = { asientoNumero: string; fecha: string; glosa: string; items: Array<{ codigoCuenta: string; debe: number; haber: number }> };
+
+function formularioRespaldo(archivo: Buffer, campos: Record<string, string>) {
+  const formulario = new FormData();
+  formulario.set('archivo', new Blob([new Uint8Array(archivo)], { type: 'application/zip' }), 'respaldo-demo.zip');
+  for (const [campo, valor] of Object.entries(campos)) formulario.set(campo, valor);
+  return formulario;
+}
 
 async function iniciarEstudio(api: Api, nombre: string, usuario: string) {
   const password = clavePrueba();
@@ -144,19 +153,17 @@ async function leerEmpresa(api: Api, empresaId: string, token: string) {
   const { authJwtService } = await import('../../services/authJwtService');
   const { archivosEmpresaService } = await import('../../storage/archivosEmpresa');
   const usuario = authJwtService.verificarAccessToken(token).sub;
-  const [diario, balance, porPagar, porCobrar, bancos, persistencia] = await Promise.all([
-    api(`${ruta}/libro-diario?periodo=${periodo}`, token),
-    api(`${ruta}/balance-comprobacion?periodo=${periodo}`, token),
-    api(`${ruta}/cuentas-por-pagar?estado=TODOS`, token),
-    api(`${ruta}/cuentas-por-cobrar?estado=TODOS`, token),
-    api(`${ruta}/cuentas-financieras`, token),
-    conContextoEmpresa(empresaId, usuario, () => db.query(`SELECT current_database() AS base,
+  const diario = await api(`${ruta}/libro-diario?periodo=${periodo}`, token);
+  const balance = await api(`${ruta}/balance-comprobacion?periodo=${periodo}`, token);
+  const porPagar = await api(`${ruta}/cuentas-por-pagar?estado=TODOS`, token);
+  const porCobrar = await api(`${ruta}/cuentas-por-cobrar?estado=TODOS`, token);
+  const bancos = await api(`${ruta}/cuentas-financieras`, token);
+  const persistencia = await conContextoEmpresa(empresaId, usuario, () => db.query(`SELECT current_database() AS base,
       (SELECT estado FROM periodos WHERE empresa_id=$1 AND codigo_periodo='2026-10') AS mes_cerrado,
       (SELECT COUNT(*)::int FROM activos_fijos WHERE empresa_id=$1) AS activos,
       (SELECT SUM(saldo_costo_total)::text FROM movimientos_kardex WHERE empresa_id=$1) AS kardex,
       (SELECT SUM(neto_pagar)::text FROM recibos_honorarios WHERE empresa_id=$1) AS honorarios,
-      (SELECT SUM(l.neto_pagar)::text FROM planilla_lineas l JOIN planillas p ON p.id=l.planilla_id WHERE p.empresa_id=$1) AS planilla`, [empresaId])),
-  ]);
+      (SELECT SUM(l.neto_pagar)::text FROM planilla_lineas l JOIN planillas p ON p.id=l.planilla_id WHERE p.empresa_id=$1) AS planilla`, [empresaId]));
   const { base, ...datos } = persistencia.rows[0];
   const { empresaId: _empresaBalance, ...balanceContable } = balance;
   const archivos = archivosEmpresaService.listarArchivosExportables(empresaId);
@@ -250,13 +257,20 @@ async function ejecutar() {
   const { runMigrations } = await import('../../db/migrate');
   const { backupEmpresaService } = await import('../../services/backupEmpresaService');
   const admin = new Pool({ connectionString: urlAdmin, connectionTimeoutMillis: 5000 });
+  delete process.env.EMPRESA_DATABASE_PROVISION_URL;
   const trabajo = await mkdtemp(join(tmpdir(), 'atlob-b2-bases-'));
   const prefijo = `atlob_test_${randomBytes(6).toString('hex')}`;
-  const bases = ['control', 'a', 'b', 'control_destino', 'restaurada', 'restaurada_interrumpida'].map(sufijo => ({
+  const bases = ['control', 'b', 'control_destino', 'restaurada', 'restaurada_interrumpida'].map(sufijo => ({
     nombre: `${prefijo}_${sufijo}`, rol: `${prefijo}_${sufijo}_app`,
     acceso: randomBytes(24).toString('hex'),
   }));
   const creadas: typeof bases = [];
+  const automaticas: Array<{ base: string; rol: string; referencia: string }> = [];
+  const rolTecnico = `${prefijo}_preparacion`;
+  const claveTecnica = randomBytes(24).toString('hex');
+  const urlTecnica = new URL(urlAdmin);
+  urlTecnica.username = rolTecnico;
+  urlTecnica.password = claveTecnica;
   const url = (base: typeof bases[number]) => {
     const conexion = new URL(urlAdmin);
     conexion.username = base.rol;
@@ -265,24 +279,26 @@ async function ejecutar() {
     return conexion.toString();
   };
   delete process.env.EMPRESA_DATABASE_CONFIG;
-  const [origen, baseA, baseB, receptor, baseNueva, baseInterrumpida] = bases;
-  const aliasA = 'EMPRESA_DATABASE_URL_B2_A';
+  const [origen, baseB, receptor, baseNueva, baseInterrumpida] = bases;
+  const aliasA = 'AUTOMATICA';
   const aliasB = 'EMPRESA_DATABASE_URL_B2_B';
   const aliasNueva = 'EMPRESA_DATABASE_URL_B2_NUEVA';
   const aliasInterrumpida = 'EMPRESA_DATABASE_URL_B2_INTERRUPCION';
   let servidor: Awaited<ReturnType<typeof levantarApi>> | undefined;
   let lector: ReturnType<typeof arrancarLector> | undefined;
   try {
+    await admin.query(`CREATE ROLE ${rolTecnico} LOGIN CREATEDB CREATEROLE NOSUPERUSER NOBYPASSRLS PASSWORD '${claveTecnica}'`);
     for (const base of bases) {
       await admin.query(`CREATE ROLE ${base.rol} LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD '${base.acceso}'`);
       creadas.push(base);
       await admin.query(`CREATE DATABASE ${base.nombre} OWNER ${base.rol}`);
       await admin.query(`REVOKE CONNECT ON DATABASE ${base.nombre} FROM PUBLIC`);
-      process.env.DATABASE_URL = url(base);
-      await initializeDatabase();
-      try { await runMigrations(); } finally { await closeDatabase(); }
+      if (base !== baseB) {
+        process.env.DATABASE_URL = url(base);
+        await initializeDatabase();
+        try { await runMigrations(); } finally { await closeDatabase(); }
+      }
     }
-    process.env[aliasA] = url(baseA);
     process.env[aliasB] = url(baseB);
     process.env[aliasNueva] = url(baseNueva);
     process.env[aliasInterrumpida] = url(baseInterrumpida);
@@ -294,6 +310,19 @@ async function ejecutar() {
     const original = await iniciarEstudio(api, 'Estudio de origen demo', 'responsable-origen');
     const empresaA = await poblarEmpresa(api, original.token, 0);
     const empresaB = await poblarEmpresa(api, original.token, 1);
+    const { identidadBaseAutomatica } = await import('../../config/aprovisionarBaseEmpresa');
+    const baseA = identidadBaseAutomatica(empresaA.id);
+    automaticas.push(baseA);
+    assert.equal((await admin.query('SELECT 1 FROM pg_database WHERE datname=$1', [baseA.base])).rowCount, 0);
+    const passwordCifrado = clavePrueba();
+    const respaldoInterrupcion = await conContextoEmpresa(empresaA.id, original.actor, () =>
+      backupEmpresaService.generarBackupZip(empresaA.id, 'MANUAL', original.actor, passwordCifrado));
+    assert(respaldoInterrupcion.archivoZipBuffer);
+    const { archivosEmpresaService } = await import('../../storage/archivosEmpresa');
+    const nombreAdjunto = 'evidencia-de-volumen.bin';
+    const datoGrande = randomBytes(32 * 1024 * 1024);
+    const huellaAdjunto = createHash('sha256').update(datoGrande).digest('hex');
+    archivosEmpresaService.guardarArchivo(empresaA.id, 'adjuntos', nombreAdjunto, datoGrande);
     const fotoA = await leerEmpresa(api, empresaA.id, empresaA.credencial);
     const fotoB = await leerEmpresa(api, empresaB.id, empresaB.credencial);
     assert.equal(fotoA.base, origen.nombre);
@@ -302,20 +331,28 @@ async function ejecutar() {
     assert(fotoA.diario.totalDebe > 0 && fotoA.diario.asientos.length >= 4);
     assert.deepEqual(fotoA.cartera, { porPagar: [[0,'CANCELADO']], porCobrar: [[176,'PARCIAL']], bancos: [['B-000',942]] });
     assert.deepEqual(fotoA.datos, { mes_cerrado: 'CERRADO', activos: 1, kardex: '100.00', honorarios: '140.00', planilla: '1305.00' });
-    const passwordCifrado = clavePrueba();
     const respaldo = await conContextoEmpresa(empresaA.id, original.actor, () =>
       backupEmpresaService.generarBackupZip(empresaA.id, 'MANUAL', original.actor, passwordCifrado));
     assert(respaldo.archivoZipBuffer);
     const archivo = respaldo.archivoZipBuffer;
+    assert(archivo.length > 30 * 1024 * 1024, 'Debe superar tanto el antiguo límite del cliente como el límite JSON');
     const respaldoB = await conContextoEmpresa(empresaB.id, original.actor, () =>
       backupEmpresaService.generarBackupZip(empresaB.id, 'MANUAL', original.actor, passwordCifrado));
     assert(respaldoB.archivoZipBuffer);
     const manifiesto = backupEmpresaService.verificarIntegridadBackup(archivo, passwordCifrado).manifest;
     assert(manifiesto.archivos['tablas/auditoria_log.ndjson'].lineas > 0, 'La restauración debe preservar evidencia de una cadena real');
     assert(!manifestIncluyeControl(manifiesto.archivos));
+    const rutaCopias = `/empresas/${empresaA.id}/backups`;
+    const verificadoGrande = await api(`${rutaCopias}/verificar`, empresaA.credencial, formularioRespaldo(archivo, { passwordCifrado }));
+    assert(verificadoGrande.valida);
+    const reemplazado = await api(`${rutaCopias}/restaurar`, empresaA.credencial,
+      formularioRespaldo(archivo, { confirmacionRuc: empresaA.ruc, passwordCifrado }));
+    assert(reemplazado.exito);
+    assert.deepEqual(datosEmpresa(await leerEmpresa(api, empresaA.id, empresaA.credencial)), datosEmpresa(fotoA));
     console.log('Origen verificado: dos empresas, compras y ventas contabilizadas, cartera, planilla, período y archivos.');
 
     const { migrarEmpresaABase, recuperarTrasladosEmpresas, restaurarEmpresaNueva } = await import('../../services/trasladoEmpresaService');
+    process.env.EMPRESA_DATABASE_PROVISION_URL = urlTecnica.toString();
     const { BLOQUEO_MANTENIMIENTO_EMPRESAS } = await import('../../config/almacenamientoEmpresas');
     const servicioActivo = await db.getControlClient();
     try {
@@ -333,21 +370,42 @@ async function ejecutar() {
     await closeDatabase();
     await initializeDatabase();
     const [trasladoA, trasladoB] = await Promise.all([leerEmpresa(api, empresaA.id, empresaA.credencial), leerEmpresa(api, empresaB.id, empresaB.credencial)]);
-    assert.equal(trasladoA.base, baseA.nombre);
+    assert.equal(trasladoA.base, baseA.base);
     assert.equal(trasladoB.base, baseB.nombre);
+    const { rows: [privilegios] } = await admin.query(`SELECT rolcreatedb, rolcreaterole, rolbypassrls, rolsuper,
+      has_database_privilege(rolname,$2,'CONNECT') AS acceso_control, has_database_privilege(rolname,$3,'CONNECT') AS acceso_empresa_b
+      FROM pg_roles WHERE rolname=$1`, [baseA.rol, origen.nombre, baseB.nombre]);
+    assert.deepEqual(privilegios, { rolcreatedb: false, rolcreaterole: false, rolbypassrls: false, rolsuper: false,
+      acceso_control: false, acceso_empresa_b: false });
     assert.deepEqual(datosEmpresa(trasladoA), datosEmpresa(fotoA));
     assert.deepEqual(datosEmpresa(trasladoB), datosEmpresa(fotoB));
     await conContextoEmpresa(empresaA.id, original.actor, async () => {
-      assert.equal((await db.query('SELECT current_database() AS base')).rows[0].base, baseA.nombre);
+      assert.equal((await db.query('SELECT current_database() AS base')).rows[0].base, baseA.base);
       assert.equal((await db.query('SELECT 1 FROM asientos WHERE empresa_id=$1', [empresaB.id])).rowCount, 0);
       assert.equal((await db.queryControl('SELECT current_database() AS base')).rows[0].base, origen.nombre);
       await assert.rejects(db.getClient(empresaB.id), /CONTEXTO_EMPRESA_INCOMPATIBLE/);
     });
     await assert.rejects(restaurarEmpresaNueva({ archivo, confirmacionRuc: empresaA.ruc, usuarioId: original.actor, alias: aliasNueva, passwordCifrado }),
       /EMPRESA_RUC_YA_EXISTE/);
-    await comprobarRechazoConexionCruzada(url(baseA), baseB.nombre);
-    verificarReinicio({ empresa: empresaA.id, token: empresaA.credencial, base: baseA.nombre, datos: datosEmpresa(fotoA) });
+    await comprobarRechazoConexionCruzada(url(baseB), baseA.base);
+    verificarReinicio({ empresa: empresaA.id, token: empresaA.credencial, base: baseA.base, datos: datosEmpresa(fotoA) });
     console.log('Migración verificada: bases separadas, permisos de conexión y datos de origen conservados.');
+
+    const nuevaDesdeAlta = await api('/empresas', original.token, {
+      codigoEmpresa: 'DEMO-ALTA-AUTO', ruc: rucs[2], razonSocial: 'Empresa nueva en base automática',
+      regimenTributario: 'MYPE_TRIBUTARIO', domicilioFiscal: 'Av. Demo 100, Lima', metodoInventario: 'PERMANENTE', ejercicio: 2026,
+    }, 201);
+    const destinoAlta = identidadBaseAutomatica(nuevaDesdeAlta.id);
+    automaticas.push(destinoAlta);
+    await api('/auth/seleccionar-empresa', original.token, { empresaId: nuevaDesdeAlta.id });
+    await conContextoEmpresa(nuevaDesdeAlta.id, original.actor, async () => {
+      const { rows: [resultado] } = await db.query(`SELECT current_database() AS base,
+        (SELECT count(*)::int FROM periodos) AS periodos, (SELECT count(*)::int FROM plan_cuentas) AS cuentas`);
+      assert.equal(resultado.base, destinoAlta.base);
+      assert.equal(resultado.periodos, 14);
+      assert(resultado.cuentas > 1000);
+    });
+    console.log('Alta empresarial aprovisionó su base y dejó disponibles el ejercicio y el plan contable.');
 
     const { ejecutarRespaldosProgramados, leerProgramacionRespaldo, programarRespaldo } = await import('../../services/respaldoProgramadoService');
     const claveProgramada = clavePrueba();
@@ -380,11 +438,12 @@ async function ejecutar() {
     const nuevoEstudio = await iniciarEstudio(api, 'Estudio receptor demo', 'responsable-receptor');
     assert.notEqual(nuevoEstudio.actor, original.actor);
     const datosRestore = { archivo, confirmacionRuc: empresaA.ruc, usuarioId: nuevoEstudio.actor, alias: aliasNueva, passwordCifrado };
-    const cuerpoRestauracion = { archivoBase64: archivo.toString('base64'), confirmacionRuc: empresaA.ruc, alias: aliasNueva, passwordCifrado };
-    const previa = await api('/respaldos/empresa-nueva/vista-previa', nuevoEstudio.token, cuerpoRestauracion);
+    const camposRestauracion = { confirmacionRuc: empresaA.ruc, alias: 'AUTOMATICA', passwordCifrado };
+    const previa = await api('/respaldos/empresa-nueva/vista-previa', nuevoEstudio.token, formularioRespaldo(archivo, { passwordCifrado }));
     assert.equal(previa.ruc, empresaA.ruc);
     assert.equal(previa.conflictoRuc, false);
     assert(previa.bases.includes(aliasNueva));
+    assert(previa.bases.includes('AUTOMATICA'));
     assert.equal(previa.tablas['tablas/asientos.ndjson'], manifiesto.archivos['tablas/asientos.ndjson'].lineas);
     assert.equal((await db.queryControl('SELECT id FROM empresas')).rowCount, 0);
     assert.equal((await db.withUsuarioTransaction(nuevoEstudio.actor, client =>
@@ -399,10 +458,9 @@ async function ejecutar() {
     const candidato = new Pool({ connectionString: url(baseNueva) });
     try { assert.equal((await candidato.query('SELECT id FROM empresas')).rowCount, 0); } finally { await candidato.end(); }
 
-    const interrumpida = ejecutarProceso('--interrumpir', { ...datosRestore, archivo: archivo.toString('base64') });
+    const interrumpida = ejecutarProceso('--interrumpir', { ...datosRestore, archivo: respaldoInterrupcion.archivoZipBuffer.toString('base64') });
     assert.ifError(interrumpida.error);
     assert.equal(interrumpida.status, 68, interrumpida.stderr || interrumpida.stdout);
-    const { archivosEmpresaService } = await import('../../storage/archivosEmpresa');
     const pendientes = archivosEmpresaService.restauracionesPendientes();
     assert.equal(pendientes.length, 1);
     assert.equal((await db.queryControl("SELECT id FROM empresas WHERE is_active")).rowCount, 0);
@@ -447,8 +505,10 @@ async function ejecutar() {
     await lector.comprobar({ empresa: reserva.id, usuario: nuevoEstudio.actor, base: baseInterrumpida.nombre });
     lector = undefined;
 
-    const restaurada = await api('/respaldos/empresa-nueva', nuevoEstudio.token, cuerpoRestauracion, 201);
+    const restaurada = await api('/respaldos/empresa-nueva', nuevoEstudio.token, formularioRespaldo(archivo, camposRestauracion), 201);
     assert.notEqual(restaurada.empresaId, empresaA.id);
+    const destinoAutomatico = identidadBaseAutomatica(restaurada.empresaId);
+    automaticas.push(destinoAutomatico);
     assert(restaurada.registrosRestaurados > 0);
     await closeDatabase();
     await initializeDatabase();
@@ -462,9 +522,10 @@ async function ejecutar() {
     const nuevoToken = (await api('/auth/seleccionar-empresa', nuevoEstudio.token, { empresaId: restaurada.empresaId })).accessToken;
     await api(`/e/${empresaA.id}/verificar-acceso`, nuevoToken, undefined, 403);
     const fotoNueva = await leerEmpresa(api, restaurada.empresaId, nuevoToken);
-    assert.equal(fotoNueva.base, baseNueva.nombre);
+    assert.equal(fotoNueva.base, destinoAutomatico.base);
     assert.deepEqual(datosEmpresa(fotoNueva), datosEmpresa(fotoA));
     const archivosNuevos = archivosEmpresaService.listarArchivosExportables(restaurada.empresaId);
+    assert.equal(archivosNuevos.find(item => item.nombre === nombreAdjunto)?.hashSha256, huellaAdjunto);
     const evidencia = archivosNuevos.find(item => item.carpeta === 'adjuntos' && /^auditoria-origen-[a-f0-9]{64}\.ndjson$/.test(item.nombre));
     assert(evidencia, 'La cadena de auditoría original debe quedar preservada como archivo');
     const cadena = evidencia.buffer.toString('utf8').split('\n').map(linea => JSON.parse(linea))
@@ -485,7 +546,7 @@ async function ejecutar() {
       }
     }
     await assert.rejects(restaurarEmpresaNueva(datosRestore), /EMPRESA_RUC_YA_EXISTE/);
-    verificarReinicio({ empresa: restaurada.empresaId, token: nuevoToken, base: baseNueva.nombre, datos: datosEmpresa(fotoA) });
+    verificarReinicio({ empresa: restaurada.empresaId, token: nuevoToken, base: destinoAutomatico.base, datos: datosEmpresa(fotoA) });
 
     await closeDatabase();
     process.env.DATABASE_URL = url(origen);
@@ -495,16 +556,23 @@ async function ejecutar() {
     await closeDatabase();
     await admin.query(`GRANT CONNECT ON DATABASE ${baseB.nombre} TO ${baseA.rol}`);
     await assert.rejects(initializeDatabase(), /PERMISOS_DE_BASE_INCOMPATIBLES/);
+    console.log(`Respaldo binario de ${archivo.length} bytes restaurado con huella del adjunto idéntica.`);
     console.log(`Fase B2 en PostgreSQL real: 2 empresas trasladadas, ${restaurada.registrosRestaurados} registros restaurados en una empresa nueva, cartera, Diario, balance y archivos verificados tras reinicio.`);
   } finally {
     lector?.proceso.kill();
     await servidor?.cerrar();
     await closeDatabase();
     try {
-      for (const base of creadas.reverse()) {
-        await admin.query(`DROP DATABASE IF EXISTS ${base.nombre} WITH (FORCE)`);
-        await admin.query(`DROP ROLE IF EXISTS ${base.rol}`);
+      for (const { base } of automaticas) {
+        await admin.query(`DROP DATABASE IF EXISTS ${base} WITH (FORCE)`);
       }
+      for (const base of creadas) {
+        await admin.query(`DROP DATABASE IF EXISTS ${base.nombre} WITH (FORCE)`);
+      }
+      for (const { rol } of [...automaticas, ...creadas]) {
+        await admin.query(`DROP ROLE IF EXISTS ${rol}`);
+      }
+      await admin.query(`DROP ROLE IF EXISTS ${rolTecnico}`);
     } finally {
       await admin.end();
       assert(resolve(trabajo).startsWith(resolve(tmpdir()) + sep));

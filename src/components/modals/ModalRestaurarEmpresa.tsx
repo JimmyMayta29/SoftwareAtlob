@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { apiClient } from '../../api/client';
 import { VentanaModal } from '../ui/VentanaModal';
+import { LIMITE_ARCHIVO_RESPALDO } from '../../../server/storage/limiteCargaRespaldo';
 
 interface VistaPrevia {
   ruc: string;
@@ -12,42 +13,26 @@ interface VistaPrevia {
   bases: string[];
 }
 
-interface RespaldoRevisado {
-  archivoBase64: string;
-  vista: VistaPrevia;
-}
-
 const ruta = '/respaldos/empresa-nueva';
-const limiteArchivo = 22 * 1024 * 1024; // El Base64 y los demás campos deben caber en el límite HTTP de 30 MiB.
 const campo = 'w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm text-[#1D1D1F] disabled:opacity-60';
-
-function leerArchivo(archivo: File): Promise<string> {
-  return new Promise((resolver, rechazar) => {
-    const lector = new FileReader();
-    lector.onerror = () => rechazar(new Error('No se pudo leer el respaldo.'));
-    lector.onload = () => resolver(String(lector.result).split(',')[1]);
-    lector.readAsDataURL(archivo);
-  });
-}
 
 export function ModalRestaurarEmpresa({ onClose, onRestaurada }: { onClose: () => void; onRestaurada: () => void }) {
   const formulario = useId();
   const [archivo, setArchivo] = useState<File>();
   const [clave, setClave] = useState('');
-  const [revisado, setRevisado] = useState<RespaldoRevisado>();
+  const [vista, setVista] = useState<VistaPrevia>();
   const [alias, setAlias] = useState('');
   const [confirmacionRuc, setConfirmacionRuc] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
 
-  const vista = revisado?.vista;
   const cantidadRegistros = Object.entries(vista?.tablas ?? {}).reduce((total, [nombre, cantidad]) =>
     nombre.endsWith('.ndjson') ? total + cantidad : total, 0);
   const puedeRestaurar = Boolean(vista && !vista.conflictoRuc && vista.bases.includes(alias) && confirmacionRuc === vista.ruc);
   const cerrar = () => { if (!ocupado) onClose(); };
 
   function reiniciarRevision() {
-    setRevisado(undefined);
+    setVista(undefined);
     setAlias('');
     setConfirmacionRuc('');
     setError('');
@@ -59,15 +44,18 @@ export function ModalRestaurarEmpresa({ onClose, onRestaurada }: { onClose: () =
     setError('');
     setOcupado(true);
     try {
-      const passwordCifrado = clave || undefined;
-      if (revisado) {
-        await apiClient.post(ruta, { archivoBase64: revisado.archivoBase64, passwordCifrado, confirmacionRuc, alias });
+      const datos = new FormData();
+      datos.set('archivo', archivo);
+      if (clave) datos.set('passwordCifrado', clave);
+      if (vista) {
+        datos.set('confirmacionRuc', confirmacionRuc);
+        datos.set('alias', alias);
+        await apiClient.postForm(ruta, datos);
         onRestaurada();
       } else {
-        const archivoBase64 = await leerArchivo(archivo);
-        const { data } = await apiClient.post<unknown, { data: VistaPrevia }>(`${ruta}/vista-previa`, { archivoBase64, passwordCifrado });
-        setRevisado({ archivoBase64, vista: data });
-        setAlias(data.bases.length === 1 ? data.bases[0] : '');
+        const { data } = await apiClient.postForm<unknown, { data: VistaPrevia }>(`${ruta}/vista-previa`, datos);
+        setVista(data);
+        setAlias(data.bases.includes('AUTOMATICA') ? 'AUTOMATICA' : data.bases.length === 1 ? data.bases[0] : '');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ocurrió un error al procesar el respaldo.');
@@ -92,10 +80,10 @@ export function ModalRestaurarEmpresa({ onClose, onRestaurada }: { onClose: () =
           <input type="file" accept=".zip" autoFocus disabled={ocupado} className={campo} onChange={evento => {
             const elegido = evento.currentTarget.files?.[0];
             reiniciarRevision();
-            if (elegido && elegido.size > limiteArchivo) {
+            if (elegido && (!elegido.size || elegido.size > LIMITE_ARCHIVO_RESPALDO)) {
               evento.currentTarget.value = '';
               setArchivo(undefined);
-              setError('El archivo excede el límite de carga de 22 MiB.');
+              setError(elegido.size ? 'El respaldo supera el límite de 257 MiB.' : 'El archivo de respaldo está vacío.');
             } else {
               setArchivo(elegido);
             }
@@ -103,7 +91,7 @@ export function ModalRestaurarEmpresa({ onClose, onRestaurada }: { onClose: () =
         </label>
         <label className="block space-y-1 font-medium">
           <span>Contraseña del respaldo, si corresponde</span>
-          <input type="password" autoComplete="off" value={clave} disabled={ocupado} className={campo} onChange={evento => {
+          <input type="password" autoComplete="off" maxLength={256} value={clave} disabled={ocupado} className={campo} onChange={evento => {
             setClave(evento.target.value);
             reiniciarRevision();
           }} />
@@ -126,14 +114,14 @@ export function ModalRestaurarEmpresa({ onClose, onRestaurada }: { onClose: () =
             {vista.conflictoRuc ? (
               <p role="status" className="text-amber-800">Ya existe una empresa con este RUC en el estudio.</p>
             ) : vista.bases.length === 0 ? (
-              <p role="status" className="text-amber-800">Configure una base de destino vacía en la instalación.</p>
+              <p role="status" className="text-amber-800">Configure el aprovisionamiento automático o un destino disponible en la instalación.</p>
             ) : (
               <>
                 <label className="block space-y-1 font-medium">
                   <span>Base de destino</span>
                   <select value={alias} disabled={ocupado} className={campo} onChange={evento => setAlias(evento.target.value)}>
                     <option value="">Seleccione una base</option>
-                    {vista.bases.map(base => <option key={base} value={base}>{base.replace(/^EMPRESA_DATABASE_URL_/, '')}</option>)}
+                    {vista.bases.map(base => <option key={base} value={base}>{base === 'AUTOMATICA' ? 'Crear base automáticamente' : base.replace(/^EMPRESA_DATABASE_URL_/, '')}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 font-medium">

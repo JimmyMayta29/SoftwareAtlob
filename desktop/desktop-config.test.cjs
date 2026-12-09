@@ -8,6 +8,7 @@ const { test } = require('node:test');
 const {
   construirUrl,
   entornoServidor,
+  esCargaRespaldo,
   esperaSolicitudBackend,
   guardarConfiguracion,
   leerConfiguracion,
@@ -24,6 +25,18 @@ test('permite completar descargas laborales sin cambiar la espera de otras opera
   for(const tipo of ['TREGISTRO','HONORARIOS']) assert.equal(esperaSolicitudBackend('POST',`/api/empresas/${empresa}/laboral-sunat/${tipo}/sincronizar`),180000);
   assert.equal(esperaSolicitudBackend('GET',`/api/empresas/${empresa}/laboral-sunat/TREGISTRO`),20000);
   assert.equal(esperaSolicitudBackend('POST',`/api/empresas/${empresa}/compras`),20000);
+});
+
+test('reenvía respaldos binarios por flujo y respeta el tiempo de restauración', () => {
+  const ruta = '/api/respaldos/empresa-nueva/vista-previa';
+  assert.equal(esCargaRespaldo('POST', ruta, 'multipart/form-data; boundary=prueba'), true);
+  assert.equal(esCargaRespaldo('POST', '/api/respaldos/empresa-nueva', 'multipart/form-data; boundary=prueba'), true);
+  assert.equal(esCargaRespaldo('POST', ruta, 'application/json'), false);
+  assert.equal(esCargaRespaldo('POST', '/api/otro', 'multipart/form-data; boundary=prueba'), false);
+  assert.equal(esCargaRespaldo('GET', ruta, 'multipart/form-data; boundary=prueba'), false);
+  assert.equal(esperaSolicitudBackend('POST', ruta), 300000);
+  assert.deepEqual(entornoServidor({ EMPRESA_DATABASE_PROVISION_URL: 'valor-solo-servidor', DATABASE_URL: 'ignorar' }),
+    { EMPRESA_DATABASE_PROVISION_URL: 'valor-solo-servidor' });
 });
 
 test('transmite rutas de navegadores sin heredar secretos del entorno',()=>{

@@ -26,6 +26,7 @@ const suites: SuitePrueba[] = [
   { name: 'Boleta R08: vista previa y conceptos compartidos con PDF', path: 'src/components/planillas/BoletaPagoR08.test.tsx' },
   { name: 'Sesión del cliente y renovación concurrente', path: 'src/api/session.test.ts' },
   { name: 'Contexto SQL de empresa y usuario', path: 'server/config/database.test.ts' },
+  { name: 'Identidad y aislamiento de destinos PostgreSQL automáticos', path: 'server/config/aprovisionarBaseEmpresa.test.ts' },
   { name: 'Construcción civil y revisión de planilla', path: 'server/services/construccionCivil.test.ts' },
   { name: 'Autorización HTTP por empresa y rol', path: 'server/tests/run_tests_acceso.ts' },
   { name: 'Configuración inicial y sesión administrativa', path: 'server/tests/verificar_auth_setup.ts' },

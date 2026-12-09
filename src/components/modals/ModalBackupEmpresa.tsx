@@ -1,11 +1,12 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Download, FileCheck, RotateCcw } from 'lucide-react';
+import { Archive, Download, FileCheck, RotateCcw, Upload } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../api/client';
 import { BannerPersistenciaTemporal } from '../common/BannerPersistenciaTemporal';
 import { VentanaModal } from '../ui/VentanaModal';
+import { LIMITE_ARCHIVO_RESPALDO } from '../../../server/storage/limiteCargaRespaldo';
 
 export const TEXTOS_RESPALDO_PARCIAL = {
   titulo: 'Respaldo lógico PARCIAL (no reemplaza respaldo físico PostgreSQL)',
@@ -36,7 +37,7 @@ interface HorarioRespaldo {
   ultimoResultado: 'COMPLETADO' | 'ERROR' | null;
 }
 
-type AccionRespaldo = { tipo: 'generar' } | { tipo: 'verificar' | 'restaurar' | 'descargar'; respaldo: Respaldo };
+type AccionRespaldo = { tipo: 'generar' | 'restaurar-archivo' } | { tipo: 'verificar' | 'restaurar' | 'descargar'; respaldo: Respaldo };
 type Respuesta<T> = { data: T };
 
 const claseCampo = 'w-full rounded-md border border-black/10 bg-white px-3 py-2 text-sm';
@@ -126,17 +127,21 @@ function AccionModal({ accion, ruta, ruc, claveProgramada, onClose, onCambio }: 
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const respaldo = 'respaldo' in accion ? accion.respaldo : undefined;
+  const [archivo, setArchivo] = useState<File>();
+  const desdeArchivo = accion.tipo === 'restaurar-archivo';
+  const restaura = accion.tipo === 'restaurar' || desdeArchivo;
   const esParcial = respaldo ? parcial(respaldo) : false;
-  const necesitaClavePrevia = accion.tipo === 'restaurar' && !esParcial && !claveProgramada;
+  const necesitaClavePrevia = restaura && !esParcial && !claveProgramada && !clave.trim();
   const acciones = {
     generar: { titulo: 'Generar respaldo', boton: 'Generar' },
     verificar: { titulo: 'Verificar respaldo', boton: 'Verificar' },
     restaurar: { titulo: esParcial ? '¿Confirmar Restauración de Copia de Seguridad Parcial?' : 'Reemplazar datos de la empresa', boton: 'Restaurar' },
+    'restaurar-archivo': { titulo: 'Restaurar respaldo de la empresa', boton: 'Restaurar' },
     descargar: { titulo: 'Confirmar exportación de respaldo parcial', boton: 'Descargar' },
   };
   const disponible = accion.tipo === 'generar' ? Boolean(clave.trim())
     : accion.tipo === 'descargar' ? aceptoAlcanceExportar
-    : accion.tipo === 'restaurar' ? rucConfirmacion.trim() === ruc && (!esParcial || aceptoAlcanceRestaurar) && (!necesitaClavePrevia || Boolean(clavePrevia.trim()))
+    : restaura ? (!desdeArchivo || Boolean(archivo?.size)) && rucConfirmacion.trim() === ruc && (!esParcial || aceptoAlcanceRestaurar) && (!necesitaClavePrevia || Boolean(clavePrevia.trim()))
     : true;
   const cerrar = () => { if (!ocupado) onClose(); };
 
@@ -158,10 +163,17 @@ function AccionModal({ accion, ruta, ruc, claveProgramada, onClose, onCambio }: 
       } else if (accion.tipo === 'descargar') {
         await descargar(ruta, accion.respaldo);
       } else {
-        await apiClient.post(`${ruta}/restaurar`, {
-          backupId: accion.respaldo.id, confirmacionRuc: rucConfirmacion.trim(), passwordCifrado,
+        const datos = { confirmacionRuc: rucConfirmacion.trim(), passwordCifrado,
           passwordRespaldoPrevio: clavePrevia || undefined,
-        });
+        };
+        if (desdeArchivo && archivo) {
+          const adjunto = new FormData();
+          adjunto.set('archivo', archivo);
+          for (const [campo, valor] of Object.entries(datos)) if (valor) adjunto.set(campo, valor);
+          await apiClient.postForm(`${ruta}/restaurar`, adjunto);
+        } else if (respaldo) {
+          await apiClient.post(`${ruta}/restaurar`, { ...datos, backupId: respaldo.id });
+        }
         success('Respaldo restaurado.');
         window.location.reload();
       }
@@ -182,6 +194,21 @@ function AccionModal({ accion, ruta, ruc, claveProgramada, onClose, onCambio }: 
     )}>
       <form id={formulario} onSubmit={enviar} className="space-y-3" aria-busy={ocupado}>
         {respaldo && <p className="break-all text-xs text-[#52525B]">{nombre(respaldo)}</p>}
+        {desdeArchivo && <label className="block space-y-1">
+          <span>Archivo de respaldo ZIP</span>
+          <input type="file" accept=".zip" disabled={ocupado} className={claseCampo}
+            onChange={evento => {
+              const elegido = evento.currentTarget.files?.[0];
+              if (elegido && (!elegido.size || elegido.size > LIMITE_ARCHIVO_RESPALDO)) {
+                evento.currentTarget.value = '';
+                setArchivo(undefined);
+                setError(elegido.size ? 'El respaldo supera el límite de 257 MiB.' : 'El archivo de respaldo está vacío.');
+              } else {
+                setArchivo(elegido);
+                setError('');
+              }
+            }} />
+        </label>}
         {esParcial && accion.tipo !== 'verificar' && (
           <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <p className="font-medium">{TEXTOS_RESPALDO_PARCIAL.titulo}</p>
@@ -200,11 +227,11 @@ function AccionModal({ accion, ruta, ruc, claveProgramada, onClose, onCambio }: 
             <input type="password" autoComplete="off" disabled={ocupado} value={clave} onChange={evento => setClave(evento.target.value)} className={claseCampo} />
           </label>
         )}
-        {accion.tipo === 'restaurar' && (
+        {restaura && (
           <>
             {!esParcial && <p>La restauración sustituye los datos actuales. Se guardará primero un respaldo de la empresa.</p>}
             {!esParcial && <label className="block space-y-1">
-              <span>Contraseña del respaldo previo{claveProgramada ? ' (opcional si usa la programada)' : ''}</span>
+              <span>Contraseña del respaldo previo{claveProgramada || clave ? ' (opcional)' : ''}</span>
               <input type="password" autoComplete="off" disabled={ocupado} value={clavePrevia} onChange={evento => setClavePrevia(evento.target.value)} className={claseCampo} />
             </label>}
             <label className="block space-y-1">
@@ -249,7 +276,10 @@ export function ModalBackupEmpresa({ isOpen, onClose }: { isOpen: boolean; onClo
     <VentanaModal isOpen titulo="Respaldo de empresa" subtitulo={empresaActiva?.razonSocial} ancho="xl" onClose={onClose}>
       {!empresaActiva ? <p>Seleccione una empresa para consultar sus respaldos.</p> : (
         <div className="space-y-3">
-          {puedeAdministrar && <div className="flex justify-end">
+          {puedeAdministrar && <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className={`${boton} inline-flex items-center gap-2`} onClick={() => setAccion({ tipo: 'restaurar-archivo' })}>
+              <Upload className="h-4 w-4" /> Restaurar archivo
+            </button>
             <button type="button" className={`${botonPrincipal} inline-flex items-center gap-2`} onClick={() => setAccion({ tipo: 'generar' })}>
               <Archive className="h-4 w-4" /> Generar respaldo
             </button>

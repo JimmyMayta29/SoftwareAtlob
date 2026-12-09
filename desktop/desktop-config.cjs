@@ -13,11 +13,19 @@ const hostsLocales = new Map([
 function entornoServidor(origen) {
   const permitidas = new Set(['systemroot','windir','systemdrive','path','temp','tmp','programfiles','programfiles(x86)','localappdata','userprofile','chrome_path','edge_path','browser_path']);
   return Object.fromEntries(Object.entries(origen).filter(([clave]) => permitidas.has(clave.toLowerCase()) ||
-    clave === 'EMPRESA_DATABASE_CONFIG' || /^EMPRESA_DATABASE_URL_[A-Z0-9_]+$/.test(clave)));
+    ['EMPRESA_DATABASE_CONFIG', 'EMPRESA_DATABASE_PROVISION_URL'].includes(clave) || /^EMPRESA_DATABASE_URL_[A-Z0-9_]+$/.test(clave)));
+}
+
+function esRutaCargaRespaldo(ruta) {
+  return /^\/api\/(?:respaldos\/empresa-nueva(?:\/vista-previa)?|empresas\/[0-9a-f-]{36}\/backups\/(?:verificar|restaurar))\/?(?:\?|$)/i.test(ruta);
+}
+
+function esCargaRespaldo(metodo, ruta, tipo) {
+  return metodo === 'POST' && esRutaCargaRespaldo(ruta) && /^multipart\/form-data(?:\s*;|$)/i.test(tipo || '');
 }
 
 function esperaSolicitudBackend(metodo, ruta) {
-  if (metodo === 'POST' && /^(?:\/api)?\/respaldos\/empresa-nueva(?:\/vista-previa)?(?:\?|$)/i.test(ruta)) return 180000;
+  if (metodo === 'POST' && esRutaCargaRespaldo(ruta)) return 300000;
   return metodo === 'POST' && /^\/api\/empresas\/[0-9a-f-]{36}\/laboral-sunat\/(TREGISTRO|HONORARIOS)\/sincronizar(?:\?|$)/i.test(ruta) ? 180000 : 20000;
 }
 
@@ -209,6 +217,7 @@ async function guardarConfiguracion(archivo, datos, proveedor) {
 }
 
 module.exports = {
+  esCargaRespaldo,
   esperaSolicitudBackend,
   entornoServidor,
   construirUrl,

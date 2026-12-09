@@ -16,14 +16,14 @@ import { VentanaModal } from '../ui/VentanaModal';
 
 interface MisEmpresasNivel1ViewProps {
   empresas: EmpresaCliente[];
-  onAddEmpresa: (nueva: EmpresaCliente) => void;
+  onRecargarEmpresas: () => Promise<EmpresaCliente[]>;
   onCrearEmpresa?: () => void;
   onAbrirUsuarios?: () => void;
 }
 
 export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
   empresas,
-  onAddEmpresa,
+  onRecargarEmpresas,
   onCrearEmpresa,
   onAbrirUsuarios
 }) => {
@@ -306,7 +306,10 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
       {isRestauracionOpen && <ModalRestaurarEmpresa onClose={() => setIsRestauracionOpen(false)} onRestaurada={() => {
         setIsRestauracionOpen(false);
         void queryClient.invalidateQueries({ queryKey: ['empresas'] });
-        success('Empresa restaurada.');
+        void onRecargarEmpresas().then(
+          () => success('Empresa restaurada.'),
+          () => toastError('Empresa restaurada. Recargue la aplicación para actualizar la lista.')
+        );
       }} />}
     </div>
   );

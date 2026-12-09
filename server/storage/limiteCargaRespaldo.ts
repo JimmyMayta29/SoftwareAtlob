@@ -1,0 +1,1 @@
+export const LIMITE_ARCHIVO_RESPALDO = 257 * 1024 * 1024;
