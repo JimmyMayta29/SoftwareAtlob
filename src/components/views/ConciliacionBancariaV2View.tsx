@@ -73,6 +73,7 @@ import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
 import { MenuAccionesDropdown } from '../ui/MenuAccionesDropdown';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
 import { VentanaModal } from '../ui/VentanaModal';
+import { BotonCuentasFinancieras } from '../tesoreria/BotonCuentasFinancieras';
 
 function esCeroExacto(valor: string | null | undefined): boolean {
   if (valor === null || valor === undefined || valor === '') return false;
@@ -90,17 +91,17 @@ function infoSemaforo(semaforo: SemaforoConciliacion, toleranciaMonto: string): 
   switch (semaforo) {
     case 'VERDE':
       return {
-        etiqueta: 'VERDE / CUADRADO (0.00)',
+        etiqueta: 'Cuadrado',
         clase: 'bg-emerald-500/[0.08] text-emerald-900 border-emerald-500/20',
       };
     case 'AMARILLO':
       return {
-        etiqueta: `AMARILLO / DENTRO TOLERANCIA (${toleranciaMonto})`,
+        etiqueta: `Dentro de tolerancia (${toleranciaMonto})`,
         clase: 'bg-amber-500/[0.10] text-amber-900 border-amber-500/20',
       };
     case 'ROJO':
       return {
-        etiqueta: 'ROJO / DESCUADRE',
+        etiqueta: 'Descuadrado',
         clase: 'bg-red-500/[0.08] text-red-900 border-red-500/20',
       };
     case 'SIN_EXTRACTO':
@@ -557,7 +558,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
   if (!empresaId) {
     return (
       <div className="p-4">
-        <AvisoBanner variante="info" className="rounded-lg border border-black/[0.06]">
+        <AvisoBanner variante="info" className="rounded-md border border-black/[0.06]">
           Seleccione una empresa activa para acceder a la Conciliación Bancaria V2.
         </AvisoBanner>
       </div>
@@ -727,6 +728,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           </div>
         }
         derecha={
+          <div className="flex flex-wrap items-center gap-2"><BotonCuentasFinancieras />
           <SelectorPeriodo
             periodo={periodo}
             onChange={setPeriodo}
@@ -734,11 +736,12 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             empresaRuc={empresaActiva?.ruc}
             empresaRazonSocial={empresaActiva?.razonSocial}
           />
+          </div>
         }
       />
 
       {/* Barra selectora de cuenta bancaria + estado compacto */}
-      <div className="mx-3 mb-2 px-3.5 py-2 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-lg">
+      <div className="mx-3 mb-2 px-3.5 py-2 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-md">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <label htmlFor="select-cuenta-v2" className="font-medium text-[#6E6E73] shrink-0">
             Cuenta bancaria:
@@ -814,7 +817,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             variante={ultimoResumenPle.validacionEstructura.esValido ? 'exito' : 'error'}
             role={ultimoResumenPle.validacionEstructura.esValido ? 'status' : 'alert'}
             titulo={`PLE 1.2 (Libro ${ultimoResumenPle.codigoLibro}): ${ultimoResumenPle.nombreArchivo}`}
-            className="rounded-lg border border-black/[0.06]"
+            className="rounded-md border border-black/[0.06]"
             accion={
               <button
                 type="button"
@@ -853,7 +856,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             variante="error"
             role="alert"
             titulo="Error del servidor"
-            className="rounded-lg border border-black/[0.06]"
+            className="rounded-md border border-black/[0.06]"
             accion={
               <button
                 type="button"
@@ -875,16 +878,13 @@ export const ConciliacionBancariaV2View: React.FC = () => {
 
       {/* Alerta bloqueante de vinculación obligatoria a cuenta real del plan_cuentas */}
       {cuentaSeleccionada && requiereVinculacion && (
-        <div className="mx-3 mb-2 bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden">
+        <div className="mx-3 mb-2 bg-[#FFFFFF] border border-black/[0.08] rounded-md overflow-hidden">
           <AvisoBanner
             variante="aviso"
             role="alert"
-            titulo={`Vinculación Contable Obligatoria Requerida (${cuentaSeleccionada.banco} · ${cuentaSeleccionada.numero})`}
+            titulo={`Vincular cuenta contable (${cuentaSeleccionada.banco} · ${cuentaSeleccionada.numero})`}
           >
-            Esta cuenta bancaria aún no está vinculada a una cuenta real del Plan de Cuentas (
-            <code className="font-mono">plan_cuentas</code>). Las acciones de conciliar,
-            desconciliar, matching automático y cerrar permanecerán deshabilitadas hasta
-            completar la vinculación.
+            Vincule una cuenta del plan contable para conciliar.
           </AvisoBanner>
 
           <div className="p-3.5 space-y-2.5 text-[12px]">
@@ -900,7 +900,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             <form onSubmit={handleVincularCuenta} className="flex flex-wrap items-end gap-2.5">
               <div className="flex-1 min-w-[260px]">
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
-                  Cuenta Contable Real (PCGE 104x / 10x) *
+                  Cuenta contable *
                 </label>
                 <select
                   required
@@ -928,7 +928,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
 
               <div className="w-56">
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
-                  CCI (Opcional, máx. 30 car.)
+                  CCI (opcional)
                 </label>
                 <input
                   type="text"
@@ -967,7 +967,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
       {resumen && (
         <div className="px-3 pb-2 bg-[#FFFFFF] space-y-2">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-[12px]">
-            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-lg">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-md">
               <div className="text-[11px] font-medium text-[#6E6E73]">Saldo Inicial Extracto</div>
               <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {resumen.saldoInicialExtracto !== null
@@ -976,7 +976,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-lg">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-md">
               <div className="text-[11px] font-medium text-[#6E6E73]">Saldo Final Extracto</div>
               <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {resumen.saldoFinalExtracto !== null
@@ -985,7 +985,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-lg">
+            <div className="p-3 bg-[#FFFFFF] border border-black/[0.08] rounded-md">
               <div className="text-[11px] font-medium text-[#6E6E73]">Saldo Libros (Tesorería)</div>
               <div className="font-mono font-semibold tabular-nums text-[#1D1D1F] mt-1">
                 {formatearMonedaExacta(resumen.saldoLibros, monedaCuenta)}
@@ -993,7 +993,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             </div>
 
             <div
-              className={`p-3 bg-[#FFFFFF] border rounded-lg ${
+              className={`p-3 bg-[#FFFFFF] border rounded-md ${
                 resumen.integridadMayor.alertaIntegridad
                   ? 'border-red-300 bg-red-500/[0.02]'
                   : 'border-black/[0.08]'
@@ -1030,7 +1030,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               )}
             </div>
 
-            <div className={`p-3 bg-[#FFFFFF] border rounded-lg ${
+            <div className={`p-3 bg-[#FFFFFF] border rounded-md ${
               resumen.semaforo === 'ROJO' ? 'border-red-300 bg-red-500/[0.02]' : 'border-black/[0.08]'
             }`}>
               <div className="text-[11px] font-medium text-[#6E6E73] flex items-center justify-between gap-1">

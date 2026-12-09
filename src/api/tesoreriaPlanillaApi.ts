@@ -211,6 +211,15 @@ export interface FlujoCajaApi {
   }>;
 }
 
+export interface ProyeccionCajaApi {
+  fecha: string;
+  moneda: 'PEN' | 'USD';
+  semanas: Array<{ desde: string; hasta: string; saldoInicial: number; cobros: number; pagos: number; saldoFinal: number }>;
+  sinVencimiento: { cobrar: number; pagar: number };
+  vencidoCobrar: number;
+  vencidoPagar: number;
+}
+
 function extractData<T>(res: any, fallback?: T): T {
   if (res && res.data !== undefined) return res.data;
   if (res !== undefined) return res;
@@ -453,6 +462,10 @@ export const tesoreriaPlanillaApi = {
   },
 
   // Flujo de Caja
+  async obtenerProyeccionCaja(empresaId: string, moneda: 'PEN' | 'USD'): Promise<ProyeccionCajaApi> {
+    const res = await apiClient.get<any>(`/empresas/${empresaId}/flujo-caja-proyectado`, { params: { moneda } });
+    return extractData<ProyeccionCajaApi>(res);
+  },
   async obtenerFlujoCaja(empresaId: string, desde?: string, hasta?: string): Promise<FlujoCajaApi> {
     const res = await apiClient.get<any>(`/empresas/${empresaId}/flujo-de-caja`, {
       params: { desde, hasta }

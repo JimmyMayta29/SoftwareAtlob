@@ -50,6 +50,9 @@ export async function probarPagosXml(empresaId: string, usuarioId: string, perio
   } finally { auditoriaRepository.registrar = registrarAuditoria; }
   assert.equal(falloPosterior, true, 'Se alcanzó el fallo después de escribir asiento, movimiento y aplicación');
   assert.deepEqual(await foto(), inicial, 'El fallo posterior revierte toda la operación');
+  await assert.rejects(tesoreriaService.registrarMovimiento(empresaId,{...entrada,moneda:'USD'},usuarioId),/MONEDA_CUENTA_INCOMPATIBLE/);
+  const { probarPanelesTesoreria } = await import('./test_pg_tesoreria_paneles');
+  await probarPanelesTesoreria(empresaId,usuarioId,periodoId,cuentaId);
   await db.query('DELETE FROM cuentas_financieras WHERE id=$1 AND empresa_id=$2', [cuentaId, empresaId]);
 
   const xml = Buffer.from(`<?xml version="1.0"?><Invoice xmlns:cbc="urn:cbc" xmlns:cac="urn:cac">

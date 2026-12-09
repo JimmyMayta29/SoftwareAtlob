@@ -331,7 +331,8 @@ export const tesoreriaPlanillaController = {
       const empresaId = req.params.id;
       const { rendicionId, periodoId } = req.body;
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
-      const result = await cajaChicaService.reponerFondo(empresaId, rendicionId, periodoId, userId);
+      const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().parse(req.body.fecha);
+      const result = await cajaChicaService.reponerFondo(empresaId, rendicionId, periodoId, userId, fecha);
       return successResponse(res, result, 'Fondo repuesto');
     } catch (err: any) {
       return errorResponse(res, err.message);
@@ -783,5 +784,11 @@ export const tesoreriaPlanillaController = {
     } catch (err: any) {
       return errorResponse(res, err.message);
     }
+  },
+  async obtenerProyeccionCaja(req: Request, res: Response) {
+    try {
+      const moneda = z.enum(['PEN','USD']).default('PEN').parse(req.query.moneda);
+      return successResponse(res, await tesoreriaService.obtenerProyeccionCaja(req.params.id, moneda));
+    } catch (err: any) { return errorResponse(res, err.message); }
   }
 };

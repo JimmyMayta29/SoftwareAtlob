@@ -14,6 +14,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Proyección de caja con saldos y vencimientos', path: 'server/services/tesoreriaProyeccion.test.ts' },
   { name: 'XML: validación y rechazo de fallos de persistencia', path: 'server/services/xmlImportService.test.ts' },
   { name: 'Tablas laborales y recibos pendientes de revisión', path: 'src/components/planillas/registrosLaborales.test.ts' },
   { name: 'Escritorio: entorno, configuración y espera de descargas', path: 'desktop/desktop-config.test.cjs' },

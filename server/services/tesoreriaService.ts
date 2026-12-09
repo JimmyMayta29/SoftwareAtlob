@@ -115,7 +115,57 @@ export const CUENTAS_FINANCIERAS_MEMORIA: CuentaFinancieraModel[] = [
 export const MOVIMIENTOS_TESORERIA_MEMORIA: MovimientoTesoreriaModel[] = [];
 export const TRANSFERENCIAS_MEMORIA: TransferenciaModel[] = [];
 
+export function calcularProyeccionCaja(fecha: string, disponible: string | number,
+  vencimientos: Array<{ tipo: 'CXC' | 'CXP'; fecha: string | null; importe: string | number }>) {
+  const inicio = Date.parse(fecha + 'T00:00:00Z');
+  const dia = 86400000;
+  const sinVencimiento = { cobrar: 0, pagar: 0 };
+  const semanas = Array.from({ length: 4 }, (_, i) => ({
+    desde: new Date(inicio + i * 7 * dia).toISOString().slice(0, 10),
+    hasta: new Date(inicio + (i * 7 + 6) * dia).toISOString().slice(0, 10),
+    saldoInicial: 0, cobros: 0, pagos: 0, saldoFinal: 0
+  }));
+  let vencidoCobrar = Money.create(0), vencidoPagar = Money.create(0);
+  for (const item of vencimientos) {
+    const campo = item.tipo === 'CXC' ? 'cobros' : 'pagos';
+    if (!item.fecha) {
+      const key = item.tipo === 'CXC' ? 'cobrar' : 'pagar';
+      sinVencimiento[key] = Money.toNumber(Money.add(sinVencimiento[key], item.importe));
+      continue;
+    }
+    const dias = Math.floor((Date.parse(item.fecha + 'T00:00:00Z') - inicio) / dia);
+    if (dias < 0) {
+      if (item.tipo === 'CXC') vencidoCobrar = Money.add(vencidoCobrar, item.importe);
+      else vencidoPagar = Money.add(vencidoPagar, item.importe);
+    }
+    const indice = Math.max(0, Math.floor(dias / 7));
+    if (indice < semanas.length) semanas[indice][campo] = Money.toNumber(Money.add(semanas[indice][campo], item.importe));
+  }
+  let saldo = Money.create(disponible);
+  for (const semana of semanas) {
+    semana.saldoInicial = Money.toNumber(saldo);
+    saldo = Money.sub(Money.add(saldo, semana.cobros), semana.pagos);
+    semana.saldoFinal = Money.toNumber(saldo);
+  }
+  return { fecha, semanas, sinVencimiento, vencidoCobrar: Money.toNumber(vencidoCobrar), vencidoPagar: Money.toNumber(vencidoPagar) };
+}
+
 export const tesoreriaService = {
+  async obtenerProyeccionCaja(empresaId: string, moneda: 'PEN' | 'USD') {
+    if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+    const { rows: [base] } = await db.query(`SELECT
+      (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date::text AS fecha,
+      COALESCE((SELECT SUM(saldo_actual) FROM cuentas_financieras
+        WHERE empresa_id=$1 AND moneda=$2 AND activa AND tipo IN ('CAJA','BANCO')),0)::text AS disponible,
+      COALESCE((SELECT jsonb_agg(v) FROM (
+        SELECT 'CXC' AS tipo, fecha_vencimiento::text AS fecha, SUM(saldo)::text AS importe
+          FROM cuentas_por_cobrar WHERE empresa_id=$1 AND moneda=$2 AND saldo>0 AND estado<>'CANCELADO' GROUP BY fecha_vencimiento
+        UNION ALL
+        SELECT 'CXP', fecha_vencimiento::text, SUM(saldo)::text
+          FROM cuentas_por_pagar WHERE empresa_id=$1 AND moneda=$2 AND saldo>0 AND estado<>'CANCELADO' GROUP BY fecha_vencimiento
+      ) v),'[]') AS vencimientos`, [empresaId, moneda]);
+    return { moneda, ...calcularProyeccionCaja(base.fecha, base.disponible, base.vencimientos) };
+  },
   // --------------------------------------------------------------------------
   // CUENTAS FINANCIERAS
   // --------------------------------------------------------------------------
@@ -129,50 +179,9 @@ export const tesoreriaService = {
         WHERE empresa_id = $1
         ORDER BY tipo, banco
       `, [empresaId]);
-      if (res.rows && res.rows.length > 0) {
-        return res.rows.map(r => ({
-          ...r,
-          saldoInicial: Number(r.saldoInicial || 0),
-          saldoActual: Number(r.saldoActual || 0)
-        }));
-      }
-
-      // Si no existen cuentas para la empresa en PostgreSQL, inicializar cuentas base oficiales
-      const cuentasBase = [
-        { tipo: 'CAJA' as const, banco: 'CAJA_CENTRAL', numero: '001', moneda: 'PEN' as const, cuentaContableCodigo: '1011', saldoInicial: 0 },
-        { tipo: 'BANCO' as const, banco: 'BCP', numero: '193-4819283-0-21', moneda: 'PEN' as const, cuentaContableCodigo: '1041', saldoInicial: 0 },
-        { tipo: 'BANCO' as const, banco: 'BBVA', numero: '0011-0182-0100049182', moneda: 'USD' as const, cuentaContableCodigo: '10412', saldoInicial: 0 },
-        { tipo: 'DETRACCIONES_BN' as const, banco: 'BANCO_DE_LA_NACION', numero: '00-068-192831', moneda: 'PEN' as const, cuentaContableCodigo: '1042', saldoInicial: 0 }
-      ];
-
-      for (const cb of cuentasBase) {
-        const id = randomUUID();
-        try {
-          await db.query(`
-            INSERT INTO cuentas_financieras (
-              id, empresa_id, tipo, banco, numero, moneda, cuenta_contable_codigo, saldo_inicial, saldo_actual, activa
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)
-            ON CONFLICT (empresa_id, banco, numero) DO NOTHING
-          `, [id, empresaId, cb.tipo, cb.banco, cb.numero, cb.moneda, cb.cuentaContableCodigo, cb.saldoInicial, cb.saldoInicial]);
-        } catch {}
-      }
-
-      const resAfter = await db.query<CuentaFinancieraModel>(`
-        SELECT id, empresa_id as "empresaId", tipo, banco, numero, moneda,
-               cuenta_contable_codigo as "cuentaContableCodigo",
-               saldo_inicial::numeric as "saldoInicial", saldo_actual::numeric as "saldoActual", activa
-        FROM cuentas_financieras
-        WHERE empresa_id = $1
-        ORDER BY tipo, banco
-      `, [empresaId]);
-      if (resAfter.rows && resAfter.rows.length > 0) {
-        return resAfter.rows.map(r => ({
-          ...r,
-          saldoInicial: Number(r.saldoInicial || 0),
-          saldoActual: Number(r.saldoActual || 0)
-        }));
-      }
+      return res.rows.map(r => ({ ...r, saldoInicial: Number(r.saldoInicial), saldoActual: Number(r.saldoActual) }));
     }
+    if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
     const cuentas = CUENTAS_FINANCIERAS_MEMORIA.filter(c => c.empresaId === empresaId);
     return cuentas || [];
   },
@@ -214,15 +223,19 @@ export const tesoreriaService = {
     };
 
     if (db.isPostgresConnected()) {
+      const cuentaContable = await db.query('SELECT id FROM plan_cuentas WHERE empresa_id=$1 AND codigo=$2', [empresaId,nueva.cuentaContableCodigo]);
+      if (!cuentaContable.rows.length || !nueva.cuentaContableCodigo.startsWith('10')) throw new Error('CUENTA_CONTABLE_NO_EXISTE: Seleccione una cuenta de efectivo del plan contable.');
       await db.query(`
         INSERT INTO cuentas_financieras (
-          id, empresa_id, tipo, banco, numero, moneda, cuenta_contable_codigo, saldo_inicial, saldo_actual, activa
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          id, empresa_id, tipo, banco, numero, moneda, cuenta_contable_codigo, saldo_inicial, saldo_actual, activa, cuenta_contable_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       `, [
         nueva.id, nueva.empresaId, nueva.tipo, nueva.banco, nueva.numero,
-        nueva.moneda, nueva.cuentaContableCodigo, nueva.saldoInicial, nueva.saldoActual, nueva.activa
+        nueva.moneda, nueva.cuentaContableCodigo, nueva.saldoInicial, nueva.saldoActual, nueva.activa, cuentaContable.rows[0].id
       ]);
+      return nueva;
     }
+    if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
     CUENTAS_FINANCIERAS_MEMORIA.push(nueva);
     return nueva;
   },
@@ -819,6 +832,7 @@ export const tesoreriaService = {
     }
 
     const moneda = datos.moneda || ctaRow.moneda || 'PEN';
+    if (ctaRow.moneda !== moneda) throw new Error('MONEDA_CUENTA_INCOMPATIBLE: La cuenta y el movimiento deben tener la misma moneda.');
     const tipoCambio = datos.tipoCambio && datos.tipoCambio > 0 ? datos.tipoCambio : 1.0;
     const importeTotal = Money.round(datos.importe);
     if (importeTotal.lessThanOrEqualTo(0)) {
@@ -859,6 +873,7 @@ export const tesoreriaService = {
           throw new Error(`DOCUMENTO_NO_ENCONTRADO: El documento por cobrar ${app.documentoId} no existe en la empresa.`);
         }
         const docRow = res.rows[0];
+        if (docRow.moneda !== moneda) throw new Error('MONEDA_DOCUMENTO_INCOMPATIBLE: El documento y el movimiento deben tener la misma moneda.');
         const saldoActualDoc = Money.create(docRow.saldo);
         if (docRow.estado === 'CANCELADO' || saldoActualDoc.lessThanOrEqualTo(0)) {
           throw new Error(`DOCUMENTO_YA_CANCELADO: El comprobante ${docRow.comprobante_id} ya se encuentra totalmente cancelado.`);
@@ -907,6 +922,7 @@ export const tesoreriaService = {
           throw new Error(`DOCUMENTO_NO_ENCONTRADO: El documento por pagar ${app.documentoId} no existe en la empresa.`);
         }
         const docRow = res.rows[0];
+        if (docRow.moneda !== moneda) throw new Error('MONEDA_DOCUMENTO_INCOMPATIBLE: El documento y el movimiento deben tener la misma moneda.');
         const saldoActualDoc = Money.create(docRow.saldo);
         if (docRow.estado === 'CANCELADO' || saldoActualDoc.lessThanOrEqualTo(0)) {
           throw new Error(`DOCUMENTO_YA_CANCELADO: El comprobante ${docRow.comprobante_id} ya se encuentra totalmente cancelado.`);

@@ -68,5 +68,6 @@ router.get('/empresas/:id/planillas/exportar-tregistro', tesoreriaPlanillaContro
 
 // Flujo de Caja
 router.get('/empresas/:id/flujo-de-caja', tesoreriaPlanillaController.obtenerFlujoCaja);
+router.get('/empresas/:id/flujo-caja-proyectado', tesoreriaPlanillaController.obtenerProyeccionCaja);
 
 export const tesoreriaPlanillaRoutes = router;

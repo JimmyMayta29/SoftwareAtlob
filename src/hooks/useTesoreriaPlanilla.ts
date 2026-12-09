@@ -25,8 +25,11 @@ export function useCrearCuentaFinanciera(empresaId: string) {
   return useMutation({
     mutationFn: (datos: any) => tesoreriaPlanillaApi.crearCuenta(empresaId, datos),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conciliacionV2', 'cuentas', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['conciliacionV2', 'cuentasContables', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['cuentasFinancieras', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['flujoCaja', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['flujoCajaProyectado', empresaId] });
     }
   });
 }
@@ -53,6 +56,7 @@ export function useRegistrarMovimientoTesoreria(empresaId: string) {
       queryClient.invalidateQueries({ queryKey: ['cuentasPorCobrar', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['cuentasPorPagar', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['flujoCaja', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['flujoCajaProyectado', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['detracciones', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['asientos', empresaId] });
     }
@@ -70,6 +74,7 @@ export function useAnularMovimientoTesoreria(empresaId: string) {
       queryClient.invalidateQueries({ queryKey: ['cuentasPorCobrar', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['cuentasPorPagar', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['flujoCaja', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['flujoCajaProyectado', empresaId] });
     }
   });
 }
@@ -83,6 +88,7 @@ export function useRegistrarTransferencia(empresaId: string) {
       queryClient.invalidateQueries({ queryKey: ['cuentasFinancieras', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['movimientosTesoreria', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['flujoCaja', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['flujoCajaProyectado', empresaId] });
     }
   });
 }

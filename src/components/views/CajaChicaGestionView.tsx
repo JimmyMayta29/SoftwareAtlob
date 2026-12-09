@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wallet, Plus, RefreshCw, RotateCcw } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -8,6 +8,9 @@ import { PestanasTexto } from '../ui/PestanasTexto';
 import { TablaDensa } from '../ui/TablaDensa';
 import { VentanaModal } from '../ui/VentanaModal';
 import { AvisoBanner } from '../ui/AvisoBanner';
+import { BotonCuentasFinancieras } from '../tesoreria/BotonCuentasFinancieras';
+import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
+import { obtenerRangoMesPeriodo } from '../../utils/periodoFecha';
 import { useToast } from '../../context/ToastContext';
 
 interface CajaChicaGestionViewProps {
@@ -36,6 +39,12 @@ interface RendicionItem {
 
 export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empresaId, periodo }) => {
   const { success, error } = useToast();
+  const { rolEnEmpresa, isPeriodoCerrado } = useEmpresaPeriodo();
+  const puedeEditar = rolEnEmpresa !== 'AUDITOR' && !isPeriodoCerrado;
+  const fechaPeriodo = /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? obtenerRangoMesPeriodo(periodo).fechaFin : new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});
+  const [reposicion, setReposicion] = useState<RendicionItem|null>(null);
+  const [fechaReposicion, setFechaReposicion] = useState(fechaPeriodo);
+  useEffect(() => { setModalApertura(false); setModalGasto(false); setReposicion(null); setFechaGasto(fechaPeriodo); },[empresaId,periodo]);
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<'fondos' | 'gastos' | 'reposicion'>('fondos');
@@ -45,32 +54,35 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
   // Form apertura
   const [nombreFondo, setNombreFondo] = useState('Caja Chica Administración');
   const [cuentaFinancieraId, setCuentaFinancieraId] = useState('');
-  const [montoFondo, setMontoFondo] = useState<number>(2000);
+  const [montoFondo, setMontoFondo] = useState<number>(0);
 
   // Form rendición / gasto
   const [cajaSeleccionadaId, setCajaSeleccionadaId] = useState('');
-  const [fechaGasto, setFechaGasto] = useState(new Date().toISOString().slice(0, 10));
+  const [fechaGasto, setFechaGasto] = useState(fechaPeriodo);
   const [montoGasto, setMontoGasto] = useState<number>(0);
   const [glosaGasto, setGlosaGasto] = useState('');
 
-  const { data: cuentas = [] } = useCuentasFinancieras(empresaId);
+  const cuentasQuery = useCuentasFinancieras(empresaId);
+  const cuentas = (cuentasQuery.data || []).filter(c => c.activa && c.moneda === 'PEN');
 
-  const { data: cajas = [], isLoading: loadingCajas, refetch: refetchCajas } = useQuery<CajaChicaItem[]>({
+  const { data: cajas = [], isLoading: loadingCajas, error: errorCajas, refetch: refetchCajas } = useQuery<CajaChicaItem[]>({
     queryKey: ['cajasChicas', empresaId],
     queryFn: async () => {
       const res: any = await apiClient.get(`/empresas/${empresaId}/caja-chica`);
       const data = res?.data ?? res ?? [];
-      return Array.isArray(data) ? data : [];
+      if (!Array.isArray(data)) throw new Error('No se pudieron leer los registros.');
+      return data;
     },
     enabled: Boolean(empresaId),
   });
 
-  const { data: rendiciones = [], isLoading: loadingRendiciones, refetch: refetchRendiciones } = useQuery<RendicionItem[]>({
+  const { data: rendiciones = [], isLoading: loadingRendiciones, error: errorRendiciones, refetch: refetchRendiciones } = useQuery<RendicionItem[]>({
     queryKey: ['rendicionesCajaChica', empresaId],
     queryFn: async () => {
       const res: any = await apiClient.get(`/empresas/${empresaId}/caja-chica/rendiciones`);
       const data = res?.data ?? res ?? [];
-      return Array.isArray(data) ? data : [];
+      if (!Array.isArray(data)) throw new Error('No se pudieron leer los registros.');
+      return data;
     },
     enabled: Boolean(empresaId),
   });
@@ -83,7 +95,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
         nombre: nombreFondo.trim(),
         cuentaFinancieraId: ctaId,
         montoFondo: Number(montoFondo),
-        periodoId: `per-${periodo}`,
+        periodoId: periodo,
       });
       return res?.data ?? res;
     },
@@ -97,7 +109,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
 
   const gastoMutation = useMutation({
     mutationFn: async () => {
-      const cajaId = cajaSeleccionadaId || cajas[0]?.id;
+      const cajaId = cajaSeleccionadaId || cajas.find(c => c.estado === 'ABIERTA')?.id;
       if (!cajaId) throw new Error('Primero aperture un fondo de caja chica.');
       const res: any = await apiClient.post(`/empresas/${empresaId}/caja-chica/${cajaId}/rendiciones`, {
         fecha: fechaGasto,
@@ -121,7 +133,8 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
     mutationFn: async (rendicionId: string) => {
       const res: any = await apiClient.post(`/empresas/${empresaId}/caja-chica/reponer`, {
         rendicionId,
-        periodoId: `per-${periodo}`,
+        periodoId: fechaReposicion.slice(0,7),
+        fecha: fechaReposicion,
       });
       return res?.data ?? res;
     },
@@ -129,32 +142,40 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
       queryClient.invalidateQueries({ queryKey: ['cajasChicas', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['rendicionesCajaChica', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['asientos', empresaId] });
-      success('Fondo fijo repuesto y asiento contable generado en el Libro Diario.');
+      setReposicion(null);
+      queryClient.invalidateQueries({queryKey:['cuentasFinancieras',empresaId]});
+      queryClient.invalidateQueries({queryKey:['movimientosTesoreria',empresaId]});
+      queryClient.invalidateQueries({queryKey:['flujoCajaProyectado',empresaId]});
+      success('Reposición registrada.');
     },
     onError: (err: any) => error(err?.message || 'Error reponiendo caja chica.'),
   });
 
   const pendientesReposicion = rendiciones.filter((r) => r.estado === 'PENDIENTE');
+  const fondoReposicion = cajas.find(c => c.id === reposicion?.cajaChicaId);
+  const cuentaReposicion = cuentasQuery.data?.find(c => c.id === fondoReposicion?.cuentaFinancieraId);
 
   return (
     <div className="space-y-4 bg-white text-[#1D1D1F] text-[12px]">
       <BarraHerramientasLocal
-        tituloModulo="Caja Chica (Fondo Fijo — Cuenta 1021)"
+        tituloModulo="Caja chica"
+        derecha={<BotonCuentasFinancieras />}
 
         acciones={[
           {
             id: 'apertura-cc',
-            label: 'Aperturar Fondo',
+            label: 'Registrar fondo',
             icono: Wallet,
             primario: tab === 'fondos',
+            disabled: !puedeEditar,
             onClick: () => setModalApertura(true),
           },
           {
             id: 'nuevo-gasto-cc',
-            label: 'Registrar Gasto / Rendición',
+            label: 'Registrar rendición',
             icono: Plus,
             primario: tab === 'gastos',
-            disabled: cajas.length === 0,
+            disabled: !puedeEditar || !cajas.some(c => c.estado === 'ABIERTA'),
             onClick: () => setModalGasto(true),
           },
           {
@@ -174,13 +195,14 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
         onChange={(id) => setTab(id as typeof tab)}
         className="px-0"
         items={[
-          { id: 'fondos', label: '1. Fondos / Apertura', contador: cajas.length },
-          { id: 'gastos', label: '2. Gastos y Rendiciones', contador: rendiciones.length },
-          { id: 'reposicion', label: '3. Reposición Contable', contador: pendientesReposicion.length },
+          { id: 'fondos', label: 'Fondos', contador: cajas.length },
+          { id: 'gastos', label: 'Rendiciones', contador: rendiciones.length },
+          { id: 'reposicion', label: 'Reposiciones', contador: pendientesReposicion.length },
         ]}
       />
 
-      {tab === 'fondos' &&
+      {(errorCajas || errorRendiciones) && <AvisoBanner variante="error">No se pudieron cargar los registros de caja chica. Pulse Actualizar.</AvisoBanner>}
+      {!errorCajas && tab === 'fondos' &&
         (loadingCajas ? (
           <div className="py-8 text-center text-[#6E6E73]">Cargando cajas chicas…</div>
         ) : cajas.length === 0 ? (
@@ -192,17 +214,17 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
             datos={cajas}
             rowKey={(c) => c.id}
             columnas={[
-              { key: 'nombre', header: 'Nombre del Fondo Fijo', render: (c) => <span className="font-medium">{c.nombre}</span> },
+              { key: 'nombre', header: 'Fondo', render: (c) => <span className="font-medium">{c.nombre}</span> },
               {
                 key: 'montoFondo',
-                header: 'Fondo Asignado (S/)',
+                header: 'Monto (S/)',
                 align: 'right',
                 numeric: true,
                 render: (c) => <span className="font-mono">{Number(c.montoFondo || 0).toFixed(2)}</span>,
               },
               {
                 key: 'saldoActual',
-                header: 'Saldo Disponible (S/)',
+                header: 'Saldo (S/)' ,
                 align: 'right',
                 numeric: true,
                 render: (c) => <span className="font-mono font-semibold">{Number(c.saldoActual || 0).toFixed(2)}</span>,
@@ -217,7 +239,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
           />
         ))}
 
-      {tab === 'gastos' &&
+      {!errorRendiciones && tab === 'gastos' &&
         (loadingRendiciones ? (
           <div className="py-8 text-center text-[#6E6E73]">Cargando rendiciones…</div>
         ) : rendiciones.length === 0 ? (
@@ -240,14 +262,14 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
                 key: 'estado',
                 header: 'Estado',
                 width: '120px',
-                render: (r) => <span className="text-[11px] font-medium text-[#6E6E73]">{r.estado}</span>,
+                render: (r) => <span className="text-[11px] font-medium text-[#6E6E73]">{r.estado === 'REPUERTA' ? 'REPUESTA' : r.estado}</span>,
               },
             ]}
           />
         ))}
 
-      {tab === 'reposicion' &&
-        (pendientesReposicion.length === 0 ? (
+      {!errorRendiciones && tab === 'reposicion' &&
+        (loadingRendiciones ? <p>Cargando…</p> : pendientesReposicion.length === 0 ? (
           <AvisoBanner variante="info">No hay rendiciones pendientes de reposición en este momento.</AvisoBanner>
         ) : (
           <TablaDensa
@@ -265,17 +287,17 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
               },
               {
                 key: 'acciones',
-                header: 'Contabilizar Reposición',
+                header: 'Acciones',
                 width: '180px',
                 align: 'center',
                 render: (r) => (
                   <button
                     type="button"
-                    disabled={reponerMutation.isPending}
-                    onClick={() => reponerMutation.mutate(r.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1D1D1F] text-white text-[11px] font-medium disabled:opacity-50 cursor-pointer"
+                    disabled={reponerMutation.isPending || !puedeEditar}
+                    onClick={() => { setReposicion(r); setFechaReposicion(fechaPeriodo); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1D1D1F] text-white text-[11px] font-medium disabled:opacity-50 cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3" /> Reponer y Contabilizar
+                    <RotateCcw className="w-3 h-3" /> Reponer
                   </button>
                 ),
               },
@@ -286,7 +308,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
       <VentanaModal
         isOpen={modalApertura}
         onClose={() => setModalApertura(false)}
-        titulo="Aperturar Fondo Fijo de Caja Chica"
+        titulo="Registrar fondo"
         ancho="sm"
       >
         <div className="space-y-3 text-[12px]">
@@ -296,7 +318,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
               type="text"
               value={nombreFondo}
               onChange={(e) => setNombreFondo(e.target.value)}
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg"
+              className="w-full px-3 py-2 border border-black/[0.10] rounded-md"
             />
           </div>
           <div>
@@ -304,7 +326,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
             <select
               value={cuentaFinancieraId || cuentas[0]?.id || ''}
               onChange={(e) => setCuentaFinancieraId(e.target.value)}
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white"
+              className="w-full px-3 py-2 border border-black/[0.10] rounded-md bg-white"
             >
               {cuentas.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -321,22 +343,22 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
               step="0.01"
               value={montoFondo}
               onChange={(e) => setMontoFondo(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono text-right"
+              className="w-full px-3 py-2 border border-black/[0.10] rounded-md font-mono text-right"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
             <button
               type="button"
               onClick={() => setModalApertura(false)}
-              className="px-3.5 py-2 rounded-lg border border-black/[0.12] bg-white cursor-pointer"
+              className="px-3.5 py-2 rounded-md border border-black/[0.10] bg-white cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
-              disabled={aperturaMutation.isPending || !nombreFondo.trim() || montoFondo <= 0}
+              disabled={!puedeEditar || !cuentas.length || aperturaMutation.isPending || !nombreFondo.trim() || montoFondo <= 0}
               onClick={() => aperturaMutation.mutate()}
-              className="px-4 py-2 rounded-lg bg-[#1D1D1F] text-white font-medium disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-md bg-[#1D1D1F] text-white font-medium disabled:opacity-50 cursor-pointer"
             >
               Aperturar Fondo
             </button>
@@ -347,18 +369,18 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
       <VentanaModal
         isOpen={modalGasto}
         onClose={() => setModalGasto(false)}
-        titulo="Registrar Gasto / Rendición de Caja Chica"
+        titulo="Registrar rendición"
         ancho="sm"
       >
         <div className="space-y-3 text-[12px]">
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Caja Chica</label>
             <select
-              value={cajaSeleccionadaId || cajas[0]?.id || ''}
+              value={cajaSeleccionadaId || cajas.find(c => c.estado === 'ABIERTA')?.id || ''}
               onChange={(e) => setCajaSeleccionadaId(e.target.value)}
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white"
+              className="w-full px-3 py-2 border border-black/[0.10] rounded-md bg-white"
             >
-              {cajas.map((c) => (
+              {cajas.filter(c => c.estado === 'ABIERTA').map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre} (Saldo: S/ {Number(c.saldoActual).toFixed(2)})
                 </option>
@@ -372,7 +394,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
                 type="date"
                 value={fechaGasto}
                 onChange={(e) => setFechaGasto(e.target.value)}
-                className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono"
+                className="w-full px-3 py-2 border border-black/[0.10] rounded-md font-mono"
               />
             </div>
             <div>
@@ -383,7 +405,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
                 step="0.01"
                 value={montoGasto || ''}
                 onChange={(e) => setMontoGasto(Number(e.target.value))}
-                className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono text-right"
+                className="w-full px-3 py-2 border border-black/[0.10] rounded-md font-mono text-right"
               />
             </div>
           </div>
@@ -394,27 +416,39 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
               value={glosaGasto}
               onChange={(e) => setGlosaGasto(e.target.value)}
               placeholder="Ej. Movilidad trámites notariales B001-458"
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg"
+              className="w-full px-3 py-2 border border-black/[0.10] rounded-md"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
             <button
               type="button"
               onClick={() => setModalGasto(false)}
-              className="px-3.5 py-2 rounded-lg border border-black/[0.12] bg-white cursor-pointer"
+              className="px-3.5 py-2 rounded-md border border-black/[0.10] bg-white cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="button"
-              disabled={gastoMutation.isPending || montoGasto <= 0 || !glosaGasto.trim()}
+              disabled={!puedeEditar || gastoMutation.isPending || montoGasto <= 0 || !glosaGasto.trim()}
               onClick={() => gastoMutation.mutate()}
-              className="px-4 py-2 rounded-lg bg-[#1D1D1F] text-white font-medium disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-md bg-[#1D1D1F] text-white font-medium disabled:opacity-50 cursor-pointer"
             >
               Registrar Rendición
             </button>
           </div>
         </div>
+      </VentanaModal>
+      <VentanaModal isOpen={!!reposicion} onClose={() => { if (!reponerMutation.isPending) setReposicion(null); }} titulo="Reponer caja chica" ancho="sm">
+        {reposicion && <div className="space-y-3 text-[12px]">
+          <p>{fondoReposicion?.nombre} · {reposicion.glosa}</p>
+          <p>Origen: {cuentaReposicion ? `${cuentaReposicion.banco} · ${cuentaReposicion.numero}` : 'Cuenta no disponible'}</p>
+          <p className="font-semibold">S/ {Number(reposicion.totalRendido).toFixed(2)}</p>
+          <label className="block">Fecha de reposición<input type="date" required value={fechaReposicion} onChange={e => setFechaReposicion(e.target.value)} className="block w-full h-9 px-2 border border-black/10 rounded-md mt-1" /></label>
+          <div className="flex justify-end gap-2 pt-2 border-t border-black/10">
+            <button disabled={reponerMutation.isPending} onClick={() => setReposicion(null)} className="px-3 py-2 border border-black/10 rounded-md">Cancelar</button>
+            <button disabled={!puedeEditar || !fechaReposicion || !cuentaReposicion?.activa || cuentaReposicion.moneda !== 'PEN' || reponerMutation.isPending} onClick={() => reponerMutation.mutate(reposicion.id)} className="px-3 py-2 bg-[#1D1D1F] text-white rounded-md disabled:opacity-40">{reponerMutation.isPending ? 'Registrando…' : 'Reponer y contabilizar'}</button>
+          </div>
+        </div>}
       </VentanaModal>
     </div>
   );

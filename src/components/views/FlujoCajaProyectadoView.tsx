@@ -1,57 +1,47 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
+import { tesoreriaPlanillaApi } from '../../api/tesoreriaPlanillaApi';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
-
-interface LineaFlujoProyectado {
-  id: string;
-  concepto: string;
-  tipo: 'SALDO_INICIAL' | 'INGRESO' | 'EGRESO' | 'SALDO_FINAL';
-  semana1: number;
-  semana2: number;
-  semana3: number;
-  semana4: number;
-}
-
-const LINEAS_FLUJO: LineaFlujoProyectado[] = [
-  { id: 'f-0', concepto: 'SALDO INICIAL DISPONIBLE EN CAJA Y BANCOS (10)', tipo: 'SALDO_INICIAL', semana1: 84520, semana2: 92400, semana3: 88150, semana4: 96300 },
-  { id: 'f-1', concepto: '(+) Cobranzas proyectadas de cartera de clientes (12)', tipo: 'INGRESO', semana1: 24500, semana2: 18200, semana3: 31400, semana4: 26800 },
-  { id: 'f-2', concepto: '(-) Pago a proveedores de bienes y servicios (42)', tipo: 'EGRESO', semana1: -12420, semana2: -14850, semana3: -11250, semana4: -15400 },
-  { id: 'f-3', concepto: '(-) Liquidación de tributos PDT 621, PLAME y AFP (40)', tipo: 'EGRESO', semana1: -4200, semana2: -7600, semana3: 0, semana4: 0 },
-  { id: 'f-4', concepto: '(-) Pago de remuneraciones netas de planilla (41)', tipo: 'EGRESO', semana1: 0, semana2: 0, semana3: -12000, semana4: 0 },
-  { id: 'f-5', concepto: 'SALDO FINAL PROYECTADO DE TESORERÍA S/', tipo: 'SALDO_FINAL', semana1: 92400, semana2: 88150, semana3: 96300, semana4: 107700 },
-];
+import { TablaDensa } from '../ui/TablaDensa';
+import { AvisoBanner } from '../ui/AvisoBanner';
 
 export const FlujoCajaProyectadoView: React.FC = () => {
-  const columnas: ColumnaTablaDensa<LineaFlujoProyectado>[] = [
-    {
-      key: 'concepto',
-      header: 'Concepto de Tesorería / Flujo Operativo',
-      render: (r) => (
-        <span className={r.tipo === 'SALDO_INICIAL' || r.tipo === 'SALDO_FINAL' ? 'font-bold text-[#1E3A5F]' : ''}>
-          {r.concepto}
-        </span>
-      ),
-    },
-    { key: 'semana1', header: 'Semana 1 (S/)', width: '130px', align: 'right', render: (r) => <span className={r.tipo === 'SALDO_FINAL' ? 'font-bold' : ''}>{r.semana1.toFixed(2)}</span> },
-    { key: 'semana2', header: 'Semana 2 (S/)', width: '130px', align: 'right', render: (r) => <span className={r.tipo === 'SALDO_FINAL' ? 'font-bold' : ''}>{r.semana2.toFixed(2)}</span> },
-    { key: 'semana3', header: 'Semana 3 (S/)', width: '130px', align: 'right', render: (r) => <span className={r.tipo === 'SALDO_FINAL' ? 'font-bold' : ''}>{r.semana3.toFixed(2)}</span> },
-    { key: 'semana4', header: 'Semana 4 (S/)', width: '130px', align: 'right', render: (r) => <span className={r.tipo === 'SALDO_FINAL' ? 'font-bold' : ''}>{r.semana4.toFixed(2)}</span> },
-  ];
-
-  return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
-      <BarraHerramientasLocal
-        titulo="Flujo de caja proyectado"
-
-      />
-
-      <div className="flex-1 p-3 overflow-hidden flex flex-col">
-        <TablaDensa
-          columnas={columnas}
-          datos={LINEAS_FLUJO}
-          rowKey={(r) => r.id}
-        />
-      </div>
+  const { empresaId } = useEmpresaPeriodo();
+  const [moneda, setMoneda] = useState<'PEN'|'USD'>('PEN');
+  const consulta = useQuery({ queryKey: ['flujoCajaProyectado', empresaId, moneda],
+    queryFn: () => tesoreriaPlanillaApi.obtenerProyeccionCaja(empresaId!, moneda), enabled: !!empresaId });
+  const datos = consulta.data;
+  const simbolo = moneda === 'PEN' ? 'S/' : 'US$';
+  const fecha = (s: string) => s.slice(8,10) + '/' + s.slice(5,7);
+  const filas = [
+    { id: 'saldoInicial', concepto: 'Saldo disponible', total: true },
+    { id: 'cobros', concepto: 'Cobros por vencimiento' },
+    { id: 'pagos', concepto: 'Pagos por vencimiento' },
+    { id: 'saldoFinal', concepto: 'Saldo proyectado', total: true }
+  ] as const;
+  return <div className="flex flex-col h-full bg-white">
+    <BarraHerramientasLocal titulo="Flujo de caja proyectado" onRefrescar={() => { void consulta.refetch(); }}
+      derecha={<label className="flex items-center gap-2 text-[12px]">Moneda
+        <select className="h-8 px-2 border border-black/10 rounded-md" value={moneda} onChange={e => setMoneda(e.target.value as 'PEN'|'USD')}>
+          <option value="PEN">Soles</option><option value="USD">Dólares</option>
+        </select></label>} />
+    <div className="px-3 pb-3 space-y-3 overflow-auto">
+      {datos && <p className="text-[12px] text-[#6E6E73]">Desde {datos.fecha.split('-').reverse().join('/')} · {simbolo} · 4 semanas</p>}
+      <TablaDensa datos={datos ? [...filas] : []} rowKey={r => r.id} cargando={consulta.isLoading}
+        mensajeError={consulta.error?.message} columnas={[
+          { key: 'concepto', header: 'Concepto', render: r => <span className={'total' in r ? 'font-semibold' : ''}>{r.concepto}</span> },
+          ...(datos?.semanas || []).map((semana, i) => ({ key: String(i), header: `${fecha(semana.desde)} – ${fecha(semana.hasta)}`,
+            align: 'right' as const, numeric: true, render: (r: typeof filas[number]) => {
+              const valor = semana[r.id];
+              return <span className={r.id === 'saldoFinal' ? `font-semibold ${valor < 0 ? 'text-red-700' : ''}` : ''}>
+                {Number(r.id === 'pagos' && valor > 0 ? -valor : valor).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>;
+            } }))
+        ]} />
+      {datos && <p className="text-[11px] text-[#6E6E73]">Según saldos actuales y vencimientos de cartera; los vencidos se incluyen en la primera semana.</p>}
+      {datos && (datos.sinVencimiento.cobrar > 0 || datos.sinVencimiento.pagar > 0) &&
+        <AvisoBanner variante="aviso">Sin vencimiento: cobrar {simbolo} {datos.sinVencimiento.cobrar.toFixed(2)} · pagar {simbolo} {datos.sinVencimiento.pagar.toFixed(2)}. No incluidos.</AvisoBanner>}
     </div>
-  );
+  </div>;
 };

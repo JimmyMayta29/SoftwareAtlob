@@ -42,6 +42,11 @@ async function main() {
     }
     assert.equal((await request('/empresas/empresa-ajena', contador.accessToken)).status, 403);
     assert.equal((await request('/empresas/empresa-ajena/movimientos-tesoreria', contador.accessToken)).status, 403);
+    assert.equal((await request('/empresas/emp-01/flujo-caja-proyectado')).status,401);
+    assert.equal((await request('/empresas/empresa-ajena/flujo-caja-proyectado',contador.accessToken)).status,403);
+    const sinPersistencia = await request('/empresas/emp-01/flujo-caja-proyectado',contador.accessToken);
+    assert.equal(sinPersistencia.status,400);
+    assert.match((await sinPersistencia.json()).error,/DATABASE_NO_DISPONIBLE/);
     for (const [ruta, metodo] of [['comprobantes-xml', 'GET'], ['comprobantes-xml/importar', 'POST']]) {
       assert.equal((await request(`/empresas/emp-01/${ruta}`, undefined, metodo, metodo === 'POST' ? {} : undefined)).status, 401);
       assert.equal((await request(`/empresas/empresa-ajena/${ruta}`, contador.accessToken, metodo, metodo === 'POST' ? {} : undefined)).status, 403);

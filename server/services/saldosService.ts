@@ -63,10 +63,10 @@ export const saldosService = {
       `;
       const params: any[] = [empresaId];
 
-      if (filtros?.estado) {
+      if (filtros?.estado && filtros.estado !== 'TODOS') {
         params.push(filtros.estado);
         sql += ` AND p.estado = $${params.length}`;
-      } else {
+      } else if (!filtros?.estado) {
         sql += ` AND p.saldo > 0`;
       }
 
@@ -85,6 +85,7 @@ export const saldosService = {
       return res.rows.map(r => this.enriquecerTramo(r));
     }
 
+    if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
     let filtrados = CXP_MEMORIA.filter(p => p.empresaId === empresaId);
     if (filtros?.estado && filtros.estado !== 'TODOS') {
       filtrados = filtrados.filter(p => p.estado === filtros.estado);
@@ -134,10 +135,10 @@ export const saldosService = {
       `;
       const params: any[] = [empresaId];
 
-      if (filtros?.estado) {
+      if (filtros?.estado && filtros.estado !== 'TODOS') {
         params.push(filtros.estado);
         sql += ` AND c.estado = $${params.length}`;
-      } else {
+      } else if (!filtros?.estado) {
         sql += ` AND c.saldo > 0`;
       }
 
@@ -156,6 +157,7 @@ export const saldosService = {
       return res.rows.map(r => this.enriquecerTramo(r));
     }
 
+    if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
     let filtrados = CXC_MEMORIA.filter(c => c.empresaId === empresaId);
     if (filtros?.estado && filtros.estado !== 'TODOS') {
       filtrados = filtrados.filter(c => c.estado === filtros.estado);
