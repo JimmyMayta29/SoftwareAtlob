@@ -904,7 +904,7 @@ export const asientoService = {
   /**
    * Anula un asiento generando su correspondiente Asiento de Extorno inmutable.
    */
-  async anular(asientoId: string, motivo: string, userId: string, empresaId: string) {
+  async anular(asientoId: string, motivo: string, userId: string, empresaId: string, conexion?: PoolClient, fechaExtorno?: string) {
     if (!motivo || motivo.trim().length < 5) {
       throw new Error('MOTIVO_REQUERIDO: Debe especificar un motivo de anulación detallado.');
     }
@@ -912,17 +912,20 @@ export const asientoService = {
     const extornoId = `extorno-${Date.now()}`;
 
     if (db.isPostgresConnected()) {
-      const client = await db.getClient();
-      try {
-        await client.query('BEGIN');
-        await establecerContextoEmpresa(client, empresaId, userId);
-
+      const anularEnConexion = async (client: PoolClient) => {
         const aRes = await client.query(`SELECT * FROM asientos WHERE id = $1 AND empresa_id = $2 FOR UPDATE`, [asientoId, empresaId]);
         if (aRes.rows.length === 0) throw new Error('ASIENTO_NO_ENCONTRADO');
         const original = aRes.rows[0];
 
         if (original.estado === 'ANULADO') {
           throw new Error('ASIENTO_YA_ANULADO: El asiento ya fue anulado previamente.');
+        }
+        if (original.origen === 'AJUSTE' && original.origen_id) {
+          const { rowCount } = await client.query(`SELECT 1 FROM movimientos_tesoreria m
+            JOIN asientos a ON a.empresa_id = m.empresa_id AND a.id = m.asiento_id
+            WHERE m.empresa_id = $1 AND a.id::text = $2 AND a.asiento_extorno_id = $3 AND m.estado = 'ANULADO'`,
+            [empresaId, original.origen_id, asientoId]);
+          if (rowCount) throw new Error('EXTORNO_TESORERIA: El extorno de un movimiento anulado no se puede anular por separado.');
         }
 
         // Consultar líneas originales
@@ -935,12 +938,12 @@ export const asientoService = {
           INSERT INTO asientos (
             empresa_id, periodo_id, subdiario_id, numero, fecha, glosa,
             moneda, tipo_cambio, estado, origen, origen_id, version, created_by
-          ) VALUES ($1, $2, $3, $4, CURRENT_DATE, $5, $6, $7, 'BORRADOR', 'AJUSTE', $8, 1, $9)
+          ) VALUES ($1, $2, $3, $4, COALESCE($10::date, CURRENT_DATE), $5, $6, $7, 'BORRADOR', 'AJUSTE', $8, 1, $9)
           RETURNING *
         `, [
           empresaId, original.periodo_id, original.subdiario_id,
           `EXT-${original.numero || Date.now()}`, glosaExtorno, original.moneda,
-          original.tipo_cambio, original.id, userId
+          original.tipo_cambio, original.id, userId, fechaExtorno ?? null
         ]);
 
         const extornoAsiento = extornoRes.rows[0];
@@ -970,8 +973,6 @@ export const asientoService = {
           WHERE id = $4 AND empresa_id = $5
         `, [extornoAsiento.id, motivo, userId, asientoId, empresaId]);
 
-        await client.query('COMMIT');
-
         await auditoriaRepository.registrar({
           empresaId,
           usuarioId: userId,
@@ -979,15 +980,11 @@ export const asientoService = {
           registroId: asientoId,
           accion: 'ANULAR',
           datosNuevos: { motivo, extornoId: extornoAsiento.id }
-        });
+        }, client);
 
         return { asientoOriginalId: asientoId, extornoId: extornoAsiento.id, estado: 'ANULADO' };
-      } catch (err) {
-        await client.query('ROLLBACK');
-        throw err;
-      } finally {
-        client.release();
-      }
+      };
+      return conexion ? anularEnConexion(conexion) : db.withTenantAndEmpresa(userId, empresaId, anularEnConexion);
     }
 
     const item = ASIENTOS_MEMORIA.find(a => a.id === asientoId);
@@ -1278,7 +1275,7 @@ export const asientoService = {
   /**
    * Alias de anular
    */
-  async anularAsiento(empresaId: string, asientoId: string, motivo: string, userId: string) {
-    return await this.anular(asientoId, motivo, userId, empresaId);
+  async anularAsiento(empresaId: string, asientoId: string, motivo: string, userId: string, conexion?: PoolClient, fechaExtorno?: string) {
+    return this.anular(asientoId, motivo, userId, empresaId, conexion, fechaExtorno);
   }
 };

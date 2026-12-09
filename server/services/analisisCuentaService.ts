@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
 
 export interface MovimientoAnalisisCuenta {
   lineaId: string;
@@ -155,7 +156,7 @@ export class AnalisisCuentaService {
       JOIN periodos p ON p.id = a.periodo_id
       JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
       WHERE a.empresa_id = $1
-        AND a.estado = 'CONTABILIZADO'
+        AND ${ASIENTO_CONTABILIZADO_SQL}
         AND p.anio = $2
         AND p.codigo_periodo < $3
         AND (
@@ -243,7 +244,7 @@ export class AnalisisCuentaService {
       LEFT JOIN anexos an ON an.id = ad.anexo_id
       LEFT JOIN marcas_analisis_cuenta m ON m.asiento_id = a.id AND (m.linea_id IS NULL OR m.linea_id = ad.id)
       WHERE a.empresa_id = $1
-        AND a.estado = 'CONTABILIZADO'
+        AND ${ASIENTO_CONTABILIZADO_SQL}
         AND p.codigo_periodo = $2
         AND (
           ($3::text IS NULL AND $5::text IS NULL)
@@ -376,7 +377,7 @@ export class AnalisisCuentaService {
       JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
       LEFT JOIN anexos an ON an.id = ad.anexo_id
       WHERE a.empresa_id = $1
-        AND a.estado = 'CONTABILIZADO'
+        AND ${ASIENTO_CONTABILIZADO_SQL}
         AND p.codigo_periodo <= $2
         AND (
           ($4::text IS NULL AND pc.codigo LIKE $3 || '%')
@@ -483,7 +484,7 @@ export class AnalisisCuentaService {
         JOIN asientos a ON a.id = ad.asiento_id
         JOIN periodos p ON p.id = a.periodo_id
         JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-        WHERE a.empresa_id = $1 AND a.estado = 'CONTABILIZADO' AND p.codigo_periodo = $2
+        WHERE a.empresa_id = $1 AND ${ASIENTO_CONTABILIZADO_SQL} AND p.codigo_periodo = $2
           AND pc.codigo LIKE $3 || '%'
         `,
         [empresaId, periodo, prefijo]
@@ -742,7 +743,7 @@ export class AnalisisCuentaService {
       JOIN periodos p ON p.id = a.periodo_id
       LEFT JOIN asiento_detalle ad ON ad.asiento_id = a.id
       LEFT JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-      WHERE a.empresa_id = $1 AND a.estado = 'CONTABILIZADO' AND p.codigo_periodo = $2
+      WHERE a.empresa_id = $1 AND ${ASIENTO_CONTABILIZADO_SQL} AND p.codigo_periodo = $2
       GROUP BY a.id, a.numero, a.glosa
       HAVING LENGTH(TRIM(COALESCE(a.glosa, ''))) < 5 OR COUNT(ad.id) FILTER (WHERE (pc.codigo LIKE '12%' OR pc.codigo LIKE '42%') AND (ad.doc_numero IS NULL OR LENGTH(TRIM(ad.doc_numero)) = 0)) > 0
       `,
@@ -792,7 +793,7 @@ export class AnalisisCuentaService {
       FROM asiento_detalle ad
       JOIN asientos a ON a.id = ad.asiento_id
       JOIN periodos p ON p.id = a.periodo_id
-      WHERE a.empresa_id = $1 AND a.estado = 'CONTABILIZADO' AND p.codigo_periodo = $2
+      WHERE a.empresa_id = $1 AND ${ASIENTO_CONTABILIZADO_SQL} AND p.codigo_periodo = $2
         AND ad.anexo_id IS NOT NULL AND ad.debe > 0
       GROUP BY a.fecha, ad.anexo_id, ad.debe
       HAVING COUNT(DISTINCT a.id) > 1
@@ -947,7 +948,7 @@ export class AnalisisCuentaService {
         WHERE a.empresa_id = $1
           AND EXTRACT(YEAR FROM a.fecha) = $2
           AND pc.codigo LIKE $3
-          AND a.estado = 'CONTABILIZADO'
+          AND ${ASIENTO_CONTABILIZADO_SQL}
         GROUP BY EXTRACT(MONTH FROM a.fecha)
         ORDER BY mes ASC;
       `, [empresaId, anio, `${cuentaPrefix}%`]);

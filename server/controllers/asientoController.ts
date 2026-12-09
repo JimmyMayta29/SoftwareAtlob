@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { z } from 'zod';
 import { asientoService } from '../services/asientoService';
+import { tesoreriaService } from '../services/tesoreriaService';
+import { db } from '../config/database';
 import { contabilizacionService, TipoOperacionContable } from '../services/contabilizacionService';
 import { periodoService } from '../services/periodoService';
 import { activosFijosService } from '../services/activosFijosService';
@@ -216,6 +218,14 @@ export const asientoController = {
       const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
       const { motivo } = req.body;
 
+      if (db.isPostgresConnected()) {
+        const { rows: [movimiento] } = await db.query<{ id: string }>(`SELECT id FROM movimientos_tesoreria
+          WHERE empresa_id = $1 AND asiento_id::text = $2 AND tipo IN ('INGRESO', 'EGRESO')`, [empresaId, id]);
+        if (movimiento) {
+          const resultado = await tesoreriaService.anularMovimiento(empresaId, movimiento.id, motivo, userId);
+          return successResponse(res, 'asiento' in resultado ? resultado.asiento : resultado, resultado.message);
+        }
+      }
       const resultado = await asientoService.anular(id, motivo, userId, empresaId);
       return successResponse(res, resultado, 'Asiento anulado y extorno generado exitosamente');
     } catch (err: any) {

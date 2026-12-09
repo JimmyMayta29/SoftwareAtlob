@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
+import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
 import { auditoriaChainService, ordenarClavesComoJsonb } from './auditoriaChainService';
 import { obtenerRangoMesPeriodo } from '../../src/utils/periodoFecha';
 import {
@@ -928,8 +929,7 @@ export async function obtenerResumenConciliacionEnTx(
            SELECT 1
            FROM movimientos_tesoreria mt
            WHERE mt.empresa_id = a.empresa_id
-             AND mt.asiento_id = a.id
-             AND mt.estado <> 'ANULADO'
+             AND (mt.asiento_id = a.id OR (a.origen = 'AJUSTE' AND mt.asiento_id::text = a.origen_id AND mt.estado = 'ANULADO'))
          )
          AND a.fecha <= $3
        ORDER BY a.fecha ASC, a.created_at ASC, ad.linea ASC`,
@@ -1014,7 +1014,7 @@ export async function obtenerResumenConciliacionEnTx(
         AND a.empresa_id = ad.empresa_id
        WHERE ad.empresa_id = $1
          AND ad.cuenta_id = $2
-         AND a.estado = 'CONTABILIZADO'
+         AND ${ASIENTO_CONTABILIZADO_SQL}
          AND a.fecha <= $3`,
       [empresaId, cuenta.cuentaContableId, fechaFin]
     );

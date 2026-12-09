@@ -1315,31 +1315,79 @@ export const tesoreriaService = {
   // ANULAR MOVIMIENTO (EXTORNO Y REVERSIÓN DE APLICACIONES)
   // --------------------------------------------------------------------------
   async anularMovimiento(empresaId: string, movimientoId: string, motivo: string, userId: string) {
-    let mov = MOVIMIENTOS_TESORERIA_MEMORIA.find(m => m.id === movimientoId && m.empresaId === empresaId);
-    if (!mov && db.isPostgresConnected()) {
-      const res = await db.query(`
-        SELECT id, empresa_id as "empresaId", periodo_id as "periodoId",
-               cuenta_financiera_id as "cuentaFinancieraId", fecha::text, tipo,
-               medio_pago as "medioPago", numero_operacion as "numeroOperacion",
-               anexo_id as "anexoId", moneda, tipo_cambio::numeric as "tipoCambio",
-               importe::numeric as "importe", importe_me::numeric as "importeMe",
-               saldo_sin_aplicar::numeric as "saldoSinAplicar",
-               glosa, estado, conciliado, asiento_id as "asientoId",
-               version, created_at as "createdAt"
-        FROM movimientos_tesoreria
-        WHERE id::text = $1 AND empresa_id = $2
-      `, [movimientoId, empresaId]);
-      if (res.rows[0]) {
-        mov = {
-          ...res.rows[0],
-          tipoCambio: Number(res.rows[0].tipoCambio || 1),
-          importe: Number(res.rows[0].importe || 0),
-          importeMe: Number(res.rows[0].importeMe || 0),
-          saldoSinAplicar: Number(res.rows[0].saldoSinAplicar || 0)
-        };
-      }
+    const respuesta = { success: true, message: 'Movimiento anulado y aplicaciones revertidas exitosamente' };
+    if (db.isPostgresConnected()) {
+      return db.withTenantAndEmpresa(userId, empresaId, async client => {
+        // Bloquear primero la cuenta, en el mismo orden que pagos y conciliación.
+        const { rows: [cuenta] } = await client.query(`
+          SELECT c.id FROM cuentas_financieras c
+          JOIN movimientos_tesoreria m ON m.empresa_id = c.empresa_id AND m.cuenta_financiera_id = c.id
+          WHERE m.empresa_id = $1 AND m.id::text = $2
+          FOR UPDATE OF c`, [empresaId, movimientoId]);
+        if (!cuenta) throw new Error('MOVIMIENTO_NO_ENCONTRADO: El movimiento de tesorería no existe.');
+
+        const { rows: [mov] } = await client.query(`
+          SELECT m.fecha::text, m.periodo_id, m.tipo, m.importe, m.estado, m.conciliado, m.asiento_id,
+            EXISTS (SELECT 1 FROM rendiciones_caja_chica r
+              WHERE r.empresa_id = m.empresa_id AND r.movimiento_reposicion_id = m.id) AS reposicion_caja_chica
+          FROM movimientos_tesoreria m WHERE m.empresa_id = $1 AND m.id = $2 FOR UPDATE`, [empresaId, movimientoId]);
+        if (!mov) throw new Error('MOVIMIENTO_NO_ENCONTRADO: El movimiento de tesorería no existe.');
+        if (mov.estado === 'ANULADO') {
+          throw new Error('MOVIMIENTO_YA_ANULADO: El movimiento ya se encuentra en estado ANULADO.');
+        }
+        if (mov.conciliado) {
+          throw new Error('MOVIMIENTO_CONCILIADO: Deshaga la conciliación antes de anular el movimiento.');
+        }
+        if (mov.reposicion_caja_chica) {
+          throw new Error('REPOSICION_CAJA_CHICA: El movimiento pertenece a una reposición de caja chica.');
+        }
+        const { rows: [periodo] } = await client.query(`SELECT estado, codigo_periodo FROM periodos
+          WHERE empresa_id = $1 AND id = $2 FOR SHARE`, [empresaId, mov.periodo_id]);
+        if (!periodo) throw new Error('PERIODO_NO_ENCONTRADO: El período del movimiento no existe.');
+        if (['CERRADO', 'BLOQUEADO', 'BLOQUEADO_AUDITORIA'].includes(periodo.estado)) {
+          throw new Error(`PERIODO_CERRADO: No se puede anular un movimiento en el período ${periodo.codigo_periodo}.`);
+        }
+
+        if (mov.tipo === 'INGRESO' || mov.tipo === 'EGRESO') {
+          const esPago = mov.tipo === 'EGRESO';
+          const aplicaciones = esPago ? 'aplicaciones_pago' : 'aplicaciones_cobranza';
+          const columnaDocumento = esPago ? 'cuenta_por_pagar_id' : 'cuenta_por_cobrar_id';
+          const cartera = esPago ? 'cuentas_por_pagar' : 'cuentas_por_cobrar';
+          const comprobantes = esPago ? 'comprobantes_compra' : 'comprobantes_venta';
+          const { rows } = await client.query(`SELECT ${columnaDocumento} AS documento, SUM(importe_aplicado) AS importe
+            FROM ${aplicaciones}
+            WHERE empresa_id = $1 AND (movimiento_tesoreria_id = $2 OR (movimiento_tesoreria_id IS NULL AND asiento_id = $3))
+            GROUP BY ${columnaDocumento} ORDER BY ${columnaDocumento}`, [empresaId, movimientoId, mov.asiento_id]);
+          for (const aplicacion of rows) {
+            // Un comprobante anulado debe permanecer fuera de cartera.
+            await client.query(`UPDATE ${cartera} d SET saldo = d.saldo + $3,
+              estado = CASE WHEN d.saldo + $3 >= d.importe_original THEN 'PENDIENTE' ELSE 'PARCIAL' END,
+              updated_at = CURRENT_TIMESTAMP
+              FROM ${comprobantes} c
+              WHERE d.empresa_id = $1 AND d.id = $2 AND c.empresa_id = d.empresa_id
+                AND c.id = d.comprobante_id AND c.estado <> 'ANULADO'`, [empresaId, aplicacion.documento, aplicacion.importe]);
+          }
+        }
+
+        const asiento = mov.asiento_id
+          ? await asientoService.anularAsiento(empresaId, mov.asiento_id, motivo, userId, client, mov.fecha)
+          : undefined;
+        await client.query(`UPDATE cuentas_financieras SET
+          saldo_actual = saldo_actual + CASE WHEN $3 = 'INGRESO' THEN -$4::numeric ELSE $4::numeric END,
+          updated_at = CURRENT_TIMESTAMP WHERE empresa_id = $1 AND id = $2`, [empresaId, cuenta.id, mov.tipo, mov.importe]);
+        await client.query(`UPDATE movimientos_tesoreria SET estado = 'ANULADO', version = version + 1,
+          updated_at = CURRENT_TIMESTAMP WHERE empresa_id = $1 AND id = $2`, [empresaId, movimientoId]);
+        await auditoriaRepository.registrar({
+          empresaId, usuarioId: userId, accion: 'ANULAR_MOVIMIENTO_TESORERIA',
+          tabla: 'movimientos_tesoreria', registroId: movimientoId,
+          valoresAnteriores: { estado: mov.estado }, valoresNuevos: { estado: 'ANULADO', motivo }
+        }, client);
+        return { ...respuesta, asiento };
+      });
     }
 
+    if (process.env.NODE_ENV === 'production') throw new Error('DATABASE_NO_DISPONIBLE');
+    const mov = MOVIMIENTOS_TESORERIA_MEMORIA.find(m => m.id === movimientoId && m.empresaId === empresaId);
     if (!mov) {
       throw new Error('MOVIMIENTO_NO_ENCONTRADO: El movimiento de tesorería no existe.');
     }
@@ -1391,22 +1439,6 @@ export const tesoreriaService = {
 
     mov.estado = 'ANULADO';
 
-    if (db.isPostgresConnected()) {
-      await db.query(`
-        UPDATE movimientos_tesoreria
-        SET estado = 'ANULADO', updated_at = CURRENT_TIMESTAMP
-        WHERE id::text = $1 AND empresa_id = $2
-      `, [movimientoId, empresaId]);
-
-      if (cuenta) {
-        await db.query(`
-          UPDATE cuentas_financieras
-          SET saldo_actual = $1, updated_at = CURRENT_TIMESTAMP
-          WHERE id = $2 AND empresa_id = $3
-        `, [cuenta.saldoActual, cuenta.id, empresaId]);
-      }
-    }
-
     await auditoriaRepository.registrar({
       empresaId,
       usuarioId: userId,
@@ -1417,7 +1449,7 @@ export const tesoreriaService = {
       valoresNuevos: { estado: 'ANULADO', motivo }
     });
 
-    return { success: true, message: 'Movimiento anulado y aplicaciones revertidas exitosamente' };
+    return respuesta;
   },
 
   // --------------------------------------------------------------------------

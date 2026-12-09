@@ -5,6 +5,8 @@ import { cajaChicaService, CAJAS_CHICAS_MEMORIA } from '../../services/cajaChica
 import { tesoreriaService } from '../../services/tesoreriaService';
 import { saldosService } from '../../services/saldosService';
 import { auditoriaRepository } from '../../repositories/auditoriaRepository';
+import { librosEEFFService } from '../../services/librosEEFFService';
+import { asientoService } from '../../services/asientoService';
 
 export async function probarPanelesTesoreria(empresaId: string, userId: string, periodoId: string, cuentaId: string) {
   const base = await tesoreriaService.obtenerProyeccionCaja(empresaId, 'PEN');
@@ -66,4 +68,76 @@ export async function probarPanelesTesoreria(empresaId: string, userId: string, 
   try { assert.equal((await cajaChicaService.listarCajas(empresaId)).some(c=>c.id===caja.id),false,'No aparece un fondo de memoria después de borrarlo en PostgreSQL'); }
   finally { CAJAS_CHICAS_MEMORIA.pop(); }
   console.log('✅ Paneles de Tesorería: proyección por moneda, cartera completa, fondo concurrente, reposición y rollback verificados.');
+}
+
+export async function probarAnulacionCartera(
+  empresaId: string, usuarioId: string, cuentaId: string,
+  pago: { id: string; movimiento: string }, cobro: { id: string; movimientos: string[] }
+) {
+  const motivo = 'Anulación de prueba';
+  const anular = (id: string) => tesoreriaService.anularMovimiento(empresaId, id, motivo, usuarioId);
+  const saldoBanco = async () => (await tesoreriaService.obtenerCuentaPorId(empresaId, cuentaId))!.saldoActual;
+  const saldoCobro = async () => (await saldosService.listarCxC(empresaId, { estado: 'TODOS' })).find(d => d.id === cobro.id)!;
+  assert.equal(await saldoBanco(), 11800);
+  await anular(pago.movimiento);
+  const pagoRestaurado = (await saldosService.listarCxP(empresaId)).find(d => d.id === pago.id);
+  assert.equal(pagoRestaurado?.saldo, 11800, 'Anular el pago devuelve el saldo a la cartera');
+  assert.equal(pagoRestaurado?.estado, 'PENDIENTE');
+  assert.equal(await saldoBanco(), 23600);
+
+  const [cobroAnterior, cobroParcial] = cobro.movimientos;
+  const registrarAuditoria = auditoriaRepository.registrar;
+  try {
+    auditoriaRepository.registrar = async (registro, client) => {
+      if (registro.accion === 'ANULAR_MOVIMIENTO_TESORERIA') {
+        assert.ok(client, 'La auditoría de la anulación comparte la transacción');
+        throw new Error('FALLO_ANULACION_PRUEBA');
+      }
+      return registrarAuditoria.call(auditoriaRepository, registro, client);
+    };
+    await assert.rejects(anular(cobroParcial), /FALLO_ANULACION_PRUEBA/);
+  } finally { auditoriaRepository.registrar = registrarAuditoria; }
+  assert.equal((await saldoCobro()).saldo, 0);
+  assert.equal(await saldoBanco(), 23600);
+  const antes = (await db.query(`SELECT m.estado, a.asiento_extorno_id AS extorno
+    FROM movimientos_tesoreria m JOIN asientos a ON a.empresa_id=m.empresa_id AND a.id=m.asiento_id
+    WHERE m.empresa_id=$1 AND m.id=$2`, [empresaId, cobroParcial])).rows[0];
+  assert.deepEqual(antes, { estado: 'REGISTRADO', extorno: null });
+
+  const intentos = await Promise.allSettled([anular(cobroParcial), anular(cobroParcial)]);
+  assert.equal(intentos.filter(i => i.status === 'fulfilled').length, 1);
+  assert.match(String(intentos.find(i => i.status === 'rejected')?.reason), /MOVIMIENTO_YA_ANULADO/);
+  assert.equal((await saldoCobro()).saldo, 100);
+  assert.equal((await saldoCobro()).estado, 'PARCIAL');
+  assert.equal(await saldoBanco(), 23500);
+
+  // Las aplicaciones anteriores al vínculo directo aún conservan su asiento.
+  await db.query(`UPDATE aplicaciones_cobranza SET movimiento_tesoreria_id=NULL
+    WHERE empresa_id=$1 AND movimiento_tesoreria_id=$2`, [empresaId, cobroAnterior]);
+  const { rows: [anterior] } = await db.query('SELECT asiento_id FROM movimientos_tesoreria WHERE empresa_id=$1 AND id=$2',
+    [empresaId, cobroAnterior]);
+  const { asientoController } = await import('../../controllers/asientoController');
+  let respuestaDiario: any;
+  await asientoController.anular({ params: { id: anterior.asiento_id }, empresaId, body: { motivo }, user: { id: usuarioId } } as any,
+    { status() { return this; }, json(r: any) { respuestaDiario = r; } } as any);
+  assert.equal(respuestaDiario.data?.asientoOriginalId, anterior.asiento_id, 'El Diario usa la misma anulación de cartera');
+  assert.equal((await saldoCobro()).saldo, 23600);
+  assert.equal((await saldoCobro()).estado, 'PENDIENTE');
+  assert.equal(await saldoBanco(), 0);
+  const extornos = (await db.query(`SELECT m.estado, a.id AS original, a.asiento_extorno_id AS extorno, ex.estado AS estado_extorno,
+      (SELECT bool_and(r.debe=o.haber AND r.haber=o.debe AND r.debe_me=o.haber_me AND r.haber_me=o.debe_me)
+       FROM asiento_detalle o JOIN asiento_detalle r ON r.empresa_id=o.empresa_id AND r.linea=o.linea
+       WHERE o.empresa_id=m.empresa_id AND o.asiento_id=a.id AND r.asiento_id=ex.id) AS lineas_invertidas
+    FROM movimientos_tesoreria m JOIN asientos a ON a.empresa_id=m.empresa_id AND a.id=m.asiento_id
+    JOIN asientos ex ON ex.empresa_id=a.empresa_id AND ex.id=a.asiento_extorno_id
+    WHERE m.empresa_id=$1 AND m.id=ANY($2::uuid[])`, [empresaId, [pago.movimiento, ...cobro.movimientos]])).rows;
+  assert.equal(new Set(extornos.map(e => e.extorno)).size, 3);
+  assert.ok(extornos.every(e => e.estado === 'ANULADO' && e.estado_extorno === 'CONTABILIZADO' && e.lineas_invertidas));
+  const diario = await librosEEFFService.obtenerAsientosContabilizados(empresaId, '2026-03');
+  for (const { original, extorno } of extornos) {
+    assert.equal(diario.filter(a => a.id === original || a.id === extorno).length, 2,
+      'El libro conserva el asiento original junto con su extorno, que netean a cero');
+  }
+  await assert.rejects(asientoService.anular(extornos[0].extorno, motivo, usuarioId, empresaId), /EXTORNO_TESORERIA/);
+  console.log('✅ Anulación de Tesorería: cartera pendiente y parcial, banco, extorno, vínculo anterior, reversión por error y concurrencia.');
 }

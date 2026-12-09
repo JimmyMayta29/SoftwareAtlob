@@ -51,6 +51,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
       const tipoOperacion = operaciones.find(operacion => operacion === asiento.origen) ?? 'AJUSTE';
       return {
         ...asiento,
+        estado: 'CONTABILIZADO',
         numeroAsiento: asiento.asientoNumero,
         glosaGeneral: asiento.glosa,
         fecha: asiento.fecha.slice(0, 10),

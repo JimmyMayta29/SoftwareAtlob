@@ -59,7 +59,10 @@ export function useAnularAsiento(empresaId: string) {
   return useMutation({
     mutationFn: ({ id, motivo }: { id: string; motivo: string }) => asientosApi.anular(id, motivo),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['asientos', empresaId] });
+      for (const consulta of ['asientos', 'movimientosTesoreria', 'cuentasFinancieras',
+        'cuentasPorCobrar', 'cuentasPorPagar', 'flujoCaja', 'flujoCajaProyectado']) {
+        queryClient.invalidateQueries({ queryKey: [consulta, empresaId] });
+      }
     }
   });
 }

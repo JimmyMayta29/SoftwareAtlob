@@ -1,6 +1,7 @@
 import { db, establecerContextoEmpresa } from '../config/database';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import type { PoolClient } from 'pg';
+import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
 
 export interface PeriodoModel {
   id: string;
@@ -46,19 +47,19 @@ async function comprobarAsientos(client: PoolClient, periodoId: string, empresaI
     haber: string;
   }>(`
     WITH sumas AS (
-      SELECT a.estado, COUNT(d.id) AS lineas,
+      SELECT a.estado = 'BORRADOR' AS es_borrador, COUNT(d.id) AS lineas,
              COALESCE(SUM(d.debe), 0) AS debe, COALESCE(SUM(d.haber), 0) AS haber
       FROM asientos a
       LEFT JOIN asiento_detalle d ON d.asiento_id = a.id AND d.empresa_id = a.empresa_id
-      WHERE a.periodo_id = $1 AND a.empresa_id = $2 AND a.estado IN ('BORRADOR', 'CONTABILIZADO')
+      WHERE a.periodo_id = $1 AND a.empresa_id = $2 AND (a.estado = 'BORRADOR' OR ${ASIENTO_CONTABILIZADO_SQL})
       GROUP BY a.id, a.estado
     )
     SELECT COUNT(*)::int AS asientos,
-           (COUNT(*) FILTER (WHERE estado = 'BORRADOR'))::int AS borradores,
+           (COUNT(*) FILTER (WHERE es_borrador))::int AS borradores,
            (COUNT(*) FILTER (WHERE debe <> haber OR lineas = 0))::int AS descuadrados,
-           (COUNT(*) FILTER (WHERE estado = 'CONTABILIZADO' AND (debe <> haber OR lineas = 0)))::int AS "contabilizadosDescuadrados",
-           COALESCE(SUM(debe) FILTER (WHERE estado = 'CONTABILIZADO'), 0) AS debe,
-           COALESCE(SUM(haber) FILTER (WHERE estado = 'CONTABILIZADO'), 0) AS haber
+           (COUNT(*) FILTER (WHERE NOT es_borrador AND (debe <> haber OR lineas = 0)))::int AS "contabilizadosDescuadrados",
+           COALESCE(SUM(debe) FILTER (WHERE NOT es_borrador), 0) AS debe,
+           COALESCE(SUM(haber) FILTER (WHERE NOT es_borrador), 0) AS haber
     FROM sumas
   `, [periodoId, empresaId]);
   return resumen;

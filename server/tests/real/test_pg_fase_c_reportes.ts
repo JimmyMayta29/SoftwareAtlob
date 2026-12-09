@@ -350,10 +350,10 @@ async function ejecutar() {
         fechaCobranza: '2026-03-20',
         cuentaFinancieraId: cuentaCartera,
         moneda: 'PEN',
-        aplicaciones: [{
-          cuentaPorCobrarId: docCobrar.id,
-          importe: 23600.00
-        }]
+        aplicaciones: [
+          { cuentaPorCobrarId: docCobrar.id, importe: 23500 },
+          { cuentaPorCobrarId: docCobrar.id, importe: 100 }
+        ]
       }, usuarioEfectivoId);
 
       console.log(`- Cobranza total aplicada: ${cobroResultado.mensaje}`);
@@ -399,10 +399,18 @@ async function ejecutar() {
       const perCerrado = await periodoService.cerrar(periodoId, usuarioEfectivoId, empresaId);
       assert.equal(perCerrado.estado, 'CERRADO', 'Período debe quedar CERRADO');
       console.log(`- Período ${periodo} cerrado formalmente.`);
+      const { tesoreriaService } = await import('../../services/tesoreriaService');
+      await assert.rejects(tesoreriaService.anularMovimiento(empresaId,
+        pagoResultado.resultados[0].movimientoTesoreriaId, 'Prueba en período cerrado', usuarioEfectivoId), /PERIODO_CERRADO/);
 
       const perReabierto = await periodoService.reabrir(periodoId, 'Reapertura para pruebas de auditoría Fase C', usuarioEfectivoId, 'ADMINISTRADOR', empresaId);
       assert.equal(perReabierto.estado, 'ABIERTO', 'Período debe quedar ABIERTO');
       console.log(`- Período ${periodo} reabierto con éxito.`);
+
+      const { probarAnulacionCartera } = await import('./test_pg_tesoreria_paneles');
+      await probarAnulacionCartera(empresaId, usuarioEfectivoId, cuentaCartera,
+        { id: docPagar.id, movimiento: pagoResultado.resultados[0].movimientoTesoreriaId },
+        { id: docCobrar.id, movimientos: cobroResultado.resultados.map(r => r.movimientoTesoreriaId) });
 
       // 4.2 Ajuste Diferencia de Cambio NIC 21
       const ajusteDc = aperturaCierreService.calcularDiferenciaCambio(10000, 3.730, 3.745, false);

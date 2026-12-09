@@ -69,6 +69,7 @@ export function useAnularMovimientoTesoreria(empresaId: string) {
     mutationFn: ({ id, motivo }: { id: string; motivo: string }) => 
       tesoreriaPlanillaApi.anularMovimiento(empresaId, id, motivo),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['asientos', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['movimientosTesoreria', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['cuentasFinancieras', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['cuentasPorCobrar', empresaId] });

@@ -1,6 +1,7 @@
 import crypto, { randomUUID } from 'crypto';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
+import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
 import { compraService, COMPRAS_MEMORIA } from './compraService';
 import { ventaService, VENTAS_MEMORIA } from './ventaService';
 import { ASIENTOS_MEMORIA } from './asientoService';
@@ -725,7 +726,7 @@ export const pleExportService = {
           JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
           LEFT JOIN centros_costo cc ON cc.id = ad.centro_costo_id AND cc.empresa_id = a.empresa_id
           LEFT JOIN anexos an ON an.id = ad.anexo_id AND an.empresa_id = a.empresa_id
-          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND a.estado = 'CONTABILIZADO'
+          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
           ORDER BY a.fecha ASC, a.numero ASC, ad.linea ASC
         `, [empresaId, periodo]);
         const mapA = new Map<string, any>();
@@ -799,7 +800,7 @@ export const pleExportService = {
           JOIN asiento_detalle ad ON ad.asiento_id = a.id
           JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
           JOIN periodos p ON p.id = a.periodo_id
-          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND a.estado = 'CONTABILIZADO'
+          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
           ORDER BY pc.codigo ASC, a.fecha ASC, a.numero ASC
         `, [empresaId, periodo]);
         const mapA = new Map<string, any>();

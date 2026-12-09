@@ -1,6 +1,7 @@
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
 import { compararCodigoPcge } from '../utils/pcgeOrden';
+import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
 import { ASIENTOS_MEMORIA } from './asientoService';
 import { buscarCuentaPCGE, PLAN_CONTABLE_PCGE } from '../../src/data/pcgeAccounts';
 import { empresaRepository } from '../repositories/empresaRepository';
@@ -381,7 +382,7 @@ export const librosEEFFService = {
           JOIN plan_cuentas c ON c.id = d.cuenta_id AND c.empresa_id = $1
           WHERE d.asiento_id = a.id AND d.empresa_id = $1
         ) detalle ON detalle.items IS NOT NULL
-        WHERE a.empresa_id = $1 AND ${sqlPeriodo} AND a.estado = 'CONTABILIZADO' ${sqlFiltroCierre}
+        WHERE a.empresa_id = $1 AND ${sqlPeriodo} AND ${ASIENTO_CONTABILIZADO_SQL} ${sqlFiltroCierre}
         ORDER BY s.codigo ASC, a.fecha ASC, a.numero ASC
       `, params);
 

@@ -1,5 +1,6 @@
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
+import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
 import { ASIENTOS_MEMORIA, asientoService } from './asientoService';
 
 export interface PropuestaAsientoCierre {
@@ -62,7 +63,7 @@ export const cierreAnualService = {
           WHERE a.empresa_id = $1
             AND (a.fecha >= $2 AND a.fecha <= $3)
             AND a.subdiario_id NOT IN (SELECT id FROM subdiarios WHERE empresa_id = $1 AND codigo = '09')
-            AND a.estado = 'CONTABILIZADO'
+            AND ${ASIENTO_CONTABILIZADO_SQL}
           GROUP BY pc.codigo
         `, [empresaId, `${anio}-01-01`, `${anio}-12-31`]);
 
