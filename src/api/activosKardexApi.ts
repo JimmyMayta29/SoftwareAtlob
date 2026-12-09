@@ -30,6 +30,7 @@ export interface ActivoFijoModel {
 
 export interface CalculoDepreciacionPeriodo {
   asientoNumero?: string;
+  errorContabilizacion?: string;
   periodo: string;
   totalActivosDepreciados: number;
   totalDepreciacionFinanciera: number;

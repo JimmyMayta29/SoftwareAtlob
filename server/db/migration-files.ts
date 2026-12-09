@@ -33,4 +33,5 @@ export const MIGRATION_FILES = [
   'schema_sunat_laboral.sql',
   'schema_xml_persistencia.sql',
   'schema_inventarios_activos.sql',
+  'schema_empresa_demo.sql',
 ] as const;

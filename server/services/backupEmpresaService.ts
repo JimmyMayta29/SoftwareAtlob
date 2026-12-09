@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { readFileSync } from 'node:fs';
 import AdmZip from 'adm-zip';
 import { db } from '../config/database';
 import { env } from '../config/env';
@@ -30,8 +31,9 @@ import { DECLARACIONES_RENTA_ANUAL_MEMORIA, CalculoDjAnualRenta } from './djRent
 import { DAOT_EXCLUSIONES_MEMORIA, ExclusionDaotItem } from './daotService';
 import { auditoriaChainService } from './auditoriaChainService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
-import { REGISTRO_DATOS_EMPRESA } from '../storage/registroDatosEmpresa';
+import { REGISTRO_ARCHIVOS_EMPRESA, REGISTRO_DATOS_EMPRESA } from '../storage/registroDatosEmpresa';
 import { archivosEmpresaService } from '../storage/archivosEmpresa';
+import { guardarRespaldoEmpresa, listarRespaldosEmpresa, obtenerRespaldoEmpresa } from '../storage/respaldosEmpresa';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -120,9 +122,7 @@ export interface EstadoMarcaAguaEmpresa {
   ultimoBackupId?: string;
 }
 
-const BACKUPS_MEMORIA: MetadatosBackupItem[] = [];
 const MARCAS_AGUA_EMPRESA = new Map<string, EstadoMarcaAguaEmpresa>();
-const RETENCION_MAXIMA_BACKUPS = 10;
 
 export const backupEmpresaService = {
   /**
@@ -363,7 +363,7 @@ export const backupEmpresaService = {
     const zipCifradoBuffer = this.cifrarBufferAesGcm(zipPlanoBuffer, clave);
 
     const hashFinalSha256 = crypto.createHash('sha256').update(zipCifradoBuffer).digest('hex');
-    const backupId = `bkp-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const backupId = `bkp-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
     const nombreArchivoDescarga = generarNombreArchivoDescargaBackup({
       ruc,
       razonSocial: empresa.razonSocial,
@@ -372,7 +372,7 @@ export const backupEmpresaService = {
       nombreArchivoFallback: nombreArchivo
     });
 
-    const metadataItem: MetadatosBackupItem = {
+    const metadataItem: Omit<MetadatosBackupItem, 'archivoZipBuffer'> = {
       id: backupId,
       empresaId,
       ruc,
@@ -386,40 +386,10 @@ export const backupEmpresaService = {
       hashSha256: hashFinalSha256,
       usuarioId: userId,
       origen,
-      fechaCreacion: now.toISOString(),
-      archivoZipBuffer: zipCifradoBuffer
+      fechaCreacion: now.toISOString()
     };
 
-    BACKUPS_MEMORIA.unshift(metadataItem);
-
-    if (db.isPostgresConnected()) {
-      try {
-        await db.query(`
-          INSERT INTO reportes_generados (
-            id, empresa_id, tipo_reporte, periodo, parametros, archivo_url, hash_sha256, usuario_id
-          ) VALUES ($1, $2, 'BACKUP', $3, $4, $5, $6, $7)
-        `, [
-          UUID_REGEX.test(backupId) ? backupId : crypto.randomUUID(),
-          empresaId,
-          `${ejercicio}-00`,
-          JSON.stringify({ origen, nombreArchivo: nombreArchivoDescarga }),
-          nombreArchivoDescarga,
-          hashFinalSha256,
-          UUID_REGEX.test(userId) ? userId : null
-        ]);
-      } catch {
-        // Ignorar
-      }
-    }
-
-    const backupsEmpresa = BACKUPS_MEMORIA.filter(b => b.empresaId === empresaId);
-    if (backupsEmpresa.length > RETENCION_MAXIMA_BACKUPS) {
-      const sobrantes = backupsEmpresa.slice(RETENCION_MAXIMA_BACKUPS);
-      for (const sob of sobrantes) {
-        const idx = BACKUPS_MEMORIA.findIndex(b => b.id === sob.id);
-        if (idx !== -1) BACKUPS_MEMORIA.splice(idx, 1);
-      }
-    }
+    guardarRespaldoEmpresa(metadataItem, zipCifradoBuffer);
 
     const marca = MARCAS_AGUA_EMPRESA.get(empresaId) || { ultimaModificacion: Date.now(), ultimoRespaldo: 0 };
     marca.ultimoRespaldo = Date.now();
@@ -439,7 +409,7 @@ export const backupEmpresaService = {
       // Ignorar si auditoría falla
     }
 
-    return metadataItem;
+    return { ...metadataItem, archivoZipBuffer: zipCifradoBuffer };
   },
 
   /**
@@ -462,6 +432,13 @@ export const backupEmpresaService = {
       const manifest: ManifestBackup = JSON.parse(manifestEntry.getData().toString('utf8'));
 
       for (const [filename, info] of Object.entries(manifest.archivos)) {
+        if (filename.startsWith('archivos/')) {
+          const [, carpeta, nombre, ...resto] = filename.split('/');
+          if (!REGISTRO_ARCHIVOS_EMPRESA.some(reg => reg.carpeta === carpeta && reg.exportar) ||
+              !nombre || nombre === '.' || nombre === '..' || /[\\:\x00]/.test(nombre) || resto.length) {
+            throw new Error('BACKUP_RECHAZADO: El paquete contiene un archivo fuera de las carpetas exportables.');
+          }
+        }
         const entry = zip.getEntry(filename);
         if (!entry) {
           throw new Error(`CORRUPTO: Archivo faltante en el paquete: ${filename}`);
@@ -620,16 +597,10 @@ export const backupEmpresaService = {
 
         // C. Restaurar archivos físicos
         const archivosRestaurar: Array<{ carpeta: string; nombre: string; buffer: Buffer }> = [];
-        for (const entry of zip.getEntries()) {
-          if (entry.entryName.startsWith('archivos/')) {
-            const partes = entry.entryName.split('/');
-            if (partes.length === 3 && partes[1] && partes[2]) {
-              archivosRestaurar.push({
-                carpeta: partes[1],
-                nombre: partes[2],
-                buffer: entry.getData()
-              });
-            }
+        for (const nombreArchivo of Object.keys(verificacion.manifest.archivos)) {
+          if (nombreArchivo.startsWith('archivos/')) {
+            const [, carpeta, nombre] = nombreArchivo.split('/');
+            archivosRestaurar.push({ carpeta, nombre, buffer: zip.getEntry(nombreArchivo)!.getData() });
           }
         }
         archivosEmpresaService.limpiarArchivosExportables(empresaIdDestino);
@@ -726,16 +697,21 @@ export const backupEmpresaService = {
   /**
    * Obtiene la lista de backups registrados para una empresa
    */
-  listarBackupsEmpresa(empresaId: string): Omit<MetadatosBackupItem, 'archivoZipBuffer'>[] {
-    return BACKUPS_MEMORIA
-      .filter(b => b.empresaId === empresaId)
-      .map(({ archivoZipBuffer, ...rest }) => rest);
-  },
+  listarBackupsEmpresa: listarRespaldosEmpresa,
+
+  obtenerArchivoDescarga: obtenerRespaldoEmpresa,
 
   /**
    * Obtiene el buffer zip cifrado de un backup para descarga
    */
   obtenerBackupParaDescarga(empresaId: string, backupId: string): MetadatosBackupItem | null {
-    return BACKUPS_MEMORIA.find(b => b.id === backupId && b.empresaId === empresaId) || null;
+    const respaldo = obtenerRespaldoEmpresa(empresaId, backupId);
+    if (!respaldo) return null;
+    try {
+      return { ...respaldo.metadatos, archivoZipBuffer: readFileSync(respaldo.rutaArchivo) };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
   }
 };

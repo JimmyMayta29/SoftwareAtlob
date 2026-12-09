@@ -14,15 +14,12 @@ import {
   Layers,
   User,
   Users,
-  RotateCcw,
   Upload,
   Archive
 } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
-import { apiClient } from '../../api/client';
 import { useReportStyle } from '../../context/ReportStyleContext';
-import { useToast } from '../../context/ToastContext';
 import { BackgroundJobsPanel } from './BackgroundJobsPanel';
 import atlobIsotipo from '../../assets/brand/atlob_isotipo.webp';
 
@@ -57,32 +54,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 
   const [isJobsOpen, setIsJobsOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [restableciendoDemo, setRestableciendoDemo] = useState(false);
-  const { success, error: toastError } = useToast();
   const { reportStyle, setReportStyle } = useReportStyle();
 
   const empresa = contextEmpresaActiva || propEmpresaActiva;
   const isNivelEmpresa = nivelNavegacion === 'EMPRESA' && empresa;
-  const isDemoEmpresa = empresa?.esDemo || empresa?.id === 'emp-demo-sac' || empresa?.ruc === '20000000001';
-
-  const handleRestablecerDemo = async () => {
-    if (!confirm('¿Desea restablecer todos los datos de la Empresa Demo S.A.C.? Se volverán a cargar 20 compras, 15 ventas, planillas y el balance cuadrado.')) {
-      return;
-    }
-    setRestableciendoDemo(true);
-    try {
-      const data: any = await apiClient.post('/empresas/demo/restablecer');
-      if (!data.success) {
-        throw new Error(data.error || 'Error restableciendo empresa demo');
-      }
-      success('Empresa Demo S.A.C. restablecida con balance cuadrado y 100% de operaciones.');
-      window.location.reload();
-    } catch (err: any) {
-      toastError(err.message || 'Error al restablecer la empresa demo');
-    } finally {
-      setRestableciendoDemo(false);
-    }
-  };
+  const isDemoEmpresa = empresa?.esDemo === true;
 
   return (
     <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 select-none z-40 text-xs shadow-xs relative">
@@ -134,17 +110,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({
               )}
             </div>
 
-            {isDemoEmpresa && (
-              <button
-                onClick={handleRestablecerDemo}
-                disabled={restableciendoDemo}
-                className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs border border-amber-200 flex items-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-50"
-                title="Restablecer datos demo con balance cuadrado"
-              >
-                <RotateCcw className={`w-3.5 h-3.5 text-amber-700 ${restableciendoDemo ? 'animate-spin' : ''}`} />
-                <span>{restableciendoDemo ? 'Restableciendo...' : 'Restablecer Demo'}</span>
-              </button>
-            )}
           </div>
         ) : (
           /* Nivel 1: Estudio Contable Banner */

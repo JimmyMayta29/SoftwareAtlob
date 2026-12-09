@@ -169,7 +169,7 @@ export const sireController = {
   async guardarConexion(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SOL_CONEXION');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SOL_CONEXION');
       const data = conexionSunatSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const result = await sireService.guardarConexion(empresaId, data, userId);
@@ -195,7 +195,7 @@ export const sireController = {
   async validarConexion(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SOL_CONEXION');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SOL_CONEXION');
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const resultado = await sireService.validarConexion(empresaId, userId);
       return successResponse(res, resultado);
@@ -208,7 +208,7 @@ export const sireController = {
   async solicitarTicket(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
       const data = solicitarTicketSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const result = await sireService.solicitarDescargaTicket(empresaId, data.tipo, data.periodo, userId);
@@ -233,7 +233,7 @@ export const sireController = {
   async descargarPropuesta(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
       const data = descargarSireSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const propuesta = await sireService.descargarPropuesta(empresaId, data.tipo, data.periodo, userId);
@@ -398,7 +398,7 @@ export const sireController = {
   async aceptarPropuestaOficial(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
       const data = aceptarPropuestaOficialSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const resultado = await conciliadorSireService.aceptarPropuestaSireOficial(empresaId, data.tipo, data.periodo, userId);
@@ -411,7 +411,7 @@ export const sireController = {
   async reemplazarPropuestaOficial(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'SIRE_ENVIO');
       const data = reemplazarPropuestaOficialSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const resultado = await conciliadorSireService.reemplazarPropuestaSireOficial(

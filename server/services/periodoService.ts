@@ -1,5 +1,6 @@
 import { db, establecerContextoEmpresa } from '../config/database';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
+import type { PoolClient } from 'pg';
 
 export interface PeriodoModel {
   id: string;
@@ -35,7 +36,47 @@ function crearPeriodoDefault(empresaId: string, anio: number, mes: number): Peri
   };
 }
 
+async function comprobarAsientos(client: PoolClient, periodoId: string, empresaId: string) {
+  const { rows: [resumen] } = await client.query<{
+    borradores: number;
+    asientos: number;
+    descuadrados: number;
+    contabilizadosDescuadrados: number;
+    debe: string;
+    haber: string;
+  }>(`
+    WITH sumas AS (
+      SELECT a.estado, COUNT(d.id) AS lineas,
+             COALESCE(SUM(d.debe), 0) AS debe, COALESCE(SUM(d.haber), 0) AS haber
+      FROM asientos a
+      LEFT JOIN asiento_detalle d ON d.asiento_id = a.id AND d.empresa_id = a.empresa_id
+      WHERE a.periodo_id = $1 AND a.empresa_id = $2 AND a.estado IN ('BORRADOR', 'CONTABILIZADO')
+      GROUP BY a.id, a.estado
+    )
+    SELECT COUNT(*)::int AS asientos,
+           (COUNT(*) FILTER (WHERE estado = 'BORRADOR'))::int AS borradores,
+           (COUNT(*) FILTER (WHERE debe <> haber OR lineas = 0))::int AS descuadrados,
+           (COUNT(*) FILTER (WHERE estado = 'CONTABILIZADO' AND (debe <> haber OR lineas = 0)))::int AS "contabilizadosDescuadrados",
+           COALESCE(SUM(debe) FILTER (WHERE estado = 'CONTABILIZADO'), 0) AS debe,
+           COALESCE(SUM(haber) FILTER (WHERE estado = 'CONTABILIZADO'), 0) AS haber
+    FROM sumas
+  `, [periodoId, empresaId]);
+  return resumen;
+}
+
 export const periodoService = {
+  async resumirPreCierre(empresaId: string, codigoPeriodo: string) {
+    if (!db.isPostgresConnected()) throw new Error('BASE_DE_DATOS_NO_DISPONIBLE');
+    return db.withEmpresaTransaction(empresaId, async client => {
+      const { rows: [periodo] } = await client.query<Pick<PeriodoModel, 'id' | 'estado' | 'codigoPeriodo'>>(`
+        SELECT id, estado, codigo_periodo AS "codigoPeriodo"
+        FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2
+      `, [empresaId, codigoPeriodo]);
+      if (!periodo) return null;
+      return { ...periodo, asientos: await comprobarAsientos(client, periodo.id, empresaId) };
+    });
+  },
+
   async listar(empresaId: string, anio = 2026): Promise<PeriodoModel[]> {
     if (db.isPostgresConnected()) {
       let res = await db.query(`
@@ -208,29 +249,19 @@ export const periodoService = {
         await client.query('BEGIN');
         await establecerContextoEmpresa(client, empresaId, userId);
 
-        // 1. Validar que no existan asientos en estado BORRADOR
-        const borradorRes = await client.query(`
-          SELECT COUNT(*) FROM asientos
-          WHERE periodo_id = $1 AND empresa_id = $2 AND estado = 'BORRADOR'
-        `, [periodoId, empresaId]);
+        const { rows: [periodo] } = await client.query<{ estado: PeriodoModel['estado'] }>(
+          'SELECT estado FROM periodos WHERE id = $1 AND empresa_id = $2 FOR UPDATE', [periodoId, empresaId]
+        );
+        if (!periodo) throw new Error('PERIODO_NO_ENCONTRADO');
+        if (periodo.estado !== 'ABIERTO') throw new Error('PERIODO_NO_ABIERTO: Solo se puede cerrar un período abierto.');
 
-        const borradoresPendientes = parseInt(borradorRes.rows[0].count, 10);
-        if (borradoresPendientes > 0) {
-          throw new Error(`BORRADORES_PENDIENTES: Existen ${borradoresPendientes} asientos en borrador sin contabilizar ni anular.`);
+        const { borradores, contabilizadosDescuadrados, debe, haber } = await comprobarAsientos(client, periodoId, empresaId);
+        if (borradores > 0) {
+          throw new Error(`BORRADORES_PENDIENTES: Existen ${borradores} asientos en borrador sin contabilizar ni anular.`);
         }
 
-        // 2. Validar cuadre de sumas del balance
-        const balanceRes = await client.query(`
-          SELECT COALESCE(SUM(d.debe), 0.00) as sum_debe, COALESCE(SUM(d.haber), 0.00) as sum_haber
-          FROM asiento_detalle d
-          JOIN asientos a ON a.id = d.asiento_id
-          WHERE a.periodo_id = $1 AND a.empresa_id = $2 AND d.empresa_id = $2 AND a.estado = 'CONTABILIZADO'
-        `, [periodoId, empresaId]);
-
-        const debe = balanceRes.rows[0]?.sum_debe || 0;
-        const haber = balanceRes.rows[0]?.sum_haber || 0;
-        if (Number(debe) !== Number(haber)) {
-          throw new Error(`BALANCE_DESCUADRADO: El balance del período no cuadra (Debe S/ ${debe} != Haber S/ ${haber}).`);
+        if (contabilizadosDescuadrados > 0) {
+          throw new Error(`BALANCE_DESCUADRADO: Hay ${contabilizadosDescuadrados} asientos contabilizados descuadrados o sin líneas. Debe total S/ ${debe}; Haber total S/ ${haber}.`);
         }
 
         // 3. Cerrar período
@@ -242,8 +273,6 @@ export const periodoService = {
         `, [userId, periodoId, empresaId]);
         if (!updRes.rowCount) throw new Error('PERIODO_NO_ENCONTRADO');
 
-        await client.query('COMMIT');
-
         await auditoriaRepository.registrar({
           empresaId,
           usuarioId: userId,
@@ -251,7 +280,9 @@ export const periodoService = {
           registroId: periodoId,
           accion: 'CIERRE_PERIODO',
           datosNuevos: { estado: 'CERRADO', totalDebe: debe, totalHaber: haber }
-        });
+        }, client);
+
+        await client.query('COMMIT');
 
         return updRes.rows[0];
       } catch (err) {
@@ -278,24 +309,25 @@ export const periodoService = {
     }
 
     if (db.isPostgresConnected()) {
-      const updRes = await db.query(`
-        UPDATE periodos SET
-          estado = 'ABIERTO', fecha_cierre = NULL, cerrado_por = NULL
-        WHERE id = $1 AND empresa_id = $2
-        RETURNING *
-      `, [periodoId, empresaId]);
-      if (!updRes.rowCount) throw new Error('PERIODO_NO_ENCONTRADO');
+      return db.withTenantAndEmpresa(userId, empresaId, async client => {
+        const updRes = await client.query(`
+          UPDATE periodos SET
+            estado = 'ABIERTO', fecha_cierre = NULL, cerrado_por = NULL
+          WHERE id = $1 AND empresa_id = $2 AND estado = 'CERRADO'
+          RETURNING *
+        `, [periodoId, empresaId]);
+        if (!updRes.rowCount) throw new Error('PERIODO_NO_CERRADO: No se encontró un período cerrado para reabrir.');
 
-      await auditoriaRepository.registrar({
-        empresaId,
-        usuarioId: userId,
-        tablaAfectada: 'periodos',
-        registroId: periodoId,
-        accion: 'UPDATE',
-        datosNuevos: { accion: 'REAPERTURA_PERIODO', motivo }
+        await auditoriaRepository.registrar({
+          empresaId,
+          usuarioId: userId,
+          tablaAfectada: 'periodos',
+          registroId: periodoId,
+          accion: 'UPDATE',
+          datosNuevos: { accion: 'REAPERTURA_PERIODO', motivo }
+        }, client);
+        return updRes.rows[0];
       });
-
-      return updRes.rows[0];
     }
 
     const p = PERIODOS_MEMORIA.find(x => x.id === periodoId && x.empresaId === empresaId);

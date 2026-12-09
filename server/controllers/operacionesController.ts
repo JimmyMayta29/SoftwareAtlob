@@ -142,10 +142,11 @@ export const depositoDetraccionSchema = z.object({
 });
 
 export const aplicacionPagoSchema = z.object({
+  cuentaFinancieraId: z.uuid().optional(),
   fechaPago: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   referenciaBanco: z.string().optional(),
   moneda: z.enum(['PEN', 'USD']).optional().default('PEN'),
-  tipoCambio: z.number().positive().optional().default(1.0),
+  tipoCambio: z.number().positive().optional(),
   aplicaciones: z.array(z.object({
     cuentaPorPagarId: z.string().min(1),
     importe: z.number().positive()
@@ -153,10 +154,11 @@ export const aplicacionPagoSchema = z.object({
 });
 
 export const aplicacionCobranzaSchema = z.object({
+  cuentaFinancieraId: z.uuid().optional(),
   fechaCobranza: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   referenciaBanco: z.string().optional(),
   moneda: z.enum(['PEN', 'USD']).optional().default('PEN'),
-  tipoCambio: z.number().positive().optional().default(1.0),
+  tipoCambio: z.number().positive().optional(),
   aplicaciones: z.array(z.object({
     cuentaPorCobrarId: z.string().min(1),
     importe: z.number().positive()

@@ -350,7 +350,7 @@ export const librosEEFFService = {
       const params: any[] = [empresaId, periodo];
       if (acumulado) {
         sqlPeriodo = `p.codigo_periodo >= $3 AND p.codigo_periodo <= $2`;
-        params.push(`${anio}-01`);
+        params.push(`${anio}-00`);
       }
       let sqlFiltroCierre = '';
       if (!incluirCierreYAjustes) {
@@ -361,7 +361,8 @@ export const librosEEFFService = {
       const res = await db.query(`
         SELECT a.id, a.empresa_id as "empresaId", a.numero as "asientoNumero",
                a.fecha, a.glosa, a.moneda, a.tipo_cambio as "tipoCambio", a.cuo, a.origen, a.estado,
-               p.codigo_periodo as "periodo", s.codigo as "subdiario", detalle.items
+               p.codigo_periodo as "periodo", s.codigo as "subdiario",
+               COALESCE(s.nombre,s.descripcion) as "subdiarioNombre", detalle.items
         FROM asientos a
         JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = $1
         JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = $1

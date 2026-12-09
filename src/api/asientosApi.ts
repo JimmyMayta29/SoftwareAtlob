@@ -76,6 +76,28 @@ export interface RegistroAuditoriaDto {
   hashAnterior?: string | null;
 }
 
+export interface ValidacionPreCierreDto {
+  id: string;
+  control: string;
+  modulo: string;
+  estado: 'OK' | 'OBSERVADO' | 'NO_APLICA' | 'SIN_VERIFICAR';
+  detalle: string;
+}
+
+export interface PreCierreDto {
+  id: string;
+  codigoPeriodo: string;
+  estado: 'ABIERTO' | 'CERRADO' | 'BLOQUEADO_AUDITORIA';
+  permisos: { cerrar: boolean; reabrir: boolean };
+  validaciones: ValidacionPreCierreDto[];
+}
+
+export interface PeriodoDto extends Pick<PreCierreDto, 'id' | 'codigoPeriodo' | 'estado'> {
+  anio: number;
+  mes: number;
+  fechaCierre?: string | null;
+}
+
 export const asientosApi = {
   async listar(empresaId: string, params: Record<string, any> = {}): Promise<{ data: AsientoDto[]; total: number; page: number; totalPages: number }> {
     const res: any = await apiClient.get(`/empresas/${empresaId}/asientos`, { params });
@@ -117,8 +139,13 @@ export const asientosApi = {
     return res.data;
   },
 
-  async listarPeriodos(empresaId: string, anio = 2026) {
-    const res: any = await apiClient.get(`/empresas/${empresaId}/periodos`, { params: { anio } });
+  async listarPeriodos(empresaId: string, anio = 2026): Promise<PeriodoDto[]> {
+    const res = await apiClient.get<unknown, { data: PeriodoDto[] }>(`/empresas/${empresaId}/periodos`, { params: { anio } });
+    return res.data;
+  },
+
+  async obtenerPreCierre(empresaId: string, periodo: string): Promise<PreCierreDto> {
+    const res = await apiClient.get<unknown, { data: PreCierreDto }>(`/empresas/${empresaId}/periodos/${periodo}/pre-cierre`);
     return res.data;
   },
 

@@ -1,64 +1,68 @@
 import React, { useState } from 'react';
-import { Lock, Unlock, CheckCircle2, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Lock, Unlock } from 'lucide-react';
+import type { ValidacionPreCierreDto } from '../../api/asientosApi';
 import { useAppContext } from '../../context/AppContext';
+import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
+import { useCerrarPeriodo, usePreCierre, useReabrirPeriodo } from '../../hooks/useAsientos';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { VentanaModal } from '../ui/VentanaModal';
 
-interface ValidacionPreCierre {
-  id: string;
-  control: string;
-  modulo: string;
-  estado: 'OK' | 'OBSERVADO';
-  detalle: string;
-}
+const resultadoControl: Record<ValidacionPreCierreDto['estado'], string> = {
+  OK: 'OK',
+  OBSERVADO: 'Observado',
+  NO_APLICA: 'No aplica',
+  SIN_VERIFICAR: 'Sin verificar',
+};
 
 export const CierreMensualView: React.FC = () => {
-  const { state, notify } = useAppContext();
-  const [periodo, setPeriodo] = useState(state.activePeriodo || '2026-03');
-  const [estadoPeriodo, setEstadoPeriodo] = useState<'ABIERTO' | 'CERRADO'>('ABIERTO');
-  const [procesando, setProcesando] = useState(false);
+  const { notify } = useAppContext();
+  const { empresaId, periodo: periodoActivo } = useEmpresaPeriodo();
+  const [periodoSeleccionado, setPeriodo] = useState<string | null>(null);
+  const [solicitudReapertura, setSolicitudReapertura] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [errorOperacion, setErrorOperacion] = useState<{ periodoId: string; mensaje: string } | null>(null);
 
-  const validaciones: ValidacionPreCierre[] = [
-    { id: 'v1', control: 'Partida doble en asientos del período', modulo: 'Libro Diario (05.01)', estado: 'OK', detalle: '100% de asientos cuadrados (Debe = Haber)' },
-    { id: 'v2', control: 'Cuentas de destino Elemento 6 → Elemento 9 / 79', modulo: 'Contabilidad Analítica', estado: 'OK', detalle: 'Transferencias automáticas verificadas' },
-    { id: 'v3', control: 'Ajuste mensual por diferencia de cambio NIC 21', modulo: 'Ajustes y Cierres', estado: 'OK', detalle: 'TC Cierre SBS aplicado sobre cuentas ME' },
-    { id: 'v4', control: 'Conciliación RCE / RVIE con propuesta SIRE', modulo: 'Registros Electrónicos', estado: 'OK', detalle: 'Sin comprobantes huérfanos pendientes' },
-    { id: 'v5', control: 'Provisión de depreciación mensual del activo fijo', modulo: 'Inventarios y Activos', estado: 'OK', detalle: 'Asiento 681 / 391 registrado' },
-  ];
+  const periodo = periodoSeleccionado ?? periodoActivo.replace(/-00$/, '-01').replace(/-13$/, '-12');
+  const consulta = usePreCierre(empresaId, periodo);
+  const cerrar = useCerrarPeriodo(empresaId ?? '');
+  const reabrir = useReabrirPeriodo(empresaId ?? '');
+  const preCierre = consulta.isError ? undefined : consulta.data;
+  const estadoPeriodo = preCierre?.estado;
+  const procesando = consulta.isFetching || cerrar.isPending || reabrir.isPending;
+  const mostrarReapertura = !!preCierre && solicitudReapertura === preCierre.id && estadoPeriodo === 'CERRADO';
 
-  const cambiarEstadoPeriodo = async (nuevoEstado: 'ABIERTO' | 'CERRADO') => {
-    setProcesando(true);
+  function cancelarReapertura() {
+    if (reabrir.isPending) return;
+    setSolicitudReapertura(null);
+    setMotivo('');
+  }
+
+  async function cambiarEstadoPeriodo(nuevoEstado: 'ABIERTO' | 'CERRADO') {
+    if (!preCierre || procesando) return;
+    const { id, codigoPeriodo } = preCierre;
+    setErrorOperacion(null);
     try {
-      const endpoint = nuevoEstado === 'CERRADO' ? '/api/operaciones/periodos/cerrar' : '/api/operaciones/periodos/reabrir';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-        },
-        body: JSON.stringify({ 
-          periodo, 
-          empresaId: state.activeEmpresa,
-          motivo: `Cambio de estado mensual desde Cierre Mensual (${periodo})` 
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok) {
-        setEstadoPeriodo(nuevoEstado);
-        notify(`Período ${periodo} actualizado a ${nuevoEstado} con éxito`, 'success');
+      if (nuevoEstado === 'CERRADO') {
+        await cerrar.mutateAsync(id);
+        notify(`Período ${codigoPeriodo} cerrado.`, 'success');
       } else {
-        notify(`No se pudo cambiar el estado: ${data?.error || data?.message || 'Error en servidor'}`, 'error');
+        await reabrir.mutateAsync({ periodoId: id, motivo: motivo.trim() });
+        setSolicitudReapertura(null);
+        setMotivo('');
+        notify(`Período ${codigoPeriodo} reabierto.`, 'success');
       }
-    } catch (err: any) {
-      notify(`Error de comunicación al actualizar el período: ${err.message || 'Fallo de red'}`, 'error');
-    } finally {
-      setProcesando(false);
+    } catch (err) {
+      const mensaje = err instanceof Error ? err.message : 'No se pudo cambiar el estado del período.';
+      setErrorOperacion({ periodoId: id, mensaje });
+      notify(mensaje, 'error');
+      void consulta.refetch();
     }
-  };
+  }
 
-  const columnas: ColumnaTablaDensa<ValidacionPreCierre>[] = [
-    { key: 'id', header: 'Cód.', width: '60px', render: (r) => <span className="font-mono text-[#6E6E73]">{r.id.toUpperCase()}</span> },
+  const mensajeOperacion = errorOperacion?.periodoId === preCierre?.id ? errorOperacion?.mensaje : undefined;
+  const columnas: ColumnaTablaDensa<ValidacionPreCierreDto>[] = [
     { key: 'control', header: 'Verificación de Control Contable Pre-Cierre', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.control}</span> },
     { key: 'modulo', header: 'Módulo Origen', width: '180px', render: (r) => r.modulo },
     {
@@ -67,9 +71,8 @@ export const CierreMensualView: React.FC = () => {
       width: '110px',
       align: 'center',
       render: (r) => (
-        <span className={`inline-flex items-center gap-1 font-bold text-[11px] ${r.estado === 'OK' ? 'text-[#1D1D1F]' : 'text-[#B91C1C]'}`}>
-          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-          {r.estado}
+        <span className={`font-bold text-[11px] ${r.estado === 'OBSERVADO' ? 'text-[#B91C1C]' : 'text-[#1D1D1F]'}`}>
+          {resultadoControl[r.estado]}
         </span>
       ),
     },
@@ -86,18 +89,27 @@ export const CierreMensualView: React.FC = () => {
             label: 'Cerrar período mensual',
             icono: Lock,
             primario: estadoPeriodo === 'ABIERTO',
-            disabled: procesando || estadoPeriodo === 'CERRADO',
+            disabled: procesando || estadoPeriodo !== 'ABIERTO' || !preCierre?.permisos.cerrar,
             onClick: () => cambiarEstadoPeriodo('CERRADO'),
           },
           {
             id: 'reabrir',
             label: 'Reabrir período (Auditoría)',
             icono: Unlock,
-            disabled: procesando || estadoPeriodo === 'ABIERTO',
-            onClick: () => cambiarEstadoPeriodo('ABIERTO'),
+            disabled: procesando || estadoPeriodo !== 'CERRADO' || !preCierre?.permisos.reabrir,
+            onClick: () => {
+              if (preCierre) {
+                setErrorOperacion(null);
+                setSolicitudReapertura(preCierre.id);
+              }
+            },
           },
         ]}
-        derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
+        derecha={<SelectorPeriodo periodo={periodo} mostrarEstado={false} onChange={(valor) => {
+          setPeriodo(valor);
+          cancelarReapertura();
+          setErrorOperacion(null);
+        }} />}
       />
 
       <div className="px-3 py-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md mb-2 flex items-center justify-between flex-wrap gap-2">
@@ -108,10 +120,10 @@ export const CierreMensualView: React.FC = () => {
           <span className="text-[#6E6E73]">Estado actual:</span>
           <span className={`px-2 py-0.5 font-bold text-[10px] border rounded-md bg-[#FFFFFF] ${
             estadoPeriodo === 'CERRADO'
-              ? 'text-[#B91C1C] border-[#B91C1C]'
+              || estadoPeriodo === 'BLOQUEADO_AUDITORIA' ? 'text-[#B91C1C] border-[#B91C1C]'
               : 'text-[#1D1D1F] border-black/[0.10]'
           }`}>
-            {estadoPeriodo}
+            {estadoPeriodo === 'BLOQUEADO_AUDITORIA' ? 'BLOQUEADO POR AUDITORÍA' : estadoPeriodo ?? 'Sin consultar'}
           </span>
         </div>
         <div className="text-[11px] text-[#6E6E73]">
@@ -119,13 +131,47 @@ export const CierreMensualView: React.FC = () => {
         </div>
       </div>
 
+      {consulta.isError && <p role="alert" className="px-3 py-2 text-[#B91C1C]">{consulta.error.message}</p>}
+      {consulta.isFetching && !preCierre && <p role="status" className="px-3 py-2">Consultando el período…</p>}
+      {mensajeOperacion && !mostrarReapertura && <p role="alert" className="px-3 py-2 text-[#B91C1C]">{mensajeOperacion}</p>}
       <div className="flex-1 overflow-hidden flex flex-col">
-        <TablaDensa
+        {preCierre && <TablaDensa
           columnas={columnas}
-          datos={validaciones}
+          datos={preCierre.validaciones}
           rowKey={(r) => r.id}
-        />
+        />}
       </div>
+
+      <VentanaModal
+        abierto={mostrarReapertura}
+        onCerrar={cancelarReapertura}
+        titulo="Reabrir período"
+        subtitulo={periodo}
+        ancho="sm"
+        footer={<button
+          type="submit"
+          form="form-reapertura-periodo"
+          disabled={procesando || motivo.trim().length < 10}
+          className="rounded-md bg-[#1D1D1F] px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+        >Reabrir período</button>}
+      >
+        <form id="form-reapertura-periodo" onSubmit={(evento) => {
+          evento.preventDefault();
+          if (motivo.trim().length >= 10) void cambiarEstadoPeriodo('ABIERTO');
+        }}>
+          <label htmlFor="motivo-reapertura">Motivo de reapertura</label>
+          <textarea
+            id="motivo-reapertura"
+            className="mt-1 w-full rounded-md border border-black/[0.10] p-2"
+            value={motivo}
+            onChange={(evento) => setMotivo(evento.target.value)}
+            required
+            minLength={10}
+            autoFocus
+          />
+          {mensajeOperacion && <p role="alert" className="mt-2 text-[#B91C1C]">{mensajeOperacion}</p>}
+        </form>
+      </VentanaModal>
     </div>
   );
 };

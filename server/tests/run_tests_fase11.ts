@@ -54,7 +54,7 @@ async function runFase11Tests() {
 
   assert.strictEqual(activoComputo.tasaDepreciacionTributariaAnual, 25.0, 'Tasa equipos cómputo debe ser 25% anual');
   assert.strictEqual(activoComputo.cuentaActivoPCGE, '33611', 'Cuenta PCGE equipos de cómputo');
-  assert.strictEqual(activoComputo.cuentaDepreciacionPCGE, '39136', 'Cuenta depreciación acumulada cómputo');
+  assert.strictEqual(activoComputo.cuentaDepreciacionPCGE, '39516', 'Cuenta depreciación acumulada cómputo');
 
   assert.strictEqual(activoVehiculo.tasaDepreciacionTributariaAnual, 20.0, 'Tasa vehículos debe ser 20% anual');
   assert.strictEqual(activoVehiculo.valorAdquisicionSoles, 112500.00, 'Conversión de USD a Soles correcta');

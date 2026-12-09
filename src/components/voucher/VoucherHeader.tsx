@@ -14,6 +14,7 @@ import {
   Lock
 } from 'lucide-react';
 import { SUBDIARIOS_SISTEMA } from '../../data/sunatCatalogos';
+import type { SubdiarioItem } from '../../api/subdiariosApi';
 import { PlantillaAsiento } from './plantillasAsientos';
 import { MenuAccionesDropdown, ItemMenuAccion } from '../ui/MenuAccionesDropdown';
 import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
@@ -26,6 +27,8 @@ interface VoucherHeaderProps {
   subdiario: string;
   subdiarioFijo?: string;
   subdiarioNombre?: string;
+  subdiariosDisponibles: SubdiarioItem[];
+  errorSubdiarios?: boolean;
   numeroVoucher: string;
   fechaContable: string;
   fechaEmisionDocRef: string;
@@ -65,6 +68,8 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
   subdiario,
   subdiarioFijo,
   subdiarioNombre,
+  subdiariosDisponibles,
+  errorSubdiarios,
   numeroVoucher,
   fechaContable,
   fechaEmisionDocRef,
@@ -95,6 +100,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
   onSiguienteVoucher,
   puedeContabilizar,
 }) => {
+  const nombreSubdiario = subdiariosDisponibles.find(s => s.codigo === subdiario)?.nombre;
   const subdiarioObj = SUBDIARIOS_SISTEMA.find((s: { codigo: string; descripcion: string }) => s.codigo === subdiario) || {
     codigo: subdiario,
     descripcion: 'SUBDIARIO',
@@ -111,7 +117,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
             [VOUCHER #{numeroVoucher || 'PROVISIONAL'}]
           </span>
           <span className="text-[#6E6E73] font-normal">
-            {subdiarioObj.codigo} - {subdiarioObj.descripcion}
+            {subdiario ? `${subdiarioObj.codigo} - ${nombreSubdiario || subdiarioObj.descripcion}` : 'Seleccione un subdiario'}
           </span>
           <span className="text-black/[0.15]">|</span>
           <span className="text-[#6E6E73] font-normal">PERÍODO: <strong className="font-medium text-[#1D1D1F]">{periodo}</strong></span>
@@ -293,9 +299,10 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
               disabled={esContabilizado}
               className="flex-1 py-1.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] px-2.5 text-[#1D1D1F] font-mono text-[11.5px] rounded-md focus:outline-none"
             >
-              {SUBDIARIOS_SISTEMA.filter(s => ['00', '08', '09', '10', '11'].includes(s.codigo)).map((s: { codigo: string; descripcion: string }) => (
+              {!subdiariosDisponibles.some(s => s.codigo === subdiario) && <option value={subdiario} disabled>{subdiario || (errorSubdiarios ? 'No se pudieron cargar los subdiarios' : 'Sin subdiarios disponibles')}</option>}
+              {subdiariosDisponibles.map(s => (
                 <option key={s.codigo} value={s.codigo}>
-                  {s.codigo} - {s.descripcion}
+                  {s.codigo} - {s.nombre}
                 </option>
               ))}
             </select>

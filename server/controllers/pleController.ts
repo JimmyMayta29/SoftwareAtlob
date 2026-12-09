@@ -57,7 +57,7 @@ export const pleController = {
   async exportar(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
       const data = exportarPleSchema.parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
 
@@ -96,7 +96,7 @@ export const pleController = {
   async exportarJob(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
       const data = exportarPleSchema.parse(req.body);
 
       const job = await sunatJobsService.crearJob(empresaId, 'GENERACION_PLE', {

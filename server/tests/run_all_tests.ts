@@ -1,11 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Las suites de fixtures nunca deben conectarse a una base configurada por el usuario.
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = '';
+const almacenamientoPruebas = mkdtempSync(join(tmpdir(), 'empresas-prueba-'));
+process.once('exit', () => rmSync(almacenamientoPruebas, { recursive: true, force: true }));
 
 interface SuitePrueba {
   name: string;
@@ -95,6 +97,7 @@ for (const [idx, suite] of suites.entries()) {
         ...process.env,
         NODE_ENV: 'test',
         DATABASE_URL: '',
+        EMPRESA_STORAGE_ROOT: join(almacenamientoPruebas, String(idx)),
         ATLOB_ARCHIVO_ASERCIONES: archivoConteo,
       },
       windowsHide: true,

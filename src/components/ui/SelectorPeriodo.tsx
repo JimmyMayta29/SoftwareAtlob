@@ -6,6 +6,7 @@ export interface SelectorPeriodoProps {
   onChangePeriodo?: (nuevoPeriodo: string) => void;
   onChange?: (nuevoPeriodo: string) => void;
   cerrado?: boolean;
+  mostrarEstado?: boolean;
   empresaRuc?: string;
   empresaRazonSocial?: string;
 }
@@ -35,6 +36,7 @@ export const SelectorPeriodo: React.FC<SelectorPeriodoProps> = ({
   onChangePeriodo,
   onChange,
   cerrado = false,
+  mostrarEstado = true,
   empresaRuc,
   empresaRazonSocial,
 }) => {
@@ -53,6 +55,7 @@ export const SelectorPeriodo: React.FC<SelectorPeriodoProps> = ({
         {handleCambio ? (
           <input
             type="month"
+            aria-label="Período contable"
             value={periodo}
             onChange={(e) => handleCambio(e.target.value)}
             className="bg-transparent border-0 px-1 py-0.5 text-[12px] tabular-nums text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-black/15 rounded"
@@ -61,7 +64,7 @@ export const SelectorPeriodo: React.FC<SelectorPeriodoProps> = ({
           <span className="font-medium">{formatearPeriodoTexto(periodo)}</span>
         )}
       </div>
-      <span
+      {mostrarEstado && <span
         className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] font-medium rounded-full ${
           cerrado
             ? 'bg-red-500/[0.08] text-red-700'
@@ -70,7 +73,7 @@ export const SelectorPeriodo: React.FC<SelectorPeriodoProps> = ({
       >
         {cerrado ? <Lock className="w-2.5 h-2.5" strokeWidth={1.6} /> : <Unlock className="w-2.5 h-2.5" strokeWidth={1.6} />}
         {cerrado ? 'Cerrado' : 'Abierto'}
-      </span>
+      </span>}
     </div>
   );
 };

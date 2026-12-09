@@ -4,6 +4,7 @@ import { CXP_MEMORIA } from './compraService';
 import { CXC_MEMORIA } from './ventaService';
 import { anexoService } from './anexoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
+import { tesoreriaService } from './tesoreriaService';
 
 export interface SaldoDocumento {
   id: string;
@@ -25,6 +26,7 @@ export interface SaldoDocumento {
 }
 
 export interface AplicacionPagoInput {
+  cuentaFinancieraId?: string;
   fechaPago: string;
   referenciaBanco?: string;
   moneda?: 'PEN' | 'USD';
@@ -36,6 +38,7 @@ export interface AplicacionPagoInput {
 }
 
 export interface AplicacionCobranzaInput {
+  cuentaFinancieraId?: string;
   fechaCobranza: string;
   referenciaBanco?: string;
   moneda?: 'PEN' | 'USD';
@@ -48,6 +51,60 @@ export interface AplicacionCobranzaInput {
 
 export const APLICACIONES_PAGO_MEMORIA: any[] = [];
 export const APLICACIONES_COBRANZA_MEMORIA: any[] = [];
+
+async function contabilizarAplicaciones(
+  empresaId: string, usuarioId: string, tipo: 'INGRESO' | 'EGRESO',
+  fecha: string, datos: AplicacionPagoInput | AplicacionCobranzaInput,
+  aplicaciones: Array<{ documentoId: string; importe: number }>
+) {
+  if (!datos.cuentaFinancieraId) throw new Error('CUENTA_FINANCIERA_REQUERIDA: Seleccione la cuenta del pago o cobro.');
+  if (datos.moneda === 'USD' && (!Number.isFinite(datos.tipoCambio) || datos.tipoCambio! <= 0)) {
+    throw new Error('TIPO_CAMBIO_REQUERIDO: Indique el tipo de cambio del pago o cobro en dólares.');
+  }
+  const esPago = tipo === 'EGRESO';
+  const tablaCartera = esPago ? 'cuentas_por_pagar' : 'cuentas_por_cobrar';
+  const columnaAnexo = esPago ? 'proveedor_id' : 'cliente_id';
+  const tablaAplicacion = esPago ? 'aplicaciones_pago' : 'aplicaciones_cobranza';
+  const columnaDocumento = esPago ? 'cuenta_por_pagar_id' : 'cuenta_por_cobrar_id';
+  const campoDocumento = esPago ? 'cuentaPorPagarId' : 'cuentaPorCobrarId';
+  const concepto = esPago ? 'Pago' : 'Cobranza';
+
+  return db.withTenantAndEmpresa(usuarioId, empresaId, async client => {
+    const { rows: [cuenta] } = await client.query(
+      `SELECT id, tipo FROM cuentas_financieras WHERE empresa_id=$1 AND id::text=$2 AND activa AND tipo<>'DETRACCIONES_BN' FOR UPDATE`,
+      [empresaId, datos.cuentaFinancieraId]
+    );
+    if (!cuenta) throw new Error('CUENTA_FINANCIERA_NO_EXISTE: Seleccione una cuenta activa de la empresa.');
+    const resultados = [];
+    // La cuenta se bloquea primero y los documentos se procesan en un orden estable.
+    const ordenadas = aplicaciones.map((app, indice) => ({ ...app, indice }))
+      .sort((a,b) => a.documentoId.localeCompare(b.documentoId));
+    for (const app of ordenadas) {
+      const { rows: [documento] } = await client.query(
+        `SELECT ${columnaAnexo} AS anexo FROM ${tablaCartera} WHERE empresa_id=$1 AND id::text=$2`,
+        [empresaId, app.documentoId]
+      );
+      if (!documento) throw new Error('DOCUMENTO_NO_ENCONTRADO: Revise los documentos de la empresa.');
+      const mov = await tesoreriaService.registrarMovimientoEnConexion(empresaId, {
+        periodoId: fecha.slice(0,7), cuentaFinancieraId: cuenta.id, fecha, tipo,
+        medioPago: cuenta.tipo === 'CAJA' ? '008' : '003', numeroOperacion: datos.referenciaBanco,
+        moneda: datos.moneda, tipoCambio: datos.tipoCambio, anexoId: documento.anexo,
+        importe: app.importe, glosa: `${concepto} aplicado a cartera`,
+        aplicaciones: [{ documentoId: app.documentoId, importeAplicado: app.importe }]
+      }, usuarioId, client);
+      const { rows: [aplicacion] } = await client.query(`
+        SELECT a.id, a.importe_aplicado, d.saldo, d.estado FROM ${tablaAplicacion} a
+        JOIN ${tablaCartera} d ON d.empresa_id=a.empresa_id AND d.id=a.${columnaDocumento}
+        WHERE a.empresa_id=$1 AND a.movimiento_tesoreria_id=$2`, [empresaId,mov.id]);
+      resultados[app.indice] = {
+        aplicacionId: aplicacion.id, [campoDocumento]: app.documentoId,
+        importeAplicado: Number(aplicacion.importe_aplicado), nuevoSaldo: Number(aplicacion.saldo),
+        nuevoEstado: aplicacion.estado, movimientoTesoreriaId: mov.id, asientoId: mov.asientoId
+      };
+    }
+    return { success:true, mensaje:`${concepto} registrado y contabilizado.`, resultados };
+  });
+}
 
 export const saldosService = {
   async listarCxP(empresaId: string, filtros?: { estado?: string; anexoId?: string; search?: string }): Promise<SaldoDocumento[]> {
@@ -314,6 +371,11 @@ export const saldosService = {
       throw new Error('APLICACIONES_REQUERIDAS: Debe especificar al menos una cuenta por pagar a la cual aplicar.');
     }
 
+    if (db.isPostgresConnected()) {
+      return contabilizarAplicaciones(empresaId, userId, 'EGRESO', input.fechaPago, input,
+        input.aplicaciones.map(app => ({ documentoId: app.cuentaPorPagarId, importe: app.importe })));
+    }
+
     const resultados: any[] = [];
 
     for (const app of input.aplicaciones) {
@@ -322,83 +384,41 @@ export const saldosService = {
         throw new Error('IMPORTE_INVALIDO: El importe a aplicar debe ser mayor a cero.');
       }
 
-      if (db.isPostgresConnected()) {
-        const cxpRes = await db.query(`SELECT * FROM cuentas_por_pagar WHERE id = $1 AND empresa_id = $2`, [app.cuentaPorPagarId, empresaId]);
-        if (cxpRes.rows.length === 0) {
-          throw new Error(`DOCUMENTO_NO_ENCONTRADO: No se encontró la cuenta por pagar con ID ${app.cuentaPorPagarId}`);
-        }
-
-        const cxp = cxpRes.rows[0];
-        const saldoActual = Money.create(cxp.saldo);
-
-        if (importe.greaterThan(saldoActual)) {
-          throw new Error(`IMPORTE_EXCEDE_SALDO: El importe a aplicar (S/ ${importe}) excede el saldo pendiente (S/ ${saldoActual}).`);
-        }
-
-        const nuevoSaldo = Money.toNumber(Money.sub(saldoActual, importe));
-        const nuevoEstado = nuevoSaldo === 0 ? 'CANCELADO' : 'PARCIAL';
-
-        await db.query(`
-          UPDATE cuentas_por_pagar
-          SET saldo = $1, estado = $2, updated_at = NOW()
-          WHERE id = $3
-        `, [nuevoSaldo, nuevoEstado, app.cuentaPorPagarId]);
-
-        const appRes = await db.query(`
-          INSERT INTO aplicaciones_pago (
-            empresa_id, cuenta_por_pagar_id, fecha_pago, importe_aplicado,
-            moneda, tipo_cambio, referencia_banco
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-          RETURNING id
-        `, [
-          empresaId, app.cuentaPorPagarId, input.fechaPago, Money.toNumber(importe),
-          input.moneda || 'PEN', input.tipoCambio || 1.0, input.referenciaBanco || null
-        ]);
-
-        resultados.push({
-          aplicacionId: appRes.rows[0]?.id,
-          cuentaPorPagarId: app.cuentaPorPagarId,
-          importeAplicado: Money.toNumber(importe),
-          nuevoSaldo,
-          nuevoEstado
-        });
-      } else {
-        const cxp = CXP_MEMORIA.find(p => p.id === app.cuentaPorPagarId && p.empresaId === empresaId);
-        if (!cxp) {
-          throw new Error(`DOCUMENTO_NO_ENCONTRADO: No se encontró la cuenta por pagar con ID ${app.cuentaPorPagarId}`);
-        }
-
-        const saldoActual = Money.create(cxp.saldo);
-        if (importe.greaterThan(saldoActual)) {
-          throw new Error(`IMPORTE_EXCEDE_SALDO: El importe a aplicar (S/ ${importe}) excede el saldo pendiente (S/ ${saldoActual}).`);
-        }
-
-        const nuevoSaldo = Money.toNumber(Money.sub(saldoActual, importe));
-        const nuevoEstado = nuevoSaldo === 0 ? 'CANCELADO' : 'PARCIAL';
-
-        cxp.saldo = nuevoSaldo;
-        cxp.estado = nuevoEstado;
-
-        const appPago = {
-          id: `app-pago-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          empresaId,
-          cuentaPorPagarId: app.cuentaPorPagarId,
-          fechaPago: input.fechaPago,
-          importeAplicado: Money.toNumber(importe),
-          moneda: input.moneda || 'PEN',
-          tipoCambio: input.tipoCambio || 1.0,
-          referenciaBanco: input.referenciaBanco || null
-        };
-        APLICACIONES_PAGO_MEMORIA.push(appPago);
-
-        resultados.push({
-          aplicacionId: appPago.id,
-          cuentaPorPagarId: app.cuentaPorPagarId,
-          importeAplicado: Money.toNumber(importe),
-          nuevoSaldo,
-          nuevoEstado
-        });
+      const cxp = CXP_MEMORIA.find(p => p.id === app.cuentaPorPagarId && p.empresaId === empresaId);
+      if (!cxp) {
+        throw new Error(`DOCUMENTO_NO_ENCONTRADO: No se encontró la cuenta por pagar con ID ${app.cuentaPorPagarId}`);
       }
+
+      const saldoActual = Money.create(cxp.saldo);
+      if (importe.greaterThan(saldoActual)) {
+        throw new Error(`IMPORTE_EXCEDE_SALDO: El importe a aplicar (S/ ${importe}) excede el saldo pendiente (S/ ${saldoActual}).`);
+      }
+
+      const nuevoSaldo = Money.toNumber(Money.sub(saldoActual, importe));
+      const nuevoEstado = nuevoSaldo === 0 ? 'CANCELADO' : 'PARCIAL';
+
+      cxp.saldo = nuevoSaldo;
+      cxp.estado = nuevoEstado;
+
+      const appPago = {
+        id: `app-pago-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        empresaId,
+        cuentaPorPagarId: app.cuentaPorPagarId,
+        fechaPago: input.fechaPago,
+        importeAplicado: Money.toNumber(importe),
+        moneda: input.moneda || 'PEN',
+        tipoCambio: input.tipoCambio || 1.0,
+        referenciaBanco: input.referenciaBanco || null
+      };
+      APLICACIONES_PAGO_MEMORIA.push(appPago);
+
+      resultados.push({
+        aplicacionId: appPago.id,
+        cuentaPorPagarId: app.cuentaPorPagarId,
+        importeAplicado: Money.toNumber(importe),
+        nuevoSaldo,
+        nuevoEstado
+      });
     }
 
     await auditoriaRepository.registrar({
@@ -425,6 +445,11 @@ export const saldosService = {
       throw new Error('APLICACIONES_REQUERIDAS: Debe especificar al menos una cuenta por cobrar a la cual aplicar.');
     }
 
+    if (db.isPostgresConnected()) {
+      return contabilizarAplicaciones(empresaId, userId, 'INGRESO', input.fechaCobranza, input,
+        input.aplicaciones.map(app => ({ documentoId: app.cuentaPorCobrarId, importe: app.importe })));
+    }
+
     const resultados: any[] = [];
 
     for (const app of input.aplicaciones) {
@@ -433,83 +458,41 @@ export const saldosService = {
         throw new Error('IMPORTE_INVALIDO: El importe a aplicar debe ser mayor a cero.');
       }
 
-      if (db.isPostgresConnected()) {
-        const cxcRes = await db.query(`SELECT * FROM cuentas_por_cobrar WHERE id = $1 AND empresa_id = $2`, [app.cuentaPorCobrarId, empresaId]);
-        if (cxcRes.rows.length === 0) {
-          throw new Error(`DOCUMENTO_NO_ENCONTRADO: No se encontró la cuenta por cobrar con ID ${app.cuentaPorCobrarId}`);
-        }
-
-        const cxc = cxcRes.rows[0];
-        const saldoActual = Money.create(cxc.saldo);
-
-        if (importe.greaterThan(saldoActual)) {
-          throw new Error(`IMPORTE_EXCEDE_SALDO: El importe a cobrar (S/ ${importe}) excede el saldo pendiente (S/ ${saldoActual}).`);
-        }
-
-        const nuevoSaldo = Money.toNumber(Money.sub(saldoActual, importe));
-        const nuevoEstado = nuevoSaldo === 0 ? 'CANCELADO' : 'PARCIAL';
-
-        await db.query(`
-          UPDATE cuentas_por_cobrar
-          SET saldo = $1, estado = $2, updated_at = NOW()
-          WHERE id = $3
-        `, [nuevoSaldo, nuevoEstado, app.cuentaPorCobrarId]);
-
-        const appRes = await db.query(`
-          INSERT INTO aplicaciones_cobranza (
-            empresa_id, cuenta_por_cobrar_id, fecha_cobranza, importe_aplicado,
-            moneda, tipo_cambio, referencia_banco
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-          RETURNING id
-        `, [
-          empresaId, app.cuentaPorCobrarId, input.fechaCobranza, Money.toNumber(importe),
-          input.moneda || 'PEN', input.tipoCambio || 1.0, input.referenciaBanco || null
-        ]);
-
-        resultados.push({
-          aplicacionId: appRes.rows[0]?.id,
-          cuentaPorCobrarId: app.cuentaPorCobrarId,
-          importeAplicado: Money.toNumber(importe),
-          nuevoSaldo,
-          nuevoEstado
-        });
-      } else {
-        const cxc = CXC_MEMORIA.find(c => c.id === app.cuentaPorCobrarId && c.empresaId === empresaId);
-        if (!cxc) {
-          throw new Error(`DOCUMENTO_NO_ENCONTRADO: No se encontró la cuenta por cobrar con ID ${app.cuentaPorCobrarId}`);
-        }
-
-        const saldoActual = Money.create(cxc.saldo);
-        if (importe.greaterThan(saldoActual)) {
-          throw new Error(`IMPORTE_EXCEDE_SALDO: El importe a cobrar (S/ ${importe}) excede el saldo pendiente (S/ ${saldoActual}).`);
-        }
-
-        const nuevoSaldo = Money.toNumber(Money.sub(saldoActual, importe));
-        const nuevoEstado = nuevoSaldo === 0 ? 'CANCELADO' : 'PARCIAL';
-
-        cxc.saldo = nuevoSaldo;
-        cxc.estado = nuevoEstado;
-
-        const appCobranza = {
-          id: `app-cobranza-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          empresaId,
-          cuentaPorCobrarId: app.cuentaPorCobrarId,
-          fechaCobranza: input.fechaCobranza,
-          importeAplicado: Money.toNumber(importe),
-          moneda: input.moneda || 'PEN',
-          tipoCambio: input.tipoCambio || 1.0,
-          referenciaBanco: input.referenciaBanco || null
-        };
-        APLICACIONES_COBRANZA_MEMORIA.push(appCobranza);
-
-        resultados.push({
-          aplicacionId: appCobranza.id,
-          cuentaPorCobrarId: app.cuentaPorCobrarId,
-          importeAplicado: Money.toNumber(importe),
-          nuevoSaldo,
-          nuevoEstado
-        });
+      const cxc = CXC_MEMORIA.find(c => c.id === app.cuentaPorCobrarId && c.empresaId === empresaId);
+      if (!cxc) {
+        throw new Error(`DOCUMENTO_NO_ENCONTRADO: No se encontró la cuenta por cobrar con ID ${app.cuentaPorCobrarId}`);
       }
+
+      const saldoActual = Money.create(cxc.saldo);
+      if (importe.greaterThan(saldoActual)) {
+        throw new Error(`IMPORTE_EXCEDE_SALDO: El importe a cobrar (S/ ${importe}) excede el saldo pendiente (S/ ${saldoActual}).`);
+      }
+
+      const nuevoSaldo = Money.toNumber(Money.sub(saldoActual, importe));
+      const nuevoEstado = nuevoSaldo === 0 ? 'CANCELADO' : 'PARCIAL';
+
+      cxc.saldo = nuevoSaldo;
+      cxc.estado = nuevoEstado;
+
+      const appCobranza = {
+        id: `app-cobranza-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        empresaId,
+        cuentaPorCobrarId: app.cuentaPorCobrarId,
+        fechaCobranza: input.fechaCobranza,
+        importeAplicado: Money.toNumber(importe),
+        moneda: input.moneda || 'PEN',
+        tipoCambio: input.tipoCambio || 1.0,
+        referenciaBanco: input.referenciaBanco || null
+      };
+      APLICACIONES_COBRANZA_MEMORIA.push(appCobranza);
+
+      resultados.push({
+        aplicacionId: appCobranza.id,
+        cuentaPorCobrarId: app.cuentaPorCobrarId,
+        importeAplicado: Money.toNumber(importe),
+        nuevoSaldo,
+        nuevoEstado
+      });
     }
 
     await auditoriaRepository.registrar({

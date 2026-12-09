@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 
 const esReinicio = process.argv.includes('--reinicio');
-const real = process.argv.includes('--postgres') || esReinicio;
+const soloDemo = process.argv.includes('--solo-demo');
+const real = process.argv.includes('--postgres') || soloDemo || esReinicio;
 let administrador: Pool | undefined;
 let baseTemporal: string | undefined;
 process.env.NODE_ENV = 'test';
@@ -69,7 +70,9 @@ if (esReinicio) {
   } finally {
     await closeDatabase();
   }
-} else {
+} else await verificarConfiguracion();
+
+async function verificarConfiguracion() {
   try {
     assert.equal(await setupService.estaConfigurado(), false, 'La prueba requiere un estudio vacío.');
     const mfa = setupService.generarMfaSecret('admin@prueba.local');
@@ -110,12 +113,52 @@ if (esReinicio) {
     await assert.rejects(() => authJwtService.login(input.adminEmail, 'equivocada'), /CREDENCIALES_INVALIDAS/);
     await assert.rejects(() => authJwtService.login(input.adminEmail, input.adminPassword), /MFA_REQUERIDO/);
 
+    if (real) {
+      const express = (await import('express')).default;
+      const { apiRoutes } = await import('../routes');
+      const servidor = express().use(express.json()).use('/api', apiRoutes).listen(0, '127.0.0.1');
+      await new Promise<void>((resolve, reject) => {
+        servidor.once('listening', resolve);
+        servidor.once('error', reject);
+      });
+      try {
+        const base = `http://127.0.0.1:${(servidor.address() as { port: number }).port}/api`;
+        const headers = { Authorization: `Bearer ${inicial.accessToken}` };
+        const inicializar = () => fetch(`${base}/empresas/demo/restablecer`, { method: 'POST', headers });
+        assert.equal((await fetch(`${base}/empresas/demo/restablecer`, { method: 'POST' })).status, 401);
+        const [creacion, recarga] = await Promise.all([inicializar(), inicializar()]);
+        assert.equal(creacion.status, 200, creacion.ok ? undefined : await creacion.text());
+        const demo = (await creacion.json()).data;
+        assert.match(demo.empresa.id, /^[\da-f-]{36}$/i);
+        const listado = await fetch(`${base}/empresas`, { headers });
+        assert((await listado.json()).data.some((empresa: any) => empresa.id === demo.empresa.id && empresa.esDemo));
+        assert.equal(recarga.status, 200, recarga.ok ? undefined : await recarga.text());
+        assert.equal((await recarga.json()).data.empresa.id, demo.empresa.id);
+        assert.deepEqual([demo.comprasCount, demo.ventasCount, demo.trabajadoresCount], [20, 15, 3]);
+        const { rows: [asientos] } = await db.withTenantAndEmpresa(inicial.usuario.id, demo.empresa.id, client => client.query(
+          `SELECT count(DISTINCT a.id)::int AS cantidad, SUM(d.debe) = SUM(d.haber) AS cuadrado
+           FROM asientos a JOIN asiento_detalle d ON d.empresa_id = a.empresa_id AND d.asiento_id = a.id
+           WHERE a.empresa_id = $1 AND a.estado = 'CONTABILIZADO'`, [demo.empresa.id]
+        ));
+        assert.deepEqual(asientos, { cantidad: demo.asientosCount, cuadrado: true });
+        assert.equal(asientos.cantidad, 39);
+        assert.equal((await fetch(`${base}/empresas/${demo.empresa.id}/credenciales-sunat`, {
+          method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuarioSol: 'ficticio', claveSol: 'ficticia' })
+        })).status, 403);
+        console.log('EMPRESA_DEMO_POSTGRES_OK: alta inicial, segunda carga, asientos cuadrados y bloqueo de credenciales.');
+      } finally {
+        await new Promise<void>(resolve => servidor.close(() => resolve()));
+      }
+    }
+    if (soloDemo) return;
+
     const nueva = await empresaRepository.crear({
       tenantId: inicial.estudio.tenantId, usuarioId: inicial.usuario.id, codigoEmpresa: 'PRUEBA01',
-      ruc: '20000000001', razonSocial: 'Empresa de verificación', regimenTributario: 'MYPE_TRIBUTARIO',
+      ruc: '20100000019', razonSocial: 'Empresa de verificación', regimenTributario: 'MYPE_TRIBUTARIO',
       domicilioFiscal: 'Dirección de prueba 123', monedaPrincipal: 'PEN'
     });
-    assert.equal((await authJwtService.obtenerMembresias(inicial.usuario.id))[0].empresaId, nueva.id);
+    assert((await authJwtService.obtenerMembresias(inicial.usuario.id)).some(membresia => membresia.empresaId === nueva.id));
     const seleccion = await authJwtService.cambiarEmpresaActiva(inicial.usuario.id, nueva.id, true);
     assert.equal(seleccion.empresaActivaId, nueva.id);
     assert.equal(authJwtService.verificarAccessToken((await authJwtService.refreshAccessToken(seleccion.refreshToken)).accessToken).empresaId, nueva.id);

@@ -22,7 +22,7 @@ export interface ActivoFijoModel {
   vidaUtilMesesFinanciera: number; // NIC 16
   tasaDepreciacionTributariaAnual: number; // LIR Art. 22
   cuentaActivoPCGE: string; // Ej: 33211, 33411, 33511, 33611
-  cuentaDepreciacionPCGE: string; // Ej: 39132, 39134, 39136
+  cuentaDepreciacionPCGE: string;
   centroCosto: string; // Ej: CC-ADMINISTRACION, CC-OPERACIONES
   depreciacionAcumuladaFinanciera: number;
   depreciacionAcumuladaTributaria: number;
@@ -46,6 +46,54 @@ export interface CalculoDepreciacionPeriodo {
 }
 
 export const ACTIVOS_FIJOS_MEMORIA: ActivoFijoModel[] = [];
+
+const cuentasPorCategoria: Record<ActivoFijoModel['categoria'], { activo: string; gasto: string; acumulada: string; anterior: string }> = {
+  EDIFICIOS: { activo:'33211', gasto:'68412', acumulada:'39512', anterior:'39132' },
+  VEHICULOS: { activo:'33411', gasto:'68414', acumulada:'39514', anterior:'39134' },
+  MAQUINARIA: { activo:'33311', gasto:'68413', acumulada:'39513', anterior:'39133' },
+  EQUIPOS_COMPUTO: { activo:'33611', gasto:'68416', acumulada:'39516', anterior:'39136' },
+  MUEBLES_ENSERES: { activo:'33511', gasto:'68415', acumulada:'39515', anterior:'39135' },
+  OTROS: { activo:'33691', gasto:'68416', acumulada:'39516', anterior:'39135' },
+};
+
+class CuentaDepreciacionPendiente extends Error {}
+
+async function prepararLineasDepreciacion(
+  empresaId: string, activos: ActivoFijoModel[], detalles: CalculoDepreciacionPeriodo[], total: number, client?: PoolClient
+) {
+  const consultar = (sql: string, params: [string, string[]]) => client
+    ? client.query<{ codigo: string }>(sql,params)
+    : db.query<{ codigo: string }>(sql,params);
+  const porId = new Map(activos.map(a => [a.id,a]));
+  const cuentas = ['68141','9411','941','7911','791', ...activos.flatMap(a => {
+    const plan = cuentasPorCategoria[a.categoria];
+    return [plan.gasto, plan.acumulada, a.cuentaDepreciacionPCGE];
+  })];
+  const { rows } = await consultar(`SELECT codigo FROM plan_cuentas
+    WHERE empresa_id=$1 AND codigo=ANY($2::text[]) AND is_active AND permite_movimiento AND NOT COALESCE(es_inactiva,false)`, [empresaId,cuentas]);
+  const imputables = new Set(rows.map(c => c.codigo));
+  const resolver = (...opciones: string[]) => {
+    const codigo = opciones.find(c => imputables.has(c));
+    if (!codigo) throw new CuentaDepreciacionPendiente(`Configure una cuenta activa e imputable para depreciación (${opciones.join(' o ')}).`);
+    return codigo;
+  };
+  const debe = new Map<string,number>();
+  const haber = new Map<string,number>();
+  for (const d of detalles) {
+    if (!d.depreciacionMensualFinanciera) continue;
+    const activo = porId.get(d.activoId)!;
+    const plan = cuentasPorCategoria[activo.categoria];
+    const gasto = resolver(plan.gasto,'68141');
+    const acumulada = activo.cuentaDepreciacionPCGE === plan.anterior
+      ? resolver(activo.cuentaDepreciacionPCGE,plan.acumulada)
+      : resolver(activo.cuentaDepreciacionPCGE);
+    debe.set(gasto,Money.toNumber(Money.add(debe.get(gasto) || 0,d.depreciacionMensualFinanciera)));
+    haber.set(acumulada,Money.toNumber(Money.add(haber.get(acumulada) || 0,d.depreciacionMensualFinanciera)));
+  }
+  return [...Array.from(debe, ([codigoCuenta,debe]) => ({codigoCuenta,debe,haber:0})),
+    ...Array.from(haber, ([codigoCuenta,haber]) => ({codigoCuenta,debe:0,haber})),
+    { codigoCuenta:resolver('9411','941'),debe:total,haber:0 }, { codigoCuenta:resolver('791','7911'),debe:0,haber:total }];
+}
 
 export const activosFijosService = {
   /**
@@ -96,22 +144,7 @@ export const activosFijosService = {
     // Vida útil tributaria equivalente en meses = (100 / tasaTrib) * 12
     const vidaUtilFinanciera = input.vidaUtilMesesFinanciera || Math.round((100 / tasaMaxima) * 12);
 
-    // Cuentas PCGE predeterminadas según categoría
-    let cuentaActivo = '33511';
-    let cuentaDeprec = '39135';
-    if (input.categoria === 'EDIFICIOS') {
-      cuentaActivo = '33211';
-      cuentaDeprec = '39132';
-    } else if (input.categoria === 'VEHICULOS') {
-      cuentaActivo = '33411';
-      cuentaDeprec = '39134';
-    } else if (input.categoria === 'EQUIPOS_COMPUTO') {
-      cuentaActivo = '33611';
-      cuentaDeprec = '39136';
-    } else if (input.categoria === 'MAQUINARIA') {
-      cuentaActivo = '33311';
-      cuentaDeprec = '39133';
-    }
+    const { activo:cuentaActivo, acumulada:cuentaDeprec } = cuentasPorCategoria[input.categoria];
 
     let finalId = rawId;
     if (db.isPostgresConnected()) {
@@ -211,6 +244,7 @@ export const activosFijosService = {
   async calcularDepreciacionPeriodo(empresaId: string, periodo: string, client?: PoolClient): Promise<{
     asientoNumero?: string;
     periodo: string;
+    errorContabilizacion?: string;
     totalActivosDepreciados: number;
     totalDepreciacionFinanciera: number;
     totalDepreciacionTributaria: number;
@@ -283,9 +317,19 @@ export const activosFijosService = {
       });
     }
 
+    let errorContabilizacion: string | undefined;
+    if (!client && db.isPostgresConnected() && !registrados.length && totalFin.gt(0)) {
+      try {
+        await prepararLineasDepreciacion(empresaId,activos,detalles,totalFin.toNumber());
+      } catch (error) {
+        if (!(error instanceof CuentaDepreciacionPendiente)) throw error;
+        errorContabilizacion = error.message;
+      }
+    }
     return {
       periodo,
       asientoNumero: registrados[0]?.numero,
+      errorContabilizacion,
       totalActivosDepreciados: detalles.length,
       totalDepreciacionFinanciera: Money.toNumber(totalFin),
       totalDepreciacionTributaria: Money.toNumber(totalTrib),
@@ -319,15 +363,7 @@ export const activosFijosService = {
         const total = calculo.totalDepreciacionFinanciera;
         if (total <= 0) throw new Error('No hay importe financiero para contabilizar en este período.');
         const activos = await this.listarActivos(empresaId, client);
-        const porId = new Map(activos.map(a => [a.id,a]));
-        const abonos = new Map<string,number>();
-        for (const detalle of calculo.detalles) {
-          const codigo = porId.get(detalle.activoId)!.cuentaDepreciacionPCGE;
-          abonos.set(codigo, Money.toNumber(Money.add(abonos.get(codigo) || 0,detalle.depreciacionMensualFinanciera)));
-        }
-        const lineas = [{ codigoCuenta:'68141',debe:total,haber:0 },
-          ...Array.from(abonos).filter(([,importe]) => importe > 0).map(([codigoCuenta,haber]) => ({codigoCuenta,debe:0,haber})),
-          { codigoCuenta:'9411',debe:total,haber:0 }, { codigoCuenta:'7911',debe:0,haber:total }];
+        const lineas = await prepararLineasDepreciacion(empresaId,activos,calculo.detalles,total,client);
         const asiento = await asientoService.crearAsiento(empresaId, {
           periodoId, subdiario:'08', fecha:finMes(periodo), glosa:`Depreciación mensual de activos fijos ${periodo}`,
           origen:'AJUSTE', origenId:'DEPRECIACION_ACTIVOS', prohibirAutoCreacionCuentas:true, lineas

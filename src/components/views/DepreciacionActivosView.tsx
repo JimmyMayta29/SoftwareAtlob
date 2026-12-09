@@ -17,7 +17,7 @@ export function DepreciacionActivosView({ empresa,periodo }: {empresa: EmpresaCl
   const { success } = useToast();
   const [revisar,setRevisar] = useState(false);
   const datos = consulta.data;
-  const puedeContabilizar = !isPeriodoCerrado && rolEnEmpresa !== 'AUDITOR' && datos?.totalDepreciacionFinanciera && !datos.asientoNumero;
+  const puedeContabilizar = !isPeriodoCerrado && rolEnEmpresa !== 'AUDITOR' && datos?.totalDepreciacionFinanciera && !datos.asientoNumero && !datos.errorContabilizacion;
   return <div className="bg-white">
     <BarraHerramientasLocal titulo="Depreciación" subtitulo={periodo} onRefrescar={mesValido ? () => void consulta.refetch() : undefined}
       acciones={puedeContabilizar ? [{id:'depreciar',label:'Revisar asiento',primario:true,onClick:()=>{registrar.reset();setRevisar(true);}}] : []}
@@ -25,6 +25,7 @@ export function DepreciacionActivosView({ empresa,periodo }: {empresa: EmpresaCl
     <div className="px-3 pb-3 space-y-3">
       {!mesValido && <AvisoBanner variante="info">Seleccione un mes entre enero y diciembre.</AvisoBanner>}
       {datos?.asientoNumero && <AvisoBanner variante="exito">Contabilizado en el asiento {datos.asientoNumero}.</AvisoBanner>}
+      {datos?.errorContabilizacion && <AvisoBanner variante="aviso">{datos.errorContabilizacion}</AvisoBanner>}
       <TablaDensa datos={datos?.detalles || []} rowKey={d=>d.activoId} cargando={consulta.isLoading} mensajeError={consulta.error?.message}
         mensajeVacio="Sin depreciación para el período."
         totales={datos?.detalles.length ? {codigoActivo:'Totales',financiera:importeInventario(datos.totalDepreciacionFinanciera),

@@ -127,7 +127,7 @@ async function ejecutar() {
       '4212', '4213', '422', '424', '591', '60111', '6111', '6211', '6214', '6215', '622', '6221',
       '6271', '6291', '63211', '6412', '6413', '6491', '65611', '673', '676', '68141', '69111',
       '69121', '70111', '70121', '70122', '70123', '7311', '7411', '776', '791', '801', '891',
-      '941', '9411', '951', '7911'
+      '941', '9411', '951', '7911', '68416', '39516'
     ];
     for (const cta of cuentasBase) {
       await client.query(`
@@ -1141,12 +1141,23 @@ async function ejecutar() {
     assert(activo.id, 'Activo fijo debe tener ID');
     const { rows: [actPg] } = await client.query('SELECT codigo_activo FROM activos_fijos WHERE id = $1', [activo.id]);
     assert.equal(actPg.codigo_activo, 'ACT-PG-01', 'Activo fijo debe estar persistido en activos_fijos en PostgreSQL');
+    assert.equal(activo.cuentaDepreciacionPCGE, '39516', 'Un equipo nuevo usa la cuenta de depreciación al costo del catálogo vigente');
 
     const { conContextoEmpresa } = await import('../../config/database');
     const { generarLibroInventariosActivos } = await import('../../services/librosInventariosActivos');
     await conContextoEmpresa(empresaId, adminUserId, async () => {
       const { rows } = await client.query('SELECT id FROM usuarios_estudio WHERE id=$1', [adminUserId]);
       assert.ok(rows.length, 'Usuario de prueba para contabilizar');
+      const { subdiarioService } = await import('../../services/subdiarioService');
+      assert.equal(await subdiarioService.obtenerPorId(empresaId, '08'), null, 'Un código de subdiario puede pasar a la búsqueda por código');
+      const { asientoService } = await import('../../services/asientoService');
+      await client.query(`UPDATE subdiarios SET permite_asiento_manual=true WHERE empresa_id=$1 AND codigo='09'`,[empresaId]);
+      const voucher = await asientoService.crearBorrador(empresaId, {
+        periodoId: periodoStr, subdiarioId: '09', fecha: '2026-11-10', glosa: 'Captura manual de prueba', origen: 'VOUCHER_LIBRE',
+        detalles: [{ linea: 1, cuentaId: '10411', debe: 15, haber: 0 }, { linea: 2, cuentaId: '1011', debe: 0, haber: 15 }]
+      }, adminUserId);
+      assert.equal(voucher.estado, 'BORRADOR');
+      assert.equal(voucher.origen, 'MANUAL', 'El origen del asistente se persiste en la categoría manual del catálogo');
       const tarjeta = await kardexService.obtenerKardexProducto(empresaId, articulo.id);
       assert.equal(tarjeta.movimientos.length, 1, 'La tarjeta lee el movimiento persistido sin depender de memoria');
 
@@ -1165,7 +1176,12 @@ async function ejecutar() {
       await assert.rejects(kardexService.generarAsientoCostoVentas(empresaId,periodoStr,adminUserId), /ya fue contabilizado/);
       await assert.rejects(kardexService.registrarMovimiento(empresaId,{...salida,cantidad:1},adminUserId), /ya fue contabilizado/);
 
+      await client.query(`UPDATE plan_cuentas SET is_active=false WHERE empresa_id=$1 AND codigo IN ('68416','68141')`,[empresaId]);
+      const sinCuenta = await activosFijosService.calcularDepreciacionPeriodo(empresaId,periodoStr);
+      assert.match(sinCuenta.errorContabilizacion || '', /68416/,'La vista previa avisa de las cuentas faltantes');
+      await client.query(`UPDATE plan_cuentas SET is_active=true WHERE empresa_id=$1 AND codigo IN ('68416','68141')`,[empresaId]);
       const previa = await activosFijosService.calcularDepreciacionPeriodo(empresaId,periodoStr);
+      assert.equal(previa.errorContabilizacion,undefined);
       assert.equal(previa.totalDepreciacionFinanciera,93.75);
       const ejecuciones = await Promise.allSettled(Array.from({length:2},()=>activosFijosService.generarAsientoDepreciacion(empresaId,periodoStr,adminUserId)));
       assert.equal(ejecuciones.filter(r=>r.status==='fulfilled').length,1,'La depreciación concurrente se contabiliza una vez');

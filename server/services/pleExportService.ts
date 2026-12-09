@@ -711,21 +711,28 @@ export const pleExportService = {
       );
       if (asientos.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
         const resA = await db.query(`
-          SELECT a.id, a.numero, a.fecha::text as fecha, a.glosa, a.moneda,
-                 pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea"
+          SELECT a.id, a.numero, a.cuo, a.fecha::text as fecha, a.glosa, a.moneda,
+                 a.fecha_documento::text as "fechaDocumento", a.estado_operacion as "estadoOperacion",
+                 pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea",
+                 ad.correlativo_ple as "correlativoPle", ad.unidad_operacion as "unidadOperacion",
+                 cc.codigo as "centroCostoCodigo", COALESCE(NULLIF(ad.anexo_tipo_doc,''),an.tipo_documento) as "anexoTipoDoc",
+                 COALESCE(NULLIF(ad.anexo_num_doc,''),an.numero_documento) as "anexoNumero",
+                 ad.doc_tipo as "docTipo", ad.doc_serie as "docSerie", ad.doc_numero as "docNumero",
+                 ad.fecha_vencimiento::text as "fechaVencimiento", ad.fecha_emision::text as "fechaEmision"
           FROM asientos a
-          JOIN asiento_detalle ad ON ad.asiento_id = a.id
-          JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-          JOIN periodos p ON p.id = a.periodo_id
+          JOIN asiento_detalle ad ON ad.asiento_id = a.id AND ad.empresa_id = a.empresa_id
+          JOIN plan_cuentas pc ON pc.id = ad.cuenta_id AND pc.empresa_id = a.empresa_id
+          JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
+          LEFT JOIN centros_costo cc ON cc.id = ad.centro_costo_id AND cc.empresa_id = a.empresa_id
+          LEFT JOIN anexos an ON an.id = ad.anexo_id AND an.empresa_id = a.empresa_id
           WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND a.estado = 'CONTABILIZADO'
-          ORDER BY a.fecha ASC, a.numero ASC, ad.orden ASC
+          ORDER BY a.fecha ASC, a.numero ASC, ad.linea ASC
         `, [empresaId, periodo]);
         const mapA = new Map<string, any>();
         for (const r of resA.rows) {
-          if (!mapA.has(r.id)) {
-            mapA.set(r.id, { id: r.id, numero: r.numero, fecha: r.fecha, glosa: r.glosa, moneda: r.moneda, detalles: [] });
-          }
-          mapA.get(r.id).detalles.push({ cuentaCodigo: r.cuentaCodigo, debe: Number(r.debe), haber: Number(r.haber), glosaLinea: r.glosaLinea });
+          const { id, numero, cuo, fecha, glosa, moneda, fechaDocumento, estadoOperacion, ...detalle } = r;
+          if (!mapA.has(id)) mapA.set(id, { id, numero, cuo, fecha, glosa, moneda, fechaDocumento, estadoOperacion, detalles: [] });
+          mapA.get(id).detalles.push(detalle);
         }
         asientos = Array.from(mapA.values());
       }

@@ -1,5 +1,5 @@
 import { db } from '../config/database';
-import { EmpresaModel, EMPRESAS_STORE } from '../repositories/empresaRepository';
+import { DATOS_EMPRESA_DEMO, empresaRepository, EmpresaModel, EMPRESAS_STORE } from '../repositories/empresaRepository';
 import { ASIENTOS_MEMORIA, AsientoContableModel, AsientoDetalleModel } from './asientoService';
 import { COMPRAS_MEMORIA, CXP_MEMORIA, CompraModel, CuentaPorPagarModel } from './compraService';
 import { VENTAS_MEMORIA, CXC_MEMORIA, VentaModel, CuentaPorCobrarModel } from './ventaService';
@@ -10,28 +10,13 @@ import { PERIODOS_MEMORIA, PeriodoModel, periodoService } from './periodoService
 import { CATALOGO_PCGE_BASE } from '../data/catalogos/pcgeCatalogo';
 import { parametroRepository } from '../repositories/parametroRepository';
 import { Money } from '../utils/decimal';
+import { cargarDatosEmpresaDemo, EJERCICIO_DEMO } from './datosEmpresaDemo';
+import { setupService } from './setupService';
 
 export const EMPRESA_DEMO_ID = 'emp-demo-sac';
 export const EMPRESA_DEMO_RUC = '20000000001'; // Módulo 11 válido: 2*5 + 0 = 10 -> 11-10 = 1
 
-export const DATOS_EMPRESA_DEMO: EmpresaModel = {
-  id: EMPRESA_DEMO_ID,
-  tenantId: '00000000-0000-0000-0000-000000000001',
-  codigoEmpresa: 'DEMO2026',
-  ruc: EMPRESA_DEMO_RUC,
-  razonSocial: 'EMPRESA DEMO S.A.C.',
-  nombreComercial: 'EMPRESA DEMO CONTABLE',
-  regimenTributario: 'MYPE_TRIBUTARIO',
-  domicilioFiscal: 'AV. DE LA PRUEBA 123, SAN ISIDRO, LIMA',
-  contactoNombre: 'CARLOS ALBERTO DEMO PEREZ',
-  contactoTelefono: '+51 900 000 000',
-  contactoEmail: 'contacto@empresademo.pe',
-  monedaPrincipal: 'PEN',
-  esDemo: true,
-  isActive: true,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z'
-};
+export { DATOS_EMPRESA_DEMO };
 
 export const empresaDemoService = {
   /**
@@ -44,8 +29,9 @@ export const empresaDemoService = {
   /**
    * Bloqueo estricto para impedir conexiones a SUNAT o envíos oficiales desde la empresa demo
    */
-  validarOperacionOficialPermitida(empresaId: string, tipoOperacion: 'SOL_CONEXION' | 'PLE_ENVIO' | 'SIRE_ENVIO') {
-    if (this.esEmpresaDemo(empresaId)) {
+  async validarOperacionOficialPermitida(empresaId: string, tipoOperacion: 'SOL_CONEXION' | 'PLE_ENVIO' | 'SIRE_ENVIO') {
+    const esDemo = db.isPostgresConnected() ? (await empresaRepository.obtenerPorId(empresaId))?.esDemo : this.esEmpresaDemo(empresaId);
+    if (esDemo) {
       throw new Error(`EMPRESA_DEMO_BLOQUEO_SUNAT: La Empresa Demo no puede conectarse a SUNAT en vivo ni transmitir archivos oficiales (${tipoOperacion}). Use una empresa real configurada.`);
     }
   },
@@ -61,6 +47,26 @@ export const empresaDemoService = {
     asientosCount: number;
     trabajadoresCount: number;
   }> {
+    if (db.isPostgresConnected()) {
+      const { estudio } = await setupService.obtenerEstadoSetup();
+      if (!estudio) throw new Error('Configure el estudio antes de cargar la Empresa Demo.');
+      const empresa = await empresaRepository.crear({
+        ...DATOS_EMPRESA_DEMO,
+        tenantId: estudio.tenantId,
+        usuarioId: usuarioEjecutorId,
+        ejercicio: EJERCICIO_DEMO
+      }, (client, empresaId) => cargarDatosEmpresaDemo(client, empresaId, usuarioEjecutorId));
+      const { rows: [conteo] } = await db.withTenantAndEmpresa(usuarioEjecutorId, empresa.id, client => client.query(
+        `SELECT (SELECT count(*)::int FROM comprobantes_compra WHERE empresa_id = $1) AS "comprasCount",
+                (SELECT count(*)::int FROM comprobantes_venta WHERE empresa_id = $1) AS "ventasCount",
+                (SELECT count(*)::int FROM asientos WHERE empresa_id = $1 AND estado = 'CONTABILIZADO') AS "asientosCount",
+                (SELECT count(*)::int FROM trabajadores WHERE empresa_id = $1) AS "trabajadoresCount"`,
+        [empresa.id]
+      ));
+      return { empresa, ...conteo };
+    }
+    if (process.env.NODE_ENV === 'production' || process.env.DATABASE_URL) throw new Error('DATABASE_NO_DISPONIBLE');
+
     // 1. Limpieza idempotente previa de la empresa demo
     this.limpiarDatosDemo();
 
@@ -69,32 +75,6 @@ export const empresaDemoService = {
     if (!emp) {
       EMPRESAS_STORE.push(DATOS_EMPRESA_DEMO);
       emp = DATOS_EMPRESA_DEMO;
-    }
-
-    if (db.isPostgresConnected()) {
-      try {
-        await db.query(`
-          INSERT INTO empresas (
-            id, tenant_id, codigo_empresa, ruc, razon_social, nombre_comercial,
-            regimen_tributario, domicilio_fiscal, moneda_principal, es_demo, is_active
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, true)
-          ON CONFLICT (id) DO UPDATE SET
-            razon_social = EXCLUDED.razon_social,
-            updated_at = CURRENT_TIMESTAMP
-        `, [
-          DATOS_EMPRESA_DEMO.id,
-          DATOS_EMPRESA_DEMO.tenantId,
-          DATOS_EMPRESA_DEMO.codigoEmpresa,
-          DATOS_EMPRESA_DEMO.ruc,
-          DATOS_EMPRESA_DEMO.razonSocial,
-          DATOS_EMPRESA_DEMO.nombreComercial,
-          DATOS_EMPRESA_DEMO.regimenTributario,
-          DATOS_EMPRESA_DEMO.domicilioFiscal,
-          DATOS_EMPRESA_DEMO.monedaPrincipal
-        ]);
-      } catch {
-        // Fallback a memoria
-      }
     }
 
     // 3. Crear Períodos del Trimestre (Julio, Agosto, Septiembre 2026)

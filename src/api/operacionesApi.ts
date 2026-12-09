@@ -174,12 +174,12 @@ export const operacionesApi = {
     return res.data;
   },
 
-  async aplicarPago(empresaId: string, data: { fechaPago: string; referenciaBanco?: string; aplicaciones: Array<{ cuentaPorPagarId: string; importe: number }> }) {
+  async aplicarPago(empresaId: string, data: { fechaPago: string; cuentaFinancieraId: string; referenciaBanco?: string; moneda?: 'PEN' | 'USD'; tipoCambio?: number; aplicaciones: Array<{ cuentaPorPagarId: string; importe: number }> }) {
     const res: any = await apiClient.post(`/empresas/${empresaId}/aplicaciones-pago`, data);
     return res.data;
   },
 
-  async aplicarCobranza(empresaId: string, data: { fechaCobranza: string; referenciaBanco?: string; aplicaciones: Array<{ cuentaPorCobrarId: string; importe: number }> }) {
+  async aplicarCobranza(empresaId: string, data: { fechaCobranza: string; cuentaFinancieraId: string; referenciaBanco?: string; moneda?: 'PEN' | 'USD'; tipoCambio?: number; aplicaciones: Array<{ cuentaPorCobrarId: string; importe: number }> }) {
     const res: any = await apiClient.post(`/empresas/${empresaId}/aplicaciones-cobranza`, data);
     return res.data;
   },

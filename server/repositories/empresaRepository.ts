@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { USUARIOS_ESTUDIO_MEMORIA, USUARIOS_EMPRESA_MEMORIA } from '../services/authJwtService';
 import { sireService } from '../services/sireService';
 import { SUBDIARIOS_BASE_SISTEMA } from '../services/subdiarioService';
+import type { PoolClient } from 'pg';
 
 export interface EmpresaModel {
   id: string;
@@ -55,6 +56,14 @@ export const DATOS_EMPRESA_DEMO: EmpresaModel = {
 // Almacén en memoria exclusivo: Solo contiene la Empresa Demo única al arranque normal
 export const EMPRESAS_STORE: EmpresaModel[] = [DATOS_EMPRESA_DEMO];
 
+const CAMPOS_EMPRESA = `id, tenant_id AS "tenantId", codigo_empresa AS "codigoEmpresa",
+  ruc, razon_social AS "razonSocial", nombre_comercial AS "nombreComercial",
+  regimen_tributario AS "regimenTributario", domicilio_fiscal AS "domicilioFiscal",
+  departamento, provincia, distrito, contacto_nombre AS "contactoNombre",
+  contacto_telefono AS "contactoTelefono", contacto_email AS "contactoEmail",
+  moneda_principal AS "monedaPrincipal", metodo_inventario AS "metodoInventario",
+  es_demo AS "esDemo", is_active AS "isActive", created_at AS "createdAt", updated_at AS "updatedAt"`;
+
 export const empresaRepository = {
   async listarPorUsuario(userId: string): Promise<EmpresaModel[]> {
     if (db.isPostgresConnected()) {
@@ -64,7 +73,7 @@ export const empresaRepository = {
                e.regimen_tributario as "regimenTributario", e.domicilio_fiscal as "domicilioFiscal",
                e.departamento, e.provincia, e.distrito, e.contacto_nombre as "contactoNombre",
                e.contacto_telefono as "contactoTelefono", e.contacto_email as "contactoEmail",
-               e.moneda_principal as "monedaPrincipal", e.metodo_inventario as "metodoInventario", e.is_active as "isActive",
+               e.moneda_principal as "monedaPrincipal", e.metodo_inventario as "metodoInventario", e.es_demo as "esDemo", e.is_active as "isActive",
                e.created_at as "createdAt", e.updated_at as "updatedAt"
         FROM empresas e
         JOIN usuarios_estudio u ON u.id = $1 AND u.is_active = TRUE
@@ -89,17 +98,7 @@ export const empresaRepository = {
 
   async obtenerPorId(id: string): Promise<EmpresaModel | null> {
     if (db.isPostgresConnected()) {
-      const res = await db.query(`
-        SELECT id, tenant_id as "tenantId", codigo_empresa as "codigoEmpresa",
-               ruc, razon_social as "razonSocial", nombre_comercial as "nombreComercial",
-               regimen_tributario as "regimenTributario", domicilio_fiscal as "domicilioFiscal",
-               departamento, provincia, distrito, contacto_nombre as "contactoNombre",
-               contacto_telefono as "contactoTelefono", contacto_email as "contactoEmail",
-               moneda_principal as "monedaPrincipal", metodo_inventario as "metodoInventario", is_active as "isActive",
-               created_at as "createdAt", updated_at as "updatedAt"
-        FROM empresas
-        WHERE id = $1
-      `, [id]);
+      const res = await db.query<EmpresaModel>(`SELECT ${CAMPOS_EMPRESA} FROM empresas WHERE id = $1`, [id]);
       return res.rows[0] || null;
     }
 
@@ -116,7 +115,10 @@ export const empresaRepository = {
     return null;
   },
 
-  async crear({ ejercicio, ...empresaData }: Omit<EmpresaModel, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & { usuarioId: string; ejercicio?: number }): Promise<EmpresaModel> {
+  async crear(
+    { ejercicio, ...empresaData }: Omit<EmpresaModel, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & { usuarioId: string; ejercicio?: number },
+    inicializarDemo?: (client: PoolClient, empresaId: string) => Promise<void>
+  ): Promise<EmpresaModel> {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
 
@@ -130,14 +132,15 @@ export const empresaRepository = {
           INSERT INTO empresas (
             tenant_id, codigo_empresa, ruc, razon_social, nombre_comercial,
             regimen_tributario, domicilio_fiscal, departamento, provincia, distrito,
-            contacto_nombre, contacto_telefono, contacto_email, moneda_principal, metodo_inventario
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+            contacto_nombre, contacto_telefono, contacto_email, moneda_principal, metodo_inventario, es_demo
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+          ${inicializarDemo ? 'ON CONFLICT (tenant_id, ruc) DO NOTHING' : ''}
           RETURNING id, tenant_id as "tenantId", codigo_empresa as "codigoEmpresa",
                     ruc, razon_social as "razonSocial", nombre_comercial as "nombreComercial",
                     regimen_tributario as "regimenTributario", domicilio_fiscal as "domicilioFiscal",
                     contacto_nombre as "contactoNombre", contacto_telefono as "contactoTelefono",
                     contacto_email as "contactoEmail", moneda_principal as "monedaPrincipal", metodo_inventario as "metodoInventario",
-                    is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt"
+                    es_demo as "esDemo", is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt"
         `, [
           empresaData.tenantId,
           empresaData.codigoEmpresa,
@@ -153,10 +156,20 @@ export const empresaRepository = {
           empresaData.contactoTelefono || null,
           empresaData.contactoEmail || null,
           empresaData.monedaPrincipal || 'PEN',
-          empresaData.metodoInventario ?? null
+          empresaData.metodoInventario ?? null,
+          Boolean(inicializarDemo),
         ]);
 
         const nuevaEmpresa = insertRes.rows[0];
+        if (!nuevaEmpresa && inicializarDemo) {
+          const { rows: [demo] } = await client.query<EmpresaModel>(
+            `SELECT ${CAMPOS_EMPRESA} FROM empresas WHERE tenant_id = $1 AND ruc = $2 AND es_demo AND is_active`,
+            [empresaData.tenantId, empresaData.ruc]
+          );
+          if (!demo) throw new Error('El RUC reservado para la Empresa Demo corresponde a otra empresa del estudio.');
+          await client.query('COMMIT');
+          return demo;
+        }
         await establecerContextoEmpresa(client, nuevaEmpresa.id, empresaData.usuarioId);
 
         if (ejercicio !== undefined) {
@@ -221,6 +234,7 @@ export const empresaRepository = {
           ]);
         }
 
+        await inicializarDemo?.(client, nuevaEmpresa.id);
         await client.query('COMMIT');
         return nuevaEmpresa;
       } catch (err) {

@@ -602,11 +602,11 @@ export function construirDefinicionLibroDiarioEstandar(
     '00': 'APERTURA',
     '01': 'COMPRAS',
     '02': 'VENTAS',
-    '03': 'PLANILLA',
-    '04': 'CAJA Y BANCOS',
-    '05': 'DIARIO GENERAL',
+    '03': 'COBRANZAS Y CAJA',
+    '04': 'PAGOS A PROVEEDORES',
+    '05': 'CUENTAS CORRIENTES',
     '06': 'HONORARIOS',
-    '07': 'PROVISIONES',
+    '07': 'PLANILLA DE REMUNERACIONES',
     '08': 'AJUSTES',
     '09': 'CIERRE'
   };
@@ -623,7 +623,7 @@ export function construirDefinicionLibroDiarioEstandar(
 
   const grupos: FilaGrupoReporteEstandar[] = subsOrdenados.map((sub) => {
     const asientosSub = gruposMap.get(sub)!;
-    const descSub = subdiariosNombres[sub] || `SUBDIARIO ${sub}`;
+    const descSub = asientosSub[0]?.subdiarioNombre || subdiariosNombres[sub] || `SUBDIARIO ${sub}`;
     const tituloGrupo = `SUBDIARIO: ${sub} - ${descSub}`;
 
     const totalesGrupo: Record<string, number> = { debe: 0, haber: 0 };
@@ -2069,7 +2069,7 @@ export function generarReporteEstandarPdfDoc(
     columnStyles[idx] = {
       halign: col.align || 'left',
       cellWidth: scaledWidths[idx],
-      overflow: esDescriptiva && !esDenso ? 'linebreak' : 'ellipsize'
+      overflow: col.id === 'cuo' || (esDescriptiva && !esDenso) ? 'linebreak' : 'ellipsize'
     };
   });
 

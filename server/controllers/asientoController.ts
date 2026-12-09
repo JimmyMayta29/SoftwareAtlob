@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { asientoService } from '../services/asientoService';
 import { contabilizacionService, TipoOperacionContable } from '../services/contabilizacionService';
 import { periodoService } from '../services/periodoService';
+import { activosFijosService } from '../services/activosFijosService';
 import { librosEEFFService } from '../services/librosEEFFService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { successResponse, errorResponse } from '../utils/response';
@@ -121,8 +122,11 @@ export const anularAsientoSchema = z.object({
 });
 
 export const reabrirPeriodoSchema = z.object({
-  motivo: z.string().min(10, 'Debe detallar el motivo de reapertura del período')
+  motivo: z.string().trim().min(10, 'Debe detallar el motivo de reapertura del período')
 });
+
+export const ROLES_CIERRE_PERIODO = ['ADMINISTRADOR', 'CONTADOR_SENIOR'];
+export const ROLES_REAPERTURA_PERIODO = ['ADMINISTRADOR'];
 
 export const asientoController = {
   async listar(req: Request, res: Response) {
@@ -257,6 +261,60 @@ export const asientoController = {
       return successResponse(res, periodos);
     } catch (err: any) {
       return errorResponse(res, err.message);
+    }
+  },
+
+  async obtenerPreCierre(req: Request, res: Response) {
+    const { codigo } = req.params;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(codigo)) return errorResponse(res, 'Seleccione un mes contable válido.', 400);
+    const empresaId = req.empresaId!;
+    const rol = req.userRolEnEmpresa ?? '';
+
+    try {
+      const resumen = await periodoService.resumirPreCierre(empresaId, codigo);
+      if (!resumen) return errorResponse(res, 'El período no existe en el ejercicio de la empresa.', 404);
+
+      const { id, estado, codigoPeriodo, asientos } = resumen;
+      const depreciacion = await activosFijosService.calcularDepreciacionPeriodo(empresaId, codigoPeriodo);
+      return successResponse(res, {
+        id, codigoPeriodo, estado,
+        permisos: { cerrar: ROLES_CIERRE_PERIODO.includes(rol), reabrir: ROLES_REAPERTURA_PERIODO.includes(rol) },
+        validaciones: [
+          {
+            id: 'partida-doble', control: 'Partida doble en asientos del período', modulo: 'Libro Diario (05.01)',
+            estado: asientos.descuadrados ? 'OBSERVADO' : asientos.asientos ? 'OK' : 'NO_APLICA',
+            detalle: asientos.descuadrados
+              ? `${asientos.descuadrados} de ${asientos.asientos} asientos descuadrados o sin líneas.`
+              : asientos.asientos ? `${asientos.asientos} asientos cuadrados (Debe = Haber).` : 'No hay asientos en el período.'
+          },
+          {
+            id: 'borradores', control: 'Borradores pendientes', modulo: 'Libro Diario (05.01)',
+            estado: asientos.borradores ? 'OBSERVADO' : 'OK',
+            detalle: asientos.borradores ? `${asientos.borradores} asientos en borrador sin contabilizar ni anular.` : 'No hay borradores pendientes.'
+          },
+          {
+            id: 'destino', control: 'Cuentas de destino Elemento 6 → Elemento 9 / 79', modulo: 'Contabilidad Analítica',
+            estado: 'SIN_VERIFICAR', detalle: 'Requiere revisar las transferencias en el Libro Diario.'
+          },
+          {
+            id: 'tipo-cambio', control: 'Ajuste mensual por diferencia de cambio NIC 21', modulo: 'Ajustes y Cierres',
+            estado: 'SIN_VERIFICAR', detalle: 'Requiere revisar los saldos en moneda extranjera y el ajuste de cierre.'
+          },
+          {
+            id: 'sire', control: 'Conciliación RCE / RVIE con propuesta SIRE', modulo: 'Registros Electrónicos',
+            estado: 'SIN_VERIFICAR', detalle: 'Requiere revisar el resultado de la conciliación en SIRE.'
+          },
+          {
+            id: 'depreciacion', control: 'Depreciación mensual del activo fijo', modulo: 'Activos Fijos',
+            estado: depreciacion.asientoNumero ? 'OK' : depreciacion.totalActivosDepreciados ? 'OBSERVADO' : 'NO_APLICA',
+            detalle: depreciacion.asientoNumero
+              ? `Depreciación contabilizada en el asiento ${depreciacion.asientoNumero}.`
+              : depreciacion.totalActivosDepreciados ? 'Hay depreciación calculable sin asiento contabilizado.' : 'No hay depreciación calculable en el período.'
+          }
+        ]
+      });
+    } catch {
+      return errorResponse(res, 'No se pudo consultar el estado y los controles del período.', 503);
     }
   },
 

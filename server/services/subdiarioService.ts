@@ -156,6 +156,7 @@ export const subdiarioService = {
    */
   async obtenerPorId(empresaId: string, id: string): Promise<SubdiarioItem | null> {
     if (db.isPostgresConnected()) {
+      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
       const res = await db.query(`
         SELECT id, empresa_id as "empresaId", codigo,
                COALESCE(nombre, descripcion) as nombre,

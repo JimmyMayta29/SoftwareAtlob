@@ -1,7 +1,13 @@
 import assert from 'assert';
 import AdmZip from 'adm-zip';
 import crypto from 'crypto';
+import { mkdtempSync, readdirSync, rmSync, truncateSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { backupEmpresaService } from '../services/backupEmpresaService';
+import { env } from '../config/env';
+import { verificarRespaldoEnOtroProceso } from './fixtures/verificarRespaldoPersistido';
+import { ARCHIVOS_RESPALDO_EMPRESA } from '../storage/registroDatosEmpresa';
 import { empresaDemoService, EMPRESA_DEMO_ID } from '../services/empresaDemoService';
 import { librosEEFFService } from '../services/librosEEFFService';
 import { ASIENTOS_MEMORIA } from '../services/asientoService';
@@ -96,6 +102,7 @@ async function ejecutarSuiteFase13Backup() {
     testAssert(backupGenerado.hashSha256.length === 64, 'Checksum SHA-256 calculado (64 caracteres)');
     testAssert(backupGenerado.archivoZipBuffer !== undefined, 'Buffer binario generado correctamente');
   }
+  verificarRespaldoEnOtroProceso(backupGenerado, EMPRESA_B_ID, env.BACKUP_ENCRYPTION_KEY);
 
   // --------------------------------------------------------------------------
   // TEST 2: Descifrado y Verificación de Integridad
@@ -209,12 +216,23 @@ async function ejecutarSuiteFase13Backup() {
   // --------------------------------------------------------------------------
   console.log('\n🔹 Test 7: Política de Retención y Rotación Automática');
   {
-    // Generar 12 backups adicionales para probar rotación
-    for (let i = 1; i <= 12; i++) {
-      await backupEmpresaService.generarBackupZip(EMPRESA_DEMO_ID, 'MANUAL', 'usr-admin-01');
-    }
+    const respaldoOtraEmpresa = await backupEmpresaService.generarBackupZip(EMPRESA_B_ID, 'MANUAL', 'usr-admin-01');
+    const nuevos = await Promise.all(Array.from({ length: 12 }, () =>
+      backupEmpresaService.generarBackupZip(EMPRESA_DEMO_ID, 'MANUAL', 'usr-admin-01')
+    ));
     const lista = backupEmpresaService.listarBackupsEmpresa(EMPRESA_DEMO_ID);
-    testAssert(lista.length <= 10, 'La política de retención conserva como máximo los 10 últimos backups de la empresa rotando los más antiguos');
+    assert.equal(lista.length, 10, 'La retención conserva hasta 10 respaldos por empresa');
+    assert(lista.every(item => nuevos.some(nuevo => nuevo.id === item.id)), 'La retención elimina los respaldos anteriores');
+    const copiasEnDisco = readdirSync(join(almacenamientoPrueba, EMPRESA_DEMO_ID, ARCHIVOS_RESPALDO_EMPRESA.carpeta));
+    assert.deepEqual(copiasEnDisco.sort(), lista.map(item => item.id).sort());
+    assert.equal(backupEmpresaService.obtenerBackupParaDescarga(EMPRESA_DEMO_ID, backupGenerado.id), null);
+    assert(backupEmpresaService.obtenerBackupParaDescarga(EMPRESA_B_ID, respaldoOtraEmpresa.id)?.archivoZipBuffer);
+
+    const archivo = backupEmpresaService.obtenerArchivoDescarga(EMPRESA_DEMO_ID, lista[0].id);
+    assert(archivo);
+    truncateSync(archivo.rutaArchivo, 1);
+    assert.equal(backupEmpresaService.obtenerBackupParaDescarga(EMPRESA_DEMO_ID, lista[0].id), null);
+    assert.equal(backupEmpresaService.listarBackupsEmpresa(EMPRESA_DEMO_ID).length, 9);
   }
 
   console.log('\n========================================================================');
@@ -222,7 +240,11 @@ async function ejecutarSuiteFase13Backup() {
   console.log('========================================================================\n');
 }
 
-ejecutarSuiteFase13Backup().catch((err) => {
-  console.error('❌ Error fatal en suite Fase 13 Backup:', err);
-  process.exit(1);
-});
+const almacenamientoPrueba = mkdtempSync(join(tmpdir(), 'respaldos-prueba-'));
+process.env.EMPRESA_STORAGE_ROOT = almacenamientoPrueba;
+ejecutarSuiteFase13Backup()
+  .catch((err) => {
+    console.error('❌ Error fatal en suite Fase 13 Backup:', err);
+    process.exitCode = 1;
+  })
+  .finally(() => rmSync(almacenamientoPrueba, { recursive: true, force: true }));

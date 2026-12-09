@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Calculator, 
   ListFilter, 
@@ -40,6 +41,7 @@ import { ModalTipoCambioManual } from '../modals/ModalTipoCambioManual';
 import { PestanasTexto } from '../ui/PestanasTexto';
 import { tipoCambioApi, TipoCambioDTO } from '../../api/tipoCambioApi';
 import { operacionesApi } from '../../api/operacionesApi';
+import { subdiariosApi } from '../../api/subdiariosApi';
 import { construirDefinicionVoucherContableEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 
 interface VouchersViewProps {
@@ -108,10 +110,18 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
   }, [listaAsientos, filtroSubdiario, filtroEstado, busquedaTexto]);
 
   // Estado del Voucher en Edición (Escritorio)
-  const fechaInicialCalculada = `${periodo ? periodo.split('-')[0] : '2026'}-${periodo && periodo.includes('-') ? periodo.split('-')[1] : '09'}-15`;
+  const [ejercicioVoucher, mesVoucher] = periodo.split('-');
+  const fechaInicialCalculada = `${ejercicioVoucher}-${mesVoucher === '00' ? '01-01' : mesVoucher === '13' ? '12-31' : `${mesVoucher}-15`}`;
+  const { data: subdiarios = [], error: errorSubdiarios } = useQuery({
+    queryKey: ['subdiarios', empresaId, 'manuales'],
+    queryFn: () => subdiariosApi.listar(empresaId, { soloActivos: true, permiteManual: true }),
+    enabled: Boolean(empresaId && !subdiarioFijo)
+  });
   const [asientoId, setAsientoId] = useState<string | null>(null);
-  const [subdiario, setSubdiario] = useState<string>(subdiarioFijo || '10');
-  const [numeroVoucher, setNumeroVoucher] = useState<string>('10090001');
+  const [subdiarioElegido, setSubdiario] = useState('');
+  const subdiarioPreferido = mesVoucher === '00' ? '00' : mesVoucher === '13' ? '09' : '08';
+  const subdiario = subdiarioFijo || subdiarioElegido || subdiarios.find(s => s.codigo === subdiarioPreferido)?.codigo || subdiarios[0]?.codigo || '';
+  const [numeroVoucher, setNumeroVoucher] = useState('');
   const [fechaContable, setFechaContable] = useState<string>(fechaInicialCalculada);
   const [fechaEmisionDocRef, setFechaEmisionDocRef] = useState<string>(fechaInicialCalculada);
   const [moneda, setMoneda] = useState<'PEN' | 'USD'>('PEN');
@@ -260,7 +270,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
     return { erroresPorFila: errs, primerError: first };
   }, [filas]);
 
-  const puedeContabilizar = estaCuadrado && !primerError && estadoVoucher !== 'CONTABILIZADO' && !isPeriodoCerrado;
+  const puedeContabilizar = !!subdiario && estaCuadrado && !primerError && estadoVoucher !== 'CONTABILIZADO' && !isPeriodoCerrado;
 
   // Atajos de Teclado Globales del Voucher
   useEffect(() => {
@@ -418,7 +428,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
     setAsientoId(null);
     setEstadoVoucher('BORRADOR');
     setCuoVoucher(undefined);
-    setNumeroVoucher(`0109${String(Math.floor(Math.random() * 9000) + 1000)}`);
+    setNumeroVoucher('');
     setGlosaGeneral('');
     setFilas(crearLineasIniciales(fechaContable, ''));
     setActiveCell({ rowIndex: 0, colKey: 'codigoCuenta' });
@@ -427,6 +437,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
 
   const handleGuardarBorrador = async () => {
     if (isGuardando) return;
+    if (!subdiario) { warning('Seleccione un subdiario habilitado para el registro manual.'); return; }
 
     if (filas.length < 2) {
       warning('Se requieren al menos 2 líneas para registrar el asiento contable (partida doble).');
@@ -721,6 +732,8 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
             cuo={cuoVoucher}
             isPeriodoCerrado={isPeriodoCerrado}
             onSubdiarioChange={setSubdiario}
+            subdiariosDisponibles={subdiarios}
+            errorSubdiarios={Boolean(errorSubdiarios)}
             onNumeroVoucherChange={setNumeroVoucher}
             onFechaContableChange={setFechaContable}
             onFechaEmisionDocRefChange={setFechaEmisionDocRef}

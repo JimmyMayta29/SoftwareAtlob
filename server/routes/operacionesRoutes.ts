@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 import { 
   operacionesController, 
   compraSchema, 
@@ -15,12 +15,12 @@ import {
 import { requireAuth, requireEmpresaMembership } from '../middlewares/auth';
 import { validateBody } from '../middlewares/validate';
 import { cierreAnualService } from '../services/cierreAnualService';
-import { periodoService } from '../services/periodoService';
 import { aperturaCierreService } from '../services/aperturaCierreService';
 import { asientoService } from '../services/asientoService';
 import { db } from '../config/database';
 import { successResponse, errorResponse } from '../utils/response';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
+import { asientoController, reabrirPeriodoSchema, ROLES_CIERRE_PERIODO, ROLES_REAPERTURA_PERIODO } from '../controllers/asientoController';
 
 const router = Router();
 
@@ -118,44 +118,31 @@ router.post('/operaciones/cierre/anual-elemento8', async (req, res) => {
   }
 });
 
-router.post('/operaciones/periodos/cerrar', async (req, res) => {
-  try {
-    const empresaId = req.empresaId || req.body.empresaId || (req.user?.empresasPermitidas && req.user.empresasPermitidas[0]);
-    if (!empresaId) return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
-    const codigoPeriodo = req.body.periodo || '2026-03';
-    const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
+function prepararEmpresaPeriodo(req: Request, _res: Response, next: NextFunction) {
+  if (!req.empresaId && typeof req.body?.empresaId === 'string') req.empresaId = req.body.empresaId;
+  return next();
+}
 
-    let periodoId = codigoPeriodo;
-    if (db.isPostgresConnected()) {
-      const q = await db.query('SELECT id FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2', [empresaId, codigoPeriodo]);
-      if (q.rows.length > 0) periodoId = q.rows[0].id;
-    }
-    const cerrado = await periodoService.cerrar(periodoId, userId, empresaId);
-    return successResponse(res, cerrado, `Período ${codigoPeriodo} cerrado`);
-  } catch (err: any) {
-    return errorResponse(res, sanitizarMensaje(err));
+async function resolverPeriodoOperaciones(req: Request, res: Response, next: NextFunction) {
+  const codigoPeriodo = req.body?.periodo;
+  if (typeof codigoPeriodo !== 'string' || !/^\d{4}-(0\d|1[0-3])$/.test(codigoPeriodo)) {
+    return errorResponse(res, 'Seleccione un período contable válido.', 400);
   }
-});
-
-router.post('/operaciones/periodos/reabrir', async (req, res) => {
+  if (!db.isPostgresConnected()) return errorResponse(res, 'No se pudo consultar el período.', 503);
   try {
-    const empresaId = req.empresaId || req.body.empresaId || (req.user?.empresasPermitidas && req.user.empresasPermitidas[0]);
-    if (!empresaId) return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
-    const codigoPeriodo = req.body.periodo || '2026-03';
-    const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
-    const motivo = req.body.motivo || 'Reapertura desde Cierre Mensual';
-
-    let periodoId = codigoPeriodo;
-    if (db.isPostgresConnected()) {
-      const q = await db.query('SELECT id FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2', [empresaId, codigoPeriodo]);
-      if (q.rows.length > 0) periodoId = q.rows[0].id;
-    }
-    const reabierto = await periodoService.reabrir(periodoId, motivo, userId, 'ADMINISTRADOR', empresaId);
-    return successResponse(res, reabierto, `Período ${codigoPeriodo} reabierto`);
-  } catch (err: any) {
-    return errorResponse(res, sanitizarMensaje(err));
+    const { rows: [periodo] } = await db.query<{ id: string }>(
+      'SELECT id FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2', [req.empresaId, codigoPeriodo]
+    );
+    if (!periodo) return errorResponse(res, 'PERIODO_NO_ENCONTRADO', 404);
+    req.params.id = periodo.id;
+    return next();
+  } catch {
+    return errorResponse(res, 'No se pudo consultar el período.', 503);
   }
-});
+}
+
+router.post('/operaciones/periodos/cerrar', prepararEmpresaPeriodo, requireEmpresaMembership(ROLES_CIERRE_PERIODO), resolverPeriodoOperaciones, asientoController.cerrarPeriodo);
+router.post('/operaciones/periodos/reabrir', prepararEmpresaPeriodo, requireEmpresaMembership(ROLES_REAPERTURA_PERIODO), resolverPeriodoOperaciones, validateBody(reabrirPeriodoSchema), asientoController.reabrirPeriodo);
 
 router.post('/operaciones/cierre/diferencia-cambio', async (req, res) => {
   try {
@@ -199,8 +186,15 @@ router.post('/operaciones/cierre/diferencia-cambio', async (req, res) => {
   }
 });
 
+const estadoEmisionCpe = {
+  disponible: false,
+  mensaje: 'La emisión electrónica todavía no está conectada a SUNAT.',
+};
+
+router.get('/sunat/cpe/estado', (_req, res) => successResponse(res, estadoEmisionCpe));
+
 router.post('/sunat/cpe/emitir', (_req, res) => {
-  return errorResponse(res, 'SUNAT_EMISION_NO_IMPLEMENTADA: La emisión electrónica todavía no está conectada a SUNAT. No se ha enviado ni emitido un comprobante.', 501);
+  return errorResponse(res, `SUNAT_EMISION_NO_IMPLEMENTADA: ${estadoEmisionCpe.mensaje} No se ha enviado ni emitido un comprobante.`, 501);
 });
 
 router.post('/sunat/cpe/validar', (_req, res) => {

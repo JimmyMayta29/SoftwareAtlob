@@ -32,6 +32,12 @@ async function main() {
   try {
     assert.equal((await request('/health')).status, 503, 'Sin conexión real no se anuncia disponibilidad.');
     assert.equal((await request('/empresas')).status, 401);
+    assert.equal((await request('/empresas/demo/restablecer', undefined, 'POST')).status, 401);
+    assert.equal((await request('/empresas/demo/restablecer', contador.accessToken, 'POST')).status, 403);
+    assert.equal((await request('/sunat/cpe/estado')).status, 401);
+    const estadoCpe = await request('/sunat/cpe/estado', contador.accessToken);
+    assert.equal(estadoCpe.status, 200);
+    assert.equal((await estadoCpe.json()).data.disponible, false);
     for (const accion of ['emitir', 'validar']) {
       assert.equal((await request(`/sunat/cpe/${accion}`, undefined, 'POST', {})).status, 401);
       const respuestaCpe = await request(`/sunat/cpe/${accion}`, contador.accessToken, 'POST', { empresaId: 'emp-01', serie: 'F001', correlativo: 1 });

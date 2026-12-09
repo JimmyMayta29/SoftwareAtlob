@@ -244,6 +244,7 @@ export const asientoService = {
         sub = await subdiarioService.obtenerPorId(empresaId, input.subdiarioId) ||
           await subdiarioService.obtenerPorCodigo(empresaId, input.subdiarioId);
       }
+      if (!sub && (db.isPostgresConnected() || conexion)) throw new Error('SUBDIARIO_NO_ENCONTRADO: Seleccione un subdiario de la empresa.');
       if (sub && !sub.permiteAsientoManual) {
         throw new Error(`SUBDIARIO_NO_PERMITE_ASIENTO_MANUAL: El subdiario ${sub.codigo} - ${sub.nombre} no admite asientos manuales libres.`);
       }
@@ -277,8 +278,8 @@ export const asientoService = {
         }
 
         // Verificar período abierto
-        const pRes = await client.query(`SELECT estado FROM periodos WHERE id = $1 AND empresa_id = $2`, [resolvedPeriodoId, empresaId]);
-        if (pRes.rows[0]?.estado === 'CERRADO' || pRes.rows[0]?.estado === 'BLOQUEADO_AUDITORIA') {
+        const pRes = await client.query(`SELECT estado FROM periodos WHERE id = $1 AND empresa_id = $2 FOR SHARE`, [resolvedPeriodoId, empresaId]);
+        if (['CERRADO', 'BLOQUEADO', 'BLOQUEADO_AUDITORIA'].includes(pRes.rows[0]?.estado)) {
           throw new Error('PERIODO_CERRADO: No se puede crear asientos en un período contable cerrado.');
         }
 
@@ -295,7 +296,7 @@ export const asientoService = {
 
         const resolvedUserId = UUID_REGEX.test(userId) ? userId : null;
 
-        const origenesValidos = ['MANUAL', 'COMPRA', 'VENTA', 'COBRANZA', 'PAGO', 'HONORARIO', 'PLANILLA', 'DESTINO', 'AJUSTE', 'CIERRE', 'APERTURA', 'RECURRENTE', 'VOUCHER_LIBRE'];
+        const origenesValidos = ['MANUAL', 'COMPRA', 'VENTA', 'COBRANZA', 'PAGO', 'HONORARIO', 'PLANILLA', 'DESTINO', 'AJUSTE', 'CIERRE', 'APERTURA', 'RECURRENTE'];
         let resolvedOrigen = (input.origen || 'MANUAL').toUpperCase();
         if (resolvedOrigen === 'HONORARIOS') resolvedOrigen = 'HONORARIO';
         if (resolvedOrigen === 'PLANILLAS') resolvedOrigen = 'PLANILLA';

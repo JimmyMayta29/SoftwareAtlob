@@ -454,6 +454,13 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   ] },
 ];
 
+export const ARCHIVOS_RESPALDO_EMPRESA = {
+  carpeta: 'respaldos',
+  exportar: false,
+  motivoExclusion: 'Evitar respaldos recursivos; retención independiente.',
+  contenido: { metadatos: 'metadatos.json', cifrado: 'respaldo.zip' },
+} as const;
+
 export const REGISTRO_ARCHIVOS_EMPRESA = [
   { carpeta: 'adjuntos', exportar: true },
   { carpeta: 'xml', exportar: true },
@@ -461,5 +468,5 @@ export const REGISTRO_ARCHIVOS_EMPRESA = [
   { carpeta: 'pdf', exportar: true },
   { carpeta: 'txt', exportar: true },
   { carpeta: 'temporales', exportar: false, motivoExclusion: 'Archivos operativos transitorios.' },
-  { carpeta: 'respaldos', exportar: false, motivoExclusion: 'Evitar respaldos recursivos; retención independiente.' }
+  ARCHIVOS_RESPALDO_EMPRESA,
 ] as const;

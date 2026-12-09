@@ -1,20 +1,26 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse } from 'dotenv';
 import { Pool, type PoolClient } from 'pg';
 import AdmZip from 'adm-zip';
+import { verificarRespaldoEnOtroProceso } from '../fixtures/verificarRespaldoPersistido';
 
 // Cargar variables de entorno
 const envConfig = fs.existsSync('.env') ? parse(fs.readFileSync('.env', 'utf8')) : {};
-const connectionString = process.env.TEST_DATABASE_URL || envConfig.TEST_DATABASE_URL || 'postgresql://contabilidad_app:Craxker29@localhost:5432/atlob_test';
+const connectionString = process.env.TEST_DATABASE_URL || envConfig.TEST_DATABASE_URL;
 
 async function ejecutar() {
   console.log('========================================================================');
   console.log('🛡️ VALIDACIÓN INTEGRAL EN POSTGRESQL REAL: FASE B2 (RESPALDOS Y RECUPERACIÓN)');
   console.log('========================================================================\n');
 
+  assert(connectionString, 'Configure TEST_DATABASE_URL para ejecutar la prueba de respaldo en PostgreSQL real');
+  const destinoPrueba = new URL(connectionString);
+  assert(['postgres:', 'postgresql:'].includes(destinoPrueba.protocol) && /^\/atlob_test(?:_[a-z0-9]+)*$/.test(destinoPrueba.pathname),
+    'La prueba de respaldo requiere una base PostgreSQL aislada con nombre atlob_test');
   process.env.NODE_ENV = 'test';
   process.env.DATABASE_URL = connectionString;
 
@@ -23,6 +29,7 @@ async function ejecutar() {
   setPostgresPool(pool, true);
 
   const { backupEmpresaService } = await import('../../services/backupEmpresaService');
+  const { env } = await import('../../config/env');
   const { archivosEmpresaService } = await import('../../storage/archivosEmpresa');
   const { REGISTRO_DATOS_EMPRESA, REGISTRO_ARCHIVOS_EMPRESA } = await import('../../storage/registroDatosEmpresa');
 
@@ -36,6 +43,8 @@ async function ejecutar() {
   const rucB = '20999000022';
   const anio = 2026;
   const periodoStr = '2026-11';
+  const almacenamientoPrueba = fs.mkdtempSync(path.join(tmpdir(), 'respaldos-pg-prueba-'));
+  process.env.EMPRESA_STORAGE_ROOT = almacenamientoPrueba;
 
   try {
     // -------------------------------------------------------------------------
@@ -639,6 +648,8 @@ async function ejecutar() {
     assert.equal(postReinicioA.total_ventas, 1, 'Las ventas deben persistir tras el reinicio');
     assert.equal(Number(postReinicioA.suma_debe), 3540.00, 'El balance debe persistir en disco');
     console.log('✔ Persistencia verificada tras reinicio en PostgreSQL real: 100% de datos conservados en disco.');
+    verificarRespaldoEnOtroProceso(backupResultado, empresaB_id, env.BACKUP_ENCRYPTION_KEY, connectionString);
+    console.log('✔ Segundo proceso conectado a PostgreSQL: listado, bytes cifrados y aislamiento del respaldo verificados.');
 
     // -------------------------------------------------------------------------
     // CRITERIO B2.7: Métricas de RPO y RTO del Piloto
@@ -686,14 +697,16 @@ async function ejecutar() {
       await client.query("SELECT set_config('app.restaurando_backup', 'false', false)");
       await client.query('DELETE FROM empresas WHERE id IN ($1, $2)', [empresaA_id, empresaB_id]);
       await client.query('DELETE FROM tenants WHERE id = $1', [tenantId]);
-      archivosEmpresaService.limpiarArchivosExportables(empresaA_id);
-      archivosEmpresaService.limpiarArchivosExportables(empresaB_id);
     } catch (cleanErr) {
       // Ignorar errores de limpieza final
     }
 
-    client.release();
-    await pool.end();
+    try {
+      client.release();
+      await pool.end();
+    } finally {
+      fs.rmSync(almacenamientoPrueba, { recursive: true, force: true });
+    }
   }
 }
 

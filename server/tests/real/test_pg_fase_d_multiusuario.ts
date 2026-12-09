@@ -131,6 +131,7 @@ async function ejecutar() {
   const periodo = '2026-03';
   const ejercicioId = crypto.randomUUID();
   const periodoId = crypto.randomUUID();
+  const periodoLimpioId = crypto.randomUUID();
   const proveedorId = crypto.randomUUID();
   const clienteId = crypto.randomUUID();
 
@@ -251,8 +252,8 @@ async function ejecutar() {
 
     await client.query(
       `INSERT INTO periodos (id, empresa_id, ejercicio_id, mes, anio, codigo_periodo, estado)
-       VALUES ($1, $2, $3, 3, 2026, $4, 'ABIERTO')`,
-      [periodoId, empresaId, ejercicioId, periodo]
+       VALUES ($1, $2, $3, 3, 2026, $4, 'ABIERTO'), ($5, $2, $3, 4, 2026, '2026-04', 'ABIERTO')`,
+      [periodoId, empresaId, ejercicioId, periodo, periodoLimpioId]
     );
 
     const subdiariosConfig = [
@@ -938,6 +939,56 @@ async function ejecutar() {
       assert.equal(r3.status, 200);
       assert.equal(crearBorradorHttp.status, 201);
       const idBorradorHttp = crearBorradorHttp.body.data.id as string;
+
+      const cierreHttp = { hostname: '127.0.0.1', port: httpsPort, ca: caBuffer };
+      const preCierre = `/api/empresas/${empresaId}/periodos/${periodo}/pre-cierre`;
+      // Reproduce la diferencia de S/ 0.01 del borrador observado en la auditoría operativa.
+      await db.withTenantAndEmpresa(usuario1Id, empresaId, client => client.query(
+        'UPDATE asiento_detalle SET haber = 499.99 WHERE empresa_id = $1 AND asiento_id = $2 AND haber > 0',
+        [empresaId, idBorradorHttp]
+      ));
+      const lecturaAuditor = await peticionHttps({ ...cierreHttp, token: tok4, path: preCierre });
+      assert.equal(lecturaAuditor.status, 200, JSON.stringify(lecturaAuditor.body));
+      assert.equal(lecturaAuditor.body.data.id, periodoId);
+      assert.equal(lecturaAuditor.body.data.estado, 'ABIERTO');
+      assert.deepEqual(lecturaAuditor.body.data.permisos, { cerrar: false, reabrir: false });
+      assert.equal(lecturaAuditor.body.data.validaciones.find((v: { id: string }) => v.id === 'borradores').estado, 'OBSERVADO');
+      assert.equal(lecturaAuditor.body.data.validaciones.find((v: { id: string }) => v.id === 'partida-doble').estado, 'OBSERVADO');
+      const bloqueoContable = await peticionHttps({ ...cierreHttp, token: tok2, method: 'POST', path: `/api/periodos/${periodoId}/cerrar` });
+      assert.equal(bloqueoContable.status, 400);
+      assert.match(bloqueoContable.body.error, /BORRADORES_PENDIENTES/);
+      await db.withTenantAndEmpresa(usuario1Id, empresaId, client => client.query(
+        'UPDATE asiento_detalle SET haber = 500 WHERE empresa_id = $1 AND asiento_id = $2 AND haber > 0',
+        [empresaId, idBorradorHttp]
+      ));
+
+      const preCierreLimpio = `/api/empresas/${empresaId}/periodos/2026-04/pre-cierre`;
+      const periodoLimpio = `/api/periodos/${periodoLimpioId}`;
+      const ajena = await peticionHttps({ ...cierreHttp, token: tok2, path: `/api/empresas/${empresaBId}/periodos/2026-04/pre-cierre` });
+      assert.equal(ajena.status, 403);
+      const cierreLimpio = await peticionHttps({ ...cierreHttp, token: tok2, method: 'POST', path: `${periodoLimpio}/cerrar` });
+      assert.equal(cierreLimpio.status, 200, JSON.stringify(cierreLimpio.body));
+      const lecturaCerrado = await peticionHttps({ ...cierreHttp, token: tok1, path: preCierreLimpio });
+      assert.equal(lecturaCerrado.body.data.estado, 'CERRADO');
+      assert.equal(lecturaCerrado.body.data.validaciones.find((v: { id: string }) => v.id === 'depreciacion').estado, 'NO_APLICA');
+      const motivo = { motivo: 'Reapertura por verificación de auditoría' };
+      const reaperturaContador = await peticionHttps({ ...cierreHttp, token: tok2, method: 'POST', path: `${periodoLimpio}/reabrir`, body: motivo });
+      assert.equal(reaperturaContador.status, 403);
+      const reaperturaAnterior = await peticionHttps({
+        ...cierreHttp, token: tok2, method: 'POST', path: '/api/operaciones/periodos/reabrir', body: { ...motivo, periodo: '2026-04' }
+      });
+      assert.equal(reaperturaAnterior.status, 403);
+      const reaperturaAdmin = await peticionHttps({ ...cierreHttp, token: tok1, method: 'POST', path: `${periodoLimpio}/reabrir`, body: motivo });
+      assert.equal(reaperturaAdmin.status, 200, JSON.stringify(reaperturaAdmin.body));
+      const lecturaReabierto = await peticionHttps({ ...cierreHttp, token: tok1, path: preCierreLimpio });
+      assert.equal(lecturaReabierto.body.data.estado, 'ABIERTO');
+      await db.withTenantAndEmpresa(usuario1Id, empresaId, client => client.query(`
+        INSERT INTO activos_fijos (empresa_id, codigo_activo, descripcion, categoria, fecha_adquisicion,
+          fecha_inicio_uso, valor_adquisicion, valor_adquisicion_soles, vida_util_meses_financiera)
+        VALUES ($1, 'CIERRE-01', 'Equipo de prueba', 'EQUIPOS_COMPUTO', '2026-04-01', '2026-04-01', 1200, 1200, 12)
+      `, [empresaId]));
+      const depreciacionPendiente = await peticionHttps({ ...cierreHttp, token: tok1, path: preCierreLimpio });
+      assert.equal(depreciacionPendiente.body.data.validaciones.find((v: { id: string }) => v.id === 'depreciacion').estado, 'OBSERVADO');
 
       // U3 no puede contabilizar por RBAC (403); U1 no puede contabilizar por segregación (400); U2 sí puede (200)
       const contabU3 = await peticionHttps({ hostname: '127.0.0.1', port: httpsPort, ca: caBuffer, token: tok3, method: 'POST', path: `/api/asientos/${idBorradorHttp}/contabilizar` });

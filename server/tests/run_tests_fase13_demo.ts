@@ -94,7 +94,7 @@ async function ejecutarSuiteFase13Demo() {
   {
     let bloqueoSol = false;
     try {
-      empresaDemoService.validarOperacionOficialPermitida(EMPRESA_DEMO_ID, 'SOL_CONEXION');
+      await empresaDemoService.validarOperacionOficialPermitida(EMPRESA_DEMO_ID, 'SOL_CONEXION');
     } catch (err: any) {
       bloqueoSol = err.message.includes('EMPRESA_DEMO_BLOQUEO_SUNAT');
     }
@@ -102,7 +102,7 @@ async function ejecutarSuiteFase13Demo() {
 
     let bloqueoPle = false;
     try {
-      empresaDemoService.validarOperacionOficialPermitida(EMPRESA_DEMO_ID, 'PLE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(EMPRESA_DEMO_ID, 'PLE_ENVIO');
     } catch (err: any) {
       bloqueoPle = err.message.includes('EMPRESA_DEMO_BLOQUEO_SUNAT');
     }
@@ -110,7 +110,7 @@ async function ejecutarSuiteFase13Demo() {
 
     let bloqueoSire = false;
     try {
-      empresaDemoService.validarOperacionOficialPermitida(EMPRESA_DEMO_ID, 'SIRE_ENVIO');
+      await empresaDemoService.validarOperacionOficialPermitida(EMPRESA_DEMO_ID, 'SIRE_ENVIO');
     } catch (err: any) {
       bloqueoSire = err.message.includes('EMPRESA_DEMO_BLOQUEO_SUNAT');
     }
@@ -119,7 +119,7 @@ async function ejecutarSuiteFase13Demo() {
     // Una empresa real no demo NO debe ser bloqueada
     let empresaRealBloqueada = false;
     try {
-      empresaDemoService.validarOperacionOficialPermitida('00000000-0000-0000-0000-000000000001', 'SOL_CONEXION');
+      await empresaDemoService.validarOperacionOficialPermitida('00000000-0000-0000-0000-000000000001', 'SOL_CONEXION');
     } catch {
       empresaRealBloqueada = true;
     }

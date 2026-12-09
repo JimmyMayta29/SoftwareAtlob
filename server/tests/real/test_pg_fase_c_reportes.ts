@@ -335,10 +335,20 @@ async function ejecutar() {
       const docCobrar = cxcList.find(d => d.comprobanteId === ventaId);
       assert.ok(docCobrar, 'Comprobante de venta debe figurar en cuentas por cobrar');
       assert.equal(docCobrar.saldo, 23600.00, 'Saldo inicial debe ser S/ 23,600.00');
+      const cuentaCartera = crypto.randomUUID();
+      const { db } = await import('../../config/database');
+      await db.query(`INSERT INTO cuentas_financieras
+        (id, empresa_id, tipo, banco, numero, moneda, cuenta_contable_codigo, saldo_inicial, saldo_actual)
+        VALUES ($1,$2,'BANCO','BANCO PRUEBA CARTERA','CARTERA','PEN','1041',0,0)`, [cuentaCartera, empresaId]);
+      await assert.rejects(saldosService.aplicarCobranza(empresaId, {
+        fechaCobranza: '2026-03-20', moneda: 'USD', cuentaFinancieraId: cuentaCartera,
+        aplicaciones: [{ cuentaPorCobrarId: docCobrar.id, importe: 1 }]
+      }, usuarioEfectivoId), /TIPO_CAMBIO_REQUERIDO/);
 
       // Aplicar cobranza
       const cobroResultado = await saldosService.aplicarCobranza(empresaId, {
         fechaCobranza: '2026-03-20',
+        cuentaFinancieraId: cuentaCartera,
         moneda: 'PEN',
         aplicaciones: [{
           cuentaPorCobrarId: docCobrar.id,
@@ -347,6 +357,7 @@ async function ejecutar() {
       }, usuarioEfectivoId);
 
       console.log(`- Cobranza total aplicada: ${cobroResultado.mensaje}`);
+      assert.ok(cobroResultado.resultados[0].asientoId, 'La cobranza aplicada debe enlazar su asiento');
       const cxcActualizada = await saldosService.listarCxC(empresaId);
       const docCobradoFinal = cxcActualizada.find(d => d.id === docCobrar.id);
       assert.ok(!docCobradoFinal || docCobradoFinal.saldo === 0, 'El saldo por cobrar debe haber quedado en S/ 0.00');
@@ -365,6 +376,7 @@ async function ejecutar() {
       // Aplicar pago
       const pagoResultado = await saldosService.aplicarPago(empresaId, {
         fechaPago: '2026-03-22',
+        cuentaFinancieraId: cuentaCartera,
         moneda: 'PEN',
         aplicaciones: [{
           cuentaPorPagarId: docPagar.id,
@@ -373,6 +385,7 @@ async function ejecutar() {
       }, usuarioEfectivoId);
 
       console.log(`- Pago total aplicado: ${pagoResultado.mensaje}`);
+      assert.ok(pagoResultado.resultados[0].asientoId, 'El pago aplicado debe enlazar su asiento');
       const cxpActualizada = await saldosService.listarCxP(empresaId);
       const docPagadoFinal = cxpActualizada.find(d => d.id === docPagar.id);
       assert.ok(!docPagadoFinal || docPagadoFinal.saldo === 0, 'El saldo por pagar debe haber quedado en S/ 0.00');
@@ -428,6 +441,9 @@ async function ejecutar() {
       const pleDiario = await librosEEFFService.generarPle51DiarioTxt(empresaId, periodo);
       assert.ok(pleDiario.contenidoTxt.length > 0, 'El archivo PLE 5.1 Libro Diario debe contener registros');
       console.log(`- PLE 5.1 Diario generado: ${pleDiario.nombreArchivo} (${pleDiario.totalLineas} líneas).`);
+      const pleDesdeRegistros = await pleExportService.exportarLibro(empresaId, periodo, '050100', ruc, usuarioEfectivoId, { esOficial: true });
+      assert.equal(pleDesdeRegistros.totalFilas, pleDiario.totalLineas, 'Ambas descargas incluyen todas las líneas del mismo diario');
+      assert.ok(pleDesdeRegistros.nombreArchivo.startsWith(`LE${ruc}`));
 
       const pleCompras = await pleExportService.exportarLibro(empresaId, periodo, '080100', ruc, usuarioEfectivoId, { sinMovimiento: false, esOficial: true });
       assert.ok(pleCompras.nombreArchivo.startsWith('LE'), 'El nombre del archivo debe iniciar con LE');
@@ -603,6 +619,8 @@ async function ejecutar() {
       await cleanClient.query('DELETE FROM trabajadores WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM aplicaciones_cobranza WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM aplicaciones_pago WHERE empresa_id = $1', [empresaId]);
+      await cleanClient.query('DELETE FROM movimientos_tesoreria WHERE empresa_id = $1', [empresaId]);
+      await cleanClient.query('DELETE FROM cuentas_financieras WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM cuentas_por_cobrar WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM cuentas_por_pagar WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM comprobantes_venta WHERE empresa_id = $1', [empresaId]);

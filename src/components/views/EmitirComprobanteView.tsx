@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Send, Plus, Trash2, FileCode2, CheckCircle2 } from 'lucide-react';
+import { Send, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import Decimal from 'decimal.js';
+import { apiClient } from '../../api/client';
 import { useAppContext } from '../../context/AppContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
-import { CampoNumerico } from '../ui/CampoNumerico';
 import { SelectorEntidadModal } from '../common/SelectorEntidadModal';
 
 interface ItemComprobante {
@@ -20,43 +21,42 @@ interface ItemComprobante {
 export const EmitirComprobanteView: React.FC = () => {
   const { state, notify } = useAppContext();
   const [tipoDoc, setTipoDoc] = useState<'01' | '03'>('01');
-  const [serie, setSerie] = useState('F001');
-  const [correlativo, setCorrelativo] = useState('0000158');
-  const [fechaEmision, setFechaEmision] = useState('2026-03-20');
-  const [moneda, setMoneda] = useState<'PEN' | 'USD'>('PEN');
-  const [rucCliente, setRucCliente] = useState('20100047218');
-  const [razonSocialCliente, setRazonSocialCliente] = useState('CORPORACION COMERCIAL PERUANA S.A.C.');
-  const [formaPago, setFormaPago] = useState<'Contado' | 'Credito'>('Contado');
-  const [items, setItems] = useState<ItemComprobante[]>([
-    {
-      id: 'it-1',
-      codigo: 'SRV-001',
-      descripcion: 'SERVICIO DE AUDITORÍA TRIBUTARIA Y FINANCIERA MENSUAL',
-      unidad: 'ZZ',
-      cantidad: '1.00',
-      valorUnitario: '2500.00',
-      afectacionIgv: '10',
-    },
-  ]);
+  const [serie, setSerie] = useState('');
+  const [correlativo, setCorrelativo] = useState('');
+  const [fechaEmision, setFechaEmision] = useState('');
+  const moneda = 'PEN';
+  const [rucCliente, setRucCliente] = useState('');
+  const [razonSocialCliente, setRazonSocialCliente] = useState('');
+  const [items, setItems] = useState<ItemComprobante[]>([]);
   const [ultimoCdr, setUltimoCdr] = useState<{ ticket: string; mensaje: string } | null>(null);
+  const [emitiendo, setEmitiendo] = useState(false);
+  const { data: estadoEmision, isPending } = useQuery({
+    queryKey: ['estado-emision-cpe', state.activeEmpresa],
+    queryFn: async ({ signal }) => (await apiClient.get<unknown, {
+      data: { disponible: boolean; mensaje?: string };
+    }>('/sunat/cpe/estado', { signal })).data,
+    retry: false,
+  });
+  const emisionDisponible = estadoEmision?.disponible === true;
+  const avisoEmision = isPending ? 'Consultando la disponibilidad de emisión electrónica…'
+    : estadoEmision?.mensaje || 'No se pudo confirmar la disponibilidad de la emisión electrónica.';
 
   const agregarItem = () => {
     setItems((prev) => [
       ...prev,
       {
         id: `it-${Date.now()}`,
-        codigo: `ITEM-0${prev.length + 1}`,
-        descripcion: 'NUEVO CONCEPTO DE VENTA',
+        codigo: '',
+        descripcion: '',
         unidad: 'NIU',
-        cantidad: '1.00',
-        valorUnitario: '100.00',
+        cantidad: '',
+        valorUnitario: '',
         afectacionIgv: '10',
       },
     ]);
   };
 
   const eliminarItem = (id: string) => {
-    if (items.length <= 1) return;
     setItems((prev) => prev.filter((i) => i.id !== id));
   };
 
@@ -83,16 +83,17 @@ export const EmitirComprobanteView: React.FC = () => {
     }
   }
   const importeTotal = totalGravada.plus(totalExonerada).plus(totalInafecta).plus(totalIgv);
+  const datosCompletos = Boolean(serie.trim() && correlativo.trim() && fechaEmision && rucCliente.trim()
+    && razonSocialCliente.trim() && items.length > 0 && items.every(item => item.descripcion.trim()
+      && new Decimal(item.cantidad || '0').gt(0) && new Decimal(item.valorUnitario || '0').gte(0)));
 
   const emitirComprobante = async () => {
+    if (!emisionDisponible || !datosCompletos || emitiendo) return;
+    setEmitiendo(true);
+    setUltimoCdr(null);
     try {
-      const res = await fetch('/api/sunat/cpe/emitir', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-        },
-        body: JSON.stringify({
+      const resultado = await apiClient.post<unknown, { data?: { ticket?: string; mensaje?: string } }>(
+        '/sunat/cpe/emitir', {
           empresaId: state.activeEmpresa,
           tipoComprobante: tipoDoc,
           serie,
@@ -101,19 +102,15 @@ export const EmitirComprobanteView: React.FC = () => {
           moneda,
           receptor: { numDoc: rucCliente, razonSocial: razonSocialCliente },
           items,
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.error || data?.message || 'Error al procesar la emisión');
-      }
-      setUltimoCdr({
-        ticket: data?.data?.ticket || `${serie}-${correlativo}`,
-        mensaje: data?.data?.mensaje || 'No se recibió confirmación de SUNAT.',
-      });
-      notify(`Comprobante ${serie}-${correlativo} emitido y registrado en la empresa`, 'success');
+        });
+      const { ticket, mensaje } = resultado.data || {};
+      if (!ticket || !mensaje) throw new Error('El servidor no confirmó la emisión del comprobante.');
+      setUltimoCdr({ ticket, mensaje });
+      notify(mensaje, 'success');
     } catch (err: any) {
       notify(`Error al emitir el comprobante electrónico: ${err.message || 'Fallo de conexión'}`, 'error');
+    } finally {
+      setEmitiendo(false);
     }
   };
 
@@ -183,7 +180,10 @@ export const EmitirComprobanteView: React.FC = () => {
       align: 'right',
       render: (r) => (
         <input
-          type="text"
+          type="number"
+          min="0"
+          step="any"
+          aria-label="Cantidad"
           value={r.cantidad}
           onChange={(e) => actualizarItem(r.id, 'cantidad', e.target.value)}
           className="w-full h-7 px-2 text-right font-mono text-[12px] border border-black/[0.10] rounded-md"
@@ -197,7 +197,10 @@ export const EmitirComprobanteView: React.FC = () => {
       align: 'right',
       render: (r) => (
         <input
-          type="text"
+          type="number"
+          min="0"
+          step="any"
+          aria-label="Valor unitario"
           value={r.valorUnitario}
           onChange={(e) => actualizarItem(r.id, 'valorUnitario', e.target.value)}
           className="w-full h-7 px-2 text-right font-mono text-[12px] border border-black/[0.10] rounded-md"
@@ -246,24 +249,27 @@ export const EmitirComprobanteView: React.FC = () => {
           {
             id: 'emitir',
             label: 'Emitir comprobante',
-            title: 'Emitir comprobante electrónico (F3)',
+            title: !emisionDisponible ? avisoEmision : 'Emitir comprobante electrónico',
             icono: Send,
             primario: true,
+            disabled: !emisionDisponible || !datosCompletos || emitiendo,
             onClick: emitirComprobante,
           },
         ]}
       />
+
+      {!emisionDisponible && (
+        <p role="status" className="px-3 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-[12px]">
+          {avisoEmision}
+        </p>
+      )}
 
       <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] grid grid-cols-6 gap-2 text-[12px]">
         <div>
           <label className="block text-[11px] text-[#6E6E73] mb-0.5">Tipo Comprobante (Cat. 01)</label>
           <select
             value={tipoDoc}
-            onChange={(e) => {
-              const v = e.target.value as '01' | '03';
-              setTipoDoc(v);
-              setSerie(v === '01' ? 'F001' : 'B001');
-            }}
+            onChange={(e) => setTipoDoc(e.target.value as '01' | '03')}
             className="w-full h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           >
             <option value="01">01 - Factura Electrónica</option>

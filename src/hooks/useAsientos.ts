@@ -82,13 +82,20 @@ export function usePeriodosList(empresaId: string, anio = 2026) {
   });
 }
 
+export function usePreCierre(empresaId: string | null, periodo: string) {
+  return useQuery({
+    queryKey: ['periodos', empresaId, periodo, 'pre-cierre'],
+    queryFn: () => asientosApi.obtenerPreCierre(empresaId!, periodo),
+    enabled: !!empresaId && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo),
+    retry: false,
+  });
+}
+
 export function useCerrarPeriodo(empresaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (periodoId: string) => asientosApi.cerrarPeriodo(periodoId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['periodos', empresaId] });
-    }
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['periodos', empresaId] })
   });
 }
 
@@ -97,9 +104,7 @@ export function useReabrirPeriodo(empresaId: string) {
   return useMutation({
     mutationFn: ({ periodoId, motivo }: { periodoId: string; motivo: string }) => 
       asientosApi.reabrirPeriodo(periodoId, motivo),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['periodos', empresaId] });
-    }
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['periodos', empresaId] })
   });
 }
 

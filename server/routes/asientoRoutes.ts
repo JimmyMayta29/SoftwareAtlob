@@ -4,7 +4,9 @@ import {
   asientoInputSchema, 
   previsualizarSchema, 
   anularAsientoSchema,
-  reabrirPeriodoSchema 
+  reabrirPeriodoSchema,
+  ROLES_CIERRE_PERIODO,
+  ROLES_REAPERTURA_PERIODO
 } from '../controllers/asientoController';
 import { requireAuth, requireEmpresaMembership } from '../middlewares/auth';
 import { validateBody } from '../middlewares/validate';
@@ -30,14 +32,15 @@ router.post('/asientos/:id/anular', requireEmpresaMembership(['ADMINISTRADOR', '
 router.post('/asientos/:id/duplicar', asientoController.duplicar);
 
 // Rutas de períodos por ID
-router.post('/periodos/:id/cerrar', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR']), asientoController.cerrarPeriodo);
-router.post('/periodos/:id/reabrir', requireEmpresaMembership(['ADMINISTRADOR']), validateBody(reabrirPeriodoSchema), asientoController.reabrirPeriodo);
+router.post('/periodos/:id/cerrar', requireEmpresaMembership(ROLES_CIERRE_PERIODO), asientoController.cerrarPeriodo);
+router.post('/periodos/:id/reabrir', requireEmpresaMembership(ROLES_REAPERTURA_PERIODO), validateBody(reabrirPeriodoSchema), asientoController.reabrirPeriodo);
 
 // Rutas contextuales a la empresa (/empresas/:id/...)
 router.get('/empresas/:id/asientos', requireEmpresaMembership(), asientoController.listar);
 router.post('/empresas/:id/asientos', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR', 'ASISTENTE_CONTABLE']), validateBody(asientoInputSchema), asientoController.crear);
 router.post('/empresas/:id/contabilizacion/previsualizar', requireEmpresaMembership(), validateBody(previsualizarSchema), asientoController.previsualizar);
 router.get('/empresas/:id/periodos', requireEmpresaMembership(), asientoController.listarPeriodos);
+router.get('/empresas/:id/periodos/:codigo/pre-cierre', requireEmpresaMembership(), asientoController.obtenerPreCierre);
 router.get('/empresas/:id/auditoria', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR', 'AUDITOR_REVISOR']), asientoController.listarAuditoria);
 router.get('/empresas/:id/libro-diario', requireEmpresaMembership(), asientoController.obtenerLibroDiario);
 router.get('/empresas/:id/libro-mayor', requireEmpresaMembership(), asientoController.obtenerLibroMayor);

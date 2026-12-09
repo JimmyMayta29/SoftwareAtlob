@@ -145,7 +145,7 @@ export const empresaController = {
       const { usuarioSol, claveSol, clientIdSire, clientSecretSire } = req.body;
 
       // 2.3 Bloquear conexión SOL en la Empresa Demo
-      empresaDemoService.validarOperacionOficialPermitida(id, 'SOL_CONEXION');
+      await empresaDemoService.validarOperacionOficialPermitida(id, 'SOL_CONEXION');
 
       await empresaRepository.actualizarCredencialesSunat(
         id, 
@@ -177,7 +177,7 @@ export const empresaController = {
       const mensaje = sanitizarMensaje(error);
       return errorResponse(res, mensaje.startsWith('EMPRESA_DEMO_BLOQUEO_SUNAT:')
         ? 'EMPRESA_DEMO_BLOQUEO_SUNAT: La empresa demo no admite credenciales SUNAT.'
-        : 'Error al guardar credenciales SUNAT');
+        : 'Error al guardar credenciales SUNAT', mensaje.startsWith('EMPRESA_DEMO_BLOQUEO_SUNAT:') ? 403 : 400);
     }
   },
 
@@ -187,7 +187,7 @@ export const empresaController = {
         return errorResponse(res, 'Solo el rol ADMINISTRADOR tiene autorización para restablecer la Empresa Demo.', 403);
       }
       const resultado = await empresaDemoService.restablecerDemo(req.user.id);
-      return successResponse(res, resultado, 'Empresa Demo S.A.C. restablecida con éxito.');
+      return successResponse(res, resultado, 'Empresa Demo S.A.C. disponible.');
     } catch (error: any) {
       return errorResponse(res, sanitizarMensaje(error, 'Error al restablecer la empresa demo'));
     }

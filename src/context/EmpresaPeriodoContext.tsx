@@ -4,6 +4,7 @@ import { EmpresaCliente } from '../types';
 import { useToast } from './ToastContext';
 import { authApi } from '../api/authApi';
 import { guardarSesion } from '../api/session';
+import { usePeriodosList } from '../hooks/useAsientos';
 
 export type RolEmpresa = 'ADMINISTRADOR' | 'CONTADOR' | 'ASISTENTE' | 'AUDITOR';
 
@@ -40,7 +41,6 @@ export interface EmpresaPeriodoContextType {
   usuario: UsuarioEstudio;
   rolEnEmpresa: RolEmpresa;
   isPeriodoCerrado: boolean;
-  setIsPeriodoCerrado: (cerrado: boolean) => void;
   empresasRecientes: string[];
   isFormDirty: boolean;
   setIsFormDirty: (dirty: boolean) => void;
@@ -82,8 +82,10 @@ export const EmpresaPeriodoProvider: React.FC<{
   // Nivel 1: 'ESTUDIO' (Mis empresas) vs Nivel 2: 'EMPRESA' (Entorno de empresa)
   const [nivelNavegacion, setNivelNavegacion] = useState<'ESTUDIO' | 'EMPRESA'>('ESTUDIO');
   const [empresaActiva, setEmpresaActiva] = useState<EmpresaCliente | null>(null);
-  const [periodo, setPeriodoState] = useState<string>('2026-09');
-  const [isPeriodoCerrado, setIsPeriodoCerrado] = useState<boolean>(false);
+  const [periodo, setPeriodo] = useState('2026-09');
+  const { data: periodos } = usePeriodosList(empresaActiva?.id ?? '', Number(periodo.slice(0, 4)));
+  const periodoActual = periodos?.find(p => p.codigoPeriodo === periodo);
+  const isPeriodoCerrado = periodoActual != null && periodoActual.estado !== 'ABIERTO';
   const [isFormDirty, setIsFormDirty] = useState<boolean>(false);
   const [empresaPendienteCambio, setEmpresaPendienteCambio] = useState<EmpresaCliente | null>(null);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState<boolean>(false);
@@ -219,12 +221,6 @@ export const EmpresaPeriodoProvider: React.FC<{
     return true;
   }, [isFormDirty, queryClient, warning, info]);
 
-  // Cambiar período contable
-  const setPeriodo = useCallback((nuevoPeriodo: string) => {
-    setPeriodoState(nuevoPeriodo);
-    setIsPeriodoCerrado(nuevoPeriodo === '2026-08');
-  }, []);
-
   // Navegación Cruzada
   const navegarCruzado = useCallback((moduloDestino: string, filtroOReferencia?: string, entidadId?: string) => {
     setCruceNavegacion({
@@ -287,7 +283,6 @@ export const EmpresaPeriodoProvider: React.FC<{
         usuario,
         rolEnEmpresa,
         isPeriodoCerrado,
-        setIsPeriodoCerrado,
         empresasRecientes,
         isFormDirty,
         setIsFormDirty,

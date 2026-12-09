@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
-import { Building2, Search, Plus, ShieldCheck, Sparkles, ArrowRight, Upload, Archive, RotateCcw } from 'lucide-react';
+import { Building2, Search, Plus, ShieldCheck, Sparkles, ArrowRight, Upload, Archive } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
@@ -35,22 +35,23 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
   const [isModalBlancoOpen, setIsModalBlancoOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
-  const [restableciendoDemo, setRestableciendoDemo] = useState(false);
+  const [cargandoDemo, setCargandoDemo] = useState(false);
   const [empresaConfiguracion, setEmpresaConfiguracion] = useState<EmpresaCliente | null>(null);
 
-  const handleRestablecerDemo = async () => {
-    setRestableciendoDemo(true);
+  const handleCargarDemo = async () => {
+    if (cargandoDemo) return;
+    setCargandoDemo(true);
     try {
       const data: any = await apiClient.post('/empresas/demo/restablecer');
       if (!data.success) {
-        throw new Error(data.error || 'Error restableciendo empresa demo');
+        throw new Error(data.error || 'No se pudo cargar la Empresa Demo.');
       }
-      success('Empresa Demo S.A.C. restablecida.');
+      success('Empresa Demo S.A.C. disponible.');
       window.location.reload();
     } catch (err: any) {
-      toastError(err.message || 'Error al restablecer la empresa demo.');
+      toastError(err.message || 'No se pudo cargar la Empresa Demo.');
     } finally {
-      setRestableciendoDemo(false);
+      setCargandoDemo(false);
     }
   };
 
@@ -129,15 +130,15 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
               </button>
             )}
 
-            <button
-              onClick={handleRestablecerDemo}
-              disabled={restableciendoDemo}
+            {usuario.rolGlobal === 'ADMINISTRADOR' && !empresas.some(empresa => empresa.esDemo) && <button
+              onClick={handleCargarDemo}
+              disabled={cargandoDemo}
               className="px-3.5 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-sm"
-              title="Cargar o restaurar la Empresa Demo con operaciones completas y balance cuadrado"
+              title="Cargar una empresa con operaciones de demostración"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>{restableciendoDemo ? 'Restableciendo...' : 'Empresa Demo'}</span>
-            </button>
+              <span>{cargandoDemo ? 'Cargando…' : 'Empresa Demo'}</span>
+            </button>}
 
             <button
               onClick={onCrearEmpresa ?? (() => setIsModalBlancoOpen(true))}
@@ -191,7 +192,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
           ]}
           onRegistrarNuevo={onCrearEmpresa ?? (() => setIsModalBlancoOpen(true))}
           textoRegistrar="Registrar Empresa en Blanco"
-          onCargarPlantilla={handleRestablecerDemo}
+          onCargarPlantilla={usuario.rolGlobal === 'ADMINISTRADOR' && !empresas.some(empresa => empresa.esDemo) && !cargandoDemo ? handleCargarDemo : undefined}
           textoPlantilla="Cargar Empresa Demo S.A.C."
           onImportarCsv={() => setIsImportModalOpen(true)}
           textoImportar="Importar desde CSV / hoja de cálculo"
@@ -199,7 +200,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredEmpresas.map((empresa) => {
-            const esDemo = empresa.ruc === '20000000001' || (empresa as any).esDemo;
+            const esDemo = empresa.esDemo === true;
 
             return (
               <div
@@ -249,19 +250,6 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
                       onClick={() => setEmpresaConfiguracion(empresa)}
                       className="px-2.5 py-2 rounded-md border border-black/10 text-xs font-semibold hover:bg-slate-50"
                     >Configurar SUNAT</button>}
-                    {esDemo && (
-                      <button
-                        type="button"
-                        onClick={handleRestablecerDemo}
-                        disabled={restableciendoDemo}
-                        className="px-2.5 py-2 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                        title="Restablecer datos originales de la demo"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Restablecer</span>
-                      </button>
-                    )}
-
                     <button
                       onClick={() => entrarAEmpresa(empresa)}
                       className="px-4 py-2 rounded-md bg-slate-900 group-hover:bg-[#323236] text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"

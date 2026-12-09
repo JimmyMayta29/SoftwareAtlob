@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { backupEmpresaService, OrigenBackup } from '../services/backupEmpresaService';
 import { successResponse, errorResponse } from '../utils/response';
@@ -45,18 +45,24 @@ export const backupEmpresaController = {
     }
   },
 
-  descargar(req: Request, res: Response) {
+  descargar(req: Request, res: Response, next: NextFunction) {
     try {
       const { empresaId, backupId } = req.params;
-      const item = backupEmpresaService.obtenerBackupParaDescarga(empresaId, backupId);
-      if (!item || !item.archivoZipBuffer) {
+      const archivo = backupEmpresaService.obtenerArchivoDescarga(empresaId, backupId);
+      if (!archivo) {
         return errorResponse(res, 'El archivo de respaldo solicitado no fue encontrado.', 404);
       }
 
-      const nombreDescarga = item.nombreArchivoDescarga || item.nombreArchivo;
-      res.setHeader('Content-Type', 'application/zip');
-      res.setHeader('Content-Disposition', `attachment; filename="${nombreDescarga}"`);
-      return res.send(item.archivoZipBuffer);
+      const nombreDescarga = archivo.metadatos.nombreArchivoDescarga || archivo.metadatos.nombreArchivo;
+      return res.download(archivo.rutaArchivo, nombreDescarga, { dotfiles: 'allow' }, (err) => {
+        if (!err) return;
+        if (res.headersSent) return next(err);
+        res.removeHeader('Content-Disposition');
+        if ('status' in err && err.status === 404) {
+          return errorResponse(res, 'El archivo de respaldo solicitado no fue encontrado.', 404);
+        }
+        return errorResponse(res, sanitizarMensaje(err, 'Error al descargar respaldo'));
+      });
     } catch (err: any) {
       return errorResponse(res, sanitizarMensaje(err, 'Error al descargar respaldo'));
     }

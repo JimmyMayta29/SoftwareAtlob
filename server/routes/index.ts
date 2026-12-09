@@ -27,8 +27,9 @@ import { tipoCambioRoutes } from './tipoCambioRoutes';
 import { analisisCuentaRoutes } from './analisisCuentaRoutes';
 import { conciliacionV2Routes } from './conciliacionV2Routes';
 import { centrosCostoRoutes } from './centrosCostoRoutes';
-import { requireAuth, requireEmpresaMembership } from '../middlewares/auth';
+import { requireAuth, requireEmpresaMembership, requireRol } from '../middlewares/auth';
 import { empresaGuard } from '../middlewares/empresaGuard';
+import { empresaController } from '../controllers/empresaController';
 import { xmlImportController } from '../controllers/xmlImportController';
 import { db } from '../config/database';
 import {
@@ -85,6 +86,7 @@ router.use((req, res, next) => {
   });
 });
 router.use('/', usuariosRoutes);
+router.post('/empresas/demo/restablecer', requireRol(['ADMINISTRADOR']), empresaController.restablecerDemo);
 router.use('/empresas/:empresaId', requireEmpresaMembership());
 router.get('/empresas/:empresaId/comprobantes-xml', xmlImportController.listar);
 router.post('/empresas/:empresaId/comprobantes-xml/importar', xmlImportController.importar);
