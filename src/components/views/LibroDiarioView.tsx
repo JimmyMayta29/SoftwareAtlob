@@ -9,6 +9,7 @@ import {
   Sparkles,
   FileText,
   Download,
+  Upload,
   Eye,
   EyeOff
 } from 'lucide-react';
@@ -21,11 +22,13 @@ import { useToast } from '../../context/ToastContext';
 import { EmptyStateInstructivo } from '../common/EmptyStateInstructivo';
 import { construirDefinicionLibroDiarioEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
+import { ModalImportarDiario } from '../modals/ModalImportarDiario';
 import { AvisoBanner } from '../ui/AvisoBanner';
 
 interface LibroDiarioViewProps {
   asientos: AsientoContable[];
   persistente?: boolean;
+  puedeImportar?: boolean;
   empresa: EmpresaCliente;
   periodo: string;
   onGenerarAsientosMasivos: () => void;
@@ -35,6 +38,7 @@ interface LibroDiarioViewProps {
 export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
   asientos: asientosLocal,
   persistente = false,
+  puedeImportar = false,
   empresa,
   periodo,
   onGenerarAsientosMasivos,
@@ -68,6 +72,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [descargandoPle, setDescargandoPle] = useState(false);
   const [modalEstandarOpen, setModalEstandarOpen] = useState(false);
+  const [importacionAbierta, setImportacionAbierta] = useState(false);
   const [subdiarioFiltro, setSubdiarioFiltro] = useState<string>('TODOS');
   const [incluirCierre, setIncluirCierre] = useState<boolean>(true);
   const [ocultarGlosa, setOcultarGlosa] = useState<boolean>(false);
@@ -194,6 +199,10 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
 
           {/* Botones de Acción Oficiales (1 primario + resto ghost) */}
           <div className="flex items-center gap-2 flex-wrap">
+            {persistente && puedeImportar && <button type="button" onClick={() => setImportacionAbierta(true)}
+              className="rounded-md border border-black/10 px-3 py-2 text-xs inline-flex items-center gap-1.5 hover:bg-black/[0.04]">
+              <Upload className="h-3.5 w-3.5" /> Importar movimientos
+            </button>}
             <button
               type="button"
               onClick={handleDescargarPle}
@@ -589,6 +598,8 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
       </div>
 
       {/* Modal de Vista Previa Formato Estándar */}
+      {importacionAbierta && <ModalImportarDiario empresaId={empresa.id} ruc={empresa.ruc}
+        onClose={() => setImportacionAbierta(false)} />}
       {modalEstandarOpen && (
         <VisorReporteModal
           isOpen={modalEstandarOpen}

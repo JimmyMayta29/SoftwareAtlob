@@ -62,6 +62,16 @@ export const HELPERS_SIN_PERSISTENCIA: readonly HelperServicioCatalogado[] = [
     descripcion: 'Funciones criptográficas AES-256-GCM y sanitización de credenciales.'
   },
   {
+    servicio: 'leerDiario51.ts',
+    categoria: 'validacion',
+    descripcion: 'Lectura y cuadre por asiento del TXT del Libro Diario 5.1.'
+  },
+  {
+    servicio: 'leerRespaldoDiario.ts',
+    categoria: 'validacion',
+    descripcion: 'Lectura sin extracción de tablas DBF y comprobación de movimientos del respaldo.'
+  },
+  {
     servicio: 'migrationService.ts',
     categoria: 'migrador',
     descripcion: 'Orquestador de importación técnica de saldos iniciales hacia servicios contables.'

@@ -26,6 +26,7 @@ function esCargaRespaldo(metodo, ruta, tipo) {
 
 function esperaSolicitudBackend(metodo, ruta) {
   if (metodo === 'POST' && esRutaCargaRespaldo(ruta)) return 300000;
+  if (metodo === 'POST' && /^\/api\/empresas\/[0-9a-f-]{36}\/libro-diario\/importacion\/confirmar\/?(?:\?|$)/i.test(ruta)) return 300000;
   return metodo === 'POST' && /^\/api\/empresas\/[0-9a-f-]{36}\/laboral-sunat\/(TREGISTRO|HONORARIOS)\/sincronizar(?:\?|$)/i.test(ruta) ? 180000 : 20000;
 }
 

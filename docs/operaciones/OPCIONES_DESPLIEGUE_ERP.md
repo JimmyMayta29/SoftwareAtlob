@@ -23,6 +23,14 @@ Los adjuntos usan un directorio persistente local. Los reportes laborales de SUN
 
 La configuración de estudio está definida como registro único. Si el piloto debe alojar varios estudios, cada uno necesita aprovisionamiento y control propios o un cambio explícito de ese modelo. [Configuración del estudio](../../server/db/schema_fase7.sql#L14)
 
+## Incorporación de contabilidad externa
+
+En **Libro Diario → Importar movimientos**, el administrador o contador sénior puede adjuntar un juego ZIP con las tablas DBF de cabecera y detalle del mismo ejercicio, o un TXT del Libro Diario 5.1. El ZIP puede incluir los catálogos de cuentas y terceros. El TXT admite movimientos ordinarios en soles y valida el RUC inscrito en el nombre oficial cuando se conserva ese nombre. [Descripción del formato](https://emprender.sunat.gob.pe/comprobantes-libros/registros-libros-electronicos/programa-libros-electronicos-ple)
+
+Elija un período abierto y un subdiario que admita movimientos manuales. La validación compara cuentas, centros de costo, documentos y cuadre. La confirmación exige el RUC de destino y guarda en una transacción los asientos como borradores. El CUO y una huella impiden volver a importar el mismo movimiento o reemplazar un CUO con datos distintos. Las copias nativas sin RUC comprobable requieren que el operador verifique la empresa de origen antes de confirmar.
+
+La copia de origen puede agrupar movimientos, catálogos, libros auxiliares e índices en varios ZIP. La lectura utiliza las tablas de cabecera y detalle anual, cruza los terceros para conservar sus referencias y muestra el tamaño del plan de cuentas de origen. Las pruebas de migración completa deben incluir cuentas, anexos, cartera, compras, ventas, bancos, activos, inventario, planillas y adjuntos con su comprobación de saldos. Para una edición que genera una base Access dentro de un ZIP o un archivo `.backup`, se requiere una empresa de prueba y la versión de origen antes de habilitar un lector nativo.
+
 ## Alternativas
 
 | Modalidad | Arquitectura | Operación |

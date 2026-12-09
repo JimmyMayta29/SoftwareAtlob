@@ -653,6 +653,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   empresa={empresaActual}
                   periodo={periodo}
                   persistente={conectado}
+                  puedeImportar={rolActual === 'ADMINISTRADOR' || rolActual === 'CONTADOR_SENIOR'}
                   onGenerarAsientosMasivos={() => success('Asientos contables centralizados en el Libro Diario.')}
                 />
               )}

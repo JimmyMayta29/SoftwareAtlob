@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { 
   asientoController, 
   asientoInputSchema, 
@@ -14,6 +14,8 @@ import { requireDocumentoEmpresa } from '../middlewares/empresaGuard';
 import { asientoService } from '../services/asientoService';
 import { db } from '../config/database';
 import { PERIODOS_MEMORIA } from '../services/periodoService';
+import { ErrorImportacionDiario, importacionDiarioSchema, importarDiario, ROLES_IMPORTACION_DIARIO } from '../services/importarDiarioService';
+import { errorResponse, successResponse } from '../utils/response';
 
 const router = Router();
 
@@ -43,6 +45,21 @@ router.get('/empresas/:id/periodos', requireEmpresaMembership(), asientoControll
 router.get('/empresas/:id/periodos/:codigo/pre-cierre', requireEmpresaMembership(), asientoController.obtenerPreCierre);
 router.get('/empresas/:id/auditoria', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR', 'AUDITOR_REVISOR']), asientoController.listarAuditoria);
 router.get('/empresas/:id/libro-diario', requireEmpresaMembership(), asientoController.obtenerLibroDiario);
+function recibirDiarioImportado(guardar: boolean) {
+  return async (req: Request, res: Response) => {
+    try {
+      const resultado = await importarDiario(req.params.id, req.user!.id, req.body, guardar);
+      return successResponse(res, resultado);
+    } catch (error) {
+      if (error instanceof ErrorImportacionDiario) return errorResponse(res, error.message, 422);
+      return errorResponse(res, 'No se pudo procesar el Libro Diario. Revise el período y los datos del archivo.', 500);
+    }
+  };
+}
+router.post('/empresas/:id/libro-diario/importacion/analizar', requireEmpresaMembership(ROLES_IMPORTACION_DIARIO),
+  validateBody(importacionDiarioSchema), recibirDiarioImportado(false));
+router.post('/empresas/:id/libro-diario/importacion/confirmar', requireEmpresaMembership(ROLES_IMPORTACION_DIARIO),
+  validateBody(importacionDiarioSchema), recibirDiarioImportado(true));
 router.get('/empresas/:id/libro-mayor', requireEmpresaMembership(), asientoController.obtenerLibroMayor);
 router.get('/empresas/:id/balance-comprobacion', requireEmpresaMembership(), asientoController.obtenerBalanceComprobacion);
 router.get('/empresas/:id/estado-situacion-financiera', requireEmpresaMembership(), asientoController.obtenerEstadoSituacionFinanciera);

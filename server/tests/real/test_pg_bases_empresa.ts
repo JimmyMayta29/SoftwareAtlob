@@ -397,7 +397,7 @@ async function ejecutar() {
     }, 201);
     const destinoAlta = identidadBaseAutomatica(nuevaDesdeAlta.id);
     automaticas.push(destinoAlta);
-    await api('/auth/seleccionar-empresa', original.token, { empresaId: nuevaDesdeAlta.id });
+    const credencialAlta = (await api('/auth/seleccionar-empresa', original.token, { empresaId: nuevaDesdeAlta.id })).accessToken;
     await conContextoEmpresa(nuevaDesdeAlta.id, original.actor, async () => {
       const { rows: [resultado] } = await db.query(`SELECT current_database() AS base,
         (SELECT count(*)::int FROM periodos) AS periodos, (SELECT count(*)::int FROM plan_cuentas) AS cuentas`);
@@ -406,6 +406,39 @@ async function ejecutar() {
       assert(resultado.cuentas > 1000);
     });
     console.log('Alta empresarial aprovisionó su base y dejó disponibles el ejercicio y el plan contable.');
+
+    const subdiariosAlta = await api(`/empresas/${nuevaDesdeAlta.id}/subdiarios`, credencialAlta);
+    const subdiarioId = subdiariosAlta.find((subdiario: { codigo: string }) => subdiario.codigo === '10')?.id;
+    assert(subdiarioId);
+    const rutaDiario = `/empresas/${nuevaDesdeAlta.id}/libro-diario/importacion`;
+    const fuenteDiario = (monto: string) => [
+      ['M1', '1041', monto, '0.00'], ['M2', '5011', '0.00', monto],
+    ].map(([secuencia, cuenta, debe, haber]) => ['20261100', 'CUO-DEMO-EXTERNO', secuencia, cuenta, '', '', 'PEN', '', '', '', '', '',
+      '15/11/2026', '', '', 'Migración demostrativa', '', debe, haber, '', '1'].join('|') + '|').join('\r\n');
+    const datosDiario = { archivos: [{ nombre: 'diario-demo.txt', base64: Buffer.from(fuenteDiario('50.25')).toString('base64') }],
+      periodo, subdiarioId };
+    await api(`${rutaDiario}/analizar`, undefined, datosDiario, 401);
+    const diagnosticoDiario = await api(`${rutaDiario}/analizar`, credencialAlta, datosDiario);
+    assert.equal(diagnosticoDiario.vista.nuevos, 1);
+    assert.equal(diagnosticoDiario.vista.bloqueado, false);
+    assert.equal(diagnosticoDiario.vista.totalDebe, '50.25');
+    await api(`${rutaDiario}/confirmar`, credencialAlta,
+      { ...datosDiario, huella: '0'.repeat(64), confirmacionRuc: rucs[2] }, 422);
+    const confirmadaDiario = await api(`${rutaDiario}/confirmar`, credencialAlta,
+      { ...datosDiario, huella: diagnosticoDiario.vista.huella, confirmacionRuc: rucs[2] });
+    assert.equal(confirmadaDiario.guardados, 1);
+    const repetidaDiario = await api(`${rutaDiario}/analizar`, credencialAlta, datosDiario);
+    assert.equal(repetidaDiario.vista.repetidos, 1);
+    const modificadaDiario = await api(`${rutaDiario}/analizar`, credencialAlta, { ...datosDiario,
+      archivos: [{ nombre: 'diario-demo.txt', base64: Buffer.from(fuenteDiario('51.25')).toString('base64') }] });
+    assert.deepEqual(modificadaDiario.vista.conflictos, ['CUO-DEMO-EXTERNO']);
+    await conContextoEmpresa(nuevaDesdeAlta.id, original.actor, async () => {
+      const { rows } = await db.query(`SELECT a.estado,a.numero,sum(d.debe)::text AS debe,sum(d.haber)::text AS haber
+        FROM asientos a JOIN asiento_detalle d ON d.empresa_id=a.empresa_id AND d.asiento_id=a.id
+        WHERE a.empresa_id=$1 AND a.cuo='CUO-DEMO-EXTERNO' GROUP BY a.estado,a.numero`, [nuevaDesdeAlta.id]);
+      assert.deepEqual(rows, [{ estado: 'BORRADOR', numero: null, debe: '50.25', haber: '50.25' }]);
+    });
+    console.log('Diario externo revisado y guardado en su base como borrador sin duplicación ni correlativo consumido.');
 
     const { ejecutarRespaldosProgramados, leerProgramacionRespaldo, programarRespaldo } = await import('../../services/respaldoProgramadoService');
     const claveProgramada = clavePrueba();

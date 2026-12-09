@@ -39,6 +39,12 @@ test('reenvía respaldos binarios por flujo y respeta el tiempo de restauración
     { EMPRESA_DATABASE_PROVISION_URL: 'valor-solo-servidor' });
 });
 
+test('amplía la espera solo al confirmar un período de movimientos externos', () => {
+  const ruta = '/api/empresas/11111111-1111-4111-8111-111111111111/libro-diario/importacion';
+  assert.equal(esperaSolicitudBackend('POST', `${ruta}/confirmar`), 300000);
+  assert.equal(esperaSolicitudBackend('POST', `${ruta}/analizar`), 20000);
+});
+
 test('transmite rutas de navegadores sin heredar secretos del entorno',()=>{
   const env={Path:'bin',ProgramFiles:'C:/Program Files','ProgramFiles(x86)':'C:/Program Files (x86)',LOCALAPPDATA:'C:/Perfil',CHROME_PATH:'C:/Chrome/chrome.exe',JWT_SECRET:'no-transmitir',DATABASE_URL:'no-transmitir',ELECTRON_RUN_AS_NODE:'1'};
   assert.deepEqual(entornoServidor(env),{Path:env.Path,ProgramFiles:env.ProgramFiles,'ProgramFiles(x86)':env['ProgramFiles(x86)'],LOCALAPPDATA:env.LOCALAPPDATA,CHROME_PATH:env.CHROME_PATH});
