@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { asientosApi } from '../../api/asientosApi';
+import { reportesApi } from '../../api/reportesApi';
+import { descargarArchivoTxtUtf8 } from '../../api/sireApi';
 import {
   BookOpen,
   Search,
@@ -38,7 +40,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
   onGenerarAsientosMasivos,
   onAbrirAsiento
 }) => {
-  const { info, success } = useToast();
+  const { info, success, error } = useToast();
   const libro = useQuery({
     queryKey: ['asientos', empresa.id, 'libro-diario', periodo],
     queryFn: () => asientosApi.obtenerLibroDiario(empresa.id, { periodo }),
@@ -64,6 +66,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
 
   // Filtros y opciones
   const [searchTerm, setSearchTerm] = useState('');
+  const [descargandoPle, setDescargandoPle] = useState(false);
   const [modalEstandarOpen, setModalEstandarOpen] = useState(false);
   const [subdiarioFiltro, setSubdiarioFiltro] = useState<string>('TODOS');
   const [incluirCierre, setIncluirCierre] = useState<boolean>(true);
@@ -111,15 +114,19 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
     return subs;
   }, [reporte, subdiarioFiltro, searchTerm]);
 
-  const handleDescargarPle = () => {
-    const blob = new Blob([reporte.ple51ContenidoTxt], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = reporte.ple51NombreArchivo;
-    a.click();
-    URL.revokeObjectURL(url);
-    success(`Archivo oficial PLE 5.1 descargado: ${reporte.ple51NombreArchivo}`, 'PLE 5.1 Diario');
+  const puedeDescargarPle = persistente && !empresa.esDemo;
+  const handleDescargarPle = async () => {
+    if (!puedeDescargarPle || descargandoPle) return;
+    setDescargandoPle(true);
+    try {
+      const archivo = await reportesApi.descargarPle51Diario(empresa.id, periodo);
+      descargarArchivoTxtUtf8(archivo.nombreArchivo, archivo.contenidoTxt);
+      success(`Archivo oficial PLE 5.1 descargado: ${archivo.nombreArchivo}`, 'PLE 5.1 Diario');
+    } catch (err) {
+      error(err instanceof Error ? err.message : 'No se pudo descargar el archivo del Libro Diario.', 'PLE 5.1 Diario');
+    } finally {
+      setDescargandoPle(false);
+    }
   };
 
   const handleVoucherDoubleClick = (voucherNumero: string) => {
@@ -190,11 +197,12 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
             <button
               type="button"
               onClick={handleDescargarPle}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Descargar archivo oficial TXT para el PLE 5.1 (Libro Diario)"
+              disabled={!puedeDescargarPle || descargandoPle}
+              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title={puedeDescargarPle ? 'Descargar archivo oficial TXT para el PLE 5.1 (Libro Diario)' : 'El TXT oficial requiere una empresa real conectada'}
             >
               <Download className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              PLE 5.1 (TXT)
+              {descargandoPle ? 'Descargando…' : 'PLE 5.1 (TXT)'}
             </button>
             <button
               type="button"

@@ -538,6 +538,13 @@ async function ejecutar() {
     const antesRollback = await client.query(consultaCorrelativos, [empresaId]);
     const consultaAuditoria = 'SELECT count(*)::int as total FROM auditoria WHERE empresa_id = $1';
     const auditoriaAntes = (await client.query(consultaAuditoria, [empresaId])).rows[0].total;
+    const { rows: [auditoriaContable] } = await client.query(`SELECT count(*)::int AS registros,
+      count(DISTINCT a.id)::int AS asientos FROM auditoria au
+      JOIN asientos a ON a.empresa_id = au.empresa_id AND a.id::text = au.registro_id
+      WHERE au.empresa_id = $1 AND au.tabla_afectada = 'asientos' AND au.accion = 'UPDATE'
+        AND au.datos_nuevos->>'estado' = 'CONTABILIZADO'
+        AND au.datos_nuevos->>'numero' = a.numero AND au.datos_nuevos->>'cuo' = a.cuo`, [empresaId]);
+    assert.deepEqual(auditoriaContable, { registros: 60, asientos: 60 }, 'Cada asiento conserva una auditoría de contabilización con su número y CUO');
     await assert.rejects(conContextoEmpresa(empresaId, usuario1Id, () => db.withTenantAndEmpresa(usuario1Id, empresaId, async conexion => {
       const borrador = await asientoService.crearBorrador(empresaId, {
         periodoId, subdiarioId: '10', fecha: '2026-03-20', glosa: 'Verificación de reversión del correlativo',
@@ -557,6 +564,18 @@ async function ejecutar() {
         { linea: 2, cuentaId: ctaMap.get('5011')!, debe: 0, haber: 90 },
       ],
     }, usuario1Id)), /ASIENTO_DESCUADRADO/);
+    const sinImporte = { periodoId, subdiarioId: '10', fecha: '2026-03-20', glosa: 'Verificación de importes vacíos',
+      moneda: 'PEN', tipoCambio: 1, origen: 'MANUAL' };
+    for (const [detalles, error] of [
+      [[], /ASIENTO_INCOMPLETO/],
+      [[{ linea: 1, cuentaId: ctaMap.get('1041')!, debe: 0, haber: 0 },
+        { linea: 2, cuentaId: ctaMap.get('5011')!, debe: 0, haber: 0 }], /ASIENTO_DESCUADRADO/],
+    ] as const) {
+      await assert.rejects(conContextoEmpresa(empresaId, usuario1Id, () =>
+        asientoService.crearAsiento(empresaId, { ...sinImporte, detalles }, usuario1Id)), error);
+    }
+    assert.deepEqual((await client.query(consultaCorrelativos, [empresaId])).rows, antesRollback.rows,
+      'Un asiento sin líneas o sin importe no consume correlativos');
     assert.equal((await client.query('SELECT count(*)::int as total FROM asientos WHERE empresa_id = $1', [empresaId])).rows[0].total, 60,
       'Una creación fallida no debe dejar un borrador');
     assert.equal((await client.query(consultaAuditoria, [empresaId])).rows[0].total, auditoriaAntes,
@@ -589,6 +608,32 @@ async function ejecutar() {
     assert.deepEqual((await client.query(consultaCorrelativos,[empresaId])).rows,antesRollback.rows,'Los comprobantes fallidos no consumen correlativos');
     assert.equal((await client.query(consultaAuditoria,[empresaId])).rows[0].total,auditoriaAntes,'Los comprobantes fallidos no dejan auditoría parcial');
     console.log(`- Comprobantes y auxiliares: 15 compras, 15 ventas, 15 CxP, 15 CxC (0 colisiones).\n`);
+
+    const borradorVenta = await conContextoEmpresa(empresaId, usuario1Id, () => ventaService.crearBorrador(empresaId, {
+      periodoId: periodo, fechaEmision: '2026-03-20', fechaContable: '2026-03-20', tipoComprobante: '01',
+      serie: 'FVER', numero: '00001', clienteId, moneda: 'PEN', tipoCambio: 1,
+      baseGravada: 100, igv: 18, total: 118, formaPago: 'CREDITO'
+    }, usuario1Id));
+    const obtenerVenta = ventaService.obtenerPorId;
+    try {
+      ventaService.obtenerPorId = async (empresa, id) => {
+        const leida = await obtenerVenta.call(ventaService, empresa, id);
+        if (id === borradorVenta.id) {
+          // Otro operador guarda una revisión después de la lectura inicial del registro.
+          await client.query('UPDATE comprobantes_venta SET version = version + 1 WHERE empresa_id = $1 AND id = $2', [empresaId, id]);
+        }
+        return leida;
+      };
+      await assert.rejects(conContextoEmpresa(empresaId, usuario1Id, () =>
+        ventaService.registrar(empresaId, borradorVenta.id, usuario1Id)), /VERSION_DESACTUALIZADA/);
+      const vigente = await conContextoEmpresa(empresaId, usuario1Id, () => obtenerVenta.call(ventaService, empresaId, borradorVenta.id));
+      assert.equal(vigente?.estado, 'BORRADOR');
+      assert.deepEqual((await client.query(consultaCorrelativos, [empresaId])).rows, antesRollback.rows);
+    } finally {
+      ventaService.obtenerPorId = obtenerVenta;
+      await client.query('DELETE FROM comprobantes_venta WHERE empresa_id = $1 AND id = $2 AND estado = $3',
+        [empresaId, borradorVenta.id, 'BORRADOR']);
+    }
 
     // =========================================================================
     // 4. VISIBILIDAD CRUZADA ENTRE LOS 3 USUARIOS (< 5,000 ms) Y CUADRE S/ 0.00

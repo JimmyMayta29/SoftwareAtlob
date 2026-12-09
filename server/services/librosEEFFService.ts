@@ -1,4 +1,4 @@
-import { db } from '../config/database';
+import { db, obtenerContextoActual } from '../config/database';
 import { Money } from '../utils/decimal';
 import { compararCodigoPcge } from '../utils/pcgeOrden';
 import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
@@ -6,6 +6,7 @@ import { ASIENTOS_MEMORIA } from './asientoService';
 import { buscarCuentaPCGE, PLAN_CONTABLE_PCGE } from '../../src/data/pcgeAccounts';
 import { empresaRepository } from '../repositories/empresaRepository';
 import { pcgeService } from './pcgeService';
+import { pleExportService } from './pleExportService';
 
 export const NOMBRES_SUBDIARIOS: Record<string, string> = {
   '00': 'ASIENTO DE APERTURA / REAPERTURA',
@@ -169,8 +170,6 @@ export interface LibroDiarioESTANDARReporte {
   estaCuadrado: boolean;
   diferenciaGeneral: number;
   totalVouchers: number;
-  ple51ContenidoTxt: string;
-  ple51NombreArchivo: string;
 }
 
 export interface FilaMayor {
@@ -1578,17 +1577,10 @@ export const librosEEFFService = {
     // Ordenar subdiarios numéricamente
     const codigosSubdiarios = Array.from(subdiariosMap.keys()).sort();
 
-    const anioStr = periodo ? periodo.substring(0, 4) : '2026';
-    const mesStr = periodo && periodo.length >= 7 ? periodo.substring(5, 7) : '09';
-    const plePeriodo = `${anioStr}${mesStr}00`;
-
     const subdiarios: BloqueSubdiarioESTANDAR[] = [];
     let totalGeneralDebitoMoney = Money.create(0);
     let totalGeneralCreditoMoney = Money.create(0);
     let totalVouchers = 0;
-    const pleLineasTxt: string[] = [];
-
-    let correlativoGlobal = 1;
 
     for (const codSub of codigosSubdiarios) {
       const asientosSub = subdiariosMap.get(codSub)!;
@@ -1637,30 +1629,6 @@ export const librosEEFFService = {
             credito: cred
           });
 
-          // Registro oficial PLE 5.1 (Libro Diario)
-          const pleFechaContable = rawFecha.includes('-') ? rawFecha.split('T')[0].split('-').reverse().join('/') : rawFecha;
-          const camposPle = [
-            plePeriodo, // 1. Periodo
-            cuo, // 2. CUO
-            `M${lineaNum}`, // 3. Correlativo de asiento
-            it.codigoCuenta, // 4. Código PCGE
-            '', // 5. Unidad de Operación
-            '', // 6. Centro de Costo
-            a.moneda || 'PEN', // 7. Moneda
-            '00', // 8. Tipo Doc Sustentatorio
-            '', // 9. Serie
-            '', // 10. Número
-            pleFechaContable, // 11. Fecha Contable
-            pleFechaContable, // 12. Fecha Vencimiento
-            pleFechaContable, // 13. Fecha Emisión
-            conceptoLinea.replace(/[|\r\n]/g, ' ').substring(0, 200), // 14. Glosa
-            '', // 15. Glosa referencial
-            deb.toFixed(2), // 16. Debe
-            cred.toFixed(2), // 17. Haber
-            '', // 18. Código de Libro Referencia
-            '1' // 19. Estado anotación (1: En plazo)
-          ];
-          pleLineasTxt.push(camposPle.join('|') + '|');
         }
 
         const tDebVouch = Money.toNumber(debitoVoucherMoney);
@@ -1683,7 +1651,6 @@ export const librosEEFFService = {
           lineas
         });
 
-        correlativoGlobal++;
       }
 
       const tDebSub = Money.toNumber(totalDebitoSubMoney);
@@ -1707,9 +1674,6 @@ export const librosEEFFService = {
     const diferenciaGeneral = Math.abs(totalGeneralDebito - totalGeneralCredito);
     const estaCuadrado = diferenciaGeneral < 0.01;
 
-    const ple51NombreArchivo = `LE${ruc}${anioStr}${mesStr}00050100001111.txt`;
-    const ple51ContenidoTxt = pleLineasTxt.join('\r\n') + (pleLineasTxt.length > 0 ? '\r\n' : '');
-
     return {
       empresaId,
       razonSocial,
@@ -1721,21 +1685,16 @@ export const librosEEFFService = {
       totalGeneralCredito,
       estaCuadrado,
       diferenciaGeneral,
-      totalVouchers,
-      ple51ContenidoTxt,
-      ple51NombreArchivo
+      totalVouchers
     };
   },
 
-  /**
-   * Genera el archivo PLE 5.1 (Libro Diario) oficial derivado de la misma consulta
-   */
-  async generarPle51DiarioTxt(empresaId: string, periodo: string) {
-    const diario = await this.generarLibroDiarioESTANDAR(empresaId, periodo, { incluirAjustesYCierre: true });
+  async generarPle51DiarioTxt(empresaId: string, periodo: string, usuarioId = obtenerContextoActual()?.userId ?? '') {
+    const diario = await pleExportService.exportarLibro(empresaId, periodo, '050100', undefined, usuarioId, { esOficial: true });
     return {
-      nombreArchivo: diario.ple51NombreArchivo,
-      contenidoTxt: diario.ple51ContenidoTxt,
-      totalLineas: diario.subdiarios.reduce((acc, s) => acc + s.vouchers.reduce((vAcc, v) => vAcc + v.lineas.length, 0), 0)
+      nombreArchivo: diario.nombreArchivo,
+      contenidoTxt: diario.contenidoTxt,
+      totalLineas: diario.totalFilas
     };
   }
 };

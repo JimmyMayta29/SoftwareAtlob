@@ -541,13 +541,14 @@ export const asientoController = {
     try {
       const empresaId = req.params.id || req.params.empresaId || req.empresaId!;
       const periodo = (req.query.periodo as string) || '2026-09';
-      const resultado = await librosEEFFService.generarPle51DiarioTxt(empresaId, periodo);
+      const resultado = await librosEEFFService.generarPle51DiarioTxt(empresaId, periodo, req.user!.id);
 
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${resultado.nombreArchivo}"`);
       return res.send(resultado.contenidoTxt);
     } catch (err: any) {
-      return errorResponse(res, err.message, 500);
+      const mensaje = sanitizarMensaje(err);
+      return errorResponse(res, mensaje, mensaje === 'DATABASE_NO_DISPONIBLE' ? 503 : 400);
     }
   }
 };

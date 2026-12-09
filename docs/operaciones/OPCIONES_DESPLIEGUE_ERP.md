@@ -1,0 +1,35 @@
+# Opciones de despliegue de ATLOB ERP
+
+9 de diciembre de 2026
+
+## Estado verificado
+
+El portable ejecuta la aplicación en Windows. El proyecto también dispone de un servidor Node.js con HTTPS para red privada. La configuración del cliente remoto de escritorio valida el destino de LAN y la producción habilita el cliente web mediante `ALLOW_WEB_UI`. El piloto de oficina debe probarse en las PC que realmente usarán el sistema. [Guía de escritorio](GUIA_INSTALACION_ATLOB_DESKTOP.md) · [Servidor](../../server.ts) · [Configuración del cliente](../../desktop/desktop-config.cjs)
+
+El código abre un pool PostgreSQL con una `DATABASE_URL` y aplica políticas por empresa. El plan aprobado requiere una base de control y una base por empresa. Faltan el aprovisionamiento y el enrutamiento de esas bases, con pruebas de dos empresas en bases distintas. Los adjuntos usan un directorio persistente local. Los reportes laborales de SUNAT usan un conector que depende de un navegador y cuya compatibilidad debe probarse en el entorno de destino. [Plan de arquitectura](../engineering/PLAN_IMPLEMENTACION.md) · [Conexión actual](../../server/config/database.ts) · [Almacenamiento](../../server/storage/archivosEmpresa.ts) · [Conector laboral](../engineering/SINCRONIZACION_LABORAL_SUNAT.md)
+
+La configuración de estudio está definida como registro único. Si el piloto debe alojar varios estudios, cada uno necesita aprovisionamiento y control propios o un cambio explícito de ese modelo. [Configuración del estudio](../../server/db/schema_fase7.sql#L14)
+
+## Alternativas
+
+| Modalidad | Arquitectura | Operación |
+| --- | --- | --- |
+| Local en una PC | Portable y PostgreSQL 18 en la misma PC. Archivos en volumen persistente con permisos del usuario de servicio. | Apropiada para una estación. Requiere copias fuera del equipo, restauración probada y un procedimiento de actualización. |
+| Red privada del estudio | PC o servidor dedicado con el ERP y PostgreSQL. Clientes por HTTPS interno, acceso por la subred autorizada. Acceso remoto por VPN cuando se requiera. | Un punto de respaldo, actualización y monitoreo. Verificar en tres PC los permisos de usuarios, la confianza del certificado, la latencia y la recuperación tras reiniciar. |
+| SaaS | Navegador por un dominio HTTPS. API de Node.js LTS detrás de un balanceador o proxy. PostgreSQL privado con una base de control y una por empresa. Adjuntos versionados, secretos fuera de la imagen y trabajos persistentes. | Administración central de usuarios y empresas, alertas, copias y recuperación. Requiere aprovisionamiento repetible, protección de sesiones y aislamiento probado. |
+
+En LAN, PostgreSQL puede escuchar solo en el host del servidor cuando el backend vive allí. Las estaciones acceden al ERP por HTTPS. Documentar quién administra certificados, parches, energía de respaldo, copia externa y recuperación. Caddy es una opción de proxy para una instalación que elija servir también el navegador, con una cadena de confianza distribuida a sus estaciones. [Guía LAN existente](GUIA_ACCESO_USUARIOS_LAN.md) · [HTTPS y proxy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
+
+Para SaaS, un ejemplo comparable es Cloud Run con PostgreSQL 18 en Cloud SQL, conectividad privada y almacenamiento de objetos versionado. El servidor requiere un adaptador de almacenamiento antes de usar un entorno con disco efímero. Otra opción es una máquina virtual supervisada con PostgreSQL administrado, con mayor control sobre requisitos del conector laboral. Elegir región después de medir desde Perú y revisar residencia, copias, soporte y subencargados. [Node.js LTS](https://nodejs.org/en/about/previous-releases) · [Regiones de Cloud Run](https://docs.cloud.google.com/run/docs/locations) · [Versiones de PostgreSQL](https://docs.cloud.google.com/sql/docs/postgres/db-versions) · [Conexión privada](https://docs.cloud.google.com/sql/docs/postgres/connect-run) · [Sistema de archivos de Cloud Run](https://docs.cloud.google.com/run/docs/container-contract) · [Versionado de objetos](https://docs.cloud.google.com/storage/docs/object-versioning)
+
+## Ruta de validación
+
+1. **Piloto en LAN.** Verificar altas de empresa, compras, ventas, asientos, revisión, cierre, reportes y restauración con datos demo. Repetir acceso de tres sesiones reales durante una hora, con reinicio de servidor y recuperación en otro destino. Establecer responsables y registrar tiempos máximos de recuperación y pérdida tolerable.
+2. **Completar el aislamiento previsto.** Aprovisionar dos empresas en bases distintas, con `CONNECT` restringido y roles de aplicación sin privilegios de administración. Verificar a qué base llega cada solicitud y cada tarea en segundo plano. Migrar una empresa ficticia mediante inventario de tablas, conteos, saldos y huellas de adjuntos. [Permisos de PostgreSQL](https://www.postgresql.org/docs/18/ddl-priv.html)
+3. **Ensayar recuperación.** Validar exportación por empresa, recuperación de PostgreSQL a un punto en el tiempo y restauración coordinada de la base de control, bases de empresas y adjuntos. Ensayar interrupciones durante la copia y durante la activación de una restauración. Los roles y credenciales SOL se vuelven a aprovisionar por su canal. [Recuperación con WAL](https://www.postgresql.org/docs/18/continuous-archiving.html) · [Exportación de una base](https://www.postgresql.org/docs/18/app-pgdump.html) · [Recuperación administrada de referencia](https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/pitr)
+4. **Entorno web de pruebas.** Probar dos estudios y dos empresas con datos sintéticos. Revisar sesiones, MFA, permisos, defensa contra solicitudes cruzadas, límites de autenticación compartidos, aprovisionamiento de administradores y supervisión. Medir latencia con escrituras y descargas simultáneas. Verificar que los trabajos y adjuntos sobreviven al reemplazo de una instancia. [Sesiones web](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · [Express detrás de un proxy](https://expressjs.com/en/guide/behind-proxies/)
+5. **Piloto con invitación.** Resolver los hallazgos críticos del informe, ensayar la migración de un estudio, probar reversión y dejar definidos soporte, recuperación y bajas. Evaluar el alta pública después de completar el piloto y medir la capacidad disponible.
+
+Antes de alojar datos reales, identificar a responsables y encargados, qué información se transfiere, ubicaciones de base, copias y registros, y obligaciones sobre registro, comunicación de transferencias y gestión de incidentes según el caso. [Reglamento peruano de protección de datos personales](https://busquedas.elperuano.pe/dispositivo/SE/2349653-1) · [Trámite de flujo transfronterizo](https://www.gob.pe/9253-inscribir-flujo-transfronterizo-de-datos-personales)
+
+Comparar el costo de LAN por equipo, energía, respaldo y soporte con el de SaaS por cómputo, PostgreSQL, almacenamiento, tráfico, copias, registros y soporte. Cotizar cuando estén definidos número de empresas, volumen de adjuntos, concurrencia, región y objetivos de recuperación.

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { parse } from 'dotenv';
+import express from 'express';
+import jwt from 'jsonwebtoken';
 import { Pool, type PoolClient } from 'pg';
 
 const envConfig = fs.existsSync('.env') ? parse(fs.readFileSync('.env', 'utf8')) : {};
@@ -18,14 +20,17 @@ async function ejecutar() {
   let pool = new Pool({ connectionString, connectionTimeoutMillis: 10000 });
   const { setPostgresPool, conContextoEmpresa } = await import('../../config/database');
   setPostgresPool(pool, true);
+  const { env } = await import('../../config/env');
+  const { apiRoutes } = await import('../../routes');
 
   const { librosEEFFService } = await import('../../services/librosEEFFService');
   const { saldosService } = await import('../../services/saldosService');
-  const { asientoService } = await import('../../services/asientoService');
+  const { asientoService, ASIENTOS_MEMORIA } = await import('../../services/asientoService');
   const { cierreAnualService } = await import('../../services/cierreAnualService');
   const { periodoService } = await import('../../services/periodoService');
   const { aperturaCierreService } = await import('../../services/aperturaCierreService');
   const { pleExportService } = await import('../../services/pleExportService');
+  const { archivoValidadorService } = await import('../../services/archivoValidadorService');
   const { subdiarioService } = await import('../../services/subdiarioService');
   const { planillaService, PLANILLAS_MEMORIA } = await import('../../services/planillaService');
 
@@ -85,6 +90,10 @@ async function ejecutar() {
       INSERT INTO membresias (id, usuario_id, empresa_id, rol_id, is_active)
       VALUES ($1, $2, $3, $4, true)
     `, [crypto.randomUUID(), usuarioEfectivoId, empresaId, rolAdminId]);
+    await client.query(`
+      INSERT INTO usuario_empresa (usuario_id, empresa_id, rol_en_empresa, estado)
+      VALUES ($1, $2, 'ADMINISTRADOR', 'ACTIVO')
+    `, [usuarioEfectivoId, empresaId]);
 
     await client.query(`
       INSERT INTO ejercicios (id, empresa_id, anio, estado)
@@ -164,7 +173,7 @@ async function ejecutar() {
     const as1Id = crypto.randomUUID();
     await client.query(`
       INSERT INTO asientos (id, empresa_id, periodo_id, subdiario_id, numero, fecha, glosa, estado, origen)
-      VALUES ($1, $2, $3, $4, '00030001', '2026-03-01', 'Asiento de apertura 2026', 'BORRADOR', 'APERTURA')
+      VALUES ($1, $2, $3, $4, '00030001', '2026-03-01', 'Asiento de apertura 2026 | Constitución', 'BORRADOR', 'APERTURA')
     `, [as1Id, empresaId, periodoId, subMap.get('00')]);
 
     await client.query(`
@@ -446,12 +455,55 @@ async function ejecutar() {
       // --- 5. EXPORTACIÓN PLE 5.1 Y PLE 5.2 ---
       console.log('--- 5. GENERACIÓN OFICIAL DE LIBROS ELECTRÓNICOS PLE ---');
 
-      const pleDiario = await librosEEFFService.generarPle51DiarioTxt(empresaId, periodo);
-      assert.ok(pleDiario.contenidoTxt.length > 0, 'El archivo PLE 5.1 Libro Diario debe contener registros');
-      console.log(`- PLE 5.1 Diario generado: ${pleDiario.nombreArchivo} (${pleDiario.totalLineas} líneas).`);
-      const pleDesdeRegistros = await pleExportService.exportarLibro(empresaId, periodo, '050100', ruc, usuarioEfectivoId, { esOficial: true });
-      assert.equal(pleDesdeRegistros.totalFilas, pleDiario.totalLineas, 'Ambas descargas incluyen todas las líneas del mismo diario');
-      assert.ok(pleDesdeRegistros.nombreArchivo.startsWith(`LE${ruc}`));
+      const app = express();
+      app.use(express.json());
+      app.use('/api', apiRoutes);
+      const servidor = app.listen(0, '127.0.0.1');
+      await new Promise<void>(resolve => servidor.once('listening', resolve));
+      const puerto = (servidor.address() as { port: number }).port;
+      const token = jwt.sign({
+        tokenType: 'access', sub: usuarioEfectivoId, email: 'admin.fasec@atlob.pe', nombre: 'Admin Fase C',
+        rolGlobal: 'ADMINISTRADOR', rolEnEmpresa: 'ADMINISTRADOR', empresaId, empresasPermitidas: [empresaId], mfaVerificado: true
+      }, env.JWT_SECRET, { expiresIn: '5m' });
+      const peticion = (ruta: string) => fetch(`http://127.0.0.1:${puerto}/api${ruta}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      const asientoMemoria = {
+        id: crypto.randomUUID(), empresaId, periodoId: periodo, estado: 'CONTABILIZADO',
+        numero: 'MEMORIA-EXCLUIDA', fecha: `${periodo}-12`, detalles: [{ cuentaCodigo: '1041', debe: 99 }]
+      } as any;
+      ASIENTOS_MEMORIA.push(asientoMemoria);
+      try {
+        const rutaDiario = `/empresas/${empresaId}/reportes/ple-5-1-diario`;
+        const rutaLibros = `/sunat/ple/generar?empresaId=${empresaId}&codigoLibro=050100`;
+        const respuestaDiario = await peticion(`${rutaDiario}?periodo=${periodo}`);
+        const respuestaLibros = await peticion(`${rutaLibros}&periodo=${periodo}`);
+        const archivo = (await respuestaLibros.json() as { data?: { contenidoTxt: string; nombreArchivo: string }; error?: string });
+        const nombre = `LE${ruc}20260300050100001111.txt`;
+        assert.equal(respuestaLibros.status, 200, archivo.error);
+        assert.equal(respuestaDiario.status, 200, respuestaDiario.status === 200 ? undefined : await respuestaDiario.text());
+        assert.equal(respuestaDiario.headers.get('content-disposition'), `attachment; filename="${nombre}"`);
+        assert.equal(archivo.data?.nombreArchivo, nombre);
+        const contenido = Buffer.from(await respuestaDiario.arrayBuffer());
+        assert.deepEqual(contenido, Buffer.from(archivo.data!.contenidoTxt, 'utf8'), 'Las rutas entregan los mismos bytes');
+        assert.ok(archivo.data!.contenidoTxt.includes('Constitución'));
+        assert.ok(!archivo.data!.contenidoTxt.includes('2026 | Constitución'));
+        assert.ok(!archivo.data!.contenidoTxt.includes('MEMORIA-EXCLUIDA'));
+        assert.ok(archivo.data!.contenidoTxt.includes('\r\n'));
+        const validacion = archivoValidadorService.validarArchivoTxt(archivo.data!.contenidoTxt, '050100', nombre);
+        assert.equal(validacion.esValido, true, JSON.stringify(validacion.errores));
+        assert.ok(validacion.totalLineas > 0);
+        const vacio = await peticion(`${rutaLibros}&periodo=2026-10`);
+        assert.equal(vacio.status, 200);
+        assert.deepEqual((await vacio.json() as { data: unknown }).data, {
+          nombreArchivo: `LE${ruc}20261000050100001011.txt`, contenidoTxt: ''
+        });
+        console.log(`- Ambas rutas del PLE 5.1 entregan ${nombre} (${validacion.totalLineas} líneas válidas).`);
+      } finally {
+        ASIENTOS_MEMORIA.splice(ASIENTOS_MEMORIA.indexOf(asientoMemoria), 1);
+        await new Promise<void>(resolve => servidor.close(() => resolve()));
+      }
 
       const pleCompras = await pleExportService.exportarLibro(empresaId, periodo, '080100', ruc, usuarioEfectivoId, { sinMovimiento: false, esOficial: true });
       assert.ok(pleCompras.nombreArchivo.startsWith('LE'), 'El nombre del archivo debe iniciar con LE');
@@ -641,6 +693,7 @@ async function ejecutar() {
       await cleanClient.query('DELETE FROM periodos WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM ejercicios WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM membresias WHERE empresa_id = $1', [empresaId]);
+      await cleanClient.query('DELETE FROM usuario_empresa WHERE empresa_id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM empresas WHERE id = $1', [empresaId]);
       await cleanClient.query('DELETE FROM usuarios_estudio WHERE id = $1', [usuarioEfectivoId]);
       await cleanClient.query('DELETE FROM tenants WHERE id = $1', [tenantId]);

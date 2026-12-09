@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict';
 import { librosEEFFService } from '../services/librosEEFFService';
 import { ASIENTOS_MEMORIA } from '../services/asientoService';
 import { periodoService } from '../services/periodoService';
@@ -313,22 +314,10 @@ async function ejecutarSuiteFase7C2() {
   }
 
   // --------------------------------------------------------------------------
-  // TEST 6: Consistencia del Libro Diario con el Archivo Oficial PLE 5.1
+  // TEST 6: Exportación del Libro Diario con datos persistidos
   // --------------------------------------------------------------------------
-  console.log('🔹 Test 6: Consistencia del Libro Diario con el Archivo Oficial PLE 5.1');
-  {
-    const diario = await librosEEFFService.generarLibroDiarioESTANDAR(EMPRESA_TEST, PERIODO_TEST);
-    const ple = await librosEEFFService.generarPle51DiarioTxt(EMPRESA_TEST, PERIODO_TEST);
-
-    assert(ple.contenidoTxt.length > 0, 'Archivo PLE 5.1 generado con contenido válido');
-    assert(ple.nombreArchivo.includes('050100'), `Nombre de archivo oficial PLE 5.1: ${ple.nombreArchivo}`);
-
-    const lineasEnVouchers = diario.subdiarios.reduce((acc, s) => acc + s.vouchers.reduce((vAcc, v) => vAcc + v.lineas.length, 0), 0);
-    assert(ple.totalLineas === lineasEnVouchers, `Total de líneas en PLE (${ple.totalLineas}) coincide con líneas del Diario (${lineasEnVouchers})`);
-
-    const primerVoucher = diario.subdiarios[0].vouchers[0];
-    assert(ple.contenidoTxt.includes(primerVoucher.cuo), `CUO ${primerVoucher.cuo} presente en el archivo PLE 5.1`);
-  }
+  console.log('🔹 Test 6: El TXT oficial del Libro Diario requiere almacenamiento persistente');
+  await rejects(librosEEFFService.generarPle51DiarioTxt(EMPRESA_TEST, PERIODO_TEST), /DATABASE_NO_DISPONIBLE/);
 
   // --------------------------------------------------------------------------
   // TEST 7: Opciones y Filtros del Libro Diario

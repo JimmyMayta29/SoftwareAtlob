@@ -523,7 +523,11 @@ export const compraService = {
     return this.registrar(empresaId, id, userId);
   },
 
-  async registrar(empresaId: string, inputOrId: CompraInput | string, userId: string): Promise<CompraModel> {
+  async registrar(empresaId: string, inputOrId: CompraInput | string, userId: string, conexion?: PoolClient): Promise<CompraModel> {
+    if (db.isPostgresConnected() && !conexion) {
+      return db.withTenantAndEmpresa(userId, empresaId,
+        client => this.registrar(empresaId, inputOrId, userId, client), { reutilizarConsultas: true });
+    }
     let input: CompraInput;
     let existingId: string | null = null;
     let version = 1;
@@ -940,7 +944,7 @@ export const compraService = {
 
       return compraRegistrada;
     };
-    return db.isPostgresConnected() ? db.withTenantAndEmpresa(userId, empresaId, persistir) : persistir();
+    return persistir(conexion);
   },
 
   /**

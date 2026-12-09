@@ -5,6 +5,7 @@ import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { empresaRepository } from '../repositories/empresaRepository';
 import { buscarCuentaPCGE } from '../../src/data/pcgeAccounts';
 import { subdiarioService } from './subdiarioService';
+import { filtrarDetalleAuditoria } from '../utils/seguridadDatos';
 
 export interface DetalleInput {
   linea: number;
@@ -265,34 +266,19 @@ export const asientoService = {
           }
         }
 
-        let resolvedPeriodoId = input.periodoId;
-        if (!UUID_REGEX.test(resolvedPeriodoId)) {
-          const codPeriodo = String(resolvedPeriodoId).replace(/^per-/, '');
-          const pCheck = await client.query(
-            `SELECT id FROM periodos WHERE empresa_id = $1 AND (codigo_periodo = $2 OR anio || '-' || lpad(mes::text, 2, '0') = $2) LIMIT 1`,
-            [empresaId, codPeriodo]
-          );
-          if (pCheck.rows.length > 0) {
-            resolvedPeriodoId = pCheck.rows[0].id;
-          }
-        }
-
-        // Verificar período abierto
-        const pRes = await client.query(`SELECT estado FROM periodos WHERE id = $1 AND empresa_id = $2 FOR SHARE`, [resolvedPeriodoId, empresaId]);
-        if (['CERRADO', 'BLOQUEADO', 'BLOQUEADO_AUDITORIA'].includes(pRes.rows[0]?.estado)) {
+        const periodoPorId = UUID_REGEX.test(input.periodoId);
+        const subdiarioPorId = UUID_REGEX.test(input.subdiarioId);
+        const { rows: [referencias] } = await client.query(`
+          SELECT p.id AS periodo_id, p.estado, s.id AS subdiario_id
+          FROM periodos p
+          LEFT JOIN subdiarios s ON s.empresa_id = p.empresa_id AND ${subdiarioPorId ? 's.id = $3' : 's.codigo = $3'}
+          WHERE p.empresa_id = $1 AND ${periodoPorId ? 'p.id = $2' : "(p.codigo_periodo = $2 OR p.anio || '-' || lpad(p.mes::text, 2, '0') = $2)"}
+          LIMIT 1 FOR SHARE OF p`, [empresaId, String(input.periodoId || '').replace(/^per-/, ''), input.subdiarioId]);
+        if (!referencias) throw new Error('PERIODO_NO_ENCONTRADO: Seleccione un período de la empresa.');
+        if (['CERRADO', 'BLOQUEADO', 'BLOQUEADO_AUDITORIA'].includes(referencias.estado)) {
           throw new Error('PERIODO_CERRADO: No se puede crear asientos en un período contable cerrado.');
         }
-
-        let resolvedSubdiarioId = input.subdiarioId;
-        if (!UUID_REGEX.test(resolvedSubdiarioId)) {
-          const subCheck = await client.query(
-            `SELECT id FROM subdiarios WHERE empresa_id = $1 AND codigo = $2 LIMIT 1`,
-            [empresaId, input.subdiarioId]
-          );
-          if (subCheck.rows.length > 0) {
-            resolvedSubdiarioId = subCheck.rows[0].id;
-          }
-        }
+        if (!referencias.subdiario_id) throw new Error('SUBDIARIO_NO_ENCONTRADO: Seleccione un subdiario de la empresa.');
 
         const resolvedUserId = UUID_REGEX.test(userId) ? userId : null;
 
@@ -316,7 +302,7 @@ export const asientoService = {
           ) VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8, 'BORRADOR', $9, $10, $11, $12, $13, $14, $15, $16)
           RETURNING *
         `, [
-          targetAsientoId, empresaId, resolvedPeriodoId, resolvedSubdiarioId, input.fecha, input.glosa,
+          targetAsientoId, empresaId, referencias.periodo_id, referencias.subdiario_id, input.fecha, input.glosa,
           moneda, tipoCambio, resolvedOrigen, input.origenId || input.idempotencyKey || null, version, resolvedUserId,
           input.cuo || null, input.fechaDocumento || null, input.codigoLibro || '050100', input.estadoOperacion || '1'
         ]);
@@ -786,32 +772,19 @@ export const asientoService = {
           throw new Error('ASIENTO_YA_CONTABILIZADO: El asiento ya se encuentra contabilizado.');
         }
 
-        // Validación matemática estricta de partida doble y existencia de líneas en BD
-        const dRes = await client.query(`
-          SELECT COALESCE(SUM(debe), 0) as total_debe, COALESCE(SUM(haber), 0) as total_haber, COUNT(*) as count
-          FROM asiento_detalle WHERE asiento_id = $1 AND empresa_id = $2
-        `, [asientoId, empresaId]);
-        const totDebeDec = Money.create(dRes.rows[0].total_debe);
-        const totHaberDec = Money.create(dRes.rows[0].total_haber);
-        const cantLineas = parseInt(dRes.rows[0].count, 10);
-
-        if (cantLineas < 2) {
-          throw new Error('ASIENTO_INCOMPLETO: El asiento debe contener al menos 2 líneas de apunte contable.');
-        }
-        if (!Money.isEqual(totDebeDec, totHaberDec)) {
-          throw new Error(`ASIENTO_DESCUADRADO: El asiento está descuadrado (Debe S/ ${Money.format(totDebeDec)} != Haber S/ ${Money.format(totHaberDec)}). Tolerancia permitida: 0.00.`);
-        }
-        if (totDebeDec.lte(0)) {
-          throw new Error('ASIENTO_DESCUADRADO: El importe total del asiento debe ser estrictamente mayor a 0.00.');
-        }
-
         const mesStr = asiento.codigo_periodo.split('-')[1] || '09';
-        // Asignar el número y contabilizar en una sola consulta mientras dura el bloqueo del correlativo.
+        const cuoAuditado = asiento.cuo
+          ? JSON.stringify(filtrarDetalleAuditoria('asientos', { cuo: asiento.cuo }) ?? {})
+          : null;
+        // La lectura de líneas ocurre después de bloquear el asiento, antes de reservar su número.
         try {
           const { rows: [resultado] } = await client.query(`
-            WITH correlativo AS (
+            WITH totales AS MATERIALIZED (
+              SELECT COALESCE(SUM(debe), 0) AS total_debe, COALESCE(SUM(haber), 0) AS total_haber, COUNT(*) AS lineas
+              FROM asiento_detalle WHERE asiento_id = $8 AND empresa_id = $1
+            ), correlativo AS (
               INSERT INTO correlativos (empresa_id, periodo_id, subdiario_id, ultimo_numero)
-              VALUES ($1, $2, $3, 1)
+              SELECT $1, $2::uuid, $3::uuid, 1 FROM totales WHERE lineas >= 2 AND total_debe = total_haber AND total_debe > 0
               ON CONFLICT (empresa_id, periodo_id, subdiario_id) DO UPDATE
               SET ultimo_numero = correlativos.ultimo_numero + 1, updated_at = CURRENT_TIMESTAMP
               RETURNING ultimo_numero
@@ -824,11 +797,29 @@ export const asientoService = {
               FROM correlativo c
               WHERE a.id = $8 AND a.empresa_id = $1 AND c.ultimo_numero <= 9999
               RETURNING a.*
+            ), auditado AS (
+              INSERT INTO auditoria (empresa_id, usuario_id, tabla_afectada, registro_id, accion, datos_nuevos)
+              SELECT empresa_id, $7, 'asientos', id::text, 'UPDATE',
+                jsonb_build_object('estado', estado, 'numero', numero)
+                || COALESCE($9::jsonb, jsonb_build_object('cuo', cuo))
+              FROM contabilizado
             )
-            SELECT contabilizado.*, c.ultimo_numero FROM correlativo c LEFT JOIN contabilizado ON true
+            SELECT contabilizado.*, c.ultimo_numero, t.total_debe, t.total_haber, t.lineas
+            FROM totales t LEFT JOIN correlativo c ON true LEFT JOIN contabilizado ON true
           `, [empresaId, asiento.periodo_id, asiento.subdiario_id, `${asiento.subdiario_codigo}${mesStr}`,
-            asiento.cuo || null, `CUO-${asiento.subdiario_codigo}-${mesStr}-`, userId, asientoId]);
-          const { ultimo_numero, ...contabilizado } = resultado;
+            asiento.cuo || null, `CUO-${asiento.subdiario_codigo}-${mesStr}-`, userId, asientoId, cuoAuditado]);
+          const { ultimo_numero, total_debe, total_haber, lineas, ...contabilizado } = resultado;
+          if (Number(lineas) < 2) {
+            throw new Error('ASIENTO_INCOMPLETO: El asiento debe contener al menos 2 líneas de apunte contable.');
+          }
+          const totDebe = Money.create(total_debe);
+          const totHaber = Money.create(total_haber);
+          if (!Money.isEqual(totDebe, totHaber)) {
+            throw new Error(`ASIENTO_DESCUADRADO: El asiento está descuadrado (Debe S/ ${Money.format(totDebe)} != Haber S/ ${Money.format(totHaber)}). Tolerancia permitida: 0.00.`);
+          }
+          if (totDebe.lte(0)) {
+            throw new Error('ASIENTO_DESCUADRADO: El importe total del asiento debe ser estrictamente mayor a 0.00.');
+          }
           subdiarioService.validarLimiteCorrelativo(ultimo_numero);
           return contabilizado;
         } catch (error) {
@@ -838,16 +829,7 @@ export const asientoService = {
           throw error;
         }
       };
-      const asiento = conexion ? await persistir(conexion) : await db.withTenantAndEmpresa(userId, empresaId, persistir);
-      await auditoriaRepository.registrar({
-        empresaId,
-        usuarioId: userId,
-        tablaAfectada: 'asientos',
-        registroId: asientoId,
-        accion: 'UPDATE',
-        datosNuevos: { estado: 'CONTABILIZADO', numero: asiento.numero, cuo: asiento.cuo }
-      }, conexion);
-      return asiento;
+      return conexion ? persistir(conexion) : db.withTenantAndEmpresa(userId, empresaId, persistir);
     }
 
     // Fallback memoria

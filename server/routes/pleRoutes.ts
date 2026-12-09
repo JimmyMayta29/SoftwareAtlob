@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Request, Router } from 'express';
 import { pleController } from '../controllers/pleController';
 import { requireEmpresaMembership } from '../middlewares/auth';
 import { pleExportService } from '../services/pleExportService';
@@ -6,16 +6,28 @@ import { errorResponse } from '../utils/response';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 
 const router = Router();
+const asegurarMembresia = requireEmpresaMembership();
+
+function codigoLibroSolicitado(req: Request) {
+  return (req.query.codigoLibro as string) || (req.body?.codigoLibro as string) || '080100';
+}
 
 // Submódulo Independiente: PLE (Programa de Libros Electrónicos 5.2)
 
 // 0. Generación directa compatible (/api/sunat/ple/generar)
-router.all('/sunat/ple/generar', async (req: any, res: any) => {
+router.all('/sunat/ple/generar', (req, res, next) => {
+  if (codigoLibroSolicitado(req) !== '050100') return next();
+  if (req.query.empresaId !== undefined) {
+    if (typeof req.query.empresaId !== 'string') return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
+    req.empresaId = req.query.empresaId;
+  }
+  return asegurarMembresia(req, res, next);
+}, async (req: any, res) => {
   try {
     const empresaId = req.empresaId || req.query.empresaId || (req.user?.empresas && req.user.empresas[0]?.empresaId);
     if (!empresaId) return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
-    const periodo = (req.query.periodo as string) || (req.body.periodo as string) || '2026-03';
-    const codigoLibro = (req.query.codigoLibro as string) || (req.body.codigoLibro as string) || '080100';
+    const periodo = (req.query.periodo as string) || (req.body?.periodo as string) || '2026-03';
+    const codigoLibro = codigoLibroSolicitado(req);
     const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
 
     const exp = await pleExportService.exportarLibro(
@@ -35,7 +47,8 @@ router.all('/sunat/ple/generar', async (req: any, res: any) => {
       }
     });
   } catch (err: any) {
-    return errorResponse(res, sanitizarMensaje(err));
+    const mensaje = sanitizarMensaje(err);
+    return errorResponse(res, mensaje, codigoLibroSolicitado(req) === '050100' && mensaje === 'DATABASE_NO_DISPONIBLE' ? 503 : 400);
   }
 });
 

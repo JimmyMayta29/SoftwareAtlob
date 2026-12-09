@@ -88,10 +88,13 @@ export const reportesApi = {
     return res && res.data ? res.data : res;
   },
 
-  async descargarPle51Diario(empresaId: string, periodo: string): Promise<string> {
-    const res: any = await apiClient.get(`/empresas/${empresaId}/reportes/ple-5-1-diario?periodo=${periodo}`, {
-      responseType: 'text'
+  async descargarPle51Diario(empresaId: string, periodo: string): Promise<{ nombreArchivo: string; contenidoTxt: string }> {
+    const res = await apiClient.get<unknown, { data?: { nombreArchivo: string; contenidoTxt: string } }>('/sunat/ple/generar', {
+      params: { empresaId, periodo, codigoLibro: '050100' }
     });
-    return typeof res === 'string' ? res : (res?.data || '');
+    if (!res?.data?.nombreArchivo || typeof res.data.contenidoTxt !== 'string') {
+      throw new Error('El servidor no devolvió el archivo del Libro Diario.');
+    }
+    return res.data;
   }
 };

@@ -398,7 +398,11 @@ export const ventaService = {
     return this.registrar(empresaId, id, userId);
   },
 
-  async registrar(empresaId: string, inputOrId: VentaInput | string, userId: string): Promise<VentaModel> {
+  async registrar(empresaId: string, inputOrId: VentaInput | string, userId: string, conexion?: PoolClient): Promise<VentaModel> {
+    if (db.isPostgresConnected() && !conexion) {
+      return db.withTenantAndEmpresa(userId, empresaId,
+        client => this.registrar(empresaId, inputOrId, userId, client), { reutilizarConsultas: true });
+    }
     let input: VentaInput;
     let existingId: string | null = null;
     let version = 1;
@@ -505,10 +509,17 @@ export const ventaService = {
 
     const subVenta = await subdiarioService.obtenerPorTipoOperacion(empresaId, 'VENTAS');
     const persistir = async (client?: PoolClient): Promise<VentaModel> => {
+    if (client && existingId) {
+      const { rows: [actual] } = await client.query(`SELECT estado, version FROM comprobantes_venta
+        WHERE empresa_id = $1 AND id = $2 FOR UPDATE`, [empresaId, existingId]);
+      if (actual?.estado !== 'BORRADOR' || actual.version !== version) {
+        throw new Error('VERSION_DESACTUALIZADA: El comprobante ha sido modificado.');
+      }
+    }
     const consultar = (sql: string, params: any[]) => client ? client.query(sql, params) : db.query(sql, params);
     const asientoBorrador = await asientoService.crearBorrador(empresaId, {
-      periodoId: input.periodoId,
-      subdiarioId: subVenta.codigo,
+      periodoId: periodo?.id || input.periodoId,
+      subdiarioId: conexion && !subVenta.id.startsWith('sub-') ? subVenta.id : subVenta.codigo,
       fecha: input.fechaContable,
       glosa: prop.glosaGeneral,
       moneda,
@@ -661,7 +672,7 @@ export const ventaService = {
 
     return ventaRegistrada;
     };
-    return db.isPostgresConnected() ? await db.withTenantAndEmpresa(userId, empresaId, persistir) : await persistir();
+    return await persistir(conexion);
     } finally {
       VENTA_LOCKS.delete(lockKey);
     }

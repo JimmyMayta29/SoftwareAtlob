@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { guardarSesion, limpiarSesion, obtenerAccessToken, obtenerRefreshToken } from './session';
 import { apiClient } from './client';
+import { reportesApi } from './reportesApi';
 
 const almacen = new Map<string, string>();
 globalThis.localStorage = {
@@ -69,9 +70,22 @@ async function verificarSesion() {
   await assert.rejects(solicitudAntigua, /sesión cambió/);
   assert.equal(obtenerAccessToken(), 'nueva-sesion', 'Una renovación tardía no debe borrar ni reemplazar otra sesión.');
   assert.equal(localStorage.getItem('atlob_empresa_activa_id'), null);
+
+  const nombreArchivo = 'LE2099900003320260300050100001111.txt';
+  let contenidoTxt = 'fila uno|\r\nfila dos|';
+  apiClient.defaults.adapter = async config => {
+    assert.equal(config.url, '/sunat/ple/generar');
+    assert.equal(config.headers.Authorization, 'Bearer nueva-sesion');
+    assert.deepEqual(config.params, { empresaId: 'empresa-1', periodo: '2026-03', codigoLibro: '050100' });
+    return respuesta(config, { data: { nombreArchivo, contenidoTxt } });
+  };
+  assert.deepEqual(await reportesApi.descargarPle51Diario('empresa-1', '2026-03'), { nombreArchivo, contenidoTxt });
+  contenidoTxt = '';
+  assert.deepEqual(await reportesApi.descargarPle51Diario('empresa-1', '2026-03'), { nombreArchivo, contenidoTxt });
+
   limpiarSesion();
   assert.equal(obtenerRefreshToken(), null);
-  console.log('Sesión: almacenamiento, renovación única y respuesta tardía verificados.');
+  console.log('Sesión: almacenamiento, renovación única, respuesta tardía y descarga TXT autorizada verificados.');
 }
 
 void verificarSesion().catch(error => {

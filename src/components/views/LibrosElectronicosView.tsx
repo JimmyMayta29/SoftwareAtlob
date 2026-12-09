@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Download, CheckCircle2 } from 'lucide-react';
+import { reportesApi } from '../../api/reportesApi';
+import { descargarArchivoTxtUtf8 } from '../../api/sireApi';
 import { useAppContext } from '../../context/AppContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
@@ -9,11 +11,11 @@ interface LibroPleConfig {
   codigoLibro: string;
   denominacion: string;
   periodicidad: string;
-  registrosDetectados: number;
+  registrosDetectados?: number;
 }
 
 const LIBROS_PLE: LibroPleConfig[] = [
-  { codigoLibro: '050100', denominacion: '5.1 Libro Diario — Formato General (PCGE)', periodicidad: 'Mensual', registrosDetectados: 28 },
+  { codigoLibro: '050100', denominacion: '5.1 Libro Diario — Formato General (PCGE)', periodicidad: 'Mensual' },
   { codigoLibro: '050300', denominacion: '5.3 Libro Diario — Detalle del Plan Contable Utilizado', periodicidad: 'Mensual', registrosDetectados: 142 },
   { codigoLibro: '060100', denominacion: '6.1 Libro Mayor', periodicidad: 'Mensual', registrosDetectados: 28 },
   { codigoLibro: '080100', denominacion: '8.1 Registro de Compras (Contingencia / Períodos previos a SIRE)', periodicidad: 'Mensual', registrosDetectados: 14 },
@@ -26,6 +28,8 @@ const LIBROS_PLE: LibroPleConfig[] = [
 export const LibrosElectronicosView: React.FC = () => {
   const { state, notify } = useAppContext();
   const [periodo, setPeriodo] = useState(state.activePeriodo || '2026-03');
+  const [descargandoDiario, setDescargandoDiario] = useState(false);
+  const puedeDescargarDiario = Boolean(state.token && state.activeEmpresaObj && !state.activeEmpresaObj.esDemo);
   const ruc = (state.activeEmpresaRuc || '20601234567').padEnd(11, '0').slice(0, 11);
   const [anio, mes] = periodo.split('-');
 
@@ -42,8 +46,22 @@ export const LibrosElectronicosView: React.FC = () => {
   };
 
   const descargarLibroPle = async (libro: LibroPleConfig) => {
-    const nombreArchivo = construirNombrePle33(libro.codigoLibro, libro.registrosDetectados > 0);
     const empresaId = state.activeEmpresa;
+    if (libro.codigoLibro === '050100') {
+      if (!puedeDescargarDiario || descargandoDiario) return;
+      setDescargandoDiario(true);
+      try {
+        const archivo = await reportesApi.descargarPle51Diario(empresaId, periodo);
+        descargarArchivoTxtUtf8(archivo.nombreArchivo, archivo.contenidoTxt);
+        notify(`Archivo oficial PLE 5.1 generado: ${archivo.nombreArchivo}`, 'success');
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'No se pudo descargar el archivo del Libro Diario.', 'error');
+      } finally {
+        setDescargandoDiario(false);
+      }
+      return;
+    }
+    const nombreArchivo = construirNombrePle33(libro.codigoLibro, (libro.registrosDetectados ?? 0) > 0);
     try {
       const res = await fetch(`/api/sunat/ple/generar?periodo=${periodo}&codigoLibro=${libro.codigoLibro}${empresaId ? `&empresaId=${empresaId}` : ''}`, {
         headers: {
@@ -58,13 +76,7 @@ export const LibrosElectronicosView: React.FC = () => {
       if (!contenido) {
         throw new Error('El servidor no devolvió contenido para el libro solicitado');
       }
-      const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = json?.data?.nombreArchivo || nombreArchivo;
-      a.click();
-      URL.revokeObjectURL(url);
+      descargarArchivoTxtUtf8(json?.data?.nombreArchivo || nombreArchivo, contenido);
       notify(`Archivo oficial PLE 5.2 generado: ${json?.data?.nombreArchivo || nombreArchivo}`, 'success');
     } catch (err: any) {
       notify(`Error al descargar el archivo PLE: ${err.message || 'Fallo de conexión'}`, 'error');
@@ -80,11 +92,11 @@ export const LibrosElectronicosView: React.FC = () => {
       width: '320px',
       render: (r) => (
         <span className="font-mono text-[11px] text-[#1D1D1F] font-bold">
-          {construirNombrePle33(r.codigoLibro, r.registrosDetectados > 0)}
+          {r.registrosDetectados === undefined ? '—' : construirNombrePle33(r.codigoLibro, r.registrosDetectados > 0)}
         </span>
       ),
     },
-    { key: 'registrosDetectados', header: 'Filas', width: '65px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.registrosDetectados}</span> },
+    { key: 'registrosDetectados', header: 'Filas', width: '65px', align: 'right', numeric: true, render: (r) => <span className="tabular-nums">{r.registrosDetectados ?? '—'}</span> },
     {
       key: 'accion',
       header: 'Exportar TXT',
@@ -94,7 +106,9 @@ export const LibrosElectronicosView: React.FC = () => {
         <button
           type="button"
           onClick={() => descargarLibroPle(r)}
-          className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+          disabled={r.codigoLibro === '050100' && (!puedeDescargarDiario || descargandoDiario)}
+          title={r.codigoLibro === '050100' && !puedeDescargarDiario ? 'El TXT oficial requiere una empresa real conectada' : undefined}
+          className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Download className="w-3 h-3" strokeWidth={1.5} />
           Descargar .TXT

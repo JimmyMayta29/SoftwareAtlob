@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { AsyncResource } from 'node:async_hooks';
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = '';
-const { conContextoEmpresa, establecerContextoEmpresa } = await import('./database');
+const { conContextoEmpresa, establecerContextoEmpresa, db, setPostgresPool } = await import('./database');
 const consultas: Array<{ sql: string; parametros: string[] }> = [];
 const client = { query: async (sql: string, parametros: string[]) => { consultas.push({ sql, parametros }); } } as any;
 
@@ -24,4 +25,38 @@ assert.deepEqual(consultas[1].parametros, ['empresa-b', 'usuario-b']);
 await establecerContextoEmpresa(client, 'empresa-c');
 assert.deepEqual(consultas[2].parametros, ['empresa-c']);
 assert.ok(!consultas[2].sql.includes('app.usuario_id'));
+
+const eventos: Array<[number, string]> = [];
+let conexiones = 0;
+setPostgresPool({
+  connect: async () => {
+    const id = ++conexiones;
+    return {
+      query: async (sql: string) => { eventos.push([id, sql]); return { rows: [{ id }] }; },
+      release: () => eventos.push([id, 'release']),
+    };
+  },
+});
+try {
+  let consultaDiferida!: () => ReturnType<typeof db.query>;
+  await conContextoEmpresa('empresa-a', 'usuario-a', () => db.withTenantAndEmpresa('usuario-a', 'empresa-a', async () => {
+    assert.equal((await db.query('SELECT validacion')).rows[0].id, 1);
+    assert.equal((await db.query('SELECT catalogo')).rows[0].id, 1);
+    await assert.rejects(async () => conContextoEmpresa('empresa-b', 'usuario-a', () => db.query('SELECT ajeno')), /CONTEXTO_EMPRESA_INCOMPATIBLE/);
+    await db.withTenantAndEmpresa('usuario-a', 'empresa-a', async otro => {
+      await otro.query('SELECT transaccion_independiente');
+    });
+    assert.equal((await db.query('SELECT finalizar')).rows[0].id, 1);
+    consultaDiferida = AsyncResource.bind(() => db.query('SELECT despues_del_commit'));
+  }, { reutilizarConsultas: true }));
+  await assert.rejects(consultaDiferida(), /TRANSACCION_FINALIZADA/);
+  assert.equal(conexiones, 2);
+  assert.equal(eventos.filter(([, sql]) => sql === 'COMMIT').length, 2);
+  assert.equal(eventos.some(([, sql]) => sql === 'SELECT ajeno'), false);
+  await assert.rejects(db.withTenantAndEmpresa('usuario-a', 'empresa-a', async () => {
+    await db.query('SELECT fallido');
+    throw new Error('FALLO_PRUEBA');
+  }, { reutilizarConsultas: true }), /FALLO_PRUEBA/);
+  assert.deepEqual(eventos.slice(-3), [[3, 'SELECT fallido'], [3, 'ROLLBACK'], [3, 'release']]);
+} finally { setPostgresPool(null); }
 console.log('Contexto SQL: empresa y actor parametrizados, locales a la transacción y sin cruces.');

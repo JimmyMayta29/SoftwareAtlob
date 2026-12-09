@@ -60,6 +60,19 @@ async function main() {
     assert.equal((await request('/empresas/emp-01/comprobantes-xml', contador.accessToken)).status, 503, 'XML exige persistencia y la ruta existe');
     assert.equal((await request('/empresas/emp-01/comprobantes-xml/importar', contador.accessToken, 'POST', { archivos: [] })).status, 400);
     assert.equal((await request('/empresas/emp-01/comprobantes-xml/importar', auditor.accessToken, 'POST', { archivos: [] })).status, 403);
+    const rutasDiario = (empresaId: string) => [
+      `/empresas/${empresaId}/reportes/ple-5-1-diario?periodo=2026-09`,
+      `/sunat/ple/generar?empresaId=${empresaId}&periodo=2026-09&codigoLibro=050100`
+    ];
+    for (const ruta of rutasDiario('empresa-ajena')) {
+      assert.equal((await request(ruta)).status, 401);
+      assert.equal((await request(ruta, contador.accessToken)).status, 403, 'El TXT debe verificar la membresía de la empresa solicitada');
+    }
+    for (const ruta of rutasDiario('emp-01')) {
+      const respuesta = await request(ruta, contador.accessToken);
+      assert.equal(respuesta.status, 503, 'El TXT oficial requiere PostgreSQL');
+      assert.match((await respuesta.json()).error, /DATABASE_NO_DISPONIBLE/);
+    }
     for (const accion of ['calcular', 'contabilizar', 'extornar']) {
       const ajena = await request(`/consolidacion/${accion}`, contador.accessToken, 'POST', {
         empresaId: 'empresa-ajena', periodoId: '2026-09', motivo: 'Prueba de acceso'

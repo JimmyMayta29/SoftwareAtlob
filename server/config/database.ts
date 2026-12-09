@@ -2,11 +2,13 @@ import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { env } from './env';
 
+type OpcionesTransaccion = { reutilizarConsultas?: boolean };
+
 export interface DatabaseService {
   query<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>>;
   getClient(): Promise<PoolClient>;
   isPostgresConnected(): boolean;
-  withTenantAndEmpresa<T>(userId: string, empresaId: string, action: (client: PoolClient) => Promise<T>): Promise<T>;
+  withTenantAndEmpresa<T>(userId: string, empresaId: string, action: (client: PoolClient) => Promise<T>, opciones?: OpcionesTransaccion): Promise<T>;
   withEmpresaTransaction<T>(empresaId: string, action: (client: PoolClient) => Promise<T>): Promise<T>;
   withUsuarioTransaction<T>(userId: string, action: (client: PoolClient) => Promise<T>): Promise<T>;
 }
@@ -17,6 +19,7 @@ export const contexto = new AsyncLocalStorage<{ empresaId?: string; userId: stri
 export function obtenerContextoActual() { return contexto.getStore(); }
 
 const transaccionActivaStorage = new AsyncLocalStorage<boolean>();
+const consultasTransaccionales = new AsyncLocalStorage<{ cliente: PoolClient; activa: boolean } | undefined>();
 export function estaEnTransaccionActiva(): boolean {
   return transaccionActivaStorage.getStore() === true;
 }
@@ -95,20 +98,23 @@ export function setPostgresPool(customPool: Pool | any, connected = true) {
   isConnected = connected && customPool !== null;
 }
 
-async function transaction<T>(empresaId: string | undefined, userId: string | undefined, action: (client: PoolClient) => Promise<T>): Promise<T> {
+async function transaction<T>(empresaId: string | undefined, userId: string | undefined, action: (client: PoolClient) => Promise<T>, opciones?: OpcionesTransaccion): Promise<T> {
   if (!pool || !isConnected) {
     if (env.NODE_ENV !== 'production') return transaccionActivaStorage.run(true, () => action({} as PoolClient));
     throw new Error('DATABASE_NO_DISPONIBLE');
   }
   const client = await pool.connect();
+  const consultas = opciones?.reutilizarConsultas ? { cliente: client, activa: true } : undefined;
   try {
     await client.query('BEGIN');
     if (empresaId) await establecerContextoEmpresa(client, empresaId, userId);
     else if (userId) await establecerContextoUsuario(client, userId);
-    const result = await transaccionActivaStorage.run(true, () => action(client));
+    const result = await transaccionActivaStorage.run(true, () => consultasTransaccionales.run(consultas, () => action(client)));
+    if (consultas) consultas.activa = false;
     await client.query('COMMIT');
     return result;
   } catch (error) {
+    if (consultas) consultas.activa = false;
     await client.query('ROLLBACK');
     throw error;
   } finally {
@@ -119,6 +125,11 @@ async function transaction<T>(empresaId: string | undefined, userId: string | un
 export const db: DatabaseService = {
   isPostgresConnected: () => isConnected && pool !== null,
   async query<T extends QueryResultRow = any>(text: string, params?: any[]): Promise<QueryResult<T>> {
+    const consultas = consultasTransaccionales.getStore();
+    if (consultas) {
+      if (!consultas.activa) throw new Error('TRANSACCION_FINALIZADA');
+      return consultas.cliente.query<T>(text, params);
+    }
     if (!pool || !isConnected) {
       if (env.NODE_ENV !== 'production') {
         return { rows: [] as T[], rowCount: 0, command: '', oid: 0, fields: [] };
@@ -141,7 +152,9 @@ export const db: DatabaseService = {
     }
     return pool.connect();
   },
-  withTenantAndEmpresa: (userId, empresaId, action) => transaction(empresaId, userId, action),
+  withTenantAndEmpresa: (userId, empresaId, action, opciones) => opciones?.reutilizarConsultas
+    ? conContextoEmpresa(empresaId, userId, () => transaction(empresaId, userId, action, opciones))
+    : transaction(empresaId, userId, action),
   withEmpresaTransaction: (empresaId, action) => transaction(empresaId, undefined, action),
   withUsuarioTransaction: (userId, action) => transaction(contexto.getStore()?.empresaId, userId, action)
 };

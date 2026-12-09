@@ -170,8 +170,6 @@ export interface LibroDiarioESTANDARReporte {
   estaCuadrado: boolean;
   diferenciaGeneral: number;
   totalVouchers: number;
-  ple51ContenidoTxt: string;
-  ple51NombreArchivo: string;
 }
 
 export interface OpcionesExportacionImpresion {
@@ -533,15 +531,10 @@ export function calcularLibroDiarioESTANDAR(
 
   const codigosSubdiarios = Array.from(subdiariosMap.keys()).sort();
 
-  const anioStr = periodo ? periodo.substring(0, 4) : '2026';
-  const mesStr = periodo && periodo.length >= 7 ? periodo.substring(5, 7) : '09';
-  const plePeriodo = `${anioStr}${mesStr}00`;
-
   const subdiarios: BloqueSubdiarioESTANDAR[] = [];
   let totalGeneralDebito = 0;
   let totalGeneralCredito = 0;
   let totalVouchers = 0;
-  const pleLineasTxt: string[] = [];
 
   for (const codSub of codigosSubdiarios) {
     const asientosSub = subdiariosMap.get(codSub)!;
@@ -587,30 +580,6 @@ export function calcularLibroDiarioESTANDAR(
           credito: cred
         });
 
-        // PLE 5.1
-        const pleFechaContable = rawFecha.includes('-') ? rawFecha.split('T')[0].split('-').reverse().join('/') : rawFecha;
-        const camposPle = [
-          plePeriodo,
-          cuo,
-          `M${lineaNum}`,
-          it.codigoCuenta,
-          '',
-          '',
-          a.moneda || 'PEN',
-          '00',
-          '',
-          '',
-          pleFechaContable,
-          pleFechaContable,
-          pleFechaContable,
-          conceptoLinea.replace(/[|\r\n]/g, ' ').substring(0, 200),
-          '',
-          deb.toFixed(2),
-          cred.toFixed(2),
-          '',
-          '1'
-        ];
-        pleLineasTxt.push(camposPle.join('|') + '|');
       }
 
       totalDebitoSub = Number((totalDebitoSub + debitoVoucher).toFixed(2));
@@ -647,9 +616,6 @@ export function calcularLibroDiarioESTANDAR(
   const diferenciaGeneral = Math.abs(totalGeneralDebito - totalGeneralCredito);
   const estaCuadrado = diferenciaGeneral < 0.01;
 
-  const ple51NombreArchivo = `LE${empresa.ruc}${anioStr}${mesStr}00050100001111.txt`;
-  const ple51ContenidoTxt = pleLineasTxt.join('\r\n') + (pleLineasTxt.length > 0 ? '\r\n' : '');
-
   return {
     empresaId: empresa.id,
     razonSocial: empresa.razonSocial,
@@ -661,9 +627,7 @@ export function calcularLibroDiarioESTANDAR(
     totalGeneralCredito,
     estaCuadrado,
     diferenciaGeneral,
-    totalVouchers,
-    ple51ContenidoTxt,
-    ple51NombreArchivo
+    totalVouchers
   };
 }
 

@@ -6,7 +6,9 @@ import { compraService, COMPRAS_MEMORIA } from './compraService';
 import { ventaService, VENTAS_MEMORIA } from './ventaService';
 import { ASIENTOS_MEMORIA } from './asientoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
+import { empresaRepository } from '../repositories/empresaRepository';
 import { parametroRepository } from '../repositories/parametroRepository';
+import { empresaDemoService } from './empresaDemoService';
 import { sanitizarCampoPlano, formatearFechaDDMMYYYY } from './sireLayoutService';
 import { archivoValidadorService } from './archivoValidadorService';
 import type { ResultadoPle010200V2 } from '../types/conciliacionV2';
@@ -395,6 +397,35 @@ export async function exportarLibro010200DesdePostgres(
 
 export const PLE_EXPORTACIONES_MEMORIA: PleExportacionModel[] = [];
 
+async function obtenerAsientosDiarioPostgres(empresaId: string, periodo: string) {
+  const { rows, command } = await db.query(`
+    SELECT a.id, a.numero, a.cuo, a.fecha::text as fecha, a.glosa, a.moneda,
+           a.fecha_documento::text as "fechaDocumento", a.estado_operacion as "estadoOperacion",
+           pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea",
+           ad.correlativo_ple as "correlativoPle", ad.unidad_operacion as "unidadOperacion",
+           cc.codigo as "centroCostoCodigo", COALESCE(NULLIF(ad.anexo_tipo_doc,''),an.tipo_documento) as "anexoTipoDoc",
+           COALESCE(NULLIF(ad.anexo_num_doc,''),an.numero_documento) as "anexoNumero",
+           ad.doc_tipo as "docTipo", ad.doc_serie as "docSerie", ad.doc_numero as "docNumero",
+           ad.fecha_vencimiento::text as "fechaVencimiento", ad.fecha_emision::text as "fechaEmision"
+    FROM asientos a
+    JOIN asiento_detalle ad ON ad.asiento_id = a.id AND ad.empresa_id = a.empresa_id
+    JOIN plan_cuentas pc ON pc.id = ad.cuenta_id AND pc.empresa_id = a.empresa_id
+    JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
+    LEFT JOIN centros_costo cc ON cc.id = ad.centro_costo_id AND cc.empresa_id = a.empresa_id
+    LEFT JOIN anexos an ON an.id = ad.anexo_id AND an.empresa_id = a.empresa_id
+    WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
+    ORDER BY a.fecha ASC, a.numero ASC, a.id ASC, ad.linea ASC
+  `, [empresaId, periodo]);
+  if (command !== 'SELECT') throw new Error('DATABASE_NO_DISPONIBLE');
+  const asientos = new Map<string, any>();
+  for (const fila of rows) {
+    const { id, numero, cuo, fecha, glosa, moneda, fechaDocumento, estadoOperacion, ...detalle } = fila;
+    if (!asientos.has(id)) asientos.set(id, { id, numero, cuo, fecha, glosa, moneda, fechaDocumento, estadoOperacion, detalles: [] });
+    asientos.get(id).detalles.push(detalle);
+  }
+  return Array.from(asientos.values());
+}
+
 export const pleExportService = {
   exportarLibro010200DesdePostgres,
   listarLibrosConfig(): PleLibroConfigModel[] {
@@ -408,21 +439,32 @@ export const pleExportService = {
     const config = PLE_LIBROS_CATALOGO.find(l => l.codigoLibro === codigoLibro);
     if (!config) throw new Error('LIBRO_NO_ENCONTRADO: El libro electrónico especificado no existe.');
 
-    // 1. Verificar si existen borradores
-    const asientosPeriodo = ASIENTOS_MEMORIA.filter(a => a.empresaId === empresaId && a.periodoId === `per-${periodo}`);
-    const asientosBorrador = asientosPeriodo.filter(a => a.estado === 'BORRADOR').length;
-
-    // 2. Verificar cuadre contable exacto con decimal.js (Money)
-    let cuadreContableOk = true;
-    for (const a of asientosPeriodo) {
-      if (a.estado === 'CONTABILIZADO') {
+    let asientosBorrador: number;
+    let cuadreContableOk: boolean;
+    if (codigoLibro === '050100') {
+      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+      const { rows } = await db.query<{ asientosBorrador: number; cuadreContableOk: boolean }>(`
+        SELECT COUNT(*) FILTER (WHERE estado = 'BORRADOR')::int AS "asientosBorrador",
+               COALESCE(BOOL_AND(saldo = 0) FILTER (WHERE contabilizado), TRUE) AS "cuadreContableOk"
+        FROM (
+          SELECT a.estado, ${ASIENTO_CONTABILIZADO_SQL} AS contabilizado,
+                 COALESCE(SUM(ad.debe - ad.haber), 0) AS saldo
+          FROM asientos a
+          JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
+          LEFT JOIN asiento_detalle ad ON ad.asiento_id = a.id AND ad.empresa_id = a.empresa_id
+          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2
+          GROUP BY a.id
+        ) AS asientos_periodo
+      `, [empresaId, periodo]);
+      ({ asientosBorrador, cuadreContableOk } = rows[0]);
+    } else {
+      const asientosPeriodo = ASIENTOS_MEMORIA.filter(a => a.empresaId === empresaId && a.periodoId === `per-${periodo}`);
+      asientosBorrador = asientosPeriodo.filter(a => a.estado === 'BORRADOR').length;
+      cuadreContableOk = asientosPeriodo.filter(a => a.estado === 'CONTABILIZADO').every(a => {
         const totalD = (a.detalles || []).reduce((acc: any, d: any) => Money.add(acc, d.debe || 0), Money.create(0));
         const totalH = (a.detalles || []).reduce((acc: any, d: any) => Money.add(acc, d.haber || 0), Money.create(0));
-        if (!Money.isEqual(totalD, totalH)) {
-          cuadreContableOk = false;
-          break;
-        }
-      }
+        return Money.isEqual(totalD, totalH);
+      });
     }
 
     const advertencias: string[] = [];
@@ -461,6 +503,19 @@ export const pleExportService = {
     const config = PLE_LIBROS_CATALOGO.find(l => l.codigoLibro === codigoLibro);
     if (!config) throw new Error('LIBRO_NO_ENCONTRADO: El libro electrónico no existe.');
 
+    const esModoOficial = opciones.esOficial ?? config.validadoOficial;
+    const esLibroDiario = codigoLibro === '050100';
+    if (esLibroDiario) {
+      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+      if (typeof periodo !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
+        throw new Error('El período debe tener formato YYYY-MM.');
+      }
+      if (esModoOficial) await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
+      const empresa = await empresaRepository.obtenerPorId(empresaId);
+      if (!empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
+      ruc = empresa.ruc;
+    }
+
     const prevalidacion = await this.prevalidar(empresaId, periodo, codigoLibro);
     const fechaRef = `${periodo}-15`;
 
@@ -479,14 +534,12 @@ export const pleExportService = {
     let sumaIgv = Money.create(0);
     let sumaTotal = Money.create(0);
 
-    const esModoOficial = opciones.esOficial !== undefined ? opciones.esOficial : config.validadoOficial;
-
     if (!esModoOficial) {
       // Vista previa no oficial para libros que se soliciten explícitamente en modo previo
       lineas.push(`-- VISTA PREVIA NO OFICIAL - LIBRO ${codigoLibro} - ${config.nombreLibro} --`);
       lineas.push(`-- NOTA: Formato pendiente de validación según ${config.especificacionNormativa} --`);
 
-      const asientos = ASIENTOS_MEMORIA.filter(
+      const asientos = esLibroDiario ? await obtenerAsientosDiarioPostgres(empresaId, periodo) : ASIENTOS_MEMORIA.filter(
         a => a.empresaId === empresaId && a.periodoId === `per-${periodo}` && a.estado === 'CONTABILIZADO'
       );
       for (const a of asientos) {
@@ -707,35 +760,11 @@ export const pleExportService = {
       }
     } else if (codigoLibro === '050100' || codigoLibro === '050200') {
       // Libro Diario 5.1 y Libro Diario Simplificado 5.2 (21 campos oficiales)
-      let asientos: any[] = ASIENTOS_MEMORIA.filter(
+      let asientos = esLibroDiario ? await obtenerAsientosDiarioPostgres(empresaId, periodo) : ASIENTOS_MEMORIA.filter(
         a => a.empresaId === empresaId && (a.periodoId === `per-${periodo}` || a.periodoId === periodo || String(a.fecha || '').startsWith(periodo)) && a.estado === 'CONTABILIZADO'
       );
-      if (asientos.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        const resA = await db.query(`
-          SELECT a.id, a.numero, a.cuo, a.fecha::text as fecha, a.glosa, a.moneda,
-                 a.fecha_documento::text as "fechaDocumento", a.estado_operacion as "estadoOperacion",
-                 pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea",
-                 ad.correlativo_ple as "correlativoPle", ad.unidad_operacion as "unidadOperacion",
-                 cc.codigo as "centroCostoCodigo", COALESCE(NULLIF(ad.anexo_tipo_doc,''),an.tipo_documento) as "anexoTipoDoc",
-                 COALESCE(NULLIF(ad.anexo_num_doc,''),an.numero_documento) as "anexoNumero",
-                 ad.doc_tipo as "docTipo", ad.doc_serie as "docSerie", ad.doc_numero as "docNumero",
-                 ad.fecha_vencimiento::text as "fechaVencimiento", ad.fecha_emision::text as "fechaEmision"
-          FROM asientos a
-          JOIN asiento_detalle ad ON ad.asiento_id = a.id AND ad.empresa_id = a.empresa_id
-          JOIN plan_cuentas pc ON pc.id = ad.cuenta_id AND pc.empresa_id = a.empresa_id
-          JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
-          LEFT JOIN centros_costo cc ON cc.id = ad.centro_costo_id AND cc.empresa_id = a.empresa_id
-          LEFT JOIN anexos an ON an.id = ad.anexo_id AND an.empresa_id = a.empresa_id
-          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
-          ORDER BY a.fecha ASC, a.numero ASC, ad.linea ASC
-        `, [empresaId, periodo]);
-        const mapA = new Map<string, any>();
-        for (const r of resA.rows) {
-          const { id, numero, cuo, fecha, glosa, moneda, fechaDocumento, estadoOperacion, ...detalle } = r;
-          if (!mapA.has(id)) mapA.set(id, { id, numero, cuo, fecha, glosa, moneda, fechaDocumento, estadoOperacion, detalles: [] });
-          mapA.get(id).detalles.push(detalle);
-        }
-        asientos = Array.from(mapA.values());
+      if (!esLibroDiario && asientos.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
+        asientos = await obtenerAsientosDiarioPostgres(empresaId, periodo);
       }
 
       let correlativoAsiento = 1;
@@ -957,6 +986,12 @@ export const pleExportService = {
 
     // CRLF (\r\n) y UTF-8 sin BOM conforme a la normativa SUNAT
     const contenidoTxt = lineas.length > 0 ? lineas.join('\r\n') : '';
+    if (esLibroDiario && esModoOficial) {
+      const validacion = archivoValidadorService.validarArchivoTxt(contenidoTxt, codigoLibro, nombreArchivoFinal);
+      if (!validacion.esValido || validacion.totalLineas !== lineas.length) {
+        throw new Error('PLE_DIARIO_INVALIDO: La estructura del Libro Diario no superó la validación.');
+      }
+    }
     const hashSha256 = crypto.createHash('sha256').update(contenidoTxt, 'utf8').digest('hex');
 
     const expId = UUID_REGEX.test(empresaId) ? randomUUID() : `ple-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
