@@ -108,7 +108,7 @@ try {
   $env:DATABASE_URL = $dbUrl
 
   Write-Host '4/5 Ejecutando migraciones idempotentes, verificación TypeScript y compilación...' -ForegroundColor Cyan
-  $migrateCode = "import { initializeDatabase, closeDatabase } from './server/config/database'; import { runMigrations } from './server/db/migrate'; await initializeDatabase(); await runMigrations(); await closeDatabase();"
+  $migrateCode = "import { actualizarEsquemasInstalacion } from './server/db/actualizarEsquemas'; await actualizarEsquemasInstalacion();"
   & npx.cmd tsx --input-type=module -e $migrateCode
   if ($LASTEXITCODE -ne 0) { throw 'Falló la aplicación de migraciones.' }
 

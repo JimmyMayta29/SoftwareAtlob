@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { emitirLicencia, verificarLicencia, permiteOperacionConLicenciaVencida } from './licenciaFirmada';
+
+const llaves = generateKeyPairSync('ed25519');
+const otraLlave = generateKeyPairSync('ed25519').publicKey;
+const instalacion = randomUUID();
+const emitida = new Date('2026-01-31T15:00:00.000Z');
+const mensual = emitirLicencia({ instalacion, plan: 'MENSUAL', modalidad: 'LOCAL', maxUsuarios: 4 }, llaves.privateKey, emitida);
+const datos = verificarLicencia(mensual, llaves.publicKey, instalacion, 'LOCAL');
+assert.equal(datos.vigenteHasta, '2026-02-28T15:00:00.000Z');
+assert.equal(datos.maxUsuarios, 4);
+assert.throws(() => verificarLicencia(mensual, otraLlave, instalacion, 'LOCAL'), /LICENCIA_INVALIDA/);
+assert.throws(() => verificarLicencia(mensual, llaves.publicKey, randomUUID(), 'LOCAL'), /LICENCIA_INVALIDA/);
+assert.throws(() => verificarLicencia(mensual, llaves.publicKey, instalacion, 'CENTRAL'), /LICENCIA_INVALIDA/);
+const [payload, firma] = mensual.split('.');
+const alterado = Buffer.from(JSON.stringify({ ...datos, maxUsuarios: 100 })).toString('base64url');
+assert.notEqual(alterado, payload);
+assert.throws(() => verificarLicencia(`${alterado}.${firma}`, llaves.publicKey, instalacion, 'LOCAL'), /LICENCIA_INVALIDA/);
+const anual = emitirLicencia({ instalacion, plan: 'ANUAL', modalidad: 'CENTRAL', maxUsuarios: 7 }, llaves.privateKey, new Date('2028-02-29T18:00:00.000Z'));
+assert.equal(verificarLicencia(anual, llaves.publicKey, instalacion, 'CENTRAL').vigenteHasta, '2029-02-28T18:00:00.000Z');
+const demo = emitirLicencia({ instalacion, plan: 'DEMO', modalidad: 'CENTRAL', maxUsuarios: 3 }, llaves.privateKey, emitida);
+assert.equal(verificarLicencia(demo, llaves.publicKey, instalacion, 'CENTRAL').vigenteHasta, '2026-02-14T15:00:00.000Z');
+assert.throws(() => emitirLicencia({ instalacion, plan: 'ANUAL', modalidad: 'LOCAL', maxUsuarios: 0 }, llaves.privateKey), /LICENCIA_INVALIDA/);
+assert.equal(permiteOperacionConLicenciaVencida('GET', '/empresas'), true);
+assert.equal(permiteOperacionConLicenciaVencida('POST', `/empresas/${instalacion}/backups/generar`), true);
+assert.equal(permiteOperacionConLicenciaVencida('POST', `/empresas/${instalacion}/backups/restaurar`), false);
+assert.equal(permiteOperacionConLicenciaVencida('POST', '/empresas'), false);

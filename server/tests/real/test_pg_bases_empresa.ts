@@ -310,6 +310,22 @@ async function ejecutar() {
     const original = await iniciarEstudio(api, 'Estudio de origen demo', 'responsable-origen');
     const empresaA = await poblarEmpresa(api, original.token, 0);
     const empresaB = await poblarEmpresa(api, original.token, 1);
+    const rutaCsv = `/importacion/empresas/${empresaA.id}`;
+    const csvTrabajadores = 'tipo_doc,numero_doc,nombres,apellido_paterno,cargo,regimen_pensionario,sueldo_basico,asignacion_familiar\n' +
+      '1,88556677,Persona,Prueba,Contador,AFP_INTEGRA,1650.50,SI\n';
+    const csvVista = await api(`${rutaCsv}/analizar`, empresaA.credencial, { tipoMaestro: 'TRABAJADORES', contenidoTexto: csvTrabajadores });
+    const csvResultado = await api(`${rutaCsv}/confirmar`, empresaA.credencial, { loteId: csvVista.loteId });
+    assert.equal(csvResultado.insertados, 1);
+    const trabajadorCsv = await conContextoEmpresa(empresaA.id, original.actor, async () =>
+      (await db.query(`SELECT id,nombres,apellidos,sistema_pensiones,afp_administradora,sueldo_base,cargas_familiares
+        FROM trabajadores WHERE empresa_id=$1 AND numero_documento='88556677'`, [empresaA.id])).rows[0]);
+    assert(trabajadorCsv, 'La confirmación debe crear el trabajador en PostgreSQL.');
+    assert.deepEqual({ ...trabajadorCsv, id: undefined }, { id: undefined, nombres: 'Persona', apellidos: 'Prueba',
+      sistema_pensiones: 'AFP', afp_administradora: 'INTEGRA', sueldo_base: '1650.50', cargas_familiares: 1 });
+    const csvReintento = await api(`${rutaCsv}/confirmar`, empresaA.credencial, { loteId: csvVista.loteId });
+    assert.deepEqual(csvReintento, csvResultado);
+    const csvOtraEmpresa = await api(`/importacion/empresas/${empresaB.id}/historial`, empresaB.credencial);
+    assert.equal(csvOtraEmpresa.length, 0);
     const { identidadBaseAutomatica } = await import('../../config/aprovisionarBaseEmpresa');
     const baseA = identidadBaseAutomatica(empresaA.id);
     automaticas.push(baseA);
@@ -390,6 +406,30 @@ async function ejecutar() {
     await comprobarRechazoConexionCruzada(url(baseB), baseA.base);
     verificarReinicio({ empresa: empresaA.id, token: empresaA.credencial, base: baseA.base, datos: datosEmpresa(fotoA) });
     console.log('Migración verificada: bases separadas, permisos de conexión y datos de origen conservados.');
+    const { actualizarEsquemasInstalacion } = await import('../../db/actualizarEsquemas');
+    await closeDatabase();
+    const baseAnterior = new Pool({ connectionString: url(baseB) });
+    const controlActualizacion = new Pool({ connectionString: url(origen) });
+    const bloqueoActualizacion = await controlActualizacion.connect();
+    try {
+      await baseAnterior.query(`ALTER TABLE trabajadores DROP COLUMN lote_importacion_id;
+        DROP TABLE lotes_importacion_trabajadores;
+        DELETE FROM schema_migrations WHERE nombre='schema_importacion_trabajadores.sql'`);
+      await assert.rejects(initializeDatabase(), { code: 'MIGRATIONS_PENDING' });
+      await bloqueoActualizacion.query('SELECT pg_advisory_lock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
+      await assert.rejects(actualizarEsquemasInstalacion(), /MIGRACION_REQUIERE_SERVIDOR_DETENIDO/);
+      await bloqueoActualizacion.query('SELECT pg_advisory_unlock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
+      await baseAnterior.query(`INSERT INTO schema_migrations (nombre,sha256) VALUES ('schema_desconocida.sql',repeat('0',64))`);
+      await assert.rejects(actualizarEsquemasInstalacion(), { code: 'MIGRATIONS_INVALID' });
+      await baseAnterior.query(`DELETE FROM schema_migrations WHERE nombre='schema_desconocida.sql'`);
+      await actualizarEsquemasInstalacion();
+    } finally {
+      bloqueoActualizacion.release(true);
+      await Promise.all([baseAnterior.end(), controlActualizacion.end()]);
+    }
+    await initializeDatabase();
+    assert.deepEqual(datosEmpresa(await leerEmpresa(api, empresaB.id, empresaB.credencial)), datosEmpresa(fotoB));
+    console.log('Esquema anterior actualizado bajo mantenimiento exclusivo; datos de la empresa conservados.');
 
     const nuevaDesdeAlta = await api('/empresas', original.token, {
       codigoEmpresa: 'DEMO-ALTA-AUTO', ruc: rucs[2], razonSocial: 'Empresa nueva en base automática',
@@ -553,6 +593,12 @@ async function ejecutar() {
     assert.deepEqual(miembros.rows, [{ usuario_id: nuevoEstudio.actor, rol_en_empresa: 'ADMINISTRADOR' }]);
     assert.equal((await db.queryControl('SELECT id FROM usuarios_estudio WHERE id=$1', [original.actor])).rowCount, 0);
     const nuevoToken = (await api('/auth/seleccionar-empresa', nuevoEstudio.token, { empresaId: restaurada.empresaId })).accessToken;
+    const rutaCsvRestaurada = `/importacion/empresas/${restaurada.empresaId}`;
+    const csvRestaurado = await api(`${rutaCsvRestaurada}/historial`, nuevoToken);
+    assert.equal(csvRestaurado.length, 1);
+    assert.notEqual(csvRestaurado[0].loteId, csvVista.loteId);
+    assert.notEqual(csvRestaurado[0].idsRegistros[0], trabajadorCsv.id);
+    assert.equal(csvRestaurado[0].totalRegistros, 1);
     await api(`/e/${empresaA.id}/verificar-acceso`, nuevoToken, undefined, 403);
     const fotoNueva = await leerEmpresa(api, restaurada.empresaId, nuevoToken);
     assert.equal(fotoNueva.base, destinoAutomatico.base);
@@ -580,6 +626,13 @@ async function ejecutar() {
     }
     await assert.rejects(restaurarEmpresaNueva(datosRestore), /EMPRESA_RUC_YA_EXISTE/);
     verificarReinicio({ empresa: restaurada.empresaId, token: nuevoToken, base: destinoAutomatico.base, datos: datosEmpresa(fotoA) });
+
+    await api(`${rutaCsvRestaurada}/deshacer/${csvRestaurado[0].loteId}`, nuevoToken, {});
+    const csvRevertido = await api(`${rutaCsvRestaurada}/historial`, nuevoToken);
+    assert.equal(csvRevertido[0].activo, false);
+    await conContextoEmpresa(restaurada.empresaId, nuevoEstudio.actor, async () => {
+      assert.equal((await db.query(`SELECT 1 FROM trabajadores WHERE empresa_id=$1 AND numero_documento='88556677'`, [restaurada.empresaId])).rowCount, 0);
+    });
 
     await closeDatabase();
     process.env.DATABASE_URL = url(origen);

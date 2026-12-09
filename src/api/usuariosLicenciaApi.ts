@@ -11,6 +11,7 @@ export interface ResumenLicenciaDTO {
   creadaEn: string;
   puedeCrearUsuario: boolean;
   motivoLimite?: string;
+  plan?: 'DEMO' | 'MENSUAL' | 'ANUAL';
 }
 
 export interface UsuarioEstudioDTO {

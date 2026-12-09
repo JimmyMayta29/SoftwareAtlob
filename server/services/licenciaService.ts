@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import { db } from '../config/database';
 import { env } from '../config/env';
 import { USUARIOS_ESTUDIO_MEMORIA } from './authJwtService';
+import { leerArchivosLicencia, licenciaFirmadaConfigurada, verificarLicencia } from './licenciaFirmada';
 
 export type TipoLicencia = 'EVALUACION' | 'COMERCIAL';
 
@@ -12,6 +13,8 @@ export interface LicenciaModel {
   maxUsuarios: number;
   vigenteHasta: string | null;
   creadaEn: string;
+  plan?: 'DEMO' | 'MENSUAL' | 'ANUAL';
+  vigenteDesde?: string;
 }
 
 export interface EstadoCupoLicencia {
@@ -33,6 +36,7 @@ export interface ResumenLicencia {
   creadaEn: string;
   puedeCrearUsuario: boolean;
   motivoLimite: string | null;
+  plan?: LicenciaModel['plan'];
 }
 
 let LICENCIA_MEMORIA: LicenciaModel | null = null;
@@ -70,12 +74,19 @@ export const licenciaService = {
       );
       if (!res.rows[0]) return null;
       const fila = res.rows[0];
-      return {
+      const licencia: LicenciaModel = {
         id: String(fila.id),
         tipo: fila.tipo === 'COMERCIAL' ? 'COMERCIAL' : 'EVALUACION',
         maxUsuarios: Number(fila.maxUsuarios),
         vigenteHasta: fila.vigenteHasta ? new Date(fila.vigenteHasta).toISOString() : null,
         creadaEn: new Date(fila.creadaEn).toISOString(),
+      };
+      if (!licenciaFirmadaConfigurada()) return licencia;
+      const { token, clave } = leerArchivosLicencia();
+      const firmada = verificarLicencia(token, crypto.createPublicKey(clave), licencia.id, process.env.ATLOB_DESKTOP === '1' ? 'LOCAL' : 'CENTRAL');
+      return {
+        ...licencia, plan: firmada.plan, tipo: firmada.plan === 'DEMO' ? 'EVALUACION' : 'COMERCIAL',
+        maxUsuarios: firmada.maxUsuarios, vigenteDesde: firmada.vigenteDesde, vigenteHasta: firmada.vigenteHasta,
       };
     }
     return LICENCIA_MEMORIA;
@@ -157,7 +168,7 @@ export const licenciaService = {
     };
     const usados = await this.usuariosActivos(client);
 
-    if (licencia.vigenteHasta && new Date(licencia.vigenteHasta).getTime() < Date.now()) {
+    if (!this.estaVigente(licencia)) {
       return {
         permitido: false,
         usados,
@@ -200,6 +211,13 @@ export const licenciaService = {
     return estado;
   },
 
+  estaVigente(licencia: LicenciaModel | null): boolean {
+    if (!licencia) return false;
+    const ahora = Date.now();
+    return (!licencia.vigenteDesde || ahora >= Date.parse(licencia.vigenteDesde)) &&
+      (!licencia.vigenteHasta || ahora < Date.parse(licencia.vigenteHasta));
+  },
+
   async obtenerResumen(client?: PoolClient): Promise<ResumenLicencia> {
     const licencia = await this.obtenerLicencia(client);
     const estado = await this.puedeCrearUsuario(client);
@@ -212,6 +230,7 @@ export const licenciaService = {
       creadaEn: estado.creadaEn,
       puedeCrearUsuario: estado.permitido,
       motivoLimite: estado.motivo ?? null,
+      plan: licencia?.plan,
     };
   },
 };

@@ -78,6 +78,53 @@ export function movimientoDb(m: any): MovimientoKardexModel {
   };
 }
 
+export function bloquearCosteoKardex(client: PoolClient, empresaId: string, periodo: string) {
+  return client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`kardex:${empresaId}:${periodo}`]);
+}
+
+export async function estadoCosteoKardex(client: PoolClient, empresaId: string, periodo: string, periodoId: string) {
+  const { rows: [estado] } = await client.query<{ costoContabilizado: boolean; consolidado: boolean }>(`
+    SELECT EXISTS (
+      SELECT 1 FROM asientos WHERE empresa_id=$1 AND periodo_id=$2 AND estado='CONTABILIZADO'
+      AND (origen_id='KARDEX_COSTO' OR glosa LIKE 'Asiento mensual de Costo de Ventas según Kardex Valorado%')
+    ) AS "costoContabilizado", EXISTS (
+      SELECT 1 FROM consolidaciones_mensuales WHERE empresa_id=$1 AND periodo_id IN ($3, $4) AND estado='CONTABILIZADO'
+    ) AS consolidado`, [empresaId, periodoId, periodo, `per-${periodo}`]);
+  return estado;
+}
+
+export async function importesValorizadosKardex(client: PoolClient, empresaId: string, periodo: string, periodoId: string) {
+  const { rows } = await client.query<{
+    inventario: string; costo: string; variacion: string; compras: string; ventas: string;
+  }>(`
+    SELECT p.cuenta_existencias_pcge AS inventario, p.cuenta_costo_ventas_pcge AS costo,
+      p.cuenta_variacion_pcge AS variacion,
+      SUM(CASE m.tipo_operacion_sunat WHEN '02' THEN m.costo_total_entrada WHEN '06' THEN -m.costo_total_salida ELSE 0 END) AS compras,
+      SUM(CASE m.tipo_operacion_sunat WHEN '01' THEN m.costo_total_salida WHEN '05' THEN -m.costo_total_entrada ELSE 0 END) AS ventas
+    FROM movimientos_kardex m JOIN articulos_kardex p ON p.id=m.producto_id AND p.empresa_id=m.empresa_id
+    WHERE m.empresa_id=$1 AND m.periodo=$2 AND m.tipo_operacion_sunat IN ('01','02','05','06')
+    AND (m.tipo_operacion_sunat IN ('02','06') OR NOT EXISTS (
+      SELECT 1 FROM comprobantes_venta v
+      JOIN asientos a ON a.id=v.asiento_id AND a.empresa_id=v.empresa_id AND a.estado='CONTABILIZADO'
+      JOIN asiento_detalle d ON d.asiento_id=a.id AND d.empresa_id=a.empresa_id
+      JOIN plan_cuentas c ON c.id=d.cuenta_id AND c.empresa_id=d.empresa_id
+      WHERE v.empresa_id=m.empresa_id AND v.periodo_id=$3 AND v.estado='REGISTRADO'
+        AND btrim(v.tipo_comprobante)=m.tipo_comprobante_sunat AND v.serie=m.serie_comprobante
+        AND ltrim(v.numero,'0')=ltrim(m.numero_comprobante,'0') AND c.codigo LIKE '69%'
+        AND ((m.tipo_operacion_sunat='01' AND d.debe>0) OR (m.tipo_operacion_sunat='05' AND d.haber>0))
+    ))
+    GROUP BY 1,2,3 ORDER BY 1,2,3`, [empresaId, periodo, periodoId]);
+  return rows;
+}
+
+export function apuntesValorizados(debe: string, haber: string, importe: string) {
+  const monto = Money.toNumber(importe);
+  return [
+    { codigoCuenta: debe, debe: Math.max(monto, 0), haber: Math.max(-monto, 0) },
+    { codigoCuenta: haber, debe: Math.max(-monto, 0), haber: Math.max(monto, 0) },
+  ];
+}
+
 export const kardexService = {
   /**
    * Registra un nuevo producto en el catálogo de inventarios
@@ -174,7 +221,11 @@ export const kardexService = {
       let producto: ProductoKardexModel | undefined;
       if (client) {
         const periodoId = await bloquearPeriodoInventario(client, empresaId, input.periodo);
-        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`kardex:${empresaId}:${input.periodo}`]);
+        await bloquearCosteoKardex(client, empresaId, input.periodo);
+        const estado = await estadoCosteoKardex(client, empresaId, input.periodo, periodoId);
+        if (estado.consolidado || (estado.costoContabilizado && ['01','05'].includes(operacion))) {
+          throw new Error('El costo de ventas del mes ya fue contabilizado.');
+        }
         const { rows: [fila] } = await client.query(`SELECT * FROM articulos_kardex
           WHERE empresa_id=$1 AND (id::text=$2 OR codigo_producto=$2)
           ORDER BY (id::text=$2) DESC LIMIT 1 FOR UPDATE`, [empresaId,input.productoId]);
@@ -184,11 +235,6 @@ export const kardexService = {
             WHERE empresa_id=$1 AND producto_id=$2 ORDER BY fecha DESC LIMIT 1`, [empresaId,producto.id]);
           if (ultimo && input.fecha < ultimo.fecha) throw new Error('La fecha es anterior al último movimiento. Revise el orden del Kardex.');
           if (ultimo && operacion === '16') throw new Error('El saldo de apertura solo puede ser el primer movimiento.');
-          if (operacion === '01') {
-            const asiento = await client.query(`SELECT id FROM asientos WHERE empresa_id=$1 AND periodo_id=$2
-              AND estado='CONTABILIZADO' AND (origen_id='KARDEX_COSTO' OR glosa LIKE 'Asiento mensual de Costo de Ventas según Kardex Valorado%')`, [empresaId,periodoId]);
-            if (asiento.rowCount) throw new Error('El costo de ventas del mes ya fue contabilizado.');
-          }
         }
       } else {
         producto = PRODUCTOS_KARDEX_MEMORIA.find(p => p.empresaId === empresaId && (p.id === input.productoId || p.codigoProducto === input.productoId));
@@ -283,22 +329,17 @@ export const kardexService = {
     if (db.isPostgresConnected()) {
       return db.withTenantAndEmpresa(userId || contexto.getStore()?.userId || '', empresaId, async client => {
         const periodoId = await bloquearPeriodoInventario(client, empresaId, periodo);
-        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`kardex:${empresaId}:${periodo}`]);
-        const previo = await client.query(`SELECT id FROM asientos WHERE empresa_id=$1 AND periodo_id=$2
-          AND estado='CONTABILIZADO' AND (origen_id='KARDEX_COSTO' OR glosa LIKE 'Asiento mensual de Costo de Ventas según Kardex Valorado%')`,
-          [empresaId, periodoId]);
-        if (previo.rowCount) throw new Error('El costo de ventas del mes ya fue contabilizado.');
-        const { rows } = await client.query(`SELECT p.cuenta_existencias_pcge, p.cuenta_costo_ventas_pcge, SUM(m.costo_total_salida) AS total
-          FROM movimientos_kardex m JOIN articulos_kardex p ON p.id=m.producto_id AND p.empresa_id=m.empresa_id
-          WHERE m.empresa_id=$1 AND m.periodo=$2 AND m.tipo_operacion_sunat='01' AND m.costo_total_salida>0 GROUP BY 1,2`, [empresaId,periodo]);
+        await bloquearCosteoKardex(client, empresaId, periodo);
+        const estado = await estadoCosteoKardex(client, empresaId, periodo, periodoId);
+        if (estado.costoContabilizado || estado.consolidado) throw new Error('El costo de ventas del mes ya fue contabilizado.');
+        const rows = (await importesValorizadosKardex(client, empresaId, periodo, periodoId)).filter(r => !Money.isEqual(r.ventas, 0));
         if (!rows.length) throw new Error('No hay ventas valorizadas en el período.');
-        const lineas = rows.flatMap(r => [{ codigoCuenta:r.cuenta_costo_ventas_pcge,debe:Number(r.total),haber:0 },
-          { codigoCuenta:r.cuenta_existencias_pcge,debe:0,haber:Number(r.total) }]);
+        const lineas = rows.flatMap(r => apuntesValorizados(r.costo, r.inventario, r.ventas));
         const asiento = await asientoService.crearAsiento(empresaId, {
           periodoId, subdiario:'11', fecha:finMes(periodo), glosa:`Costo de ventas de Kardex ${periodo}`,
           origen:'AJUSTE', origenId:'KARDEX_COSTO', prohibirAutoCreacionCuentas:true, lineas
         }, userId!, client);
-        return { asientoId:asiento.id, numeroAsiento:asiento.numero, costoVentasTotal:Money.toNumber(rows.reduce((n,r)=>Money.add(n,r.total),Money.create(0))), mensaje:`Asiento ${asiento.numero} contabilizado.` };
+        return { asientoId:asiento.id, numeroAsiento:asiento.numero, costoVentasTotal:Money.toNumber(rows.reduce((n,r)=>Money.add(n,r.ventas),Money.create(0))), mensaje:`Asiento ${asiento.numero} contabilizado.` };
       });
     }
     const totalCostoVentas = MOVIMIENTOS_KARDEX_MEMORIA.filter(m => m.empresaId === empresaId && m.periodo === periodo && m.tipoOperacionSUNAT === '01')

@@ -32,6 +32,8 @@ import { empresaGuard } from '../middlewares/empresaGuard';
 import { empresaController } from '../controllers/empresaController';
 import { xmlImportController } from '../controllers/xmlImportController';
 import { db } from '../config/database';
+import { licenciaService } from '../services/licenciaService';
+import { licenciaFirmadaConfigurada, permiteOperacionConLicenciaVencida } from '../services/licenciaFirmada';
 import {
   MODULOS_SOLO_MEMORIA,
   esPeticionEscrituraBloqueableMemoria,
@@ -67,6 +69,22 @@ router.get('/e/:empresaId/verificar-acceso', requireAuth, empresaGuard(), (req, 
 router.use('/auth', authRoutes);
 router.use('/setup', setupRoutes);
 router.use(requireAuth);
+router.use(async (req, res, next) => {
+  if (!licenciaFirmadaConfigurada() || permiteOperacionConLicenciaVencida(req.method, req.path)) return next();
+  if (req.method === 'PATCH' && /^\/usuarios\/[0-9a-f-]+\/estado\/?$/i.test(req.path) && req.body?.activo === false) return next();
+  try {
+    const licencia = await licenciaService.obtenerLicencia();
+    if (!licencia || !licenciaService.estaVigente(licencia)) {
+      return res.status(403).json({ success: false, error: 'LICENCIA_VENCIDA: Contacta a soporte para renovar.' });
+    }
+    if (await licenciaService.usuariosActivos() > licencia.maxUsuarios) {
+      return res.status(403).json({ success: false, error: 'LIMITE_LICENCIA_ALCANZADO: Desactiva usuarios o amplía el cupo.' });
+    }
+    return next();
+  } catch {
+    return res.status(503).json({ success: false, error: 'LICENCIA_INVALIDA: Revisa la licencia de la instalación.' });
+  }
+});
 router.get('/sistema/persistencia', (_req, res) => {
   res.json(obtenerEstadoPersistencia());
 });

@@ -32,6 +32,7 @@ const suites: SuitePrueba[] = [
   { name: 'Construcción civil y revisión de planilla', path: 'server/services/construccionCivil.test.ts' },
   { name: 'Autorización HTTP por empresa y rol', path: 'server/tests/run_tests_acceso.ts' },
   { name: 'Configuración inicial y sesión administrativa', path: 'server/tests/verificar_auth_setup.ts' },
+  { name: 'Licencias firmadas con vigencia y modalidad', path: 'server/services/licenciaFirmada.test.ts' },
   { name: 'Fases 1 y 2: Motor Contable & Partida Doble', path: 'server/tests/run_tests.ts' },
   { name: 'Fase 3: Compras, Ventas, CXC/CXP & Tributos', path: 'server/tests/run_tests_fase3.ts' },
   { name: 'Fase 4: Tesorería, Conciliación Bancaria, 4ta & Planilla', path: 'server/tests/run_tests_fase4.ts' },

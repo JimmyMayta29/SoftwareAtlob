@@ -1148,6 +1148,12 @@ async function ejecutar() {
     await conContextoEmpresa(empresaId, adminUserId, async () => {
       const { rows } = await client.query('SELECT id FROM usuarios_estudio WHERE id=$1', [adminUserId]);
       assert.ok(rows.length, 'Usuario de prueba para contabilizar');
+      const { consolidacionMensualService } = await import('../../services/consolidacionMensualService');
+      await client.query(`UPDATE empresas SET metodo_inventario='PERMANENTE' WHERE id=$1`, [empresaId]);
+      const sinVentasValorizadas = await consolidacionMensualService.calcular(empresaId, `per-${periodoStr}`, adminUserId);
+      assert.equal(sinVentasValorizadas.resumen.costoVentasCalculado, 0);
+      assert.deepEqual(sinVentasValorizadas.asientos, []);
+      await assert.rejects(consolidacionMensualService.contabilizar(empresaId, periodoStr, adminUserId), /movimientos valorizados/i);
       const { subdiarioService } = await import('../../services/subdiarioService');
       assert.equal(await subdiarioService.obtenerPorId(empresaId, '08'), null, 'Un código de subdiario puede pasar a la búsqueda por código');
       const { asientoService } = await import('../../services/asientoService');
@@ -1171,6 +1177,46 @@ async function ejecutar() {
       assert.equal(actual.producto.stockActual, 39.8766);
       assert.equal(actual.producto.costoTotalValorado, 618.09);
       await assert.rejects(kardexService.registrarMovimiento(empresaId,{...salida,fecha:'2026-11-12',cantidad:1},adminUserId), /anterior al último/);
+      const previaConsolidacion = await consolidacionMensualService.calcular(empresaId, periodoStr, adminUserId);
+      assert.equal(previaConsolidacion.resumen.costoVentasCalculado, 931.91);
+      assert.equal(previaConsolidacion.asientos.length, 1);
+      await assert.rejects(consolidacionMensualService.contabilizar(empresaId, periodoStr, adminUserId, sinVentasValorizadas.huella), /propuesta cambió/i);
+      const confirmaciones = await Promise.all([
+        consolidacionMensualService.contabilizar(empresaId, `per-${periodoStr}`, adminUserId, previaConsolidacion.huella),
+        consolidacionMensualService.contabilizar(empresaId, periodoId, adminUserId, previaConsolidacion.huella),
+      ]);
+      assert.equal(confirmaciones.filter(resultado => resultado.yaExistia).length, 1);
+      assert.equal(confirmaciones[0].consolidacion.id, confirmaciones[1].consolidacion.id);
+      const consolidada = confirmaciones.find(resultado => !resultado.yaExistia)!;
+      assert.equal(consolidada.asientosGenerados.length, 1);
+      const { rows: [fechaCierre] } = await client.query('SELECT fecha::text FROM asientos WHERE id=$1', [consolidada.asientosGenerados[0].id]);
+      assert.equal(fechaCierre.fecha, '2026-11-30');
+      await assert.rejects(kardexService.generarAsientoCostoVentas(empresaId,periodoStr,adminUserId), /ya fue contabilizado/);
+      await assert.rejects(kardexService.registrarMovimiento(empresaId,{...salida,cantidad:1},adminUserId), /ya fue contabilizado/);
+      const reverso = await consolidacionMensualService.extornar(empresaId, periodoStr, adminUserId, 'Revisión de la consolidación');
+      assert.equal(reverso.consolidacionExtornada.estado, 'EXTORNADO');
+      const { ASIENTO_CONTABILIZADO_SQL } = await import('../../utils/asientoContabilizadoSql');
+      const { rows: diferenciasExtorno } = await client.query(`SELECT d.cuenta_id, SUM(d.debe-d.haber)::text AS saldo
+        FROM asiento_detalle d JOIN asientos a ON a.id=d.asiento_id AND a.empresa_id=d.empresa_id
+        WHERE d.empresa_id=$1 AND d.asiento_id=ANY($2::uuid[]) AND ${ASIENTO_CONTABILIZADO_SQL} GROUP BY d.cuenta_id`,
+      [empresaId, [consolidada.asientosGenerados[0].id, reverso.extornosGenerados[0].id]]);
+      assert.deepEqual(diferenciasExtorno.map(fila => fila.saldo), ['0.00','0.00']);
+
+      await client.query(`UPDATE empresas SET metodo_inventario='PERIODICO' WHERE id=$1`, [empresaId]);
+      const previaPeriodica = await consolidacionMensualService.calcular(empresaId, periodoStr, adminUserId);
+      assert.deepEqual(previaPeriodica.asientos.map(asiento => [asiento.tipo, asiento.totalDebe]), [['TRASLADO_ALMACEN', 1550], ['COSTO_VENTAS', 931.91]]);
+      await client.query(`UPDATE plan_cuentas SET is_active=false WHERE empresa_id=$1 AND codigo='69111'`, [empresaId]);
+      const { rows: [{ total: antesDelFallo }] } = await client.query('SELECT COUNT(*)::int AS total FROM asientos WHERE empresa_id=$1', [empresaId]);
+      await assert.rejects(consolidacionMensualService.contabilizar(empresaId, periodoStr, adminUserId), /69111/);
+      const { rows: [{ total: despuesDelFallo }] } = await client.query('SELECT COUNT(*)::int AS total FROM asientos WHERE empresa_id=$1', [empresaId]);
+      assert.equal(despuesDelFallo, antesDelFallo, 'Un costo inválido revierte también el traslado previo');
+      await client.query(`UPDATE plan_cuentas SET is_active=true WHERE empresa_id=$1 AND codigo='69111'`, [empresaId]);
+      const periodica = await consolidacionMensualService.contabilizar(empresaId, periodoStr, adminUserId);
+      assert.notEqual(periodica.consolidacion.id, consolidada.consolidacion.id);
+      assert.equal(periodica.asientosGenerados.length, 2);
+      await consolidacionMensualService.extornar(empresaId, periodoStr, adminUserId, 'Revisión del inventario periódico');
+      console.log('✔ Consolidación mensual verificada: importes reales, revisión, contabilización atómica, extorno e idempotencia.');
+      await client.query(`UPDATE empresas SET metodo_inventario='PERMANENTE' WHERE id=$1`, [empresaId]);
       const costo = await kardexService.generarAsientoCostoVentas(empresaId,periodoStr,adminUserId);
       assert.equal(costo.costoVentasTotal,931.91);
       await assert.rejects(kardexService.generarAsientoCostoVentas(empresaId,periodoStr,adminUserId), /ya fue contabilizado/);

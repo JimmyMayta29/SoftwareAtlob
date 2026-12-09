@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Layers,
   Play,
@@ -49,13 +49,20 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [asientosPropuestos, setAsientosPropuestos] = useState<AsientoPropuesto[]>([]);
-  const [resumenCalculo, setResumenCalculo] = useState<any>(null);
+  const [huella, setHuella] = useState<string>();
   const [motivoExtorno, setMotivoExtorno] = useState('Corrección de saldos de inventario del período');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const metodoInventario = empresa?.metodoInventario || 'PERIODICO';
-  const periodoIdParam = periodo.startsWith('per-') ? periodo : `per-${periodo}`;
+  const metodoInventario = empresa?.metodoInventario || 'Pendiente de configurar';
+
+  useEffect(() => {
+    setPaso(1);
+    setAsientosPropuestos([]);
+    setHuella(undefined);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  }, [empresaId, periodo]);
 
   const handleCalcular = async () => {
     setErrorMsg(null);
@@ -68,16 +75,13 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
 
     setLoading(true);
     try {
-      const res: any = await apiClient.post('/consolidacion/calcular', {
+      const { data } = await apiClient.post('/consolidacion/calcular', {
         empresaId,
-        periodoId: periodoIdParam,
+        periodoId: periodo,
       });
-      const data = res?.data?.data || res?.data || res;
-      const propuestos = Array.isArray(data?.asientosPropuestos) ? data.asientosPropuestos : [];
-      setAsientosPropuestos(propuestos);
-      setResumenCalculo(data);
-      setPaso(2);
-      success(`Cálculo completado (${propuestos.length} asiento(s) propuestos).`);
+      setAsientosPropuestos(data.asientos);
+      setHuella(data.huella);
+      setPaso(data.yaContabilizada ? 3 : 2);
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'Error al calcular consolidación mensual.';
       setErrorMsg(msg);
@@ -88,18 +92,18 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
   };
 
   const handleContabilizar = async () => {
+    if (!huella) return;
     setErrorMsg(null);
     setSuccessMsg(null);
     setLoading(true);
     try {
-      const res: any = await apiClient.post('/consolidacion/contabilizar', {
+      const { data } = await apiClient.post('/consolidacion/contabilizar', {
         empresaId,
-        periodoId: periodoIdParam,
+        periodoId: periodo,
+        huella,
       });
-      const data = res?.data?.data || res?.data || res;
-      setResumenCalculo(data);
       setPaso(3);
-      setSuccessMsg('Consolidación mensual contabilizada y asientos generados en el Libro Diario.');
+      setSuccessMsg(data.yaExistia ? 'El mes ya estaba consolidado.' : 'Consolidación registrada en el Libro Diario.');
       success('Consolidación mensual contabilizada correctamente.');
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'Error al contabilizar consolidación mensual.';
@@ -121,11 +125,12 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
     try {
       await apiClient.post('/consolidacion/extornar', {
         empresaId,
-        periodoId: periodoIdParam,
+        periodoId: periodo,
         motivo: motivoExtorno.trim(),
       });
       setPaso(1);
       setAsientosPropuestos([]);
+      setHuella(undefined);
       setSuccessMsg('Consolidación mensual extornada con asiento de reversión registrado.');
       success('Consolidación mensual extornada.');
     } catch (err: any) {
@@ -159,11 +164,11 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
             1. Calcular Propuesta Real
           </button>
 
-          {paso >= 2 && (
+          {paso === 2 && (
             <button
               type="button"
               onClick={handleContabilizar}
-              disabled={loading || isPeriodoCerrado || asientosPropuestos.length === 0}
+              disabled={loading || isPeriodoCerrado || !huella || asientosPropuestos.length === 0}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-black/[0.12] bg-white hover:bg-black/[0.04] text-[#1D1D1F] disabled:opacity-40 cursor-pointer"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -180,6 +185,9 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
       )}
       {errorMsg && <AvisoBanner variante="error">{errorMsg}</AvisoBanner>}
       {successMsg && <AvisoBanner variante="exito">{successMsg}</AvisoBanner>}
+      {paso === 2 && asientosPropuestos.length === 0 && (
+        <AvisoBanner variante="aviso">Sin movimientos valorizados pendientes de contabilizar.</AvisoBanner>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div className="p-3.5 rounded-xl border border-black/[0.08] bg-white">
@@ -242,7 +250,7 @@ export const ConsolidarMesView: React.FC<ConsolidarMesViewProps> = ({
         </div>
       )}
 
-      {resumenCalculo && paso === 3 && (
+      {paso === 3 && (
         <div className="p-4 rounded-xl border border-black/[0.08] bg-slate-50/40 space-y-2 text-xs">
           <div className="font-semibold text-[#1D1D1F]">Extornar Consolidación Contabilizada</div>
           <div className="flex flex-wrap items-center gap-2">

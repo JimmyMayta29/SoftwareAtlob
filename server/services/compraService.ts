@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { Money } from '../utils/decimal';
 import { contabilizacionService } from './contabilizacionService';
 import { asientoService } from './asientoService';
+import { anularComprobantePersistido } from './anulacionComprobanteService';
 import { periodoService } from './periodoService';
 import { anexoService } from './anexoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
@@ -953,6 +954,10 @@ export const compraService = {
    * y anula la cuenta por pagar y detracción asociadas.
    */
   async anular(empresaId: string, id: string, motivo: string, userId: string): Promise<CompraModel> {
+    if (db.isPostgresConnected()) {
+      return anularComprobantePersistido('compra', empresaId, id, motivo, userId,
+        client => this.obtenerPorId(empresaId, id, client));
+    }
     const compra = await this.obtenerPorId(empresaId, id);
     if (!compra) {
       throw new Error('COMPROBANTE_NO_ENCONTRADO: El comprobante a anular no existe.');
@@ -968,7 +973,7 @@ export const compraService = {
 
     // 1. Extorno contable si tenía asiento generado
     if (compra.asientoId) {
-      await asientoService.anular(compra.asientoId, empresaId, motivo, userId);
+      await asientoService.anularAsiento(empresaId, compra.asientoId, motivo, userId);
     }
 
     // 2. Anulación del comprobante
@@ -979,40 +984,18 @@ export const compraService = {
       updatedAt: new Date().toISOString()
     };
 
-    if (db.isPostgresConnected()) {
-      await db.query(`
-        UPDATE comprobantes_compra
-        SET estado = 'ANULADO', version = version + 1, updated_at = NOW(), updated_by = $1
-        WHERE id = $2 AND empresa_id = $3
-      `, [userId, id, empresaId]);
-
-      // Revertir / cancelar CxP
-      await db.query(`
-        UPDATE cuentas_por_pagar
-        SET estado = 'CANCELADO', saldo = 0, updated_at = NOW()
-        WHERE comprobante_id = $1 AND empresa_id = $2
-      `, [id, empresaId]);
-
-      // Revertir detracción
-      await db.query(`
-        UPDATE detracciones
-        SET estado = 'NO_APLICA', updated_at = NOW()
-        WHERE comprobante_id = $1 AND empresa_id = $2
-      `, [id, empresaId]);
-    } else {
-      const idx = COMPRAS_MEMORIA.findIndex(c => c.id === id && c.empresaId === empresaId);
-      if (idx !== -1) {
-        COMPRAS_MEMORIA[idx] = compraAnulada;
-      }
-      const cxpIdx = CXP_MEMORIA.findIndex(p => p.comprobanteId === id && p.empresaId === empresaId);
-      if (cxpIdx !== -1) {
-        CXP_MEMORIA[cxpIdx].estado = 'CANCELADO';
-        CXP_MEMORIA[cxpIdx].saldo = 0;
-      }
-      const detIdx = DETRACCIONES_MEMORIA.findIndex(d => d.comprobanteId === id && d.empresaId === empresaId);
-      if (detIdx !== -1) {
-        DETRACCIONES_MEMORIA[detIdx].estado = 'NO_APLICA';
-      }
+    const idx = COMPRAS_MEMORIA.findIndex(c => c.id === id && c.empresaId === empresaId);
+    if (idx !== -1) {
+      COMPRAS_MEMORIA[idx] = compraAnulada;
+    }
+    const cxpIdx = CXP_MEMORIA.findIndex(p => p.comprobanteId === id && p.empresaId === empresaId);
+    if (cxpIdx !== -1) {
+      CXP_MEMORIA[cxpIdx].estado = 'CANCELADO';
+      CXP_MEMORIA[cxpIdx].saldo = 0;
+    }
+    const detIdx = DETRACCIONES_MEMORIA.findIndex(d => d.comprobanteId === id && d.empresaId === empresaId);
+    if (detIdx !== -1) {
+      DETRACCIONES_MEMORIA[detIdx].estado = 'NO_APLICA';
     }
 
     await auditoriaRepository.registrar({
@@ -1070,15 +1053,18 @@ export const compraService = {
   /**
    * Obtiene un comprobante por ID con aislamiento multiempresa
    */
-  async obtenerPorId(empresaId: string, id: string): Promise<CompraModel | null> {
+  async obtenerPorId(empresaId: string, id: string, conexion?: PoolClient): Promise<CompraModel | null> {
     if (db.isPostgresConnected()) {
-      const res = await db.query<CompraModel>(`
+      const sql = `
         SELECT ${columnasCompra}
         FROM comprobantes_compra c
         JOIN anexos a ON a.id = c.proveedor_id AND a.empresa_id = c.empresa_id
         LEFT JOIN asientos ast ON ast.id = c.asiento_id AND ast.empresa_id = c.empresa_id
         WHERE c.id = $1 AND c.empresa_id = $2
-      `, [id, empresaId]);
+        ${conexion ? 'FOR UPDATE OF c' : ''}
+      `;
+      const params = [id, empresaId];
+      const res = await (conexion ? conexion.query<CompraModel>(sql, params) : db.query<CompraModel>(sql, params));
       return res.rows[0] || null;
     }
     return COMPRAS_MEMORIA.find(c => c.id === id && c.empresaId === empresaId) || null;

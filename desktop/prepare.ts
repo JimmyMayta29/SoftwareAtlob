@@ -12,7 +12,7 @@ const root = await realpath(fileURLToPath(new URL('../', import.meta.url)));
 const generated = join(root, 'desktop', 'generated');
 const appDir = join(root, 'build', 'desktop', 'app');
 const arg = process.argv[2];
-if (arg !== '--dev' && arg !== '--win') throw new Error('Indica --dev o --win.');
+if (arg !== '--dev' && arg !== '--win' && arg !== '--portable') throw new Error('Indica --dev, --win o --portable.');
 
 function node(args: string[], env = process.env) {
   const child = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env });
@@ -104,5 +104,7 @@ if (arg === '--dev') {
   await cp(generated, join(appDir, 'desktop', 'generated'), { recursive: true });
   node([join(root, 'node_modules/electron-builder/cli.js'), '--config', 'desktop/electron-builder.yml',
     ...(process.platform==='win32' && process.arch==='x64' ? ['--config.electronDist='+join(root,'node_modules','electron','dist')] : []),
-    '--win', '--x64', '--publish', 'never']);
+    '--win', ...(arg === '--portable' ? ['portable', '--config.compression=store', '--config.directories.output=build/entrega-portable',
+      '--config.portable.artifactName=ATLOB-ERP-${version}-Portable-${arch}-actualizado.${ext}'] : []),
+    '--x64', '--publish', 'never']);
 }

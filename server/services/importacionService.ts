@@ -7,6 +7,8 @@ import { ARTICULOS_MEMORIA, ArticuloKardexModel } from './kardexService';
 import { ASIENTOS_MEMORIA, AsientoContableModel, AsientoDetalleModel } from './asientoService';
 import { CATALOGO_PCGE_BASE, CuentaCatalogo } from '../data/catalogos/pcgeCatalogo';
 import { Money } from '../utils/decimal';
+import { buscarResultadoTrabajadores, confirmarTrabajadoresCsv, deshacerTrabajadoresCsv, esIdLoteTrabajadores,
+  listarLotesTrabajadores } from './importacionTrabajadoresService';
 
 export type TipoMaestroImportacion = 
   | 'PROVEEDORES' 
@@ -45,7 +47,7 @@ export interface LoteImportadoRegistro {
   totalRegistros: number;
   idsRegistros: string[];
   fechaImportacion: string;
-  usuarioId: string;
+  usuarioId: string | null;
   activo: boolean;
 }
 
@@ -108,9 +110,9 @@ export const importacionService = {
       case 'TRABAJADORES':
         return {
           nombreArchivo: 'plantilla_trabajadores.csv',
-          contenidoCsv: 'tipo_doc,numero_doc,nombres,apellido_paterno,apellido_materno,cargo,regimen_pensionario,sueldo_basico,asignacion_familiar\n' +
-                        '1,45678901,"CARLOS","MENDOZA","QUISPE","CONTADOR GENERAL",AFP_INTEGRA,3500.00,SI\n' +
-                        '1,41239876,"MARIA","FLORES","ROCA","ASISTENTE CONTABLE",ONP,2200.00,NO\n'
+          contenidoCsv: 'tipo_doc,numero_doc,nombres,apellido_paterno,apellido_materno,cargo,regimen_pensionario,sueldo_basico,asignacion_familiar,fecha_ingreso\n' +
+                        '1,45678901,"CARLOS","MENDOZA","QUISPE","CONTADOR GENERAL",AFP_INTEGRA,3500.00,SI,2026-01-02\n' +
+                        '1,41239876,"MARIA","FLORES","ROCA","ASISTENTE CONTABLE",ONP,2200.00,NO,2026-01-02\n'
         };
       case 'ARTICULOS':
         return {
@@ -168,7 +170,11 @@ export const importacionService = {
     tipoMaestro: TipoMaestroImportacion,
     contenidoTexto: string
   ): Promise<ResultadoAnalisisImportacion> {
-    const loteId = `lote-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const trabajadoresEnPostgres = tipoMaestro === 'TRABAJADORES' && db.isPostgresConnected();
+    if (tipoMaestro === 'TRABAJADORES' && !trabajadoresEnPostgres && process.env.NODE_ENV !== 'test') {
+      throw new Error('DATABASE_NO_DISPONIBLE: La importación de trabajadores requiere PostgreSQL.');
+    }
+    const loteId = trabajadoresEnPostgres ? crypto.randomUUID() : `lote-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
     const matriz = this.parsearCsv(contenidoTexto);
 
     if (matriz.length < 2) {
@@ -177,6 +183,18 @@ export const importacionService = {
 
     const cabecera = matriz[0].map(c => c.toLowerCase().replace(/[\s_]/g, ''));
     const filasDatos = matriz.slice(1);
+    const trabajadoresVistos = new Set<string>();
+    const documentosPresentes = new Set<string>();
+    if (trabajadoresEnPostgres) {
+      const indiceNumero = cabecera.indexOf('numerodoc');
+      const documentos = [...new Set(filasDatos.map(fila => fila[indiceNumero]).filter(Boolean))];
+      const resultado = await db.withEmpresaTransaction(empresaId, client => client.query<{ tipo_documento: string; numero_documento: string }>(
+        `SELECT tipo_documento,numero_documento FROM trabajadores WHERE empresa_id=$1 AND numero_documento=ANY($2::text[])`,
+        [empresaId, documentos]));
+      for (const { tipo_documento, numero_documento } of resultado.rows) {
+        documentosPresentes.add(`${tipo_documento.replace(/^0/, '')}:${numero_documento}`);
+      }
+    }
 
     const errores: ErrorFilaImportacion[] = [];
     const filasParaImportar: any[] = [];
@@ -250,26 +268,43 @@ export const importacionService = {
         totalHaber = Money.toNumber(Money.add(totalHaber, isNaN(haber) ? 0 : haber));
       }
       else if (tipoMaestro === 'TRABAJADORES') {
-        const numDoc = objFila.numerodoc;
-        const nombres = objFila.nombres;
-        const sueldo = parseFloat(objFila.sueldobasico || '0');
+        const { numerodoc: numDoc, nombres, sueldobasico } = objFila;
+        const tipoDoc = (objFila.tipodoc || '1').replace(/^0/, '');
+        const pension = (objFila.regimenpensionario || 'ONP').toUpperCase();
+        const fecha = objFila.fechaingreso;
+        const sueldo = Number(sueldobasico?.replace(',', '.'));
+        const validar = (campo: string, valor: unknown, mensaje: string) => {
+          errores.push({ fila: numeroFila, campo, valor, mensaje });
+          tieneError = true;
+        };
+        if (!['1', '4', '7'].includes(tipoDoc)) validar('tipo_doc', objFila.tipodoc, 'Indique DNI (1), CE (4) o pasaporte (7).');
+        if (!(tipoDoc === '1' ? /^\d{8}$/ : /^[a-zA-Z0-9]{1,15}$/).test(numDoc ?? '')) {
+          validar('numero_doc', numDoc, tipoDoc === '1' ? 'DNI inválido (requiere 8 dígitos).' : 'Documento inválido (hasta 15 letras o dígitos).');
+        }
+        if (!nombres || nombres.length > 100) validar('nombres', nombres, 'Indique los nombres (hasta 100 caracteres).');
+        if (!/^\d{1,12}([.,]\d{1,2})?$/.test(sueldobasico ?? '') || sueldo <= 0) {
+          validar('sueldo_basico', sueldobasico, 'Indique un sueldo positivo con hasta dos decimales.');
+        }
+        if (!/^(ONP|AFP|AFP_(INTEGRA|PRIMA|PROFUTURO|HABITAT))$/.test(pension)) {
+          validar('regimen_pensionario', pension, 'Régimen pensionario inválido.');
+        }
+        const apellidos = objFila.apellidos || `${objFila.apellidopaterno || ''} ${objFila.apellidomaterno || ''}`.trim();
+        if (apellidos.length > 100) validar('apellidos', apellidos, 'Use hasta 100 caracteres.');
+        if (objFila.cargo?.length > 100) validar('cargo', objFila.cargo, 'Use hasta 100 caracteres.');
+        if (objFila.centrocosto?.length > 50) validar('centro_costo', objFila.centrocosto, 'Use hasta 50 caracteres.');
+        if (fecha && (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha.startsWith('0000') || isNaN(Date.parse(fecha)) ||
+          new Date(fecha).toISOString().slice(0, 10) !== fecha)) validar('fecha_ingreso', fecha, 'Use una fecha válida en formato AAAA-MM-DD.');
 
-        if (!numDoc || !/^\d{8}$/.test(numDoc)) {
-          errores.push({ fila: numeroFila, campo: 'numero_doc', valor: numDoc, mensaje: 'DNI inválido (requiere 8 dígitos).' });
-          tieneError = true;
+        const clave = `${tipoDoc}:${numDoc}`;
+        const repetida = trabajadoresVistos.has(clave);
+        const yaExiste = trabajadoresEnPostgres ? documentosPresentes.has(clave) :
+          TRABAJADORES_MEMORIA.some(t => t.empresaId === empresaId && t.numeroDocumento === numDoc);
+        if (!tieneError) {
+          if (yaExiste || repetida) filasDuplicadas++;
+          trabajadoresVistos.add(clave);
         }
-        if (!nombres) {
-          errores.push({ fila: numeroFila, campo: 'nombres', valor: nombres, mensaje: 'Los nombres del colaborador son obligatorios.' });
-          tieneError = true;
-        }
-        if (isNaN(sueldo) || sueldo <= 0) {
-          errores.push({ fila: numeroFila, campo: 'sueldo_basico', valor: objFila.sueldobasico, mensaje: 'El sueldo básico debe ser mayor a 0.' });
-          tieneError = true;
-        }
-
-        const yaExiste = TRABAJADORES_MEMORIA.some(t => t.empresaId === empresaId && t.numeroDocumento === numDoc);
-        if (yaExiste) filasDuplicadas++;
-        objFila._esDuplicado = yaExiste;
+        Object.assign(objFila, { tipodoc: tipoDoc, regimenpensionario: pension,
+          asignacionfamiliar: objFila.asignacionfamiliar?.toUpperCase(), _esDuplicado: yaExiste || repetida, _repetida: repetida });
       }
       else if (tipoMaestro === 'ARTICULOS') {
         const codigo = objFila.codigo;
@@ -312,7 +347,7 @@ export const importacionService = {
       tipoMaestro,
       totalFilas: filasDatos.length,
       filasValidas: filasParaImportar.length,
-      filasInvalidas: errores.length,
+      filasInvalidas: tipoMaestro === 'TRABAJADORES' ? new Set(errores.map(error => error.fila)).size : errores.length,
       filasDuplicadas,
       cuadraBalance: tipoMaestro === 'SALDOS_INICIALES' ? cuadraBalance : undefined,
       totalDebe: tipoMaestro === 'SALDOS_INICIALES' ? totalDebe : undefined,
@@ -348,6 +383,8 @@ export const importacionService = {
   }> {
     const pendiente = LOTES_TEMPORALES_PENDIENTES.get(loteId);
     if (!pendiente || pendiente.empresaId !== empresaId) {
+      const confirmado = await buscarResultadoTrabajadores(empresaId, loteId);
+      if (confirmado) return confirmado;
       throw new Error('LOTE_NO_ENCONTRADO: El lote especificado expiró o no corresponde a la empresa activa.');
     }
 
@@ -359,6 +396,13 @@ export const importacionService = {
 
     if (opciones.modo === 'TODO_O_NADA' && pendiente.errores.length > 0) {
       throw new Error(`TRANSACCION_ABORTADA: El lote contiene ${pendiente.errores.length} errores. En modo TODO O NADA no se insertaron registros.`);
+    }
+
+    if (tipo === 'TRABAJADORES' && esIdLoteTrabajadores(loteId)) {
+      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+      const confirmado = await confirmarTrabajadoresCsv(empresaId, loteId, userId, pendiente.filasParaImportar, opciones.duplicados === 'ACTUALIZAR');
+      LOTES_TEMPORALES_PENDIENTES.delete(loteId);
+      return confirmado;
     }
 
     let insertados = 0;
@@ -571,6 +615,10 @@ export const importacionService = {
    * Deshace de manera atómica un lote importado eliminando sus registros asociados
    */
   async deshacerLote(empresaId: string, loteId: string, userId: string): Promise<{ exito: boolean; mensaje: string }> {
+    if (esIdLoteTrabajadores(loteId)) {
+      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+      return deshacerTrabajadoresCsv(empresaId, loteId);
+    }
     const idx = LOTES_HISTORIAL_MEMORIA.findIndex(l => l.loteId === loteId && l.empresaId === empresaId);
     if (idx === -1) {
       throw new Error('LOTE_NO_ENCONTRADO: El lote no existe o no pertenece a esta empresa.');
@@ -604,5 +652,12 @@ export const importacionService = {
       exito: true,
       mensaje: `Lote ${loteId} revertido exitosamente. Se eliminaron ${lote.idsRegistros.length} registros.`
     };
+  },
+
+  async listarHistorial(empresaId: string): Promise<LoteImportadoRegistro[]> {
+    const temporales = LOTES_HISTORIAL_MEMORIA.filter(lote => lote.empresaId === empresaId);
+    if (!db.isPostgresConnected()) return temporales;
+    const persistidos = await listarLotesTrabajadores(empresaId);
+    return [...persistidos, ...temporales].sort((a, b) => +new Date(b.fechaImportacion) - +new Date(a.fechaImportacion));
   }
 };

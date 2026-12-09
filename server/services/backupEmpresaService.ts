@@ -43,7 +43,8 @@ import { TABLAS_RESPALDO, comprobarReferenciasRespaldo, type FilaRespaldo, type 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const MAX_BYTES_RESPALDO = 256 * 1024 * 1024;
-const ESQUEMA_RESPALDO = '2.0.0-faseB2-completo';
+const ESQUEMA_RESPALDO_ANTERIOR = '2.0.0-faseB2-completo';
+const ESQUEMA_RESPALDO = '2.0.0-faseB2-completo-v2';
 const CATALOGOS_RESPALDO = REGISTRO_DATOS_EMPRESA.filter(reg => reg.ambito === 'compartido' && reg.exportar);
 const EXCLUSIONES_RESPALDO = ['Credenciales y tokens SUNAT', 'Usuarios, roles y membresías del estudio', 'Respaldos y temporales'];
 const DATOS_BANCARIOS_NOMINA = ['cuenta_banco_sueldo_cifrada', 'cci_sueldo_cifrado'] as const;
@@ -449,7 +450,8 @@ export const backupEmpresaService = {
 
       const manifest: ManifestBackup = JSON.parse(manifestEntry.getData().toString('utf8'));
       const completo = manifest.alcance?.modo === 'COMPLETO';
-      if (completo && manifest.esquemaVersion !== ESQUEMA_RESPALDO) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
+      const esquemaAnterior = manifest.esquemaVersion === ESQUEMA_RESPALDO_ANTERIOR;
+      if (completo && manifest.esquemaVersion !== ESQUEMA_RESPALDO && !esquemaAnterior) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
       if (manifest.formatoVersion !== undefined && manifest.formatoVersion !== 2) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
       const declarados = Object.keys(manifest.archivos);
       if (nombres.size !== declarados.length + 1 || declarados.includes('manifest.json') || !nombres.has('empresa.json')) {
@@ -459,7 +461,9 @@ export const backupEmpresaService = {
       if (manifest.formatoVersion === 2) {
         for (const { tabla } of CATALOGOS_RESPALDO) permitidos.add(`catalogos/${tabla}.ndjson`);
       }
-      if (completo && [...permitidos].some(nombre => !Object.hasOwn(manifest.archivos, nombre))) {
+      const tablaIntroducida = rutaTabla('lotes_importacion_trabajadores', manifest.formatoVersion);
+      if (completo && [...permitidos].some(nombre => !Object.hasOwn(manifest.archivos, nombre) &&
+        !(esquemaAnterior && nombre === tablaIntroducida))) {
         throw new Error('BACKUP_INCOMPLETO: Faltan tablas declaradas para la empresa.');
       }
 

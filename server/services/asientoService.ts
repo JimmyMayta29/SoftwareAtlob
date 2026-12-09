@@ -895,24 +895,33 @@ export const asientoService = {
 
     if (db.isPostgresConnected()) {
       const anularEnConexion = async (client: PoolClient) => {
-        const aRes = await client.query(`SELECT * FROM asientos WHERE id = $1 AND empresa_id = $2 FOR UPDATE`, [asientoId, empresaId]);
+        const aRes = await client.query(`SELECT a.*, a.fecha::text AS fecha_original, p.estado AS periodo_estado
+          FROM asientos a JOIN periodos p ON p.empresa_id = a.empresa_id AND p.id = a.periodo_id
+          WHERE a.id = $1 AND a.empresa_id = $2 FOR UPDATE OF a FOR SHARE OF p`, [asientoId, empresaId]);
         if (aRes.rows.length === 0) throw new Error('ASIENTO_NO_ENCONTRADO');
         const original = aRes.rows[0];
 
         if (original.estado === 'ANULADO') {
           throw new Error('ASIENTO_YA_ANULADO: El asiento ya fue anulado previamente.');
         }
+        if (original.estado !== 'CONTABILIZADO') throw new Error('ASIENTO_NO_CONTABILIZADO: Solo se puede extornar un asiento contabilizado.');
+        if (original.periodo_estado !== 'ABIERTO') throw new Error('PERIODO_CERRADO: El período del asiento está bloqueado.');
         if (original.origen === 'AJUSTE' && original.origen_id) {
-          const { rowCount } = await client.query(`SELECT 1 FROM movimientos_tesoreria m
-            JOIN asientos a ON a.empresa_id = m.empresa_id AND a.id = m.asiento_id
-            WHERE m.empresa_id = $1 AND a.id::text = $2 AND a.asiento_extorno_id = $3 AND m.estado = 'ANULADO'`,
+          const { rows: [extorno] } = await client.query(`SELECT EXISTS (
+            SELECT 1 FROM movimientos_tesoreria m WHERE m.empresa_id = a.empresa_id AND m.asiento_id = a.id AND m.estado = 'ANULADO'
+          ) AS tesoreria FROM asientos a WHERE a.empresa_id = $1 AND a.id::text = $2 AND a.asiento_extorno_id = $3`,
             [empresaId, original.origen_id, asientoId]);
-          if (rowCount) throw new Error('EXTORNO_TESORERIA: El extorno de un movimiento anulado no se puede anular por separado.');
+          if (extorno?.tesoreria) throw new Error('EXTORNO_TESORERIA: El extorno de un movimiento anulado no se puede anular por separado.');
+          if (extorno) throw new Error('EXTORNO_INMUTABLE: El extorno no se puede anular por separado.');
         }
-
-        // Consultar líneas originales
-        const dRes = await client.query(`SELECT * FROM asiento_detalle WHERE asiento_id = $1 AND empresa_id = $2 ORDER BY linea`, [asientoId, empresaId]);
-        const lineasOriginales = dRes.rows;
+        if (!conexion) {
+          const { rows: [vinculos] } = await client.query(`SELECT
+            EXISTS (SELECT 1 FROM comprobantes_compra WHERE empresa_id = $1 AND asiento_id = $2) OR
+            EXISTS (SELECT 1 FROM comprobantes_venta WHERE empresa_id = $1 AND asiento_id = $2) AS comprobante`, [empresaId, asientoId]);
+          if (vinculos.comprobante) {
+            throw new Error('ASIENTO_VINCULADO_COMPROBANTE: Anule el comprobante desde Compras o Ventas para actualizar su cartera.');
+          }
+        }
 
         // 1. Crear Asiento de Extorno (Invierte Debe y Haber) como BORRADOR
         const glosaExtorno = `Extorno de asiento N° ${original.numero || 'S/N'}: ${motivo}`;
@@ -920,29 +929,25 @@ export const asientoService = {
           INSERT INTO asientos (
             empresa_id, periodo_id, subdiario_id, numero, fecha, glosa,
             moneda, tipo_cambio, estado, origen, origen_id, version, created_by
-          ) VALUES ($1, $2, $3, $4, COALESCE($10::date, CURRENT_DATE), $5, $6, $7, 'BORRADOR', 'AJUSTE', $8, 1, $9)
+          ) VALUES ($1, $2, $3, $4, $10::date, LEFT($5, 255), $6, $7, 'BORRADOR', 'AJUSTE', $8, 1, $9)
           RETURNING *
         `, [
           empresaId, original.periodo_id, original.subdiario_id,
           `EXT-${original.numero || Date.now()}`, glosaExtorno, original.moneda,
-          original.tipo_cambio, original.id, userId, fechaExtorno ?? null
+          original.tipo_cambio, original.id, userId, fechaExtorno ?? original.fecha_original
         ]);
 
         const extornoAsiento = extornoRes.rows[0];
 
-        for (const l of lineasOriginales) {
-          await client.query(`
-            INSERT INTO asiento_detalle (
-              asiento_id, empresa_id, linea, cuenta_id, anexo_id, debe, haber,
-              debe_me, haber_me, centro_costo_id, doc_tipo, doc_serie, doc_numero,
-              glosa_linea
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-          `, [
-            extornoAsiento.id, empresaId, l.linea, l.cuenta_id, l.anexo_id,
-            l.haber, l.debe, l.haber_me, l.debe_me, l.centro_costo_id,
-            l.doc_tipo, l.doc_serie, l.doc_numero, `Extorno: ${l.glosa_linea || ''}`
-          ]);
-        }
+        await client.query(`INSERT INTO asiento_detalle (
+            asiento_id, empresa_id, linea, cuenta_id, anexo_id, debe, haber, debe_me, haber_me,
+            centro_costo_id, doc_tipo, doc_serie, doc_numero, fecha_vencimiento, glosa_linea,
+            unidad_operacion, anexo_tipo_doc, anexo_num_doc, anexo_nombre, fecha_emision, correlativo_ple
+          ) SELECT $1, empresa_id, linea, cuenta_id, anexo_id, haber, debe, haber_me, debe_me,
+            centro_costo_id, doc_tipo, doc_serie, doc_numero, fecha_vencimiento,
+            LEFT('Extorno: ' || COALESCE(glosa_linea, ''), 200),
+            unidad_operacion, anexo_tipo_doc, anexo_num_doc, anexo_nombre, fecha_emision, correlativo_ple
+          FROM asiento_detalle WHERE asiento_id = $2 AND empresa_id = $3`, [extornoAsiento.id, asientoId, empresaId]);
 
         // Sellar asiento de extorno a CONTABILIZADO una vez insertado el detalle
         await client.query(`UPDATE asientos SET estado = 'CONTABILIZADO' WHERE id = $1 AND empresa_id = $2`, [extornoAsiento.id, empresaId]);

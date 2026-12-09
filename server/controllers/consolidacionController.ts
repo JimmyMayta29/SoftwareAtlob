@@ -21,12 +21,12 @@ export const consolidacionController = {
   async contabilizar(req: Request, res: Response) {
     try {
       const empresaId = req.empresaId;
-      const { periodoId } = req.body;
+      const { periodoId, huella } = req.body;
       const userId = req.user?.id || 'usr-default';
       if (!empresaId || !periodoId) {
         return errorResponse(res, 'empresaId y periodoId son obligatorios', 400);
       }
-      const resultado = await consolidacionMensualService.contabilizar(empresaId, periodoId, userId);
+      const resultado = await consolidacionMensualService.contabilizar(empresaId, periodoId, userId, huella);
       return successResponse(res, resultado, 'Consolidación mensual contabilizada con éxito');
     } catch (error: any) {
       return errorResponse(res, error.message || 'Error al contabilizar consolidación mensual', 400);

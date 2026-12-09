@@ -37,6 +37,8 @@ test('reenvía respaldos binarios por flujo y respeta el tiempo de restauración
   assert.equal(esperaSolicitudBackend('POST', ruta), 300000);
   assert.deepEqual(entornoServidor({ EMPRESA_DATABASE_PROVISION_URL: 'valor-solo-servidor', DATABASE_URL: 'ignorar' }),
     { EMPRESA_DATABASE_PROVISION_URL: 'valor-solo-servidor' });
+  assert.deepEqual(entornoServidor({ LICENCIA_ARCHIVO: 'erp.lic', LICENCIA_CLAVE_PUBLICA: 'publica.pem', LICENCIA_CLAVE_PRIVADA: 'privada.pem' }),
+    { LICENCIA_ARCHIVO: 'erp.lic', LICENCIA_CLAVE_PUBLICA: 'publica.pem' });
 });
 
 test('amplía la espera solo al confirmar un período de movimientos externos', () => {

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
+import { apiClient } from '../../api/client';
 import { BannerPersistenciaTemporal } from '../common/BannerPersistenciaTemporal';
 
 export type TipoMaestro = 
@@ -42,6 +43,7 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
 }) => {
   const { empresaActiva } = useEmpresaPeriodo();
   const { success, error: toastError } = useToast();
+  const rutaImportacion = `/importacion/empresas/${empresaActiva?.id}`;
 
   const [tipoSeleccionado, setTipoSeleccionado] = useState<TipoMaestro>(tipoInicial);
   const [tabActual, setTabActual] = useState<'IMPORTAR' | 'HISTORIAL'>('IMPORTAR');
@@ -77,13 +79,11 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
     if (!empresaActiva?.id) return;
     setCargandoHistorial(true);
     try {
-      const res = await fetch(`/api/importacion/empresas/${empresaActiva.id}/historial`);
-      const data = await res.json();
-      if (data.success) {
-        setHistorialLotes(data.data || []);
-      }
-    } catch (err) {
-      console.error('Error cargando historial de importaciones:', err);
+      const resultado = await apiClient.get<unknown, { data: any[] }>(`${rutaImportacion}/historial`);
+      setHistorialLotes(resultado.data);
+    } catch (err: any) {
+      setHistorialLotes([]);
+      toastError(err.message || 'No se pudo cargar el historial.');
     } finally {
       setCargandoHistorial(false);
     }
@@ -93,20 +93,17 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
 
   const handleDescargarPlantilla = async () => {
     try {
-      const res = await fetch(`/api/importacion/plantillas/${tipoSeleccionado}`);
-      const data = await res.json();
-      if (data.success && data.data) {
-        const blob = new Blob([data.data.contenidoCsv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = data.data.nombreArchivo;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        success(`Plantilla descargada: ${data.data.nombreArchivo}`);
-      }
+      const archivo = await apiClient.get<unknown, Blob>(`/importacion/plantillas/${tipoSeleccionado}`, { responseType: 'blob' });
+      const nombre = `plantilla_${tipoSeleccionado.toLowerCase()}.csv`;
+      const url = URL.createObjectURL(archivo);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      success(`Plantilla descargada: ${nombre}`);
     } catch (err) {
       toastError('No se pudo descargar la plantilla oficial.');
     }
@@ -133,21 +130,10 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
     setAnalizando(true);
 
     try {
-      const res = await fetch(`/api/importacion/empresas/${empresaActiva.id}/analizar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tipoMaestro: tipoSeleccionado,
-          contenidoTexto: texto
-        })
+      const resultado = await apiClient.post<unknown, { data: any }>(`${rutaImportacion}/analizar`, {
+        tipoMaestro: tipoSeleccionado, contenidoTexto: texto
       });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Error al analizar el archivo');
-      }
-
-      setResultadoAnalisis(data.data);
+      setResultadoAnalisis(resultado.data);
     } catch (err: any) {
       toastError(err.message || 'Error analizando estructura del archivo');
     } finally {
@@ -160,22 +146,10 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
     setConfirmando(true);
 
     try {
-      const res = await fetch(`/api/importacion/empresas/${empresaActiva.id}/confirmar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          loteId: resultadoAnalisis.loteId,
-          modo,
-          duplicados
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Error al confirmar importación');
-      }
-
-      success(`Importación completada: ${data.data.insertados} registros insertados.`);
+      const { data } = await apiClient.post<unknown, { data: { insertados: number; actualizados: number; omitidos: number } }>(
+        `${rutaImportacion}/confirmar`, { loteId: resultadoAnalisis.loteId, modo, duplicados }
+      );
+      success(`${data.insertados} incorporados, ${data.actualizados} actualizados, ${data.omitidos} omitidos.`);
       setResultadoAnalisis(null);
       setArchivoContenido(null);
       setNombreArchivo('');
@@ -193,13 +167,7 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
     if (!confirm('¿Está seguro de revertir este lote de importación? Se eliminarán los registros asociados creados por este lote.')) return;
 
     try {
-      const res = await fetch(`/api/importacion/empresas/${empresaActiva.id}/deshacer/${loteId}`, {
-        method: 'POST'
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Error al deshacer lote');
-      }
+      await apiClient.post(`${rutaImportacion}/deshacer/${loteId}`);
       success('Lote revertido exitosamente.');
       cargarHistorial();
       if (onImportExitoso) onImportExitoso();
@@ -554,7 +522,7 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
                             </span>
                           </td>
                           <td className="p-3 text-right">
-                            {lote.activo && (
+                            {lote.activo && lote.totalRegistros > 0 && (
                               <button
                                 type="button"
                                 onClick={() => handleDeshacerLote(lote.loteId)}

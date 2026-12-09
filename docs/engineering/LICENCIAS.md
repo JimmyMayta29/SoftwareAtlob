@@ -1,6 +1,17 @@
 # Modelo de licencias y evolución comercial
 
-## 1. Alcance actual: licencia local de evaluación
+## Licencias firmadas disponibles
+
+El emisor de ATLOB genera licencias Ed25519 de 14 días para demo, un mes calendario o un año calendario. La licencia fija la instalación, la modalidad, el máximo de usuarios activos y el intervalo de vigencia. `LOCAL` corresponde al servidor propio del portable. `CENTRAL` corresponde al servidor que comparte la información con el navegador y el cliente de escritorio conectado. Los dos clientes consumen los mismos cupos del estudio central.
+
+1. Inicializar el estudio por un canal privado y consultar su `id` en `/api/licencia/resumen` o en la tabla de control `licencia`.
+2. En el equipo del emisor, generar el archivo con `node --import tsx scripts/emitir-licencia.ts UUID MENSUAL CENTRAL 3 privada.pem nueva.lic`. Se acepta `ANUAL` o `DEMO`, `LOCAL` o `CENTRAL` y una fecha ISO UTC de inicio opcional. Excepto al generar licencias, mantener la clave privada fuera del repositorio y de los servidores de clientes.
+3. Configurar `LICENCIA_ARCHIVO` y `LICENCIA_CLAVE_PUBLICA` con las rutas de `nueva.lic` y del PEM público. En escritorio, establecerlas en el entorno del proceso que lanza el portable. En servidor, establecerlas en el entorno del servicio. El resumen del ERP muestra el plan y la fecha de vencimiento.
+4. Para renovar, reemplazar el archivo por una licencia válida para el mismo UUID. El servidor relee el archivo, por lo que los clientes conservan los datos y sus sesiones. Una instalación vencida conserva las consultas, la descarga de archivos existentes y la generación de respaldos por un administrador. Si una renovación reduce el cupo, el administrador puede desactivar cuentas antes de reanudar las operaciones de escritura.
+
+La emisión y renovación del piloto son manuales. El mismo mecanismo sirve para suscripciones mensuales y anuales cuando se integre un proveedor de cobro. La licencia local controla integridad dentro de una instalación administrada, con la clave pública distribuida por el emisor. Un administrador del sistema operativo controla el binario y su configuración.
+
+## Licencia de evaluación predeterminada
 
 Durante el primer arranque, `setupService.inicializarEstudio()` registra en la misma transacción una fila única en la tabla de control `licencia`:
 

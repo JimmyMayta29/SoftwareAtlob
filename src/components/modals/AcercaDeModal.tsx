@@ -101,7 +101,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
                 Licencia de esta instalación
               </span>
               <span className="px-2 py-0.5 rounded bg-white border border-indigo-200 font-bold text-indigo-700">
-                {licencia ? (licencia.tipo === 'COMERCIAL' ? 'COMERCIAL' : 'EVALUACIÓN') : 'EVALUACIÓN'}
+                {licencia?.plan ?? (licencia?.tipo === 'COMERCIAL' ? 'COMERCIAL' : 'EVALUACIÓN')}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1 text-slate-700">
@@ -113,6 +113,12 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
                 <span className="text-slate-500">Máximo permitido:</span>{' '}
                 <strong id="acerca-de-usuarios-max">{licencia ? `${licencia.maxUsuarios} usuarios` : '3 usuarios'}</strong>
               </div>
+              {licencia?.vigenteHasta && (
+                <div className="col-span-2">
+                  <span className="text-slate-500">Vigente hasta </span>
+                  <strong>{new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(licencia.vigenteHasta))}</strong>
+                </div>
+              )}
             </div>
           </div>
 

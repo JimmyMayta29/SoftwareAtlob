@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { importacionService, TipoMaestroImportacion, LOTES_HISTORIAL_MEMORIA } from '../services/importacionService';
+import { importacionService, TipoMaestroImportacion } from '../services/importacionService';
 import { successResponse, errorResponse } from '../utils/response';
 
 export const importacionController = {
@@ -24,6 +24,9 @@ export const importacionController = {
       if (!tipoMaestro) {
         return errorResponse(res, 'Debe especificar el tipo de maestro a importar.');
       }
+      if (process.env.ATLOB_PILOTO_WEB === '1' && String(tipoMaestro).toUpperCase() !== 'TRABAJADORES') {
+        return errorResponse(res, 'En la demo está disponible la importación CSV de trabajadores.', 503);
+      }
 
       let texto = contenidoTexto;
       if (!texto && contenidoBase64) {
@@ -45,7 +48,7 @@ export const importacionController = {
     try {
       const { empresaId } = req.params;
       const { loteId, modo, duplicados } = req.body;
-      const userId = (req as any).user?.id || 'usr-admin-01';
+      const userId = req.user!.id;
 
       if (!loteId) {
         return errorResponse(res, 'Se requiere el identificador de lote para confirmar.');
@@ -79,10 +82,10 @@ export const importacionController = {
     }
   },
 
-  listarHistorial(req: Request, res: Response) {
+  async listarHistorial(req: Request, res: Response) {
     try {
       const { empresaId } = req.params;
-      const lotes = LOTES_HISTORIAL_MEMORIA.filter(l => l.empresaId === empresaId);
+      const lotes = await importacionService.listarHistorial(empresaId);
       return successResponse(res, lotes);
     } catch (err: any) {
       return errorResponse(res, err.message || 'Error al listar historial de lotes');

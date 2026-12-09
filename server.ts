@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import path from 'path';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
+import { isIP } from 'node:net';
 import { apiRoutes } from './server/routes';
 import { runMigrations } from './server/db/migrate';
+import { actualizarEsquemasInstalacion } from './server/db/actualizarEsquemas';
 import { env } from './server/config/env';
 import { db, initializeDatabase, closeDatabase, protegerServidorDuranteMigraciones } from './server/config/database';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +15,7 @@ import { sanitizarMensaje } from './server/utils/seguridadDatos';
 import { backupEmpresaService } from './server/services/backupEmpresaService';
 import { recuperarTrasladosEmpresas } from './server/services/trasladoEmpresaService';
 import { ejecutarRespaldosProgramados } from './server/services/respaldoProgramadoService';
+import { licenciaService } from './server/services/licenciaService';
 
 const escritorio = process.env.ATLOB_DESKTOP === '1';
 
@@ -39,13 +42,21 @@ async function verificarBaseEscritorio() {
   `);
   if (!rol?.seguro) throw Object.assign(new Error('Use un rol de aplicación con privilegios restringidos.'), { code: 'PG_ROLE_UNSAFE' });
   const base = rol.base.toLowerCase();
-  return base !== 'atlob_test' && process.env.ATLOB_DESKTOP_MIGRATE !== '1';
+  return base !== 'atlob_test' || process.env.ATLOB_DESKTOP_MIGRATE === '1';
 }
 
 async function startServer() {
+  const pilotoWeb = process.env.ATLOB_PILOTO_WEB === '1';
+  if (pilotoWeb && (escritorio || env.NODE_ENV !== 'production' || process.env.ALLOW_WEB_UI !== '1' ||
+      process.env.ATLOB_BLOQUEAR_MEMORIA !== '1' || !process.env.EMPRESA_STORAGE_ROOT ||
+      !process.env.LICENCIA_ARCHIVO || !process.env.LICENCIA_CLAVE_PUBLICA)) {
+    throw new Error('PILOTO_WEB_CONFIGURACION_INCOMPLETA');
+  }
+  if (escritorio && process.env.ATLOB_DESKTOP_MIGRATE === '1') await actualizarEsquemasInstalacion();
   await initializeDatabase();
   await protegerServidorDuranteMigraciones();
   await runMigrations({ verifyOnly: escritorio && await verificarBaseEscritorio() });
+  if (pilotoWeb && !await licenciaService.obtenerLicencia()) throw new Error('PILOTO_WEB_LICENCIA_REQUERIDA');
   const trasladosPendientes = await recuperarTrasladosEmpresas();
   await backupEmpresaService.recuperarRestauracionesPendientes(trasladosPendientes);
   if (db.isPostgresConnected() && env.NODE_ENV !== 'test') {
@@ -57,6 +68,26 @@ async function startServer() {
   const app = express();
   let origenLocal = '';
 
+  if (pilotoWeb) {
+    app.disable('x-powered-by');
+    app.use((_req, res, next) => {
+      res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "frame-ancestors 'none'" });
+      next();
+    });
+    app.use('/api', (req, res, next) => {
+      res.set('Cache-Control', 'no-store');
+      const ipCliente = req.headers['cf-connecting-ip'];
+      delete req.headers['x-forwarded-for'];
+      if (typeof ipCliente === 'string' && isIP(ipCliente)) req.headers['x-forwarded-for'] = ipCliente;
+      next();
+    });
+    app.use('/api/setup', (req, res, next) => {
+      if (req.method === 'GET' && req.path === '/status') return next();
+      return res.sendStatus(403);
+    });
+  }
+
   if (escritorio) {
     app.use((req, res, next) => {
       const host = `http://${req.headers.host ?? ''}`;
@@ -67,7 +98,7 @@ async function startServer() {
       }
       next();
     });
-  } else {
+  } else if (!pilotoWeb) {
     if (process.env.LAN_ONLY === '1') {
       app.use((req, res, next) => {
         if (!esIpPrivadaOLocal(req.socket.remoteAddress)) {
@@ -114,10 +145,10 @@ async function startServer() {
     });
   }
 
-  const httpsEnabled = process.env.HTTPS_ENABLED === '1' || process.env.HTTPS_ENABLED === 'true';
+  const httpsEnabled = !pilotoWeb && (process.env.HTTPS_ENABLED === '1' || process.env.HTTPS_ENABLED === 'true');
   const port = escritorio ? 0 : env.PORT || 3000;
   const host = escritorio ? '127.0.0.1' : process.env.HOST || '0.0.0.0';
-  const httpHost = escritorio || httpsEnabled ? (process.env.HTTP_HOST || '127.0.0.1') : host;
+  const httpHost = pilotoWeb ? '127.0.0.1' : escritorio || httpsEnabled ? (process.env.HTTP_HOST || '127.0.0.1') : host;
   const server = createServer(app);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);

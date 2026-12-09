@@ -39,7 +39,7 @@ export async function configuracionBasesEmpresas(control: Pool | PoolClient, con
 }
 
 export async function abrirBasesEmpresas(control: Pool | PoolClient, configuracion: string | undefined,
-  preparacion?: { id: string; variable: string; recuperar?: boolean }) {
+  preparacion?: { id: string; variable: string; recuperar?: boolean }, permitirPendientes = false) {
   const pools = new Map<string, Pool>();
   try {
     const entradas = await configuracionBasesEmpresas(control, configuracion);
@@ -108,6 +108,7 @@ export async function abrirBasesEmpresas(control: Pool | PoolClient, configuraci
       const aplicadas = new Set(esquema.migraciones
         ? (await pool.query<{ nombre: string }>('SELECT nombre FROM schema_migrations')).rows.map(r => r.nombre) : []);
       if (MIGRATION_FILES.every(nombre => aplicadas.has(nombre))) continue;
+      if (permitirPendientes && esquema.migraciones) continue;
       if (!preparando) throw new Error('MIGRACIONES_PENDIENTES');
       if (!esquema.migraciones && (await pool.query(`SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
         WHERE n.nspname='public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f') LIMIT 1`)).rowCount) throw new Error('BASE_DESTINO_NO_VACIA');
@@ -123,6 +124,7 @@ export async function abrirBasesEmpresas(control: Pool | PoolClient, configuraci
   } catch (error) {
     await Promise.allSettled([...pools.values()].map(pool => pool.end()));
     const diagnostico = error instanceof Error && /^[A-Z_]+$/.test(error.message) ? error.message : 'NO_DISPONIBLE';
-    throw new Error(`BASES_EMPRESA_CONFIGURACION_FALLIDA: ${diagnostico}`);
+    const fallo = new Error(`BASES_EMPRESA_CONFIGURACION_FALLIDA: ${diagnostico}`);
+    throw diagnostico === 'MIGRACIONES_PENDIENTES' ? Object.assign(fallo, { code: 'MIGRATIONS_PENDING' }) : fallo;
   }
 }

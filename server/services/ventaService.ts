@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Money } from '../utils/decimal';
 import { contabilizacionService } from './contabilizacionService';
 import { asientoService } from './asientoService';
+import { anularComprobantePersistido } from './anulacionComprobanteService';
 import { periodoService } from './periodoService';
 import { anexoService } from './anexoService';
 import { subdiarioService } from './subdiarioService';
@@ -679,6 +680,10 @@ export const ventaService = {
   },
 
   async anular(empresaId: string, id: string, motivo: string, userId: string): Promise<VentaModel> {
+    if (db.isPostgresConnected()) {
+      return anularComprobantePersistido('venta', empresaId, id, motivo, userId,
+        client => this.obtenerPorId(empresaId, id, client));
+    }
     const venta = await this.obtenerPorId(empresaId, id);
     if (!venta) throw new Error('COMPROBANTE_NO_ENCONTRADO: El comprobante no existe.');
     if (venta.estado === 'ANULADO') throw new Error('COMPROBANTE_YA_ANULADO: El comprobante ya está anulado.');
@@ -687,7 +692,7 @@ export const ventaService = {
     if (periodo && periodo.estado === 'CERRADO') throw new Error('PERIODO_CERRADO: No se pueden anular comprobantes en un período contable cerrado.');
 
     if (venta.asientoId) {
-      await asientoService.anular(venta.asientoId, empresaId, motivo, userId);
+      await asientoService.anularAsiento(empresaId, venta.asientoId, motivo, userId);
     }
 
     const ventaAnulada: VentaModel = {
@@ -697,26 +702,12 @@ export const ventaService = {
       updatedAt: new Date().toISOString()
     };
 
-    if (db.isPostgresConnected()) {
-      await db.query(`
-        UPDATE comprobantes_venta
-        SET estado = 'ANULADO', version = version + 1, updated_at = NOW(), updated_by = $1
-        WHERE id = $2 AND empresa_id = $3
-      `, [userId, id, empresaId]);
-
-      await db.query(`
-        UPDATE cuentas_por_cobrar
-        SET estado = 'CANCELADO', saldo = 0, updated_at = NOW()
-        WHERE comprobante_id = $1 AND empresa_id = $2
-      `, [id, empresaId]);
-    } else {
-      const idx = VENTAS_MEMORIA.findIndex(v => v.id === id && v.empresaId === empresaId);
-      if (idx !== -1) VENTAS_MEMORIA[idx] = ventaAnulada;
-      const cxcIdx = CXC_MEMORIA.findIndex(c => c.comprobanteId === id && c.empresaId === empresaId);
-      if (cxcIdx !== -1) {
-        CXC_MEMORIA[cxcIdx].estado = 'CANCELADO';
-        CXC_MEMORIA[cxcIdx].saldo = 0;
-      }
+    const idx = VENTAS_MEMORIA.findIndex(v => v.id === id && v.empresaId === empresaId);
+    if (idx !== -1) VENTAS_MEMORIA[idx] = ventaAnulada;
+    const cxcIdx = CXC_MEMORIA.findIndex(c => c.comprobanteId === id && c.empresaId === empresaId);
+    if (cxcIdx !== -1) {
+      CXC_MEMORIA[cxcIdx].estado = 'CANCELADO';
+      CXC_MEMORIA[cxcIdx].saldo = 0;
     }
 
     await auditoriaRepository.registrar({
@@ -766,9 +757,9 @@ export const ventaService = {
     }, userId);
   },
 
-  async obtenerPorId(empresaId: string, id: string): Promise<VentaModel | null> {
+  async obtenerPorId(empresaId: string, id: string, conexion?: PoolClient): Promise<VentaModel | null> {
     if (db.isPostgresConnected()) {
-      const res = await db.query(`
+      const sql = `
         SELECT v.*,
                v.empresa_id as "empresaId",
                v.periodo_id as "periodoId",
@@ -799,7 +790,10 @@ export const ventaService = {
         JOIN anexos a ON a.id = v.cliente_id
         LEFT JOIN asientos ast ON ast.id = v.asiento_id
         WHERE v.id = $1 AND v.empresa_id = $2
-      `, [id, empresaId]);
+        ${conexion ? 'FOR UPDATE OF v' : ''}
+      `;
+      const params = [id, empresaId];
+      const res = await (conexion ? conexion.query<VentaModel>(sql, params) : db.query<VentaModel>(sql, params));
       return res.rows[0] || null;
     }
     return VENTAS_MEMORIA.find(v => v.id === id && v.empresaId === empresaId) || null;

@@ -517,6 +517,12 @@ async function ejecutar() {
 
       console.log('✅ Generación de libros PLE oficiales verificada.\n');
 
+      const { probarAnulacionComprobantes } = await import('./test_pg_anulacion_comprobantes');
+      await probarAnulacionComprobantes(empresaId, usuarioEfectivoId, periodo, [
+        { tipo: 'compra', id: compraId, asientoId: as2Id, saldo: 11800 },
+        { tipo: 'venta', id: ventaId, asientoId: as3Id, saldo: 23600 }
+      ]);
+
       const mayorPreReinicio = await librosEEFFService.generarLibroMayor(empresaId, periodo);
       mayorTotalSumasDebe = mayorPreReinicio.totalSumasDebe;
     });

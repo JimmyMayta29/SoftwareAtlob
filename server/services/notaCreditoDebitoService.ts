@@ -236,7 +236,7 @@ export const notaCreditoDebitoService = {
 
     // 1. Extorno contable
     if (nota.asientoId) {
-      await asientoService.anular(nota.asientoId, empresaId, motivo, userId);
+      await asientoService.anularAsiento(empresaId, nota.asientoId, motivo, userId);
     }
 
     // 2. Restituir el saldo en el documento original (para NC se suma de vuelta; para ND se resta)

@@ -37,4 +37,5 @@ export const MIGRATION_FILES = [
   'schema_auditoria_ingresos.sql',
   'schema_almacenamiento_empresas.sql',
   'schema_respaldo_programado.sql',
+  'schema_importacion_trabajadores.sql',
 ] as const;
