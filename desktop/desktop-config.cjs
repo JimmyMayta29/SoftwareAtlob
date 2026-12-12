@@ -13,7 +13,7 @@ const hostsLocales = new Map([
 function entornoServidor(origen) {
   const permitidas = new Set(['systemroot','windir','systemdrive','path','temp','tmp','programfiles','programfiles(x86)','localappdata','userprofile','chrome_path','edge_path','browser_path']);
   return Object.fromEntries(Object.entries(origen).filter(([clave]) => permitidas.has(clave.toLowerCase()) ||
-    ['EMPRESA_DATABASE_CONFIG', 'EMPRESA_DATABASE_PROVISION_URL', 'LICENCIA_ARCHIVO', 'LICENCIA_CLAVE_PUBLICA'].includes(clave) ||
+    ['EMPRESA_DATABASE_CONFIG', 'EMPRESA_DATABASE_PROVISION_URL', 'LICENCIA_ARCHIVO', 'LICENCIA_CLAVE_PUBLICA', 'APISPERU_TOKEN', 'TIPO_CAMBIO_API_TOKEN'].includes(clave) ||
     /^EMPRESA_DATABASE_URL_[A-Z0-9_]+$/.test(clave)));
 }
 

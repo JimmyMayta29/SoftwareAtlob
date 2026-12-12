@@ -197,10 +197,15 @@ export const operacionesApi = {
     return res.data;
   },
 
-  async consultarRuc(empresaId: string, ruc: string, tipoEntidad: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS' = 'PROVEEDOR', forzar = false) {
-    const res: any = await apiClient.get(`/empresas/${empresaId}/sunat/consulta-ruc/${ruc}`, {
-      params: { tipoEntidad, forzar }
-    });
+  async consultarRuc(empresaId: string, ruc: string, tipoEntidad: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS' = 'PROVEEDOR', forzar = false, guardarAnexo = true) {
+    const url = `/empresas/${empresaId}/sunat/consulta-ruc/${encodeURIComponent(ruc)}`;
+    const config = { params: { tipoEntidad, forzar } };
+    const res: any = guardarAnexo ? await apiClient.post(url, {}, config) : await apiClient.get(url, config);
+    return res.data;
+  },
+
+  async consultarRucNuevaEmpresa(ruc: string) {
+    const res: any = await apiClient.get(`/empresas/consulta-ruc/${encodeURIComponent(ruc)}`);
     return res.data;
   },
 

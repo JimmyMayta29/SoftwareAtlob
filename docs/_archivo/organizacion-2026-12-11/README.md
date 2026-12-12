@@ -7,3 +7,5 @@ La instalación utiliza npm y package-lock.json. bun.lock queda conservado como 
 Se conservaron código, migraciones, scripts, node_modules, build, dist, release, almacenamiento, certificados, respaldos, catálogo PCGE y configuraciones locales. La eliminación local previa de Iniciar-Escritorio.bat no forma parte de este trabajo.
 
 Línea base: tipos y compilación aprobados; 60/60 suites y 5.300 aserciones aprobadas. El primer intento de regresión fue bloqueado al acceder a la caché Go del usuario; la ejecución autorizada fuera del aislamiento completó las 60 suites. La compilación se generó en build/verificacion-consultas/base para conservar dist durante la revisión.
+
+Los cuatro originales archivados tienen desactivada la conversión automática de finales de línea en .gitattributes, para conservar sus bytes también en nuevas descargas del repositorio.

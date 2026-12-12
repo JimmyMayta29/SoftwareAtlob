@@ -163,3 +163,8 @@ test('normaliza URL HTTPS LAN privada, rechaza HTTP o IP pública y valida certi
     await rm(directorio, { recursive: true, force: true });
   }
 });
+
+test('entrega las credenciales de consulta solo al servidor local', () => {
+  assert.deepEqual(entornoServidor({ APISPERU_TOKEN: 'ruc-prueba', TIPO_CAMBIO_API_TOKEN: 'tc-prueba', VITE_APISPERU_TOKEN: 'no-transmitir', OTRO_TOKEN: 'no-transmitir' }),
+    { APISPERU_TOKEN: 'ruc-prueba', TIPO_CAMBIO_API_TOKEN: 'tc-prueba' });
+});

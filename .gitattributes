@@ -1,3 +1,7 @@
 server/tests/real/postgres_test_init.sh text eol=lf
 *.sql text eol=lf
-
+# Conservar los bytes originales de los materiales archivados.
+docs/_archivo/organizacion-2026-12-11/bun.lock -text
+docs/_archivo/organizacion-2026-12-11/metadatos-generacion.json -text
+docs/_archivo/organizacion-2026-12-11/plan-generacion.md -text
+docs/_archivo/organizacion-2026-12-11/plan-generacion.metadata.json -text

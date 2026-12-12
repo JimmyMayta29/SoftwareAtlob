@@ -1,3 +1,6 @@
+import { consultarContribuyente } from '../services/consultaContribuyente';
+import { successResponse, errorResponse } from '../utils/response';
+import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { Router } from 'express';
 import { empresaController, crearEmpresaSchema, credencialesSunatSchema } from '../controllers/empresaController';
 import { requireAuth, requireEmpresaMembership, requireRol } from '../middlewares/auth';
@@ -7,6 +10,10 @@ const router = Router();
 
 router.use(requireAuth);
 
+router.get('/consulta-ruc/:ruc', requireRol(['ADMINISTRADOR']), async (req, res) => {
+  try { return successResponse(res, { ...await consultarContribuyente(req.params.ruc), origen: 'API_SUNAT' }); }
+  catch (error) { return errorResponse(res, sanitizarMensaje(error), 400); }
+});
 router.get('/', empresaController.listar);
 router.get('/:id', requireEmpresaMembership(), empresaController.obtener);
 router.get('/:id/verificar-acceso', requireEmpresaMembership(), (req, res) => {

@@ -9,6 +9,7 @@ import { liquidacionIGVService } from '../services/liquidacionIGVService';
 import { contabilizacionService } from '../services/contabilizacionService';
 import { anexoService } from '../services/anexoService';
 import { SunatConsultaRucService } from '../services/sunatConsultaRucService';
+import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { successResponse, errorResponse } from '../utils/response';
 
 // Esquemas de validación Zod
@@ -187,8 +188,8 @@ export const anexoSchema = z.object({
   razonSocial: z.string().min(2),
   direccion: z.string().optional(),
   tipoEntidad: z.enum(['CLIENTE', 'PROVEEDOR', 'EMPLEADO', 'AMBOS']).default('PROVEEDOR'),
-  condicionSunat: z.enum(['HABIDO', 'NO_HABIDO']).optional().default('HABIDO'),
-  estadoSunat: z.enum(['ACTIVO', 'SUSPENDIDO', 'BAJA']).optional().default('ACTIVO')
+  condicionSunat: z.enum(['HABIDO', 'NO_HABIDO', 'DESCONOCIDO']).optional().default('HABIDO'),
+  estadoSunat: z.enum(['ACTIVO', 'SUSPENDIDO', 'BAJA', 'DESCONOCIDO']).optional().default('ACTIVO')
 });
 
 export const importarLoteSchema = z.object({
@@ -621,10 +622,10 @@ export const operacionesController = {
   async crearAnexo(req: Request, res: Response) {
     try {
       const empresaId = req.params.id || req.empresaId!;
-      const nuevo = await anexoService.crear(empresaId, req.body);
-      return successResponse(res, nuevo, 'Anexo registrado exitosamente', 201);
+      const nuevo = await anexoService.actualizarOInsertar(empresaId, req.body);
+      return successResponse(res, nuevo, 'Anexo guardado', 201);
     } catch (err: any) {
-      return errorResponse(res, err.message);
+      return errorResponse(res, sanitizarMensaje(err));
     }
   },
 
@@ -683,12 +684,13 @@ export const operacionesController = {
         empresaId,
         ruc,
         tipoEntidad,
-        forzarActualizacion
+        forzarActualizacion,
+        req.method === 'POST'
       );
 
-      return successResponse(res, resultado, 'RUC consultado y sincronizado con éxito');
+      return successResponse(res, resultado, req.method === 'POST' ? 'RUC consultado y anexo guardado' : 'RUC consultado');
     } catch (err: any) {
-      return errorResponse(res, err.message, 400);
+      return errorResponse(res, sanitizarMensaje(err), 400);
     }
   }
 };

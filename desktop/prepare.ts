@@ -1,3 +1,4 @@
+import { parse as leerVariablesEntorno } from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import { cp, copyFile, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { isBuiltin } from 'node:module';
@@ -86,7 +87,15 @@ node(['--check', join(generated, 'server.mjs')]);
 
 if (arg === '--dev') {
   const { ELECTRON_RUN_AS_NODE: _runAsNode, ...devEnv } = process.env;
-  node([join(root, 'node_modules/electron/cli.js'), root], devEnv);
+  const contenidoLocal = await readFile(join(root, '.env'), 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  const variablesLocales = leerVariablesEntorno(contenidoLocal);
+  const consultas = Object.fromEntries(['APISPERU_TOKEN', 'TIPO_CAMBIO_API_TOKEN']
+    .map(nombre => [nombre, process.env[nombre] || variablesLocales[nombre]])
+    .filter((entrada): entrada is [string, string] => !!entrada[1]));
+  node([join(root, 'node_modules/electron/cli.js'), root], { ...devEnv, ...consultas });
 } else {
   await limpiarGenerado(appDir);
   await mkdir(join(appDir, 'desktop', 'build'), { recursive: true });

@@ -102,6 +102,7 @@ router.get('/empresas/:id/liquidacion-igv', requireEmpresaMembership(), operacio
 // CONSULTA RUC EN TIEMPO REAL SUNAT (HÍBRIDO POSTGRESQL + SUNAT)
 // --------------------------------------------------------------------------
 router.get('/empresas/:id/sunat/consulta-ruc/:ruc', requireEmpresaMembership(), operacionesController.consultarRucSunat);
+router.post('/empresas/:id/sunat/consulta-ruc/:ruc', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR', 'ASISTENTE_CONTABLE']), operacionesController.consultarRucSunat);
 
 // --------------------------------------------------------------------------
 // CIERRES Y PERIODOS (FASE C - ENDPOINTS OPERATIVOS)

@@ -70,10 +70,17 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
   const [docNumero, setDocNumero] = useState('');
   const [razonSocial, setRazonSocial] = useState('');
   const [direccion, setDireccion] = useState('');
-  const [estadoSunat, setEstadoSunat] = useState<string>('ACTIVO');
-  const [condicionSunat, setCondicionSunat] = useState<string>('HABIDO');
+  const [estadoSunat, setEstadoSunat] = useState<string>('DESCONOCIDO');
+  const [condicionSunat, setCondicionSunat] = useState<string>('DESCONOCIDO');
   const [resultadoRuc, setResultadoRuc] = useState<any | null>(null);
   const [errorRuc, setErrorRuc] = useState<string | null>(null);
+
+  const secuenciaConsulta = useRef(0);
+  const edicionesConsulta = useRef({ razonSocial: 0, direccion: 0 });
+  const consultaActual = useRef({ empresaId, abierto, docNumero, razonSocial, direccion });
+  consultaActual.current = { empresaId, abierto, docNumero, razonSocial, direccion };
+  useEffect(() => { return () => { secuenciaConsulta.current++; }; }, [empresaId, abierto]);
+  useEffect(() => { setSeleccionadaCache(null); setResultadoRuc(null); setDocNumero(''); setRazonSocial(''); setDireccion(''); }, [empresaId]);
 
   const inputBusquedaRef = useRef<HTMLInputElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
@@ -170,6 +177,9 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
     setVistaModal('NUEVO_RUC');
     setErrorRuc(null);
     setResultadoRuc(null);
+    if ((rucInicial || soloDigitosBusqueda) !== docNumero) {
+      secuenciaConsulta.current++; setRazonSocial(''); setDireccion(''); setEstadoSunat('DESCONOCIDO'); setCondicionSunat('DESCONOCIDO');
+    }
     if (rucInicial) {
       setDocTipo('6');
       setDocNumero(rucInicial);
@@ -188,6 +198,9 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
       setErrorRuc('El RUC debe tener exactamente 11 dígitos.');
       return;
     }
+    const numeroConsulta = ++secuenciaConsulta.current;
+    const edicionAlIniciar = { ...edicionesConsulta.current };
+    const sigueVigente = () => secuenciaConsulta.current === numeroConsulta && consultaActual.current.empresaId === empresaId && consultaActual.current.abierto && consultaActual.current.docNumero === ruc;
     setErrorRuc(null);
     try {
       const res = await consultarRucMutation.mutateAsync({
@@ -195,13 +208,14 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
         tipoEntidad,
         forzar,
       });
+      if (!sigueVigente()) return;
       setResultadoRuc(res);
       setDocTipo('6');
       setDocNumero(res.ruc || ruc);
-      setRazonSocial(res.razonSocial || '');
-      setDireccion(res.direccion || '');
-      setEstadoSunat(res.estado || 'ACTIVO');
-      setCondicionSunat(res.condicion || 'HABIDO');
+      if (edicionesConsulta.current.razonSocial === edicionAlIniciar.razonSocial) setRazonSocial(res.razonSocial || '');
+      if (edicionesConsulta.current.direccion === edicionAlIniciar.direccion) setDireccion(res.direccion || '');
+      setEstadoSunat(res.estado || 'DESCONOCIDO');
+      setCondicionSunat(res.condicion || 'DESCONOCIDO');
 
       if (res.condicion === 'NO_HABIDO') {
         error(
@@ -215,7 +229,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
         );
       } else {
         success(
-          `${res.razonSocial} (${res.origen === 'CACHE_LOCAL' ? 'Caché local' : 'SUNAT'})`,
+          `${res.razonSocial} (${res.origen === 'CACHE_LOCAL' ? 'Directorio local, sin verificación actual' : 'Consulta externa'})`,
           'RUC Consultado'
         );
       }
@@ -238,6 +252,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
         }
       }
     } catch (err: any) {
+      if (!sigueVigente()) return;
       const msg = err?.response?.data?.message || err?.message || 'No se pudo consultar el RUC.';
       setErrorRuc(msg);
       error(msg, 'Error Consulta RUC');
@@ -253,32 +268,21 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
       return;
     }
 
-    // Si ya tenemos anexoId desde la consulta RUC y coincide el documento, seleccionarlo directamente
-    if (resultadoRuc?.anexoId && resultadoRuc.ruc === numLimpio) {
-      seleccionarEntidad({
-        id: resultadoRuc.anexoId,
-        tipoDocumento: '6',
-        numeroDocumento: resultadoRuc.ruc,
-        razonSocial: razonLimpia,
-        direccion: direccion.trim() || resultadoRuc.direccion,
-        tipoEntidad,
-        estadoSunat: resultadoRuc.estado || estadoSunat,
-        condicionSunat: resultadoRuc.condicion || condicionSunat,
-      });
-      return;
-    }
-
+    const numeroGuardado = ++secuenciaConsulta.current;
+    const edicionGuardada = { ...edicionesConsulta.current };
+    const guardadoVigente = () => secuenciaConsulta.current === numeroGuardado && consultaActual.current.empresaId === empresaId && consultaActual.current.abierto && consultaActual.current.docNumero === numLimpio && edicionesConsulta.current.razonSocial === edicionGuardada.razonSocial && edicionesConsulta.current.direccion === edicionGuardada.direccion;
     setErrorRuc(null);
     try {
       const creado = await crearAnexoMutation.mutateAsync({
         tipoDocumento: docTipo,
         numeroDocumento: numLimpio,
         razonSocial: razonLimpia,
-        direccion: direccion.trim() || undefined,
+        direccion: direccion.trim(),
         tipoEntidad,
         estadoSunat,
         condicionSunat,
       });
+      if (!guardadoVigente()) return;
       const entidadCreada: EntidadAnexo = {
         id: creado.id,
         tipoDocumento: docTipo,
@@ -293,6 +297,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
       success(`${etiquetaRol} registrado y seleccionado.`, 'Catálogo de Anexos');
       seleccionarEntidad(entidadCreada);
     } catch (err: any) {
+      if (!guardadoVigente()) return;
       const msg = err?.response?.data?.message || err?.message || 'Error al guardar el anexo.';
       setErrorRuc(msg);
       error(msg, 'Fallo al Guardar');
@@ -514,7 +519,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded bg-emerald-500/[0.09] text-emerald-800 text-[10.5px] font-medium">
-                              {item.condicionSunat || 'HABIDO'}
+                              {item.condicionSunat || 'DESCONOCIDO'}
                             </span>
                           )}
                         </div>
@@ -559,7 +564,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Tipo Doc.</label>
                 <select
                   value={docTipo}
-                  onChange={(e) => setDocTipo(e.target.value as any)}
+                  onChange={(e) => { secuenciaConsulta.current++; setDocTipo(e.target.value as any); setDocNumero(''); setRazonSocial(''); setDireccion(''); setResultadoRuc(null); setEstadoSunat('DESCONOCIDO'); setCondicionSunat('DESCONOCIDO'); }}
                   className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
                 >
                   <option value="6">6 - RUC</option>
@@ -579,6 +584,10 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                   value={docNumero}
                   onChange={(e) => {
                     const val = docTipo === '6' ? e.target.value.replace(/\D/g, '') : e.target.value;
+                    secuenciaConsulta.current++;
+                    setResultadoRuc(null);
+                    setRazonSocial(''); setDireccion('');
+                    setEstadoSunat('DESCONOCIDO'); setCondicionSunat('DESCONOCIDO');
                     setDocNumero(val);
                     if (errorRuc) setErrorRuc(null);
                   }}
@@ -636,7 +645,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                   </span>
                 </div>
                 <span className="text-[11px] opacity-80">
-                  {resultadoRuc.origen === 'CACHE_LOCAL' ? 'Caché PostgreSQL' : 'Consulta SUNAT'}
+                  {resultadoRuc.origen === 'CACHE_LOCAL' ? 'Directorio local, sin verificación actual' : 'Consulta externa de RUC'}
                 </span>
               </div>
             )}
@@ -648,7 +657,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
               <input
                 type="text"
                 value={razonSocial}
-                onChange={(e) => setRazonSocial(e.target.value)}
+                onChange={(e) => { edicionesConsulta.current.razonSocial++; setRazonSocial(e.target.value); }}
                 placeholder="Ej. COMERCIALIZADORA ANDINA S.A.C."
                 className="w-full h-9 px-3 text-[12.5px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
                 required
@@ -663,7 +672,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                 <input
                   type="text"
                   value={direccion}
-                  onChange={(e) => setDireccion(e.target.value)}
+                  onChange={(e) => { edicionesConsulta.current.direccion++; setDireccion(e.target.value); }}
                   placeholder="Dirección fiscal..."
                   className="w-full h-9 px-3 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
                 />
@@ -677,6 +686,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                   onChange={(e) => setCondicionSunat(e.target.value)}
                   className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
                 >
+                  <option value="DESCONOCIDO">SIN VERIFICAR</option>
                   <option value="HABIDO">HABIDO</option>
                   <option value="NO_HABIDO">NO HABIDO</option>
                 </select>

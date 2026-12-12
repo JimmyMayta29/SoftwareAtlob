@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tipoCambioApi, TipoCambioDTO } from '../../api/tipoCambioApi';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
@@ -12,13 +12,13 @@ export const TipoCambioView: React.FC = () => {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
 
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
   const [fecha, setFecha] = useState(hoy);
-  const [compra, setCompra] = useState(3.75);
-  const [venta, setVenta] = useState(3.76);
-  const [fuente, setFuente] = useState<'SBS' | 'SUNAT' | 'MANUAL'>('SBS');
+  const [compra, setCompra] = useState(0);
+  const [venta, setVenta] = useState(0);
+  const [fuente, setFuente] = useState<'SBS' | 'SUNAT' | 'MANUAL'>('MANUAL');
 
-  const { data: tiposCambio = [], isLoading, refetch } = useQuery<TipoCambioDTO[]>({
+  const { data: tiposCambio = [], isLoading, isError, error: errorLista, refetch } = useQuery<TipoCambioDTO[]>({
     queryKey: ['tipoCambioLista'],
     queryFn: () => tipoCambioApi.listar(60),
   });
@@ -30,6 +30,28 @@ export const TipoCambioView: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['tipoCambioVigente'] });
     },
   });
+
+  const [consultando, setConsultando] = useState(false);
+  const secuencia = useRef(0);
+  const cotizacionConsultada = useRef<string | null>(null);
+  const actual = useRef({ fecha, fuente, compra, venta, modalOpen });
+  actual.current = { fecha, fuente, compra, venta, modalOpen };
+  useEffect(() => { setConsultando(false); return () => { secuencia.current++; }; }, [fecha, fuente, modalOpen]);
+  const consultar = async () => {
+    if (fuente === 'MANUAL') return;
+    const numero = ++secuencia.current;
+    const vigente = () => secuencia.current === numero && actual.current.fecha === fecha && actual.current.fuente === fuente && actual.current.modalOpen;
+    setConsultando(true);
+    try {
+      const datos = await tipoCambioApi.consultar(fecha, fuente);
+      if (!vigente()) return;
+      cotizacionConsultada.current = `${fecha}:${fuente}`;
+      if (actual.current.compra === compra) setCompra(datos.compra);
+      if (actual.current.venta === venta) setVenta(datos.venta);
+      success(`Cotización del ${datos.fecha} obtenida. Revise los importes y pulse Guardar.`);
+    } catch (err: any) { if (vigente()) error(err.message || 'No se pudo consultar el tipo de cambio.'); }
+    finally { if (vigente()) setConsultando(false); }
+  };
 
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +87,8 @@ export const TipoCambioView: React.FC = () => {
         }}
       />
 
+      {isError && <p role="alert" className="text-red-800 text-[12px]">{errorLista?.message || 'No se pudo cargar el histórico de tipos de cambio.'}</p>}
+
       <TablaDensa
         datos={tiposCambio}
         rowKey={(tc) => tc.id || tc.fecha}
@@ -94,7 +118,7 @@ export const TipoCambioView: React.FC = () => {
           {
             key: 'fuente',
             header: 'Fuente Normativa',
-            render: (tc) => <span className="text-[#6E6E73]">{tc.fuente || 'SBS'} — Registro persistido</span>,
+            render: (tc) => <span className="text-[#6E6E73]">{tc.fuente}</span>,
           },
         ]}
       />
@@ -112,7 +136,7 @@ export const TipoCambioView: React.FC = () => {
               type="date"
               required
               value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
+              onChange={(e) => { if (cotizacionConsultada.current) { setCompra(0); setVenta(0); cotizacionConsultada.current = null; } setFecha(e.target.value); }}
               className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono text-[#1D1D1F]"
             />
           </div>
@@ -132,7 +156,7 @@ export const TipoCambioView: React.FC = () => {
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fuente</label>
             <select
               value={fuente}
-              onChange={(e) => setFuente(e.target.value as 'SBS' | 'SUNAT' | 'MANUAL')}
+              onChange={(e) => { if (cotizacionConsultada.current && e.target.value !== 'MANUAL') { setCompra(0); setVenta(0); cotizacionConsultada.current = null; } setFuente(e.target.value as 'SBS' | 'SUNAT' | 'MANUAL'); }}
               className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white text-[#1D1D1F]"
             >
               <option value="SBS">SBS (Oficial)</option>
@@ -141,6 +165,11 @@ export const TipoCambioView: React.FC = () => {
             </select>
           </div>
 
+          <button type="button" onClick={() => void consultar()} disabled={consultando || fuente === 'MANUAL'}
+            className="px-3 py-2 border border-black/15 rounded-lg disabled:opacity-40">
+            {consultando ? 'Consultando…' : 'Consultar tipo de cambio'}
+          </button>
+          <p className="text-[11px] text-[#6E6E73]">Elija SUNAT o SBS para consultar por fecha. También puede ingresar los importes manualmente.</p>
           <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
             <button
               type="button"

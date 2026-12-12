@@ -1,3 +1,4 @@
+import { ConsultaRuc } from '../common/ConsultaRuc';
 import React, { useRef, useState } from 'react';
 import { Download, RefreshCw, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -120,7 +121,7 @@ export const SirePropuestaComprasView: React.FC = () => {
     { key: 'tipoComp', header: 'Tipo', width: '50px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.tipoComp}</span> },
     { key: 'serie', header: 'Serie', width: '65px', render: (r) => <span className="font-mono text-[#111827]">{r.serie}</span> },
     { key: 'numero', header: 'Número', width: '90px', render: (r) => <span className="font-mono text-[#111827]">{r.numero}</span> },
-    { key: 'rucProveedor', header: 'RUC Emisor', width: '95px', render: (r) => <span className="font-mono text-[#111827]">{r.rucProveedor}</span> },
+    { key: 'rucProveedor', header: 'RUC Emisor', width: '205px', render: (r) => <div className="flex items-center gap-2"><span className="font-mono text-[#111827]">{r.rucProveedor}</span><ConsultaRuc empresaId={empresaId} ruc={r.rucProveedor} tipoEntidad="PROVEEDOR" /></div> },
     { key: 'razonSocial', header: 'Razón Social Proveedor', render: (r) => <span className="text-[#111827]">{r.razonSocial}</span> },
     { key: 'moneda', header: 'Mon.', width: '50px', align: 'center', render: (r) => <span className="font-mono text-[#111827]">{r.moneda}</span> },
     { key: 'biGravada', header: 'BI Grav. DG', width: '95px', align: 'right', render: (r) => <span className="font-mono tabular-nums">{r.biGravada.toFixed(2)}</span> },

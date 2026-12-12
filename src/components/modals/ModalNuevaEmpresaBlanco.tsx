@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { ConsultaRuc } from '../common/ConsultaRuc';
+import React, { useRef, useState } from 'react';
 import { 
   X, 
   Building2, 
@@ -52,6 +53,16 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
   const [guardando, setGuardando] = useState(false);
   const [empresaCreada, setEmpresaCreada] = useState<any | null>(null);
 
+  const formularioActual = useRef({ razonSocial, domicilioFiscal, departamento, provincia, distrito });
+  formularioActual.current = { razonSocial, domicilioFiscal, departamento, provincia, distrito };
+  const completarConsulta = (datos: any) => {
+    const actual = formularioActual.current;
+    if (actual.razonSocial === razonSocial) setRazonSocial(datos.razonSocial);
+    if (actual.domicilioFiscal === domicilioFiscal && datos.direccion) setDomicilioFiscal(datos.direccion);
+    if (actual.departamento === departamento && datos.departamento) setDepartamento(datos.departamento);
+    if (actual.provincia === provincia && datos.provincia) setProvincia(datos.provincia);
+    if (actual.distrito === distrito && datos.distrito) setDistrito(datos.distrito);
+  };
   if (!isOpen) return null;
   if (empresaCreada) return <div className="ui-modal-overlay fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
     <div role="dialog" aria-modal="true" aria-label="Configurar empresa" className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-white rounded-xl p-6 space-y-5">
@@ -177,6 +188,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
                       : 'border-slate-300 focus:ring-2 focus:ring-indigo-500'
                   }`}
                 />
+                <div className="mt-2"><ConsultaRuc ruc={ruc} onResultado={completarConsulta} /></div>
                 {ruc.length === 11 && (
                   <p className={`text-[11px] mt-1 font-medium ${rucValido ? 'text-emerald-600' : 'text-rose-600'}`}>
                     {rucValido ? 'RUC válido (Módulo 11)' : 'RUC no supera Módulo 11'}

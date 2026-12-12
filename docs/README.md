@@ -92,3 +92,11 @@ Los documentos y artefactos en `docs/_archivo/` se conservan como referencia his
 | [`_archivo/INVENTARIO_LIMPIEZA.md`](_archivo/INVENTARIO_LIMPIEZA.md) | Inventario técnico de limpieza y clasificación de archivos huérfanos. |
 | [`_archivo/MOVIMIENTOS_FASE2.md`](_archivo/MOVIMIENTOS_FASE2.md) | Bitácora reversible de movimientos históricos. |
 | [`_archivo/MEDICIONES_FASE3.md`](_archivo/MEDICIONES_FASE3.md) | Mediciones técnicas reproducibles de cierre histórico. |
+
+## Organización de carpetas
+
+Véanse el [mapa del proyecto](../README.md) y la [bitácora reversible del 11 de diciembre de 2026](_archivo/organizacion-2026-12-11/README.md).
+
+La [guía de consultas externas](engineering/CONSULTAS_EXTERNAS.md) describe la configuración y el uso de RUC y tipo de cambio.
+
+El [informe de organización e integración](informes/ORGANIZACION_Y_CONSULTAS.md) registra los resultados y límites de la entrega.

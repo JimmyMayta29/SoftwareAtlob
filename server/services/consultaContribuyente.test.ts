@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL = '';
+process.env.DOTENV_CONFIG_PATH = '';
+process.env.APISPERU_TOKEN = 'credencial-solo-pruebas';
+const { SunatConsultaRucService } = await import('./sunatConsultaRucService');
+const { anexoService } = await import('./anexoService');
+const { db } = await import('../config/database');
+const originalFetch = globalThis.fetch;
+const originalConectado = db.isPostgresConnected;
+const originalQuery = db.query;
+const ruc = '20131312955';
+const fixture = { ruc, razonSocial: 'ENTIDAD DE PRUEBA', direccion: 'DOMICILIO DECLARADO', estado: 'ACTIVO', condicion: 'HABIDO' };
+let solicitudes = 0;
+let ultimoUrl = '';
+let ultimasOpciones: RequestInit | undefined;
+let respuesta: any = fixture;
+let status = 200;
+const consulta = (forzar = true, guardar = false) => (SunatConsultaRucService.consultarRuc as any)('empresa-prueba', ruc, 'CLIENTE', forzar, guardar);
+try {
+  db.isPostgresConnected = () => false;
+  globalThis.fetch = async (url, options) => {
+    solicitudes++; ultimoUrl = String(url); ultimasOpciones = options;
+    return new Response(JSON.stringify(respuesta), { status });
+  };
+  const resultado = await consulta();
+  assert.equal(resultado.razonSocial, 'ENTIDAD DE PRUEBA', 'Una consulta real usa al proveedor, nunca un padrón ficticio');
+  assert.equal(resultado.anexoId, undefined, 'La ficha informativa no crea un anexo');
+  assert.equal(ultimoUrl, 'https://dniruc.apisperu.com/api/v1/ruc/20131312955');
+  assert.equal(new Headers(ultimasOpciones?.headers).get('Authorization'), 'Bearer credencial-solo-pruebas');
+  assert.equal(ultimasOpciones?.redirect, 'error');
+  assert.ok(ultimasOpciones?.signal);
+  respuesta = { ...fixture, estado: undefined, condicion: undefined, direccion: undefined };
+  const incompleto = await consulta();
+  assert.equal(incompleto.estado, 'DESCONOCIDO');
+  assert.equal(incompleto.condicion, 'DESCONOCIDO');
+  assert.equal(incompleto.direccion, '');
+  respuesta = { ...fixture, ruc: '20100070970' };
+  await assert.rejects(consulta(), /RESPUESTA_INVALIDA/);
+  respuesta = { ruc };
+  await assert.rejects(consulta(), /RESPUESTA_INVALIDA/);
+  for (const [codigo, esperado] of [[401, /CREDENCIAL/], [403, /CREDENCIAL/], [429, /CUOTA/], [404, /NO_ENCONTRADO/], [500, /NO_DISPONIBLE/]] as const) {
+    status = codigo;
+    await assert.rejects(consulta(), esperado);
+  }
+  status = 200;
+  globalThis.fetch = async () => { throw new Error('no mostrar credencial-solo-pruebas'); };
+  await assert.rejects(consulta(), (err: Error) => /NO_DISPONIBLE/.test(err.message) && !err.message.includes('credencial-solo-pruebas'));
+  globalThis.fetch = async () => new Response('no-json');
+  await assert.rejects(consulta(), /RESPUESTA_INVALIDA/);
+  delete process.env.APISPERU_TOKEN;
+  const antes = solicitudes;
+  await assert.rejects(consulta(), /NO_CONFIGURADA/);
+  assert.equal(solicitudes, antes);
+  await assert.rejects((SunatConsultaRucService.consultarRuc as any)('empresa', '20131312956', 'AMBOS', true, false), /verificador/);
+  process.env.APISPERU_TOKEN = 'credencial-solo-pruebas';
+  globalThis.fetch = async () => Response.json(fixture);
+  await assert.rejects(consulta(true, true), /DATABASE_NO_DISPONIBLE/);
+  db.isPostgresConnected = () => true;
+  db.query = async () => { throw new Error('FALLO_PERSISTENCIA_PRUEBA'); };
+  await assert.rejects(consulta(true, true), /FALLO_PERSISTENCIA_PRUEBA/);
+  await assert.rejects(consulta(false, false), /FALLO_PERSISTENCIA_PRUEBA/);
+  db.isPostgresConnected = () => false;
+  process.env.NODE_ENV = 'development';
+  await assert.rejects(anexoService.crear('empresa-prueba', { tipoDocumento: '6', numeroDocumento: ruc, razonSocial: 'NO GUARDAR EN MEMORIA', tipoEntidad: 'CLIENTE' }), /DATABASE_NO_DISPONIBLE/);
+  await assert.rejects(anexoService.listar('empresa-prueba'), /DATABASE_NO_DISPONIBLE/);
+  await assert.rejects(anexoService.obtenerPorDocumento('empresa-prueba', ruc), /DATABASE_NO_DISPONIBLE/);
+  console.log('Consulta RUC: datos reales, identidad, errores, secretos y persistencia verificados.');
+} finally {
+  globalThis.fetch = originalFetch;
+  db.isPostgresConnected = originalConectado;
+  db.query = originalQuery;
+  delete process.env.APISPERU_TOKEN;
+}

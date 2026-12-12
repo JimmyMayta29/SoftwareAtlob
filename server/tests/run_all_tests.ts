@@ -16,6 +16,10 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Autorización HTTP de consultas informativas', path: 'server/tests/test_consultas_http.ts' },
+  { name: 'Consulta RUC real y persistencia de anexos', path: 'server/services/consultaContribuyente.test.ts' },
+  { name: 'Consulta de cotizaciones y persistencia estricta', path: 'server/services/consultaTipoCambio.test.ts' },
+  { name: 'Contrato HTTP del cliente de tipo de cambio', path: 'src/api/tipoCambioApi.test.ts' },
   { name: 'Proyección de caja con saldos y vencimientos', path: 'server/services/tesoreriaProyeccion.test.ts' },
   { name: 'XML: validación y rechazo de fallos de persistencia', path: 'server/services/xmlImportService.test.ts' },
   { name: 'Importación del Libro Diario 5.1', path: 'server/services/importarDiario.test.ts' },

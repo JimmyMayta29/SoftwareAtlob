@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Search, Sparkles } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useAnexosList, useCrearAnexo } from '../../hooks/useOperaciones';
@@ -35,6 +35,13 @@ export const ClientesProveedoresView: React.FC = () => {
   const [tipoEntidad, setTipoEntidad] = useState<'CLIENTE' | 'PROVEEDOR' | 'AMBOS'>('PROVEEDOR');
   const [direccion, setDireccion] = useState('');
   const [consultandoRuc, setConsultandoRuc] = useState(false);
+  const [fichaRuc, setFichaRuc] = useState<any>(null);
+  const consultaActual = useRef({ empresaId, ruc, modalOpen, razonSocial, direccion });
+  consultaActual.current = { empresaId, ruc, modalOpen, razonSocial, direccion };
+  const secuencia = useRef(0);
+  useEffect(() => { setConsultandoRuc(false); setFichaRuc(null); return () => { secuencia.current++; }; }, [empresaId, modalOpen, ruc]);
+
+  useEffect(() => { setRuc(''); setRazonSocial(''); setDireccion(''); }, [empresaId]);
 
   const entidades: AnexoTablaItem[] = useMemo(() => {
     const lista = Array.isArray(anexosRaw) ? anexosRaw : [];
@@ -45,8 +52,8 @@ export const ClientesProveedoresView: React.FC = () => {
       razonSocial: String(a.razonSocial || a.razon_social || a.nombre || ''),
       tipoEntidad: (a.tipo || a.tipoEntidad || 'PROVEEDOR') as AnexoTablaItem['tipoEntidad'],
       direccion: a.direccion || a.direccionFiscal || '',
-      estadoSunat: a.estadoSunat || a.estado_sunat || 'ACTIVO',
-      condicionSunat: a.condicionSunat || a.condicion_sunat || 'HABIDO',
+      estadoSunat: a.estadoSunat || a.estado_sunat || 'DESCONOCIDO',
+      condicionSunat: a.condicionSunat || a.condicion_sunat || 'DESCONOCIDO',
     }));
   }, [anexosRaw]);
 
@@ -72,23 +79,27 @@ export const ClientesProveedoresView: React.FC = () => {
       return;
     }
     if (!empresaId) return;
+    const numero = ++secuencia.current;
+    const sigueVigente = () => secuencia.current === numero && consultaActual.current.empresaId === empresaId && consultaActual.current.ruc === ruc && consultaActual.current.modalOpen;
     setConsultandoRuc(true);
     try {
-      const res: any = await operacionesApi.consultarRuc(empresaId, doc);
+      const res: any = await operacionesApi.consultarRuc(empresaId, doc, tipoEntidad, true, false);
+      if (!sigueVigente()) return;
       const data = res?.data || res;
       if (data?.razonSocial || data?.nombre) {
-        setRazonSocial(String(data.razonSocial || data.nombre).toUpperCase());
+        setFichaRuc(data);
+        if (consultaActual.current.razonSocial === razonSocial) setRazonSocial(String(data.razonSocial || data.nombre).toUpperCase());
         if (data.direccion || data.domicilioFiscal) {
-          setDireccion(String(data.direccion || data.domicilioFiscal));
+          if (consultaActual.current.direccion === direccion) setDireccion(String(data.direccion || data.domicilioFiscal));
         }
-        success(`RUC ${doc} validado en SUNAT.`, 'Consulta RUC');
+        success(`RUC ${doc} consultado. Estado: ${data.estado}; condición: ${data.condicion}.`, 'Consulta RUC');
       } else {
         info('No se encontró razón social para el RUC consultado. Puede ingresarla manualmente.');
       }
     } catch (err: any) {
-      error(err?.response?.data?.error || err?.message || 'Error consultando RUC en SUNAT.');
+      if (sigueVigente()) error(err?.response?.data?.error || err?.message || 'Error consultando RUC.');
     } finally {
-      setConsultandoRuc(false);
+      if (sigueVigente()) setConsultandoRuc(false);
     }
   };
 
@@ -103,21 +114,26 @@ export const ClientesProveedoresView: React.FC = () => {
       error('Ingrese la razón social o nombre completo.');
       return;
     }
+    const numeroGuardado = ++secuencia.current;
+    const guardadoVigente = () => secuencia.current === numeroGuardado && consultaActual.current.empresaId === empresaId && consultaActual.current.ruc === ruc && consultaActual.current.modalOpen;
     try {
       await crearAnexoMutation.mutateAsync({
         tipoDocumento: doc.length === 11 ? '6' : '1',
         numeroDocumento: doc,
         razonSocial: razonSocial.trim().toUpperCase(),
-        tipo: tipoEntidad,
-        direccion: direccion.trim() || undefined,
+        tipoEntidad,
+        estadoSunat: fichaRuc?.estado || 'DESCONOCIDO',
+        condicionSunat: fichaRuc?.condicion || 'DESCONOCIDO',
+        direccion: direccion.trim(),
       });
+      if (!guardadoVigente()) return;
       setModalOpen(false);
       setRuc('');
       setRazonSocial('');
       setDireccion('');
       success(`Anexo ${doc} guardado.`, 'Padrón de Anexos');
     } catch (err: any) {
-      error(err?.response?.data?.error || err?.message || 'No se pudo guardar el anexo.');
+      if (guardadoVigente()) error(err?.response?.data?.error || err?.message || 'No se pudo guardar el anexo.');
     }
   };
 
@@ -220,7 +236,7 @@ export const ClientesProveedoresView: React.FC = () => {
                 required
                 maxLength={11}
                 value={ruc}
-                onChange={(e) => setRuc(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => { secuencia.current++; setFichaRuc(null); setRazonSocial(''); setDireccion(''); setRuc(e.target.value.replace(/\D/g, '')); }}
                 placeholder="20601234567"
                 className="flex-1 px-3 py-2 border border-black/[0.12] rounded-lg font-mono text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
               />

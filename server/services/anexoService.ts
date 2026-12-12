@@ -1,3 +1,4 @@
+import type { EstadoContribuyente, CondicionDomicilio } from './consultaContribuyente';
 import { db } from '../config/database';
 import { randomUUID } from 'node:crypto';
 
@@ -9,8 +10,8 @@ export interface AnexoModel {
   razonSocial: string;
   direccion?: string;
   tipoEntidad: 'CLIENTE' | 'PROVEEDOR' | 'EMPLEADO' | 'AMBOS';
-  condicionSunat: 'HABIDO' | 'NO_HABIDO';
-  estadoSunat: 'ACTIVO' | 'SUSPENDIDO' | 'BAJA';
+  condicionSunat: CondicionDomicilio;
+  estadoSunat: EstadoContribuyente;
   isActive: boolean;
   createdAt: string;
 }
@@ -70,9 +71,15 @@ export const ANEXOS_MEMORIA: AnexoModel[] = [
   }
 ];
 
+function usarMemoriaDePrueba(): boolean {
+  if (db.isPostgresConnected()) return false;
+  if (process.env.NODE_ENV === 'test') return true;
+  throw new Error('DATABASE_NO_DISPONIBLE: El directorio de clientes y proveedores requiere PostgreSQL.');
+}
+
 export const anexoService = {
   async listar(empresaId: string, filtro?: { query?: string; tipoEntidad?: string }) {
-    if (db.isPostgresConnected()) {
+    if (!usarMemoriaDePrueba()) {
       let sql = `
         SELECT id, empresa_id as "empresaId", tipo_documento as "tipoDocumento",
                numero_documento as "numeroDocumento", razon_social as "razonSocial",
@@ -117,7 +124,7 @@ export const anexoService = {
   },
 
   async obtenerPorId(empresaId: string, id: string): Promise<AnexoModel | null> {
-    if (db.isPostgresConnected()) {
+    if (!usarMemoriaDePrueba()) {
       const res = await db.query(`
         SELECT id, empresa_id as "empresaId", tipo_documento as "tipoDocumento",
                numero_documento as "numeroDocumento", razon_social as "razonSocial",
@@ -132,7 +139,7 @@ export const anexoService = {
   },
 
   async obtenerPorDocumento(empresaId: string, numeroDocumento: string): Promise<AnexoModel | null> {
-    if (db.isPostgresConnected()) {
+    if (!usarMemoriaDePrueba()) {
       const res = await db.query(`
         SELECT id, empresa_id as "empresaId", tipo_documento as "tipoDocumento",
                numero_documento as "numeroDocumento", razon_social as "razonSocial",
@@ -152,8 +159,8 @@ export const anexoService = {
     razonSocial: string;
     direccion?: string;
     tipoEntidad: 'CLIENTE' | 'PROVEEDOR' | 'EMPLEADO' | 'AMBOS';
-    condicionSunat?: 'HABIDO' | 'NO_HABIDO';
-    estadoSunat?: 'ACTIVO' | 'SUSPENDIDO' | 'BAJA';
+    condicionSunat?: CondicionDomicilio;
+    estadoSunat?: EstadoContribuyente;
   }): Promise<AnexoModel> {
     // Verificar si ya existe
     const existente = await this.obtenerPorDocumento(empresaId, input.numeroDocumento);
@@ -176,7 +183,7 @@ export const anexoService = {
       createdAt: new Date().toISOString()
     };
 
-    if (db.isPostgresConnected()) {
+    if (!usarMemoriaDePrueba()) {
       await db.query(`
         INSERT INTO anexos (
           id, empresa_id, tipo_documento, numero_documento, razon_social,
@@ -199,20 +206,20 @@ export const anexoService = {
     razonSocial: string;
     direccion?: string;
     tipoEntidad: 'CLIENTE' | 'PROVEEDOR' | 'EMPLEADO' | 'AMBOS';
-    condicionSunat?: 'HABIDO' | 'NO_HABIDO';
-    estadoSunat?: 'ACTIVO' | 'SUSPENDIDO' | 'BAJA';
+    condicionSunat?: CondicionDomicilio;
+    estadoSunat?: EstadoContribuyente;
   }): Promise<AnexoModel> {
     const existente = await this.obtenerPorDocumento(empresaId, input.numeroDocumento);
     if (existente) {
       existente.razonSocial = input.razonSocial.trim().toUpperCase();
-      if (input.direccion) existente.direccion = input.direccion;
+      if (input.direccion !== undefined) existente.direccion = input.direccion;
       if (input.condicionSunat) existente.condicionSunat = input.condicionSunat;
       if (input.estadoSunat) existente.estadoSunat = input.estadoSunat;
       if (existente.tipoEntidad !== input.tipoEntidad && existente.tipoEntidad !== 'AMBOS') {
         existente.tipoEntidad = 'AMBOS';
       }
 
-      if (db.isPostgresConnected()) {
+      if (!usarMemoriaDePrueba()) {
         await db.query(`
           UPDATE anexos 
           SET razon_social = $1, direccion = $2, condicion_sunat = $3, estado_sunat = $4, tipo_entidad = $5
