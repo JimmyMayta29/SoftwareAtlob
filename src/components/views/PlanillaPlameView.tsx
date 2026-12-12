@@ -30,7 +30,7 @@ import { AvisoBanner } from '../ui/AvisoBanner';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { DetallePlanillaMensual } from '../planillas/DetallePlanillaMensual';
 import { NovedadesPlanillaMensual } from '../planillas/NovedadesPlanillaMensual';
-import { prepararBorradorPlanilla, recalcularBorradorPlanilla,construirCambiosPlanilla } from '../planillas/borradorPlanilla';
+import { prepararBorradorPlanilla, actualizarCampoBorradorPlanilla,construirCambiosPlanilla } from '../planillas/borradorPlanilla';
 import '../planillas/planillaMensual.css';
 import { buscarCuentaPCGE } from '../../data/pcgeAccounts';
 
@@ -146,7 +146,6 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     if(!modoEdicion||!planillaActual) return false;
     try{return construirCambiosPlanilla(lineasBorrador,planillaActual.lineas).length>0;}catch{return true;}
   },[modoEdicion,lineasBorrador,planillaActual]);
-  const recalcularLinea = recalcularBorradorPlanilla;
 
   const iniciarEdicion = () => {
     if (!planillaActual?.lineas?.length) return;
@@ -159,18 +158,12 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   };
 
   const actualizarCampoBorrador = (lineaId: string, campo: string, valor: any) => {
+    const original=planillaActual?.lineas.find((l:{id:string})=>l.id===lineaId);
+    if(!original)return;
     setLineasBorrador((prev) =>
       prev.map((l) => {
         if (l.id !== lineaId) return l;
-        const actualizado = { ...l, [campo]: valor };
-        if (campo === 'diasLaborados') {
-          const d = Number(valor);
-          actualizado.diasLaborados = d;
-          actualizado.diasTrabajados = d;
-          actualizado.horasOrdinarias=d*8;
-          if(l.detalleCalculo?.mensual) actualizado.detalleCalculo={...l.detalleCalculo,mensual:{...l.detalleCalculo.mensual,diasOrdinarios:d,horasOrdinarias:d*8}};
-        }
-        return recalcularLinea(actualizado);
+        return actualizarCampoBorradorPlanilla(l,campo,valor,original);
       })
     );
   };

@@ -165,6 +165,7 @@ export interface PlanillaApi {
     afpAdministradora?: string;
     cuspp?: string;
     diasLaborados: number;
+    diasTrabajados?: number;
     horasOrdinarias?: number;
     diasSuspensionPerfecta?: number;
     diasFaltas?: number;

@@ -23,6 +23,25 @@ export function recalcularBorradorPlanilla(l:Borrador):Borrador {
  return {...l,montoHorasExtras25:m25,montoHorasExtras35:m35,horasExtras:he,bonificacionesGravadas:bonos,
   otrosIngresos:importe(bonos+otros),otrosDescuentos,totalRemuneracion,totalDescuentos,netoPagar:importe(totalRemuneracion-totalDescuentos)};
 }
+export function actualizarCampoBorradorPlanilla(l:Borrador,campo:string,valor:number|string,original:LineaPlanilla):Borrador {
+ const actualizado={...l,[campo]:valor};
+ if(campo==='diasLaborados') {
+  const dias=Number(valor);
+  const restituyeOriginal=dias===original.diasLaborados;
+  actualizado.diasLaborados=dias;
+  actualizado.diasTrabajados=restituyeOriginal?original.diasTrabajados:dias;
+  actualizado.horasOrdinarias=restituyeOriginal?original.horasOrdinarias:dias*8;
+  if(l.detalleCalculo?.mensual) {
+   const mensual={...l.detalleCalculo.mensual,diasOrdinarios:dias,horasOrdinarias:dias*8};
+   if(restituyeOriginal)for(const clave of ['diasOrdinarios','horasOrdinarias'] as const) {
+    const valorOriginal=original.detalleCalculo?.mensual?.[clave];
+    if(valorOriginal===undefined)delete mensual[clave];else mensual[clave]=valorOriginal;
+   }
+   actualizado.detalleCalculo={...l.detalleCalculo,mensual};
+  }
+ }
+ return recalcularBorradorPlanilla(actualizado);
+}
 export function construirCambiosPlanilla(borrador:LineaPlanilla[],originales:LineaPlanilla[]) {
  const numericos=['diasLaborados','sueldoBasico','asignacionFamiliar','montoHorasExtras25','montoHorasExtras35','bonificacionesGravadas','otrosIngresos','conceptosNoGravados','descuentoFaltasTardanzas','aporteObligatorioPension','comisionAfp','primaSeguroAfp','retencionQuinta','adelantosPrestamos','otrosDescuentos','aporteEssalud'] as const;
  return borrador.flatMap(l=>{

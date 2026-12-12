@@ -11,6 +11,11 @@ type Props={
 };
 const buscar=(v:string)=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 const formato=(valor:number|null,unidad:string)=>valor===null ? '—' : !Number.isFinite(valor) ? 'Inválido' : valor.toLocaleString('es-PE',{minimumFractionDigits:unidad==='días'||unidad==='min'?0:2,maximumFractionDigits:2});
+const documento=(l:LineaPlanilla)=>{
+  const tipo=String(l.detalleCalculo?.trabajador?.tipoDocumento ?? '').trim();
+  const etiqueta=({'1':'DNI','01':'DNI','4':'CE','04':'CE','7':'Pasaporte','07':'Pasaporte'} as Record<string,string>)[tipo] || (tipo?`Tipo ${tipo}`:'Tipo no registrado');
+  return `${etiqueta} ${l.trabajadorDocumento}`;
+};
 
 export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false,onRevision,onCambio,onQuinta,cargando,mensajeError}:Props) {
   const [busqueda,setBusqueda]=useState('');
@@ -39,7 +44,7 @@ export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false
             <td className="planilla-marca"><input type="checkbox" checked={Boolean(l.detalleCalculo?.revisado)} disabled={bloqueada||guardando||edicion} onChange={e=>void onRevision(l,e.target.checked)} aria-label={`Revisado: ${l.trabajadorNombre}`}/></td>
             <th scope="row" className="planilla-trabajador">
               <span className="planilla-nombre" title={l.trabajadorNombre}>{l.trabajadorNombre}</span>
-              <span className="planilla-ficha">{l.trabajadorDocumento} · {l.sistemaPensiones==='AFP'?`AFP ${l.afpAdministradora || 'Sin administradora'}`:l.sistemaPensiones || 'Pensión sin informar'}{l.cuspp?` · ${l.cuspp}`:''}</span>
+              <span className="planilla-ficha">{documento(l)} · {l.sistemaPensiones==='AFP'?`AFP ${l.afpAdministradora || 'Sin administradora'}`:l.sistemaPensiones || 'Pensión sin informar'}{l.cuspp?` · ${l.cuspp}`:''}</span>
               <span className="planilla-ficha">{l.regimenLaboral || 'Régimen sin informar'} · {edicion?<input value={l.centroCosto} aria-label={`Centro de costo: ${l.trabajadorNombre}`} onChange={e=>onCambio?.(l.id,'centroCosto',e.target.value)} disabled={guardando}/>:l.centroCosto}</span>
               {Boolean(l.detalleCalculo?.camposManuales?.length)&&<span className="planilla-manual" title={l.detalleCalculo!.camposManuales!.join(', ')}>Ajuste manual</span>}
             </th>
@@ -55,6 +60,6 @@ export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false
         {lineas.length>0&&<tfoot><tr><th scope="row" colSpan={3} className="planilla-total-etiqueta">TOTALES DEL PERÍODO ({lineas.length} trabajadores)</th>{columnasPlanilla.map(c=><td key={c.id}>{formato(totales.valores[c.id]??null,c.unidad)}</td>)}<td/></tr></tfoot>}
       </table>
     </div>
-    <div className="planilla-notas"><p>¹ Faltas y tardanzas ya están deducidas del total de ingresos. La revisión se guarda por trabajador; editar o recalcular la deja pendiente.</p>{historicas>0&&<p>{historicas} fila(s) histórica(s) sin desglose mensual: «—» identifica casillas sin información separada; se conservan sus importes originales.</p>}</div>
+    <div className="planilla-notas"><p>¹ Faltas y tardanzas ya están deducidas del total de ingresos. La revisión se guarda por trabajador; editar o recalcular la deja pendiente.</p><p>«—»: concepto no aplicable o sin desglose. El cero indica un valor registrado.</p>{historicas>0&&<p>{historicas} fila(s) histórica(s) sin desglose mensual: «—» identifica casillas sin información separada; se conservan sus importes originales.</p>}</div>
   </section>;
 }

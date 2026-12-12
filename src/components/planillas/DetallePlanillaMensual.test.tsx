@@ -17,4 +17,9 @@ assert(html.includes('scope="colgroup"')&&html.includes('scope="row"'));
 const vacia=renderToStaticMarkup(<DetallePlanillaMensual lineas={[]} bloqueada={false} guardando={false} onRevision={async()=>{}} mensajeError="Fallo de PostgreSQL"/>);
 assert(vacia.includes('role="alert"')&&vacia.includes('Fallo de PostgreSQL'));
 assert(!vacia.includes('TOTALES DEL PERÍODO'));
+for(const [codigo,etiqueta] of [['1','DNI'],['01','DNI'],['4','CE'],['04','CE'],['7','Pasaporte'],['07','Pasaporte'],['11','Tipo 11']]) {
+ const documento=renderToStaticMarkup(<DetallePlanillaMensual lineas={[{...fila,detalleCalculo:{...fila.detalleCalculo,trabajador:{tipoDocumento:codigo}}}]} bloqueada={false} guardando={false} onRevision={async()=>{}}/>);
+ assert(documento.includes(`${etiqueta} 81234567`),`La identidad muestra el tipo guardado ${codigo}, sin inferirlo del número`);
+}
+assert(html.includes('Tipo no registrado'),'Un histórico sin tipo no se identifica automáticamente como DNI');
 console.log('Planilla fija: tabla única, agrupación, revisión, totales y error de carga comprobados.');
