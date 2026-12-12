@@ -1,0 +1,17 @@
+# Acciones y navegación de módulos
+
+Solicitud del 12 de diciembre de 2026: verificar la planilla en el EXE y reducir acciones redundantes en todo el sistema, incluido PDT621.
+
+Se extiende el criterio ya solicitado para planillas a las barras generales: una acción principal y hasta dos accesos frecuentes; el resto se conserva en Más acciones. Los permisos, estados deshabilitados y manejadores se mantienen. Las operaciones destructivas permanecen identificadas en el menú. Las opciones de navegación, filtros y estados se presentan separadas de las operaciones.
+
+La barra compartida debe aplicar el límite al conjunto de acciones declaradas y genéricas, deduplicar por identidad/manejador y priorizar la acción principal aunque no sea la primera del arreglo. Guardar y Cancelar permanecen visibles durante edición. Los componentes complementarios y selectores conservan una fila de contexto propia.
+
+PDT621 mantiene el paso principal según su estado y reúne presentación, rectificatoria, parámetros y descargas secundarias en su menú. Las páginas Bases/Deuda/Completo se seleccionan como navegación separada; versión y estado se leen como metadatos.
+
+La cartera de empresas reduce sus siete accesos simultáneos y separa gestión, importación/respaldo y navegación. Los libros con cabeceras propias usan el mismo criterio. Los botones de una fila, los pasos de un formulario y las pestañas se evalúan por su contexto; no se ocultan acciones necesarias por contar todos los botones de una pantalla como una sola barra.
+
+La revisión abarca los 75 archivos de vistas: 49 utilizan la barra compartida y 26 contienen cabeceras propias, envoltorios o componentes de apoyo (inicialmente eran 48 y 27). El inventario registra revisión de código; la observación nativa y el recorrido real se documentan por separado, sin afirmar una prueba manual completa a partir de un conteo estático.
+
+La prueba visible de planilla verifica el tipo de documento, casillas no aplicables, restauración de horas y guardar/recargar. Se utiliza una planilla modificable, conservando y restituyendo los valores iniciales. Una planilla contabilizada no se reabre para probar la interfaz. La autenticación de usuario se realiza manualmente.
+
+Validación: pruebas de organización de acciones y renderizado de barras, estados/permisos, revisión amplia/estrecha, conservación real de la planilla y paquete de escritorio actualizado. Se conserva el cambio local previo de Iniciar-Escritorio.bat fuera de los commits. Los cambios se respaldan en origin/main.

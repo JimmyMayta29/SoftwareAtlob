@@ -24,6 +24,7 @@ import { construirDefinicionLibroDiarioEstandar } from '../../services/reports/f
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { ModalImportarDiario } from '../modals/ModalImportarDiario';
 import { AvisoBanner } from '../ui/AvisoBanner';
+import {MenuAccionesDropdown} from '../ui/MenuAccionesDropdown';
 
 interface LibroDiarioViewProps {
   asientos: AsientoContable[];
@@ -197,12 +198,16 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
             </div>
           </div>
 
-          {/* Botones de Acción Oficiales (1 primario + resto ghost) */}
           <div className="flex items-center gap-2 flex-wrap">
-            {persistente && puedeImportar && <button type="button" onClick={() => setImportacionAbierta(true)}
-              className="rounded-md border border-black/10 px-3 py-2 text-xs inline-flex items-center gap-1.5 hover:bg-black/[0.04]">
-              <Upload className="h-3.5 w-3.5" /> Importar movimientos
-            </button>}
+            <button
+              type="button"
+              onClick={() => setModalEstandarOpen(true)}
+              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              title="Vista previa e impresión / exportación del Libro Diario"
+            >
+              <FileText className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>Reporte</span>
+            </button>
             <button
               type="button"
               onClick={handleDescargarPle}
@@ -213,24 +218,10 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
               <Download className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
               {descargandoPle ? 'Descargando…' : 'PLE 5.1 (TXT)'}
             </button>
-            <button
-              type="button"
-              onClick={onGenerarAsientosMasivos}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Regenerar asientos automáticos de compras y ventas"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              Regenerar
-            </button>
-            <button
-              type="button"
-              onClick={() => setModalEstandarOpen(true)}
-              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Vista previa e impresión / exportación del Libro Diario"
-            >
-              <FileText className="w-3.5 h-3.5" strokeWidth={1.6} />
-              <span>Reporte</span>
-            </button>
+            <MenuAccionesDropdown items={[
+              ...(persistente&&puedeImportar?[{id:'importar-diario',label:'Importar movimientos',icono:Upload,onClick:()=>setImportacionAbierta(true)}]:[]),
+              ...(onGenerarAsientosMasivos?[{id:'regenerar-asientos',label:'Regenerar asientos automáticos',icono:Sparkles,onClick:onGenerarAsientosMasivos}]:[]),
+            ]}/>
           </div>
         </div>
 

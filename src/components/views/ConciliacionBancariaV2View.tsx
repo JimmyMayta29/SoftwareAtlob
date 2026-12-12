@@ -5,7 +5,6 @@ import {
   BookOpen,
   CheckCircle2,
   CreditCard,
-  Download,
   FileCode2,
   FileSpreadsheet,
   FileText,
@@ -70,7 +69,6 @@ import { SugerenciasMatchingBanner } from '../conciliacion/SugerenciasMatchingBa
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
-import { MenuAccionesDropdown } from '../ui/MenuAccionesDropdown';
 import { SelectorPeriodo } from '../ui/SelectorPeriodo';
 import { VentanaModal } from '../ui/VentanaModal';
 import { BotonCuentasFinancieras } from '../tesoreria/BotonCuentasFinancieras';
@@ -627,6 +625,30 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             : []),
         ]}
         accionesSecundarias={[
+          ...(tieneCuentaYPeriodo?[
+                  {
+                    id: 'reporte-oficial-pdf-v2',
+                    label: generandoPdf ? 'Generando PDF…' : 'Reporte PDF',
+                    icono: FileText,
+                    disabled: generandoPdf,
+                    onClick: () => void handleDescargarReportePdf(),
+                  },
+                  {
+                    id: 'reporte-oficial-excel-v2',
+                    label: descargandoExcel ? 'Generando Excel…' : 'Reporte Excel (XLSX)',
+                    icono: FileSpreadsheet,
+                    disabled: descargandoExcel,
+                    onClick: () => void handleDescargarReporteExcel(),
+                  },
+                  {
+                    id: 'exportar-ple-010200-v2',
+                    label: exportandoPle ? 'Exportando PLE…' : 'Exportar PLE 1.2 (TXT)',
+                    icono: FileCode2,
+                    disabled: exportandoPle,
+                    separadorAntes: true,
+                    onClick: () => void handleExportarPle(),
+                  },
+          ]:[]),
           {
             id: 'sugerencias-v2',
             label: `Sugerencias (${gruposSugeridos.length})`,
@@ -685,48 +707,6 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               ]
             : []),
         ]}
-        accionesExtra={
-          <div className="inline-flex items-center gap-1.5">
-            {tieneCuentaYPeriodo && (
-              <MenuAccionesDropdown
-                label="Exportar"
-                icono={Download}
-                items={[
-                  {
-                    id: 'reporte-oficial-pdf-v2',
-                    label: generandoPdf ? 'Generando PDF…' : 'Reporte PDF',
-                    icono: FileText,
-                    disabled: generandoPdf,
-                    onClick: () => void handleDescargarReportePdf(),
-                  },
-                  {
-                    id: 'reporte-oficial-excel-v2',
-                    label: descargandoExcel ? 'Generando Excel…' : 'Reporte Excel (XLSX)',
-                    icono: FileSpreadsheet,
-                    disabled: descargandoExcel,
-                    onClick: () => void handleDescargarReporteExcel(),
-                  },
-                  {
-                    id: 'exportar-ple-010200-v2',
-                    label: exportandoPle ? 'Exportando PLE…' : 'Exportar PLE 1.2 (TXT)',
-                    icono: FileCode2,
-                    disabled: exportandoPle,
-                    separadorAntes: true,
-                    onClick: () => void handleExportarPle(),
-                  },
-                ]}
-              />
-            )}
-            <BotonAyudaAtajos
-              atajos={[
-                { tecla: '/', descripcion: 'Buscar en extracto y libros' },
-                { tecla: 'Enter', descripcion: 'Conciliar selección manual' },
-                { tecla: 'Alt+M', descripcion: 'Ejecutar matching automático' },
-                { tecla: 'Esc', descripcion: 'Limpiar selección' },
-              ]}
-            />
-          </div>
-        }
         derecha={
           <div className="flex flex-wrap items-center gap-2"><BotonCuentasFinancieras />
           <SelectorPeriodo
@@ -736,6 +716,14 @@ export const ConciliacionBancariaV2View: React.FC = () => {
             empresaRuc={empresaActiva?.ruc}
             empresaRazonSocial={empresaActiva?.razonSocial}
           />
+          <BotonAyudaAtajos
+              atajos={[
+                { tecla: '/', descripcion: 'Buscar en extracto y libros' },
+                { tecla: 'Enter', descripcion: 'Conciliar selección manual' },
+                { tecla: 'Alt+M', descripcion: 'Ejecutar matching automático' },
+                { tecla: 'Esc', descripcion: 'Limpiar selección' },
+              ]}
+            />
           </div>
         }
       />

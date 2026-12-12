@@ -146,6 +146,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         target &&
         (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') &&
         !containerRef.current?.contains(target);
+      const funcionSinModificadores=!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey;
 
       if (e.key === 'Escape') {
         closeAllMenus();
@@ -200,7 +201,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         return;
       }
 
-      if (!isEditingInput && e.key === 'F2') {
+      if (!isEditingInput && funcionSinModificadores && e.key === 'F2') {
         e.preventDefault();
         closeAllMenus();
         if (!esAuditor) {
@@ -209,7 +210,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         return;
       }
 
-      if (!isEditingInput && e.key === 'F3') {
+      if (!isEditingInput && funcionSinModificadores && e.key === 'F3') {
         e.preventDefault();
         closeAllMenus();
         if (!esAuditor) {
@@ -218,7 +219,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         return;
       }
 
-      if (!isEditingInput && e.key === 'F4') {
+      if (!isEditingInput && funcionSinModificadores && e.key === 'F4') {
         e.preventDefault();
         closeAllMenus();
         onAction('Registros Electrónicos › SIRE › Conciliador de compras y ventas', 'sire-conciliador');
@@ -801,7 +802,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           Botones sin borde: alto 32px, radio 8px, texto 13px #1B2430, icono 16px #2457D6 (stroke 1.7)
           Hover: #EAF0FF
       ========================================================================= */}
-      {!activeModuleId && (
+      {!activeModuleId && Boolean(empresaRuc) && (
       <div
         role="toolbar"
         aria-label="Barra de herramientas de acceso rápido"

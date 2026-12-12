@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 
 export interface ItemMenuAccion {
@@ -35,9 +35,15 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
 }) => {
   const [abierto, setAbierto] = useState(false);
   const contRef = useRef<HTMLDivElement>(null);
+  const botonRef=useRef<HTMLButtonElement>(null);
+  const menuRef=useRef<HTMLDivElement>(null);
+  const abrirAlFinal=useRef(false);
+  const menuId=useId();
 
   useEffect(() => {
     if (!abierto) return;
+    const habilitados=menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)');
+    if(habilitados?.length)habilitados[abrirAlFinal.current?habilitados.length-1:0].focus();
     const onMouseDown = (e: MouseEvent) => {
       if (contRef.current && !contRef.current.contains(e.target as Node)) {
         setAbierto(false);
@@ -45,7 +51,9 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setAbierto(false);
+        botonRef.current?.focus();
       }
     };
     document.addEventListener('mousedown', onMouseDown);
@@ -59,15 +67,22 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
   if (!items || items.length === 0) return null;
 
   return (
-    <div ref={contRef} className={`relative inline-block ${className}`}>
+    <div ref={contRef} className={`relative inline-block ${className}`} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAbierto(false);}}>
       <button
+        ref={botonRef}
         type="button"
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={abierto}
+        aria-controls={abierto?menuId:undefined}
         aria-label={ariaLabel || label}
         title={ariaLabel || label}
-        onClick={() => setAbierto((prev) => !prev)}
+        onClick={() => {abrirAlFinal.current=false;setAbierto((prev) => !prev);}}
+        onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+          e.preventDefault();abrirAlFinal.current=e.key==='ArrowUp';
+          if(abierto){const opciones=menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)');if(opciones?.length)opciones[abrirAlFinal.current?opciones.length-1:0].focus();}
+          else setAbierto(true);
+        }}}
         className={`py-2 text-[12px] inline-flex items-center gap-1.5 rounded-md border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
           soloIcono ? 'px-2.5' : 'px-3'
         }`}
@@ -79,8 +94,20 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
 
       {abierto && (
         <div
+          ref={menuRef}
+          id={menuId}
           role="menu"
-          className={`absolute z-50 mt-1.5 min-w-[210px] rounded-lg bg-[#FFFFFF] border border-black/[0.10] shadow-lg py-1 text-[12px] ${
+          aria-label={ariaLabel||label}
+          onKeyDown={e=>{
+            if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+            e.preventDefault();
+            const botones=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'));
+            if(!botones.length)return;
+            const actual=botones.indexOf(document.activeElement as HTMLButtonElement);
+            const siguiente=e.key==='Home'?0:e.key==='End'?botones.length-1:e.key==='ArrowDown'?(actual+1)%botones.length:(actual-1+botones.length)%botones.length;
+            botones[siguiente].focus();
+          }}
+          className={`absolute z-50 mt-1.5 w-max min-w-[210px] max-w-[calc(100vw-32px)] max-h-[min(70vh,480px)] overflow-y-auto rounded-lg bg-[#FFFFFF] border border-black/[0.10] shadow-lg py-1 text-[12px] ${
             alineacion === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -96,6 +123,7 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
                   title={item.title || item.label}
                   onClick={() => {
                     setAbierto(false);
+                    botonRef.current?.focus();
                     item.onClick();
                   }}
                   className={`w-full text-left px-3 py-2 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${

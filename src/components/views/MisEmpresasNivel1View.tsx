@@ -5,7 +5,6 @@ import { Building2, Search, Plus, ShieldCheck, Sparkles, ArrowRight, Upload, Arc
 import { EmpresaCliente } from '../../types';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
-import atlobIsotipo from '../../assets/brand/atlob_isotipo.webp';
 import { ModalNuevaEmpresaBlanco } from '../modals/ModalNuevaEmpresaBlanco';
 import { ModalImportacionCsv } from '../modals/ModalImportacionCsv';
 import { ModalBackupEmpresa } from '../modals/ModalBackupEmpresa';
@@ -13,6 +12,7 @@ import { ModalRestaurarEmpresa } from '../modals/ModalRestaurarEmpresa';
 import { EmptyStateInstructivo } from '../common/EmptyStateInstructivo';
 import { ConfiguracionSunatEmpresa } from '../sire/ConfiguracionSunatEmpresa';
 import { VentanaModal } from '../ui/VentanaModal';
+import {BarraHerramientasLocal} from '../ui/BarraHerramientasLocal';
 
 interface MisEmpresasNivel1ViewProps {
   empresas: EmpresaCliente[];
@@ -27,7 +27,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
   onCrearEmpresa,
   onAbrirUsuarios
 }) => {
-  const { entrarAEmpresa, usuario, setIsSearchModalOpen } = useEmpresaPeriodo();
+  const { entrarAEmpresa, usuario } = useEmpresaPeriodo();
   const { success, error: toastError } = useToast();
   const queryClient = useQueryClient();
 
@@ -73,95 +73,15 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
 
   return (
     <div className="flex-1 overflow-y-auto bg-[#F7F7F8] p-4 space-y-4">
-      {/* Header Banner - Nivel 1 Estudio */}
-      <div className="bg-white border border-black/10 rounded-lg p-4 text-[#1D1D1F] relative">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-black/[0.03] border border-black/10 text-[#6E6E73] text-xs font-semibold">
-              <img
-                src={atlobIsotipo}
-                alt="ATLOB ERP"
-                className="w-3.5 h-3.5 object-contain"
-                width={14}
-                height={14}
-              />
-              Estudio contable
-            </div>
-            <h1 className="text-xl font-semibold tracking-tight">
-              Empresas
-            </h1>
-            <p className="text-[12px] text-[#6E6E73] max-w-2xl leading-relaxed">
-              Seleccione una empresa para trabajar.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => setIsSearchModalOpen(true)}
-              title="Buscar empresa (Ctrl+K)"
-              className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-              <span>Buscar</span>
-            </button>
-
-            <button
-              onClick={() => setIsImportModalOpen(true)}
-              className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5 text-[#6E6E73]" />
-              <span>Importar CSV</span>
-            </button>
-
-            <button
-              onClick={() => setIsBackupModalOpen(true)}
-              className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Archive className="w-3.5 h-3.5 text-[#6E6E73]" />
-              <span>Copias de seguridad</span>
-            </button>
-
-            {usuario.rolGlobal === 'ADMINISTRADOR' && (
-              <button
-                onClick={() => setIsRestauracionOpen(true)}
-                className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-[#6E6E73]" />
-                <span>Restaurar empresa</span>
-              </button>
-            )}
-
-            {onAbrirUsuarios && (usuario.rolGlobal === 'ADMINISTRADOR' || usuario.rolGlobal === 'ADMIN_ESTUDIO') && (
-              <button
-                id="btn-nivel1-usuarios-2fa"
-                onClick={onAbrirUsuarios}
-                className="px-3.5 py-2 rounded-md bg-white hover:bg-black/[0.04] text-[#1D1D1F] font-semibold text-xs border border-black/10 flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#6E6E73]" />
-                <span>Usuarios y 2FA</span>
-              </button>
-            )}
-
-            {usuario.rolGlobal === 'ADMINISTRADOR' && !empresas.some(empresa => empresa.esDemo) && <button
-              onClick={handleCargarDemo}
-              disabled={cargandoDemo}
-              className="px-3.5 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-sm"
-              title="Cargar una empresa con operaciones de demostración"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{cargandoDemo ? 'Cargando…' : 'Empresa Demo'}</span>
-            </button>}
-
-            <button
-              onClick={onCrearEmpresa ?? (() => setIsModalBlancoOpen(true))}
-              className="px-4 py-2 rounded-md bg-[#1D1D1F] hover:bg-[#323236] text-white font-semibold text-xs  flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Nueva Empresa</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <BarraHerramientasLocal titulo="Empresas" subtitulo="Seleccione una empresa para trabajar."
+        acciones={[{id:'nueva-empresa',label:'Nueva empresa',icono:Plus,primario:true,onClick:onCrearEmpresa ?? (()=>setIsModalBlancoOpen(true))}]}
+        accionesSecundarias={[
+          {id:'importar-empresas',label:'Importar empresas desde CSV',icono:Upload,onClick:()=>setIsImportModalOpen(true)},
+          ...(usuario.rolGlobal==='ADMINISTRADOR'?[{id:'respaldos-empresa',label:'Copias de seguridad',icono:Archive,onClick:()=>setIsBackupModalOpen(true)},
+            {id:'restaurar-empresa',label:'Restaurar empresa',icono:RotateCcw,onClick:()=>setIsRestauracionOpen(true)}]:[]),
+          ...(onAbrirUsuarios&&(usuario.rolGlobal==='ADMINISTRADOR'||usuario.rolGlobal==='ADMIN_ESTUDIO')?[{id:'usuarios-empresa',label:'Usuarios y 2FA',icono:ShieldCheck,onClick:onAbrirUsuarios}]:[]),
+          ...(usuario.rolGlobal==='ADMINISTRADOR'&&!empresas.some(empresa=>empresa.esDemo)?[{id:'empresa-demo',label:cargandoDemo?'Cargando empresa de prueba…':'Crear empresa de demostración',icono:Sparkles,disabled:cargandoDemo,onClick:handleCargarDemo}]:[]),
+        ]}/>
 
       <p className="text-[12px] text-[#6E6E73]">{filteredEmpresas.length} de {empresas.length} empresas</p>
       {/* Search and Filters Header */}

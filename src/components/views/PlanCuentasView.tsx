@@ -52,7 +52,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
     enabled: true
   });
 
-  const cuentasBase: CuentaPCGEApi[] = (planQuery.data?.cuentas || PLAN_CONTABLE_PCGE as any) || [];
+  const cuentasBase: CuentaPCGEApi[] = planQuery.data?.cuentas ?? (!empresaId ? PLAN_CONTABLE_PCGE as any : []);
   const cuentas = soloPendientes
     ? cuentasBase.filter(c => (c as any).estadoClasificacion === 'PENDIENTE_CONTADOR')
     : cuentasBase;
@@ -164,21 +164,9 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
         subtitulo={`${cuentas.length} cuentas en catálogo — ${puedeEditar ? 'Modo Administración' : 'Solo Consulta (Contador / Auditor)'}`}
         onNuevo={puedeEditar ? () => setModalNuevaOpen(true) : undefined}
         labelNuevo={puedeEditar ? "Nueva Subcuenta" : undefined}
-        accionesExtra={
-          puedeEditar ? (
-            <button
-              type="button"
-              onClick={handleCompletarPlan}
-              disabled={isCompletando}
-              className="h-8 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] rounded-md text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
-              title="Agrega las cuentas oficiales del catálogo base PCGE que falten en el plan de la empresa"
-            >
-              <Sparkles className="w-3 h-3 text-[#1D1D1F]" strokeWidth={1.5} />
-              <span>{isCompletando ? 'Completando...' : 'Completar plan con el catálogo base'}</span>
-            </button>
-          ) : undefined
-        }
-        onExportar={() => success('Catálogo PCGE exportado.', 'Exportación')}
+        onRefrescar={()=>void planQuery.refetch()}
+        accionesSecundarias={puedeEditar?[{id:'completar-plan',label:isCompletando?'Completando…':'Completar plan con el catálogo base',icono:Sparkles,disabled:isCompletando,onClick:handleCompletarPlan,title:'Agrega las cuentas oficiales que falten en el plan de la empresa'}]:[]}
+
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md px-3 py-1.5">
@@ -235,6 +223,8 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
       </div>
 
       <TablaDensa
+        cargando={planQuery.isLoading}
+        mensajeError={planQuery.isError?'No se pudo cargar el plan contable de la empresa. Vuelva a actualizar.':undefined}
         datos={cuentas}
         rowKey={(c) => c.codigo}
         columnas={[

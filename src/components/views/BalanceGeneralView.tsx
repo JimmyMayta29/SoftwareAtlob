@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Download, FileText, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileText, RefreshCw } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { EmpresaCliente } from '../../types';
@@ -143,12 +143,6 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
             label: 'Reporte estándar',
             icono: FileText,
             primario: true,
-            onClick: () => setModalEstandarOpen(true),
-          },
-          {
-            id: 'exportar',
-            label: 'Exportar Formato 3.1',
-            icono: Download,
             onClick: () => setModalEstandarOpen(true),
           },
         ]}

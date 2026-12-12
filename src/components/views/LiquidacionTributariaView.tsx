@@ -10,8 +10,6 @@ import {
   History,
   Sliders,
   FileText,
-  ChevronDown,
-  ChevronUp,
   Layers,
   Info,
   Building2,
@@ -747,6 +745,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             label: 'Preliquidar y Generar Asiento',
             icono: Calculator,
             primario: estadoDeclaracion === 'BORRADOR',
+            secundaria: estadoDeclaracion !== 'BORRADOR',
             disabled: estadoDeclaracion !== 'BORRADOR' || esRolAuditor,
             onClick: handlePreliquidar,
           },
@@ -755,6 +754,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             label: 'Registrar Presentación',
             icono: FileCheck,
             primario: estadoDeclaracion === 'PRELIQUIDADO',
+            secundaria: estadoDeclaracion !== 'PRELIQUIDADO',
             disabled: (estadoDeclaracion !== 'PRELIQUIDADO' && estadoDeclaracion !== 'BORRADOR') || esRolAuditor,
             onClick: () => setModalPresentarOpen(true),
           },
@@ -762,6 +762,8 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             id: 'btn-rectificatoria',
             label: 'Generar Rectificatoria',
             icono: RefreshCw,
+            primario: estadoDeclaracion === 'PRESENTADO',
+            secundaria: estadoDeclaracion !== 'PRESENTADO',
             disabled: (estadoDeclaracion !== 'PRESENTADO' && estadoDeclaracion !== 'PRELIQUIDADO') || esRolAuditor,
             onClick: handleGenerarRectificatoria,
           },
@@ -769,56 +771,31 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             id: 'btn-imprimir-pdf',
             label: 'Imprimir PDF Oficial',
             icono: Printer,
+            primario: estadoDeclaracion === 'SUSTITUIDA',
+            secundaria: estadoDeclaracion !== 'SUSTITUIDA',
             onClick: handleImprimirResumenPdf,
           },
           {
             id: 'btn-exportar-excel',
             label: 'Exportar Excel (.xlsx)',
             icono: FileSpreadsheet,
+            secundaria: true,
             onClick: handleExportarExcelPdt621,
           },
         ]}
+        accionesSecundarias={[{
+          id:'parametros-pdt621',label:panelParametrosAbierto?'Ocultar parámetros':'Parámetros del período',icono:Sliders,
+          onClick:()=>setPanelParametrosAbierto(!panelParametrosAbierto),
+        }]}
         derecha={
           <div className="flex flex-wrap items-center gap-3 text-[12px]">
-            {/* Selector de Páginas del Documento (texto plano con subrayado fino) */}
-            <div className="flex items-center gap-4" role="group" aria-label="Páginas del PDT 621">
-              {([
-                { id: 'PAGINA_1', label: 'Pág. 1 (Bases)' },
-                { id: 'PAGINA_2', label: 'Pág. 2 (Deuda)' },
-                { id: 'COMPLETO', label: 'Ver Todo' },
-              ] as const).map((pag) => {
-                const activo = paginaActiva === pag.id;
-                return (
-                  <button
-                    key={pag.id}
-                    type="button"
-                    onClick={() => setPaginaActiva(pag.id)}
-                    aria-pressed={activo}
-                    className={`relative bg-transparent border-0 py-2.5 text-[12px] transition-colors cursor-pointer ${
-                      activo ? 'font-medium text-[#1D1D1F]' : 'font-normal text-[#6E6E73] hover:text-[#1D1D1F]'
-                    }`}
-                  >
-                    {pag.label}
-                    {activo && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#1D1D1F]"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setPanelParametrosAbierto(!panelParametrosAbierto)}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5 text-[#6E6E73]" />
-              <span>Parámetros</span>
-              {panelParametrosAbierto ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-            </button>
+            <label className="flex items-center gap-2 text-[#6E6E73]">Vista
+              <select aria-label="Vista del PDT 621" value={paginaActiva} onChange={e=>setPaginaActiva(e.target.value as PaginaVista)} className="px-2.5 py-1.5 rounded-md border border-black/10 bg-white text-[#1D1D1F] max-w-full">
+                <option value="COMPLETO">Declaración completa</option>
+                <option value="PAGINA_1">Página 1 · Bases</option>
+                <option value="PAGINA_2">Página 2 · Deuda</option>
+              </select>
+            </label>
 
             <span className="font-mono font-medium text-[11px] px-2 py-1 bg-black/[0.04] border border-black/[0.08] text-[#1D1D1F] rounded-md">
               v{versionActual} · {tipoDeclaracion}

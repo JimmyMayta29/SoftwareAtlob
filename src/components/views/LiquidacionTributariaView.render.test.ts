@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {buildSync} from 'esbuild';
+import {createRequire} from 'node:module';
+const compilado=buildSync({stdin:{contents:`
+ import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
+ import {ToastProvider} from './src/context/ToastContext';
+ import {LiquidacionTributariaView} from './src/components/views/LiquidacionTributariaView';
+ export const render=(rol='ADMIN_ESTUDIO')=>renderToStaticMarkup(<ToastProvider><LiquidacionTributariaView liquidacion={{}} empresa={{id:'empresa-prueba',ruc:'20000000001',razonSocial:'EMPRESA DE PRUEBA'}} compras={[]} ventas={[]} periodo="2026-09" rolUsuario={rol} onUpdateSaldoAnterior={()=>{}}/></ToastProvider>);
+ `,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'node',format:'cjs',packages:'external',define:{'import.meta.env':'{}'}});
+const modulo={exports:{} as any};
+new Function('module','exports','require',compilado.outputFiles[0].text)(modulo,modulo.exports,createRequire(import.meta.url));
+const html=modulo.exports.render();
+const barra=html.match(/role="toolbar"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+assert(barra);assert.equal((barra.match(/<button\b/g)||[]).length,2,'PDT621 muestra su paso principal y un único menú');
+assert(barra.includes('Preliquidar y Generar Asiento'));
+assert(!barra.includes('Generar Rectificatoria')&&!barra.includes('Registrar Presentación'));
+assert(html.includes('aria-label="Vista del PDT 621"'),'Las páginas se eligen separadamente de las acciones');
+assert(!html.includes('aria-label="Páginas del PDT 621"'));
+const auditor=modulo.exports.render('AUDITOR');
+const barraAuditor=auditor.match(/role="toolbar"[^>]*>([\s\S]*?)<\/div>/)?.[1] || '';
+assert(barraAuditor.includes('disabled=""'),'La presentación conserva la restricción del auditor');
+console.log('PDT621: paso principal, menú único, navegación separada y rol auditor comprobados.');

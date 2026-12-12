@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
-import { useSincronizacionLaboralSunat, BotonSincronizarSunat, PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
-import { Upload, Edit3, UserX, Settings } from 'lucide-react';
+import { useSincronizacionLaboralSunat, PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
+import { Upload, Edit3, UserX, Settings, RefreshCw } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import {
@@ -484,11 +484,19 @@ export const TrabajadoresView: React.FC = () => {
       }}/>
       <BarraHerramientasLocal
         titulo="Trabajadores"
-        accionesExtra={<BotonSincronizarSunat sincronizacion={sincronizacion}/>}
         acciones={[
+          {
+            id: 'sincronizar-trabajadores',
+            label: sincronizacion.enCurso?'Consultando SUNAT…':'Sincronizar desde SUNAT',
+            icono: RefreshCw,
+            secundaria: true,
+            disabled: sincronizacion.enCurso,
+            onClick: sincronizacion.sincronizar,
+          },
           {
             id: 'parametros-laborales',
             label: 'Parámetros Laborales',
+            secundaria: true,
             icono: Settings,
             onClick: () => setModalParametrosAbierto(true)
           },
