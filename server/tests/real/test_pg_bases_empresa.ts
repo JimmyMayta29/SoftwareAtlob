@@ -380,6 +380,9 @@ async function ejecutar() {
     }
     await assert.rejects(migrarEmpresaABase({ empresaId: empresaA.id, usuarioId: randomUUID(), alias: aliasA }));
     const migracionA = await migrarEmpresaABase({ empresaId: empresaA.id, usuarioId: original.actor, alias: aliasA });
+    const compartidaDuranteTransicion = await leerEmpresa(api, empresaB.id, empresaB.credencial);
+    assert.equal(compartidaDuranteTransicion.base, origen.nombre, 'Una base nueva no debe cortar el acceso a las empresas aún no trasladadas');
+    assert.deepEqual(datosEmpresa(compartidaDuranteTransicion), datosEmpresa(fotoB));
     const migracionB = await migrarEmpresaABase({ empresaId: empresaB.id, usuarioId: original.actor, alias: aliasB });
     assert.equal(migracionA.empresaId, empresaA.id);
     assert.equal(migracionB.empresaId, empresaB.id);

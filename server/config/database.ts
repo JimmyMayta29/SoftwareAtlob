@@ -32,17 +32,18 @@ async function resolverPool(empresaId?: string): Promise<Pool | null> {
   const id = empresaId.toLowerCase();
   const existente = basesEmpresas.get(id);
   if (existente) return existente;
-  if (!basesEmpresas.size) {
-    if (empresasCompartidas.has(id)) return pool;
-    const { rows: [ruta] } = await pool.query<{ estado: string | null; activa: boolean }>(`SELECT a.estado, e.is_active AS activa FROM empresas e
-      LEFT JOIN almacenamiento_empresas a ON a.empresa_id = e.id WHERE e.id = $1`, [id]);
-    if (!ruta) return pool;
-    if (ruta.activa && ruta.estado === null) {
-      empresasCompartidas.add(id);
-      return pool;
-    }
-    if (!ruta.activa || ruta.estado !== 'ACTIVO') throw new Error('BASE_EMPRESA_NO_APROVISIONADA');
+  if (empresasCompartidas.has(id)) return pool;
+  const { rows: [ruta] } = await pool.query<{ estado: string | null; activa: boolean }>(`SELECT a.estado, e.is_active AS activa FROM empresas e
+    LEFT JOIN almacenamiento_empresas a ON a.empresa_id = e.id WHERE e.id = $1`, [id]);
+  if (!ruta) {
+    if (!basesEmpresas.size) return pool;
+    throw new Error('BASE_EMPRESA_NO_APROVISIONADA');
   }
+  if (ruta.activa && ruta.estado === null) {
+    empresasCompartidas.add(id);
+    return pool;
+  }
+  if (!ruta.activa || ruta.estado !== 'ACTIVO') throw new Error('BASE_EMPRESA_NO_APROVISIONADA');
   await refrescarBasesEmpresas();
   const destino = basesEmpresas.get(id);
   if (!destino) throw new Error('BASE_EMPRESA_NO_APROVISIONADA');
