@@ -133,11 +133,11 @@
 }
 
 /* Propagación uniforme sobre tablas personalizadas de módulos (excluyendo hoja imprimible A4) */
-:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table) {
+:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table):not(.planilla-fija) {
   border-collapse: collapse;
 }
 
-:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table) thead th {
+:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table):not(.planilla-fija) thead th {
   background-color: #FFFFFF;
   color: #6E6E73;
   font-weight: 500;
@@ -149,7 +149,7 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.10) !important;
 }
 
-:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table) tbody td {
+:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table):not(.planilla-fija) tbody td {
   padding-top: 8px;
   padding-bottom: 8px;
   border-left: 0 !important;
@@ -159,11 +159,11 @@
   transition: background-color 120ms ease;
 }
 
-:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table) tbody tr:hover > td {
+:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table):not(.planilla-fija) tbody tr:hover > td {
   background-color: rgba(0, 0, 0, 0.025);
 }
 
-:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table) tfoot td {
+:is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table):not(.planilla-fija) tfoot td {
   padding-top: 10px;
   padding-bottom: 10px;
   border-left: 0 !important;

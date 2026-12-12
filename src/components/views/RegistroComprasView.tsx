@@ -53,6 +53,7 @@ import { ImportadorSireView } from '../sire/ImportadorSireView';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { PestanasTexto } from '../ui/PestanasTexto';
 import { SelectorEntidadModal, type EntidadAnexo } from '../common/SelectorEntidadModal';
+import {MonedaTipoCambio} from '../common/MonedaTipoCambio';
 import { BotonAyudaAtajos } from '../ui/BotonAyudaAtajos';
 
 interface RegistroComprasViewProps {
@@ -682,28 +683,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Moneda y T/C</label>
-                  <div className="flex gap-1.5">
-                    <select
-                      value={formMoneda}
-                      onChange={(e) => setFormMoneda(e.target.value as any)}
-                      className="w-20 h-8 px-2 text-[12px] font-medium border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                    >
-                      <option value="PEN">PEN (S/)</option>
-                      <option value="USD">USD ($)</option>
-                    </select>
-                    <input
-                      type="number"
-                      step="0.001"
-                      value={formTipoCambio}
-                      onChange={(e) => setFormTipoCambio(parseFloat(e.target.value) || 1.0)}
-                      placeholder="1.000"
-                      className="flex-1 h-8 px-2.5 text-[12px] font-mono font-medium tabular-nums border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right outline-none"
-                      title="Tipo de cambio aplicable"
-                    />
-                  </div>
-                </div>
+                <MonedaTipoCambio moneda={formMoneda} tipoCambio={formTipoCambio} onMoneda={setFormMoneda} onTipoCambio={setFormTipoCambio}/>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
