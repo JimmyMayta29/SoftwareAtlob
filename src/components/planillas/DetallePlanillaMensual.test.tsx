@@ -3,6 +3,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {DetallePlanillaMensual} from './DetallePlanillaMensual';
 import type {LineaPlanilla} from './columnasPlanilla';
+import {anchosColumnasPlanilla,documentoTrabajadorPlanilla} from './presentacionPlanilla';
 const fila:LineaPlanilla={id:'fila',trabajadorId:'trabajador',trabajadorNombre:'PRUEBA DE TABLA',trabajadorDocumento:'81234567',centroCosto:'ADMINISTRACION',regimenLaboral:'GENERAL',sistemaPensiones:'ONP',diasLaborados:30,sueldoBasico:2450,asignacionFamiliar:0,horasExtras:0,otrosIngresos:0,totalRemuneracion:2450,aporteObligatorioPension:318.5,comisionAfp:0,primaSeguroAfp:0,retencionQuinta:0,otrosDescuentos:0,totalDescuentos:318.5,aporteEssalud:220.5,netoPagar:2131.5,detalleCalculo:{revisado:true,mensual:{diasBase:30,horasOrdinarias:240,remuneracionVacacional:0}}};
 const html=renderToStaticMarkup(<DetallePlanillaMensual lineas={[fila]} bloqueada={false} guardando={false} onRevision={async()=>{}}/>);
 assert.equal((html.match(/<table\b/g)||[]).length,1);
@@ -19,7 +20,17 @@ assert(vacia.includes('role="alert"')&&vacia.includes('Fallo de PostgreSQL'));
 assert(!vacia.includes('TOTALES DEL PERÍODO'));
 for(const [codigo,etiqueta] of [['1','DNI'],['01','DNI'],['4','CE'],['04','CE'],['7','Pasaporte'],['07','Pasaporte'],['11','Tipo 11']]) {
  const documento=renderToStaticMarkup(<DetallePlanillaMensual lineas={[{...fila,detalleCalculo:{...fila.detalleCalculo,trabajador:{tipoDocumento:codigo}}}]} bloqueada={false} guardando={false} onRevision={async()=>{}}/>);
- assert(documento.includes(`${etiqueta} 81234567`),`La identidad muestra el tipo guardado ${codigo}, sin inferirlo del número`);
+ assert(!documento.includes(`${etiqueta} 81234567`),'La tabla compacta muestra solo el nombre; el documento permanece en la ficha');
+ assert.equal(documentoTrabajadorPlanilla({...fila,detalleCalculo:{...fila.detalleCalculo,trabajador:{tipoDocumento:codigo}}}),`${etiqueta} 81234567`);
 }
-assert(html.includes('Tipo no registrado'),'Un histórico sin tipo no se identifica automáticamente como DNI');
+assert(documentoTrabajadorPlanilla(fila).startsWith('Tipo no registrado'));
+const identidad=html.match(/<th scope="row" class="planilla-trabajador">([\s\S]*?)<\/th>/)?.[1]||'';
+assert(identidad.includes('PRUEBA DE TABLA'));
+assert(!identidad.includes('81234567')&&!identidad.includes('ADMINISTRACION')&&!identidad.includes('ONP'));
+assert(html.includes('aria-haspopup="dialog"'),'El nombre conserva acceso a la ficha sin añadir filas de metadatos');
+const anchos=anchosColumnasPlanilla([fila],{basico:2450,diasLaborados:30});
+assert(anchos.basico<116&&anchos.diasLaborados<92,'Las cifras habituales requieren menos ancho');
+const grandes=anchosColumnasPlanilla([{...fila,sueldoBasico:1234567890.12}],{basico:12345678901.23});
+assert(grandes.basico>=143,'El total 12,345,678,901.23 conserva espacio para sus 17 caracteres y el editor');
+assert(grandes.basico>anchos.basico);
 console.log('Planilla fija: tabla única, agrupación, revisión, totales y error de carga comprobados.');

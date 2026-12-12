@@ -16,4 +16,6 @@ La revisión abarca los 75 archivos de vistas: 49 utilizan la barra compartida y
 
 La prueba visible de planilla verifica el tipo de documento, casillas no aplicables, restauración de horas y guardar/recargar. Se utiliza una planilla modificable, conservando y restituyendo los valores iniciales. Una planilla contabilizada no se reabre para probar la interfaz. La autenticación de usuario se realiza manualmente.
 
+La revisión de densidad solicitada después conserva solo apellidos y nombres en la identificación de la tabla. El nombre abre la ficha con documento, pensión, régimen y centro de costo; este último conserva su edición dentro del borrador. La tabla mantiene todos los conceptos y usa anchos compactos que crecen con las cifras y los totales, sin reducir ni truncar importes. Las cabeceras tienen abreviaturas legibles y título completo; los ajustes manuales mantienen su indicador. Se reduce el relleno de filas y se elimina la altura mínima vacía del contenedor.
+
 Validación: pruebas de organización de acciones y renderizado de barras, estados/permisos, revisión amplia/estrecha, conservación real de la planilla y paquete de escritorio actualizado. Se conserva el cambio local previo de Iniciar-Escritorio.bat fuera de los commits. Los cambios se respaldan en origin/main.
