@@ -1,0 +1,22 @@
+[
+  {
+    "origen": "metadata.json",
+    "destino": "metadatos-generacion.json",
+    "sha256": "868B42B19D53761D1566A7FCB37CA05C7B374EF2566F333C2C8686233DCBA1E2"
+  },
+  {
+    "origen": "bun.lock",
+    "destino": "bun.lock",
+    "sha256": "C762EB9071F14CBD9FDF470AC5AB483826EE6A77F941065D7BDA042247514EE4"
+  },
+  {
+    "origen": ".aistudio/artifacts/brain/09abf4a1-fe0c-42dc-bd5c-4fe6a3b83d6b/implementation_plan.md",
+    "destino": "plan-generacion.md",
+    "sha256": "46917ED0ABC57F01CAEC4890444203AB6E0239EF722FDBB50D8E03C16DF42A69"
+  },
+  {
+    "origen": ".aistudio/artifacts/brain/09abf4a1-fe0c-42dc-bd5c-4fe6a3b83d6b/implementation_plan.md.metadata.json",
+    "destino": "plan-generacion.metadata.json",
+    "sha256": "894F1398D2BB41A3201F2BC4DF1556ADBCF01D393C3217C3B8E2C1278E9928AA"
+  }
+]
