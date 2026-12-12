@@ -1,12 +1,9 @@
 import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
-import {mapearBoletaPlanilla} from '../planillas/mapearBoletaPlanilla';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calculator,
   CheckCircle2,
   FileText,
-  Printer,
-  Sliders,
   Eye,
   BookOpen,
   Edit3,
@@ -36,14 +33,9 @@ import { NovedadesPlanillaMensual } from '../planillas/NovedadesPlanillaMensual'
 import { prepararBorradorPlanilla, recalcularBorradorPlanilla,construirCambiosPlanilla } from '../planillas/borradorPlanilla';
 import '../planillas/planillaMensual.css';
 import { buscarCuentaPCGE } from '../../data/pcgeAccounts';
-import {
-  exportarBoletaPagoEstandarPdf,
-  exportarLoteBoletasPagoEstandarPdf,
-  BoletaPagoPdfItem
-} from '../../services/reports/formato_estandar/formatoEstandarEngine';
+
 
 interface PlanillaPlameViewProps {
-  onPrepararExportacion?: (contexto:{empresaId:string;periodo:string;planillaId:string})=>void;
   empresaId?: string;
   periodo?: string;
   trabajadores?: TrabajadorPlanilla[];
@@ -64,8 +56,7 @@ const redondear2 = (n: number) => Math.round((Number(n || 0) + Number.EPSILON) *
 
 export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   empresaId: propEmpresaId,
-  periodo: propPeriodo,
-  onPrepararExportacion
+  periodo: propPeriodo
 }) => {
   const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const empresaId = propEmpresaId || empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
@@ -151,6 +142,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     }
   }, [planillasDelMes, mesSeleccionado, empresaId,modoEdicion]);
 
+  const hayAjustesPendientes=useMemo(()=>{
+    if(!modoEdicion||!planillaActual) return false;
+    try{return construirCambiosPlanilla(lineasBorrador,planillaActual.lineas).length>0;}catch{return true;}
+  },[modoEdicion,lineasBorrador,planillaActual]);
   const recalcularLinea = recalcularBorradorPlanilla;
 
   const iniciarEdicion = () => {
@@ -169,9 +164,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         if (l.id !== lineaId) return l;
         const actualizado = { ...l, [campo]: valor };
         if (campo === 'diasLaborados') {
-          const d = Math.max(0, Math.min(30, Math.round(Number(valor) || 0)));
+          const d = Number(valor);
           actualizado.diasLaborados = d;
           actualizado.diasTrabajados = d;
+          actualizado.horasOrdinarias=d*8;
+          if(l.detalleCalculo?.mensual) actualizado.detalleCalculo={...l.detalleCalculo,mensual:{...l.detalleCalculo.mensual,diasOrdinarios:d,horasOrdinarias:d*8}};
         }
         return recalcularLinea(actualizado);
       })
@@ -181,6 +178,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   const handleGuardarEdicion = async () => {
     if (!planillaActual?.id || !planillaEnContexto || lineasBorrador.length === 0) return;
     const contexto=controlContexto.current.capturar();
+    const jornadaInvalida=lineasBorrador.find(l=>!Number.isInteger(l.diasLaborados)||l.diasLaborados<0||l.diasLaborados>30);
+    if(jornadaInvalida){error('Los días laborados deben ser enteros entre 0 y 30.','Revise la jornada');return;}
     const invalida = lineasBorrador.find((l) => l.netoPagar < 0);
     if (invalida) {
       error(`El neto a pagar de ${invalida.trabajadorNombre} no puede ser negativo.`, 'Validación');
@@ -435,7 +434,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     }
   };
 
-  const construirBoletaItem=(l:any)=>mapearBoletaPlanilla(l,trabajadores.find((t:any)=>t.id===l.trabajadorId));
+
 
   const planillaEnContexto=planillaActual?.empresaId===empresaId && planillaActual?.mes===mesSeleccionado;
   const lineasPlanilla = planillaEnContexto ? (modoEdicion ? lineasBorrador : (planillaActual?.lineas || [])) : [];
@@ -477,83 +476,15 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             />
           </div>
         }
-        acciones={[
-          {
-            id: 'novedades-mes',
-            label: 'Jornada / Horas extras / Bonos',
-            disabled: estaContabilizada,
-            icono: Sliders,
-            onClick: () => setModalNovedadesAbierto(true)
-          },
-          {
-            id: 'calcular-planilla',
-            label: calcularPlanillaMutation.isPending ? 'Calculando...' : 'Calcular Planilla Mensual',
-            disabled: calcularPlanillaMutation.isPending || estaContabilizada,
-            icono: Calculator,
-            primario: !modoEdicion,
-            onClick: handleCalcularPlanilla
-          },
-          ...(onPrepararExportacion && planillaActual && planillaEnContexto && !modoEdicion ? [{
-            id:'preparar-exportacion',label:'Preparar exportación',icono:FileText,
-            onClick:()=>onPrepararExportacion({empresaId,periodo:mesSeleccionado,planillaId:planillaActual.id})
-          }] : []),
-          ...(planillaActual && !estaContabilizada && !modoEdicion && lineasPlanilla.length > 0
-            ? [
-                {
-                  id: 'editar-montos',
-                  label: 'Editar Montos',
-                  icono: Edit3,
-                  onClick: iniciarEdicion
-                }
-              ]
-            : []),
-          ...(modoEdicion
-            ? [
-                {
-                  id: 'guardar-montos',
-                  label: actualizarLineasMutation.isPending ? 'Guardando...' : 'Guardar Cambios',
-                  icono: Save,
-                  primario: true,
-                  onClick: handleGuardarEdicion
-                },
-                {
-                  id: 'descartar-montos',
-                  label: 'Descartar',
-                  icono: RotateCcw,
-                  onClick: () => {
-                    setModoEdicion(false);
-                    setLineasBorrador([]);
-                  }
-                }
-              ]
-            : []),
-          ...(lineasPlanilla.length > 0 && !modoEdicion
-            ? [
-                {
-                  id: 'ver-asiento',
-                  label: estaContabilizada ? 'Ver Asiento (62/40/41)' : 'Editar / Contabilizar Asiento (62/40/41)',
-                  icono: BookOpen,
-                  onClick: abrirEditorAsiento
-                },
-                {
-                  id: 'boletas-lote',
-                  label: 'Imprimir Boletas PDF (Lote)',
-                  icono: Printer,
-                  onClick: () => {
-                    exportarLoteBoletasPagoEstandarPdf({
-                      empresa: {
-                        ruc: empresaActiva?.ruc || '20601234567',
-                        razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
-                      },
-                      periodo: mesSeleccionado,
-                      boletas: lineasPlanilla.map(construirBoletaItem)
-                    });
-                    success('Lote de Boletas de Pago exportado en Formato estándar Atlob.', 'Boletas PDF');
-                  }
-                }
-              ]
-            : [])
-        ]}
+        acciones={modoEdicion ? [
+          {id:'guardar-planilla',label:actualizarLineasMutation.isPending?'Guardando…':'Guardar cambios',icono:Save,primario:true,disabled:actualizarLineasMutation.isPending,onClick:handleGuardarEdicion},
+          {id:'cancelar-edicion',label:'Cancelar',icono:RotateCcw,disabled:actualizarLineasMutation.isPending,onClick:()=>{setModoEdicion(false);setLineasBorrador([]);}}
+        ] : planillaActual && planillaEnContexto ? [
+          ...(!estaContabilizada&&lineasPlanilla.length ? [{id:'editar-planilla',label:'Editar planilla',icono:Edit3,primario:true,onClick:iniciarEdicion}] : []),
+          ...(lineasPlanilla.length ? [{id:'asiento-planilla',label:estaContabilizada?'Ver asiento':'Asiento contable',icono:BookOpen,onClick:abrirEditorAsiento}] : [])
+        ] : [{id:'preparar-planilla',label:'Preparar planilla',icono:Calculator,primario:true,disabled:!empresaActiva||cargandoPlanillas||errorPlanillas||calcularPlanillaMutation.isPending,onClick:()=>setModalNovedadesAbierto(true)}]}
+        accionesSecundarias={estaContabilizada&&!modoEdicion?[{id:'reabrir-planilla',label:'Reabrir planilla',icono:RotateCcw,onClick:()=>setModalReabrirAbierto(true)}]:[]}
+
       />
 
       {/* Resumen de totales de la planilla */}
@@ -595,42 +526,20 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <span className="px-2 py-0.5 text-[10.5px] font-medium border border-black/[0.08] bg-black/[0.03] text-[#1D1D1F] rounded-md">
               {planillaActual.estado}
             </span>
-            {!estaContabilizada ? (
-              <button
-                type="button"
-                onClick={abrirEditorAsiento}
-                disabled={contabilizarPlanillaMutation.isPending || modoEdicion}
-                className="py-1.5 px-3 bg-transparent hover:bg-black/[0.04] disabled:opacity-40 text-[#1D1D1F] border border-black/[0.10] text-[12px] font-normal inline-flex items-center gap-1.5 rounded-md cursor-pointer disabled:cursor-not-allowed transition-colors"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.6} />
-                Contabilizar Asiento (Subdiario 07)
-              </button>
-            ) : (
-              <>
-                <span className="font-mono text-[11.5px] font-medium text-emerald-800">
-                  Voucher Subdiario 07 Registrado
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setModalReabrirAbierto(true)}
-                  className="py-1.5 px-3 border border-black/[0.10] bg-transparent hover:bg-red-500/[0.06] text-red-700 text-[12px] font-normal inline-flex items-center gap-1.5 rounded-md cursor-pointer transition-colors"
-                  title="Extorna el asiento contable actual y reabre la planilla para ajustar montos o cuentas"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  Anular / Reabrir
-                </button>
-              </>
-            )}
+            {estaContabilizada&&<span className="font-mono text-[11.5px] text-emerald-800">Asiento registrado · Subdiario 07</span>}
           </div>
         </div>
       )}
 
+      {modoEdicion&&planillaEnContexto&&<div className="mx-4 mb-2 px-3 py-2 border border-[#cfdeec] rounded-md bg-[#f4f8fc] flex flex-wrap justify-between items-center gap-3 text-[11px] text-[#47637e]">
+        <p>Ajuste las casillas de la tabla y guarde. Cambiar días actualiza sus horas; para recalcular importes y aportes use Datos para cálculo.</p>
+        <button type="button" disabled={hayAjustesPendientes||actualizarLineasMutation.isPending} title={hayAjustesPendientes?'Guarde o cancele los ajustes antes de cambiar los datos de cálculo':'Cambiar jornada, vacaciones, subsidios y conceptos del mes'} onClick={()=>setModalNovedadesAbierto(true)} className="px-3 py-1.5 border border-[#c2d4e5] rounded-md bg-white text-[#214e72] disabled:opacity-40">Datos para cálculo</button>
+      </div>}
       <DetallePlanillaMensual
         lineas={lineasPlanilla} bloqueada={false} edicion={modoEdicion}
         guardando={actualizarLineasMutation.isPending} cargando={cargandoPlanillas}
         mensajeError={errorPlanillas ? 'No se pudo cargar la planilla desde el servidor. Vuelva a intentar.' : undefined}
         onCambio={actualizarCampoBorrador} onQuinta={setModalQuintaLinea}
-        onBoleta={linea => { if (!empresaActiva) return; exportarBoletaPagoEstandarPdf({empresa:{ruc:empresaActiva.ruc,razonSocial:empresaActiva.razonSocial},periodo:mesSeleccionado,boleta:construirBoletaItem(linea)}); }}
         onRevision={async (linea,revisado)=>{
           if(!planillaActual?.id) return;
           const contexto=controlContexto.current.capturar(),id=planillaActual.id;
@@ -641,7 +550,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         }}
       />
 
-      <VentanaModal abierto={modalNovedadesAbierto} onCerrar={()=>setModalNovedadesAbierto(false)} titulo={`Jornada e ingresos del período ${mesSeleccionado}`} ancho="xl"
+      <VentanaModal abierto={modalNovedadesAbierto} onCerrar={()=>setModalNovedadesAbierto(false)} titulo={`Datos para cálculo · ${mesSeleccionado}`} ancho="xl"
         footer={<><button type="button" onClick={()=>setModalNovedadesAbierto(false)} className="px-3 py-2 text-[12px] border border-black/15 rounded-md">Cerrar</button><button type="button" disabled={calcularPlanillaMutation.isPending || estaContabilizada} onClick={handleCalcularPlanilla} className="px-3 py-2 text-[12px] bg-[#123755] text-white rounded-md disabled:opacity-40">{calcularPlanillaMutation.isPending?'Calculando…':'Calcular y guardar planilla'}</button></>}>
         <NovedadesPlanillaMensual trabajadores={trabajadores.filter((t:any)=>t.activo || planillaActual?.lineas.some((l:any)=>l.trabajadorId===t.id))}
           novedades={novedadesMap} onCambio={actualizarNovedad} guardando={calcularPlanillaMutation.isPending}/>

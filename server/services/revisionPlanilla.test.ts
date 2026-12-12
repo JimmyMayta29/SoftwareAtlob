@@ -32,6 +32,17 @@ await caso('Ajustar quinta conserva jornada y horas intactas',async()=>{
  assert.equal(actualizada.lineas[0].horasOrdinarias,155.5);
  assert.equal(actualizada.lineas[0].detalleCalculo?.mensual?.descuentoJornadaDesglosado,1);
 });
+await caso('Días editables rechazan fracciones y solapamiento sin sustituir la planilla',async()=>{
+ const p=(await planillaService.obtenerPlanillaPorMes(empresa,'2026-12'))!;
+ const antes=JSON.stringify(p);
+ for(const dias of [1.5,1.999,29.999,30]) await assert.rejects(planillaService.actualizarPlanillaLineas(empresa,p.id,[{id:p.lineas[0].id,diasLaborados:dias}],'actor'),/JORNADA_MENSUAL_INCONSISTENTE/);
+ assert.equal(JSON.stringify(await planillaService.obtenerPlanillaPorMes(empresa,'2026-12')),antes);
+ const editada=await planillaService.actualizarPlanillaLineas(empresa,p.id,[{id:p.lineas[0].id,diasLaborados:28,sueldoBasico:5800}],'actor');
+ assert.equal(editada.lineas[0].horasOrdinarias,224);
+ assert.equal(editada.lineas[0].detalleCalculo?.mensual?.diasOrdinarios,28);
+ assert.equal(editada.lineas[0].sueldoBasico,5800);
+ assert.equal(editada.lineas[0].aporteObligatorioPension,p.lineas[0].aporteObligatorioPension,'El ajuste final no cambia tributos sin recalcular');
+});
 await caso('Contabilizar y reabrir exigen la versión revisada',async()=>{
  const p=(await planillaService.obtenerPlanillaPorMes(empresa,'2026-12'))!;
  await assert.rejects(planillaService.contabilizarPlanilla(empresa,p.id,'actor',{versionEsperada:p.version-1} as any),/PLANILLA_ACTUALIZADA/);

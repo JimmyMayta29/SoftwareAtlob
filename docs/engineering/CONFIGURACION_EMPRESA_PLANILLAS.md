@@ -23,13 +23,17 @@ En construcción civil, el sueldo es **jornal diario**, con categoría operario/
 
 En la planilla mensual:
 
-1. Capturar jornada, horas extras, faltas, bonos y adelantos. Para el régimen general/MYPE se separan comisiones, feriado trabajado, vacaciones y subsidios. Los días de vacaciones/subsidios requieren su importe real: el sistema no lo presume desde un historial inexistente. En construcción civil indicar días efectivos, descansos y feriados; se conserva su motor específico.
+1. Usar **Preparar planilla** para capturar jornada, horas extras, faltas, bonos y adelantos. Para el régimen general/MYPE se separan comisiones, feriado trabajado, vacaciones y subsidios. Los días de vacaciones/subsidios requieren su importe real: el sistema no lo presume desde un historial inexistente. En construcción civil indicar días efectivos, descansos y feriados; se conserva su motor específico.
 2. Elegir expresamente si se pagan CTS, asignación sustitutoria de utilidades, vacaciones truncas y gratificación proporcional de construcción en ese período. Verificar pagos acumulados para no duplicarlos. La liquidación del régimen general no se aplica al jornal de construcción.
 3. Calcular y revisar la tabla mensual única: identificación, jornada, ingresos, descuentos, neto y aportes mantienen columnas fijas. La identificación y cabeceras permanecen visibles al desplazarse. La búsqueda filtra trabajadores; los totales corresponden al período completo. Marcar cada fila revisada. Los históricos sin desglose muestran «—» en conceptos no separados y conservan sus importes. La ficha laboral, novedades y revisión se recuperan desde PostgreSQL.
-4. Los ajustes quedan identificados. Cambiar importes o recalcular vuelve a dejar la fila pendiente. Para conservar bases y desglose de construcción, sus ingresos se corrigen mediante jornada y recálculo; se permite ajustar retención de quinta, adelantos y centro de costo.
-5. Exportar boletas en formato estándar y usar **Preparar exportación**. Se conserva la empresa y el período. Contabilizar sigue siendo una acción explícita en el editor de asiento. Marcar revisión sobre una planilla ya contabilizada modifica únicamente ese metadato; conserva asiento, identificadores e importes.
+4. Usar **Editar planilla** para ajustar días laborados y básico en las casillas habilitadas; terminar con **Guardar cambios** o **Cancelar**. Los días deben ser enteros de 0 a 30 y respetar faltas, vacaciones y subsidios existentes. Cambiarlos actualiza sus horas; los importes y tributos requieren ajuste o recálculo explícito. Dentro de edición, **Datos para cálculo** permite cambiar las novedades y recalcular cuando no hay ajustes pendientes. Cada cambio deja la fila pendiente de revisión. Para conservar bases y desglose de construcción, sus ingresos se corrigen mediante jornada y recálculo; se permite ajustar retención de quinta, adelantos y centro de costo.
+5. **Asiento contable** abre el único editor de contabilización; una planilla contabilizada permite **Ver asiento** o **Reabrir planilla** con motivo. Marcar revisión sobre una planilla ya contabilizada modifica únicamente ese metadato; conserva asiento, identificadores e importes. Las boletas se consultan y descargan exclusivamente en **Boletas de pago**; allí **Actualizar** relee la planilla guardada, sin calcularla. La validación y descarga mensual se realizan exclusivamente en **Exportar PLAME**, con la empresa y el período seleccionados en ese módulo.
 
 Se conserva el motor existente para ONP/AFP, parámetros con vigencia y proyección de quinta. La tabla de referencia del ZIP no sustituye estos cálculos ni la persistencia/autorización del ERP.
+
+Las revisiones, ajustes y cálculos comprueban la versión de la planilla. Si otra sesión la modificó, se debe recargar antes de guardar o revisar. No se reemplazan los importes de una planilla que fue contabilizada durante la operación. La contabilización y reapertura mantienen asiento, cabecera y auditoría en una transacción. Al cambiar empresa/período se descartan las respuestas anteriores y se vacía el editor de asiento; no se puede confirmar mientras carga la propuesta.
+
+Un ajuste parcial de quinta conserva las horas y el desglose de faltas/tardanzas que no se modificaron. Los netos negativos y los totales de horas extras contradictorios se rechazan antes de guardar. La quinta acumulada excluye subsidios anteriores y vuelve a leer el historial persistente del año después de reiniciar. Las boletas HTML/PDF comparten el mapeo de conceptos y motivos de jornada.
 
 ## Exportación mensual
 
@@ -83,7 +87,7 @@ Para AFP y régimen genérico Ley 27252 se calcula el aporte complementario de 1
 - CPE: `operacionesRoutes`, consulta y emisión de comprobantes.
 - Pruebas: calculadora de construcción, HTTP de acceso, exportaciones y casos PostgreSQL de ficha, planilla y credenciales.
 
-## Verificaciones realizadas
+## Verificaciones históricas de la entrega 2.0.0
 
 - `npm run verify`: aprobado completo; 46 suites y 4.763 aserciones, más la batería PostgreSQL real.
 - Visibilidad multiusuario: 193,33 ms, con el límite de 5.000 ms intacto. Latencia p95: 1.839,07 ms frente al máximo de 2.500 ms.
@@ -92,7 +96,9 @@ Para AFP y régimen genérico Ley 27252 se calcula el aporte complementario de 1
 - Nombres revisados en archivos, documentación y archivos ocultos; dos versiones disponibles de README revisadas. Sin referencias de marcas ajenas en el producto.
 - La prueba real de SUNAT y la inspección manual de las pantallas quedan a cargo del usuario, que eligió hacerlas manualmente. El control de Windows rechazó el acceso automatizado.
 
-## Ejecutables actualizados
+## Distribuciones
+
+La entrega vigente se documenta en [Entrega Windows 2.0.3](../informes/ENTREGA_WINDOWS_2_0_3.md), con el ejecutable, su huella y las pruebas de esta actualización. Los datos siguientes corresponden a la entrega histórica 2.0.0; sus distribuibles anteriores se retiraron al validar sus reemplazos.
 
 Generados localmente el 7 de diciembre de 2026:
 
@@ -102,4 +108,4 @@ Generados localmente el 7 de diciembre de 2026:
 
 `npm run dist:win` y `npm run desktop:verify` terminaron correctamente. El paquete contiene el servidor y la migración nuevos; se revisaron 65 archivos, 48 de texto, sin hallazgos de secretos. El puente nativo empaquetado respondió al ensayo de entrada inválida sin consultar SUNAT.
 
-Para la prueba manual, cerrar la versión anterior, abrir este portable, configurar **Real** en la empresa existente y elegir inicialmente **2026-11** en la importación asistida. Esa misma configuración sirve para los demás períodos que se seleccionen. La generación de estos ejecutables no modifica los datos de la empresa real.
+Para la prueba manual, cerrar la versión anterior y abrir el portable vigente; conservar la configuración de la empresa y elegir el período que corresponda. La generación del ejecutable no modifica los datos de la empresa real.

@@ -1,0 +1,13 @@
+import React from 'react';
+import assert from 'node:assert/strict';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {BarraHerramientasLocal} from './BarraHerramientasLocal';
+const crear=()=>{},pdf=()=>{},csv=()=>{};
+const html=renderToStaticMarkup(<BarraHerramientasLocal titulo="Prueba" onNuevo={crear} acciones={[{id:'alta',label:'Registrar trabajador',primario:true,onClick:crear},{id:'alta',label:'Alta repetida',onClick:()=>{}}]}/>);
+assert.equal((html.match(/<button\b/g)||[]).length,1,'El mismo alta no aparece en acciones y en el botón genérico');
+assert(!html.includes('Alta repetida'));
+const distintos=renderToStaticMarkup(<BarraHerramientasLocal titulo="Reportes" onExportar={csv} labelExportar="CSV" acciones={[{id:'pdf',label:'PDF',onClick:pdf}]}/>);
+assert.equal((distintos.match(/<button\b/g)||[]).length,2,'Dos formatos con acciones distintas se conservan');
+const soloLectura=renderToStaticMarkup(<BarraHerramientasLocal titulo="Prueba" onNuevo={crear} deshabilitarEscritura/>);
+assert(soloLectura.includes('disabled=""'));
+console.log('Barra local: acciones únicas, formatos distintos y restricciones de escritura comprobados.');

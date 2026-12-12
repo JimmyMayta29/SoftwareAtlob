@@ -16,6 +16,8 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Cabecera contextual sin franja de acciones repetidas', path: 'src/components/desktop/TopBar.render.test.ts' },
+  { name: 'Barra local sin operaciones duplicadas', path: 'src/components/ui/BarraHerramientasLocal.test.tsx' },
   { name: 'Regresiones financieras y versiones de planilla', path: 'server/services/revisionPlanilla.test.ts' },
   { name: 'Vigencia de contexto y solicitudes de planilla', path: 'src/components/planillas/vigenciaPlanilla.test.ts' },
   { name: 'Mapeo compartido de boletas y horas extras históricas', path: 'src/components/planillas/mapearBoletaPlanilla.test.ts' },

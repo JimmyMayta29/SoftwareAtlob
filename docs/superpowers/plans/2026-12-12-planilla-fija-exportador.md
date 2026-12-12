@@ -10,6 +10,8 @@
 
 **Spec:** docs/superpowers/specs/2026-12-12-planilla-fija-exportador-design.md, aprobado por el usuario el 12 de diciembre de 2026.
 
+**Continuación del 12 de diciembre:** la solicitud posterior del usuario concentra PDF en Boletas y generación mensual en Exportar PLAME. Sustituye el acceso a exportación y boleta desde la tabla previstos inicialmente. Detalle: `docs/engineering/SIMPLIFICACION_ACCIONES_LABORALES.md`. La entrega final será 2.0.3.
+
 ## Global Constraints
 
 - Una sola tabla con columnas fijas, identificación/cabecera inmovilizadas y totales alineados.
@@ -43,13 +45,13 @@
 
 **Files:** src/components/planillas/columnasPlanilla.ts y su prueba; src/components/planillas/DetallePlanillaMensual.tsx; estilos locales; src/components/views/PlanillaPlameView.tsx.
 
-**Interfaces:** columnasPlanilla define grupo, id, título, unidad, getter y campo editable permitido. DetallePlanillaMensual recibe filas, contexto de edición/revisión y callbacks de guardar valores/boleta/quinta; no recalcula tributos.
+**Interfaces:** columnasPlanilla define grupo, id, título, unidad, getter y campo editable permitido. DetallePlanillaMensual recibe filas, contexto de edición/revisión y callbacks de guardar valores/quinta; no recalcula tributos.
 
 - [ ] Escribir prueba de columnas únicas/orden constante, totales sin duplicar bonos ni faltas y lectura de regímenes/históricos.
 - [ ] Ver RED, implementar registro y tabla única y verificar GREEN.
 - [ ] Reemplazar la tabla resumen y el desplegable anteriores. Mantener búsqueda por trabajador, edición permitida, revisión, documentos y estados reales de carga/error/vacío.
 - [ ] Conectar las nuevas novedades con captura de jornada e importes; conservar Guardar/Descartar y restricciones de construcción.
-- [ ] Simplificar resumen y acciones, mostrar empresa/período y añadir acceso contextual a preparar exportación.
+- [ ] Simplificar resumen y acciones, mostrar empresa/período y conservar edición directa y un único editor de asiento; dejar boletas y exportación exclusivamente en sus módulos conforme a la continuación.
 
 ## Task 3: Generación desde datos guardados y explorador
 

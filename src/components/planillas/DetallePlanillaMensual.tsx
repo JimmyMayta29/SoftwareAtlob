@@ -1,18 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { FileText, Search, Eye } from 'lucide-react';
+import { Search, Eye } from 'lucide-react';
 import { columnasPlanilla, gruposPlanilla, sumarColumnasPlanilla, type LineaPlanilla } from './columnasPlanilla';
 
 type Props={
   lineas:LineaPlanilla[]; bloqueada:boolean; guardando:boolean; edicion?:boolean;
   onRevision:(linea:LineaPlanilla,revisado:boolean)=>Promise<void>;
   onCambio?:(id:string,campo:string,valor:number|string)=>void;
-  onBoleta?:(linea:LineaPlanilla)=>void; onQuinta?:(linea:LineaPlanilla)=>void;
+  onQuinta?:(linea:LineaPlanilla)=>void;
   cargando?:boolean; mensajeError?:string;
 };
 const buscar=(v:string)=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 const formato=(valor:number|null,unidad:string)=>valor===null ? '—' : !Number.isFinite(valor) ? 'Inválido' : valor.toLocaleString('es-PE',{minimumFractionDigits:unidad==='días'||unidad==='min'?0:2,maximumFractionDigits:2});
 
-export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false,onRevision,onCambio,onBoleta,onQuinta,cargando,mensajeError}:Props) {
+export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false,onRevision,onCambio,onQuinta,cargando,mensajeError}:Props) {
   const [busqueda,setBusqueda]=useState('');
   const filtradas=useMemo(()=>lineas.filter(l=>buscar(`${l.trabajadorNombre} ${l.trabajadorDocumento} ${l.centroCosto}`).includes(buscar(busqueda))),[lineas,busqueda]);
   const revisadas=lineas.filter(l=>l.detalleCalculo?.revisado).length;
@@ -30,8 +30,8 @@ export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false
         <caption className="sr-only">Planilla mensual: identificación, jornada, ingresos, descuentos, neto y aportes del empleador. Totales del período completo.</caption>
         <colgroup><col style={{width:42}}/><col style={{width:48}}/><col style={{width:290}}/>{columnasPlanilla.map(c=><col key={c.id} style={{width:c.unidad==='S/'?116:92}}/>)}<col style={{width:120}}/></colgroup>
         <thead>
-          <tr className="planilla-grupos"><th colSpan={3} scope="colgroup" className="planilla-identidad-grupo">Trabajador · Identificación y pensión</th>{gruposPlanilla.map(g=><th scope="colgroup" colSpan={columnasPlanilla.filter(c=>c.grupo===g.id).length} key={g.id} className={`planilla-grupo-${g.id.toLowerCase()}`}>{g.titulo}</th>)}<th scope="colgroup">Documentos</th></tr>
-          <tr className="planilla-cabeceras"><th scope="col" className="planilla-numero">N.°</th><th scope="col" className="planilla-marca">Rev.</th><th scope="col" className="planilla-trabajador">Apellidos y nombres / Documento / Pensión</th>{columnasPlanilla.map(c=><th scope="col" key={c.id} className={`planilla-grupo-${c.grupo.toLowerCase()}`}><span className="planilla-codigo">{c.codigo || c.unidad}</span>{c.titulo}</th>)}<th scope="col">Boleta / Quinta</th></tr>
+          <tr className="planilla-grupos"><th colSpan={3} scope="colgroup" className="planilla-identidad-grupo">Trabajador · Identificación y pensión</th>{gruposPlanilla.map(g=><th scope="colgroup" colSpan={columnasPlanilla.filter(c=>c.grupo===g.id).length} key={g.id} className={`planilla-grupo-${g.id.toLowerCase()}`}>{g.titulo}</th>)}<th scope="colgroup">Consulta</th></tr>
+          <tr className="planilla-cabeceras"><th scope="col" className="planilla-numero">N.°</th><th scope="col" className="planilla-marca">Rev.</th><th scope="col" className="planilla-trabajador">Apellidos y nombres / Documento / Pensión</th>{columnasPlanilla.map(c=><th scope="col" key={c.id} className={`planilla-grupo-${c.grupo.toLowerCase()}`}><span className="planilla-codigo">{c.codigo || c.unidad}</span>{c.titulo}</th>)}<th scope="col">Quinta categoría</th></tr>
         </thead>
         <tbody>
           {cargando||mensajeError||!filtradas.length ? <tr><td colSpan={columnasPlanilla.length+4} className="planilla-vacia">{cargando?'Cargando la planilla guardada…':mensajeError?'No se pudo cargar la planilla.':lineas.length?'No hay trabajadores que coincidan con la búsqueda.':'Registre la jornada y calcule la planilla del período para comenzar.'}</td></tr> : filtradas.map(l=><tr key={l.id} className={l.detalleCalculo?.revisado?'planilla-fila-revisada':''}>
@@ -46,10 +46,10 @@ export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false
             {columnasPlanilla.map(c=>{
               const valor=c.valor(l),editable=edicion&&Boolean(c.campo)&&Boolean(c.admiteEdicion?.(l));
               return <td key={c.id} className={['ingresos','descuentos','neto','aportes'].includes(c.id)?'planilla-celda-total':''} title={valor===null?'Sin desglose registrado o concepto no aplicable':c.id==='faltasImporte'?'Ya deducido de ingresos. No se vuelve a descontar del neto.':undefined}>
-                {editable?<input type="number" min={0} step="0.01" value={valor??''} disabled={guardando} aria-label={`${c.titulo}: ${l.trabajadorNombre}`} onChange={e=>onCambio?.(l.id,c.campo!,Number(e.target.value))}/>:formato(valor,c.unidad)}
+                {editable?<input type="number" min={0} max={c.unidad==='días'?30:undefined} step={c.unidad==='días'?'1':'0.01'} value={valor??''} disabled={guardando} aria-label={`${c.titulo}: ${l.trabajadorNombre}`} onChange={e=>onCambio?.(l.id,c.campo!,Number(e.target.value))}/>:formato(valor,c.unidad)}
               </td>;
             })}
-            <td className="planilla-documentos"><button type="button" onClick={()=>onBoleta?.(l)} disabled={!onBoleta||edicion||guardando} title={`Descargar boleta de ${l.trabajadorNombre}`}><FileText size={13}/>PDF</button><button type="button" onClick={()=>onQuinta?.(l)} disabled={!onQuinta||edicion} title={`Ver proyección de quinta de ${l.trabajadorNombre}`}><Eye size={13}/>Quinta</button></td>
+            <td className="planilla-documentos"><button type="button" onClick={()=>onQuinta?.(l)} disabled={!onQuinta||edicion} title={`Ver proyección de quinta de ${l.trabajadorNombre}`}><Eye size={13}/>Quinta</button></td>
           </tr>)}
         </tbody>
         {lineas.length>0&&<tfoot><tr><th scope="row" colSpan={3} className="planilla-total-etiqueta">TOTALES DEL PERÍODO ({lineas.length} trabajadores)</th>{columnasPlanilla.map(c=><td key={c.id}>{formato(totales.valores[c.id]??null,c.unidad)}</td>)}<td/></tr></tfoot>}

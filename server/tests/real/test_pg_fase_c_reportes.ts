@@ -650,6 +650,13 @@ async function ejecutar() {
       const simultaneas=await Promise.allSettled([0,1].map(()=>planillaService.calcularPlanilla(empresaId,'per-2026-10','2026-10',usuarioEfectivoId,undefined,0)));
       assert.equal(simultaneas.filter(r=>r.status==='fulfilled').length,1,'Dos altas simultáneas del mismo mes no se reemplazan');
       assert.equal(simultaneas.filter(r=>r.status==='rejected'&&String(r.reason).includes('PLANILLA_ACTUALIZADA')).length,1);
+      const octubre=(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-10'))!;
+      const ajusteDias=await planillaService.actualizarPlanillaLineas(empresaId,octubre.id,[{id:octubre.lineas[0].id,diasLaborados:29,sueldoBasico:2400}],usuarioEfectivoId,octubre.version);
+      for(let i=PLANILLAS_MEMORIA.length-1;i>=0;i--) if(PLANILLAS_MEMORIA[i].empresaId===empresaId) PLANILLAS_MEMORIA.splice(i,1);
+      const ajustePg=(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-10'))!;
+      assert.equal(ajustePg.lineas[0].diasLaborados,29);assert.equal(ajustePg.lineas[0].horasOrdinarias,232);
+      assert.equal(ajustePg.lineas[0].sueldoBasico,2400);assert.equal(ajustePg.lineas[0].detalleCalculo?.mensual?.diasOrdinarios,29);
+      assert.equal(ajustePg.lineas[0].detalleCalculo?.revisado,false);assert.equal(ajustePg.version,ajusteDias.version);
 
       const { db } = await import('../../config/database');
       const { TRABAJADORES_MEMORIA } = await import('../../services/planillaService');

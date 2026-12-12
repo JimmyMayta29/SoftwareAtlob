@@ -742,7 +742,6 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   empresaId={empresaId}
                   periodo={periodo}
                   trabajadores={dataState.trabajadoresPlanilla}
-                  onPrepararExportacion={({periodo:mes})=>{setPeriodo(mes);setActiveModuleId('exportar-plame');setActiveModuleTitle('Exportar PLAME');}}
                 />
               )}
               {activeModuleId === 'recibos-honorarios' && (

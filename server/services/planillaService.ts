@@ -2002,7 +2002,11 @@ export const planillaService = {
       if (!campos.length) continue;
 
       if (edit.diasLaborados !== undefined) {
-        const d = Math.max(0, Math.min(30, Math.round(validarNumeroNoNeg(edit.diasLaborados, 'diasLaborados'))));
+        const d = Number(edit.diasLaborados);
+        const mensual=linea.detalleCalculo?.mensual;
+        const noOrdinarios=(mensual?.diasVacaciones || 0)+(mensual?.diasSubsidioEnfermedad || 0)+(mensual?.diasSubsidioMaternidad || 0)+(linea.diasFaltas || 0)+(linea.diasSuspensionPerfecta || 0);
+        const maximo=mensual ? noOrdinarios>=(mensual.diasCalendario ?? 30)?0:Math.max(0,(mensual.diasBase ?? 30)-noOrdinarios) : 30;
+        if(!Number.isFinite(d)||!Number.isInteger(d)||d<0||d>Math.min(30,maximo)) throw new Error('JORNADA_MENSUAL_INCONSISTENTE: Los días deben ser enteros y respetar las faltas, vacaciones y subsidios registrados.');
         if(d!==linea.diasLaborados) {
           linea.diasLaborados = d;linea.diasTrabajados = d;linea.horasOrdinarias = d * 8;
           if(linea.detalleCalculo?.mensual) {linea.detalleCalculo.mensual.diasOrdinarios=d;linea.detalleCalculo.mensual.horasOrdinarias=d*8;}

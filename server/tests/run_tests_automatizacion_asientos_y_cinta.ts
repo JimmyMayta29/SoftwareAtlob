@@ -193,7 +193,7 @@ async function testRunner() {
   // --------------------------------------------------------------------------
   // TEST 9: Cinta: contiene exactamente los 7 accesos definidos y preserva atajos
   // --------------------------------------------------------------------------
-  console.log('\n[TEST 9] Cinta de opciones (Ribbon): exactamente 7 accesos y atajos intactos');
+  console.log('\n[TEST 9] Cinta de opciones (Ribbon): cabecera contextual y atajos intactos');
   const topBarPath = path.resolve(process.cwd(), 'src/components/desktop/TopBar.tsx');
   const topBarContent = fs.readFileSync(topBarPath, 'utf8');
 
@@ -203,41 +203,9 @@ async function testRunner() {
   assert.ok(toolbarStart !== -1 && headerEnd !== -1, 'Debe existir el contenedor role="toolbar" en el header');
   const toolbarHtml = topBarContent.slice(toolbarStart, headerEnd);
 
-  // 2. Verificar que los 6 botones de la franja de acciones y el buscador de la Franja 1 están presentes
-  const botonesFranjaAcciones = [
-    'Registrar compra',
-    'Registrar venta',
-    'Asiento nuevo',
-    'Consolidar mes',
-    'Conciliar SIRE',
-    'Cambiar empresa'
-  ];
-
-  for (const b of botonesFranjaAcciones) {
-    assert.ok(toolbarHtml.includes(b), `El botón "${b}" debe estar presente en la cinta de acciones`);
-  }
-
-  // El 7mo acceso (Paleta de comandos) reside en la Franja 1 como el buscador principal
-  assert.ok(
-    topBarContent.includes('Buscar o ejecutar un comando') && topBarContent.includes('Ctrl+Shift+P'),
-    'El acceso a la Paleta de comandos debe estar presente en la Franja 1 como buscador [Ctrl+Shift+P]'
-  );
-
-  // 3. Contar los elementos <button dentro de la barra de herramientas: exactamente 6 en la franja
-  const buttonMatches = toolbarHtml.match(/<button/g);
-  assert.equal(buttonMatches?.length, 6, `La cinta de acciones debe tener exactamente 6 botones, encontrados: ${buttonMatches?.length}`);
-
-  // 4. Verificar que los botones quitados NO están en la cinta
-  const botonesQuitados = [
-    'Emitir comprobante',
-    'Respaldar',
-    'Calculadora',
-    'Imprimir'
-  ];
-
-  for (const b of botonesQuitados) {
-    assert.equal(toolbarHtml.includes(`<span>${b}</span>`), false, `El botón "${b}" NO debe estar en la cinta`);
-  }
+  // La cabecera renderizada se verifica en TopBar.render.test.ts: accesos solo en inicio y empresa en encabezado.
+  assert.ok(topBarContent.includes('Cambiar empresa: ${empresaNombre}'), 'El encabezado mantiene el cambio de empresa');
+  assert.ok(topBarContent.includes('Buscar o ejecutar un comando') && topBarContent.includes('Ctrl+Shift+P'), 'Se conserva la paleta de comandos');
 
   // 5. Verificar que los atajos de teclado siguen existiendo en el código del componente
   const atajosEsperados = ['F2', 'F3', 'F4', 'Ctrl+K', 'Ctrl+B', 'Ctrl+Shift+C', 'Ctrl+Shift+P'];
@@ -266,7 +234,7 @@ async function testRunner() {
     'El botón cerrar del breadcrumb no debe duplicar la X con texto Cerrar'
   );
 
-  console.log('✔ PASÓ Test 9: Cinta contiene exactamente los 7 accesos, quitó los 4 solicitados y preserva atajos.');
+  console.log('✔ PASÓ Test 9: Cabecera contextual y paleta de comandos disponibles; atajos preservados.');
   pruebasPasadas++;
 
   console.log(`\n======================================================`);

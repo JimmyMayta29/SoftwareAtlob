@@ -22,7 +22,7 @@ const dinero=(id:string,grupo:GrupoPlanilla,titulo:string,valor:ColumnaPlanilla[
 const jornada=(id:string,titulo:string,valor:ColumnaPlanilla['valor'],unidad:'días'|'horas'|'min'='días'):ColumnaPlanilla=>({id,grupo:'JORNADA',titulo,valor,unidad});
 export const columnasPlanilla:ColumnaPlanilla[]=[
   jornada('diasBase','Días base',l=>mensual(l,'diasBase')),
-  jornada('diasLaborados','Días laborados',l=>l.diasLaborados),
+  {...jornada('diasLaborados','Días laborados',l=>l.diasLaborados),campo:'diasLaborados',admiteEdicion:general},
   jornada('faltasDias','Faltas',l=>n(l.diasFaltas)),
   jornada('licenciaDias','Licencia sin goce',l=>n(l.diasSuspensionPerfecta)),
   jornada('vacacionesDias','Vacaciones',l=>mensual(l,'diasVacaciones')),

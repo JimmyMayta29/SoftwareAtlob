@@ -52,15 +52,23 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
   accionesSecundarias = [],
 }) => {
   const tituloMostrar = tituloModulo || titulo || '';
+  const ids=new Set<string>(),manejadores=new Set<()=>void>();
+  const unica=(accion:{id:string;onClick:()=>void})=>{
+    if(ids.has(accion.id)||manejadores.has(accion.onClick)) return false;
+    ids.add(accion.id);manejadores.add(accion.onClick);return true;
+  };
+  const accionesEfectivas=acciones.filter(unica);
+  const mostrarGenerica=Object.fromEntries(Object.entries({nuevo:onNuevo,editar:onEditar,anular:onAnular,imprimir:onImprimir,exportar:onExportar,refrescar:onRefrescar}).map(([id,onClick])=>[id,Boolean(onClick&&unica({id,onClick}))]));
+  const secundariasUnicas=accionesSecundarias.filter(unica);
 
-  const yaTienePrimarioEnAcciones = acciones.some((a) => a.primario);
+  const yaTienePrimarioEnAcciones = accionesEfectivas.some((a) => a.primario);
   let primerPrimarioUsado = false;
 
   // Máximo 3 acciones directas desde el array `acciones`; el exceso pasa al menú "Más acciones"
-  const accionesVisibles = acciones.length > 4 ? acciones.slice(0, 3) : acciones;
+  const accionesVisibles = accionesEfectivas.length > 4 ? accionesEfectivas.slice(0, 3) : accionesEfectivas;
   const accionesDesbordadas: ItemMenuAccion[] =
-    acciones.length > 4
-      ? acciones.slice(3).map((acc) => ({
+    accionesEfectivas.length > 4
+      ? accionesEfectivas.slice(3).map((acc) => ({
           id: acc.id,
           label: acc.label,
           icono: acc.icono,
@@ -70,7 +78,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
         }))
       : [];
 
-  const itemsMenuMas: ItemMenuAccion[] = [...accionesDesbordadas, ...accionesSecundarias];
+  const itemsMenuMas: ItemMenuAccion[] = [...accionesDesbordadas, ...secundariasUnicas];
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#FFFFFF] border-b border-black/[0.08] mb-3">
@@ -107,7 +115,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
           );
         })}
 
-        {onNuevo && (
+        {onNuevo && mostrarGenerica.nuevo && (
           <button
             type="button"
             onClick={onNuevo}
@@ -124,7 +132,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
           </button>
         )}
 
-        {onEditar && (
+        {onEditar && mostrarGenerica.editar && (
           <button
             type="button"
             onClick={onEditar}
@@ -137,7 +145,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
           </button>
         )}
 
-        {onAnular && (
+        {onAnular && mostrarGenerica.anular && (
           <button
             type="button"
             onClick={onAnular}
@@ -150,7 +158,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
           </button>
         )}
 
-        {onImprimir && (
+        {onImprimir && mostrarGenerica.imprimir && (
           <button
             type="button"
             onClick={onImprimir}
@@ -162,7 +170,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
           </button>
         )}
 
-        {onExportar && (
+        {onExportar && mostrarGenerica.exportar && (
           <button
             type="button"
             onClick={onExportar}
@@ -174,7 +182,7 @@ export const BarraHerramientasLocal: React.FC<BarraHerramientasLocalProps> = ({
           </button>
         )}
 
-        {onRefrescar && (
+        {onRefrescar && mostrarGenerica.refrescar && (
           <button
             type="button"
             onClick={onRefrescar}

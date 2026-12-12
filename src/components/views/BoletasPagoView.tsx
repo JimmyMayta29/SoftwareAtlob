@@ -1,14 +1,13 @@
 import {mapearBoletaPlanilla} from '../planillas/mapearBoletaPlanilla';
 import React, { useState, useEffect,useRef } from 'react';
 import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
-import { Printer, FileText, Calculator, Eye } from 'lucide-react';
+import { Printer, FileText, Eye,RefreshCw } from 'lucide-react';
 import { BoletaPagoR08 } from '../planillas/BoletaPagoR08';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
 import {
   useTrabajadores,
-  usePlanillas,
-  useCalcularPlanilla
+  usePlanillas
 } from '../../hooks/useTesoreriaPlanilla';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
@@ -28,8 +27,7 @@ export const BoletasPagoView: React.FC = () => {
   const { success, error } = useToast();
 
   const { data: trabajadores = [] } = useTrabajadores(empresaId);
-  const { data: planillas = [] } = usePlanillas(empresaId, mes);
-  const calcularMutation = useCalcularPlanilla(empresaId);
+  const { data: planillas = [],refetch,isFetching,isError,isLoading } = usePlanillas(empresaId, mes);
 
   const [planilla, setPlanilla] = useState<any | null>(null);
   const [boletaPreview, setBoletaPreview] = useState<BoletaPagoPdfItem | null>(null);
@@ -41,22 +39,6 @@ export const BoletasPagoView: React.FC = () => {
       setPlanilla(planillas.find(p=>p.empresaId===empresaId&&p.mes===mes) || null);
     } else setPlanilla(null);
   }, [planillas,empresaId,mes]);
-
-  const handleGenerarPlanillaSiFalta = async () => {
-    const vigente=vigencia.current.iniciar('generar');
-    try {
-      const p = await calcularMutation.mutateAsync({
-        periodoId: `per-${mes}`,
-        mes,versionEsperada:0
-      });
-      if(!vigente()) return;
-      setPlanilla(p);
-      success(`Boletas de pago generadas para el período ${mes}.`, 'Boletas Listas');
-    } catch (err: any) {
-      if(!vigente()) return;
-      error(err?.response?.data?.error || err.message || 'Error al generar boletas', 'Error');
-    }
-  };
 
   const construirBoleta=(l:any)=>mapearBoletaPlanilla(l,trabajadores.find((t:any)=>t.id===l.trabajadorId));
 
@@ -168,17 +150,14 @@ export const BoletasPagoView: React.FC = () => {
         }
         acciones={[
           {
-            id: 'procesar-boletas',
-            label: 'Actualizar desde Planilla del Mes',
-            icono: Calculator,
-            onClick: handleGenerarPlanillaSiFalta
+            id:'actualizar-boletas',label:'Actualizar',icono:RefreshCw,disabled:isFetching,onClick:()=>{void refetch();}
           },
           {
             id: 'imprimir-todas',
             label: 'Descargar Lote Completo PDF',
             icono: Printer,
             primario: true,
-            disabled: lineas.length === 0,
+            disabled: lineas.length === 0 || isError || isFetching,
             onClick: () => {
               exportarLoteBoletasPagoEstandarPdf({
                 empresa: {
@@ -195,10 +174,9 @@ export const BoletasPagoView: React.FC = () => {
       />
 
       <div className="flex-1 p-3 overflow-hidden flex flex-col">
-        {lineas.length === 0 ? (
+        {isError?<div role="alert" className="p-4 text-red-800 border border-red-200 rounded-md">No se pudo leer la planilla guardada. Actualice la consulta.</div>:isLoading?<p className="p-4 text-[12px] text-slate-500">Cargando boletas desde la planilla guardada…</p>:lineas.length === 0 ? (
           <div className="p-8 text-center border border-black/[0.08] bg-[#FFFFFF] text-[12px] text-[#6E6E73] rounded-lg">
-            No hay boletas procesadas para el período <strong className="text-[#1D1D1F]">{mes}</strong>. Pulse{' '}
-            <strong className="text-[#1D1D1F]">"Actualizar desde Planilla del Mes"</strong> para generar las boletas de pago de los trabajadores activos.
+            No hay una planilla guardada para <strong className="text-[#1D1D1F]">{mes}</strong>. Prepare y revise el período en <strong>Planilla mensual</strong>; las boletas se muestran aquí desde los importes guardados.
           </div>
         ) : (
           <TablaDensa columnas={columnas} datos={lineas} rowKey={(r) => r.id} />

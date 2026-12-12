@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ShoppingBag, TrendingUp, FilePlus, Layers, ArrowLeftRight, Building2, Search, ChevronDown, ChevronRight, LogOut, Check, Calendar, Server, Coins } from 'lucide-react';
+import { ShoppingBag, TrendingUp, FilePlus, Layers, ArrowLeftRight, Search, ChevronDown, ChevronRight, LogOut, Check, Calendar, Server, Coins } from 'lucide-react';
 import { MENU_DATA, MenuGroup, MenuItem, tienePermisoMenu } from '../../types/menu';
 import type { EstadoConexionDesktop } from '../../types/desktop';
 import atlobIsotipo from '../../assets/brand/atlob_isotipo.webp';
@@ -345,7 +345,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               className="text-[13px] font-semibold text-[#1B2430] tracking-[0.2px] truncate max-w-[260px] md:max-w-[340px] 2xl:max-w-[460px] leading-tight"
               title={empresaNombre}
             >
-              {empresaNombre}
+              <button type="button" aria-label={`Cambiar empresa: ${empresaNombre}`} title="Cambiar empresa [Ctrl+K]" onClick={()=>{closeAllMenus();onAction('Archivo › Abrir empresa…','abrir-empresa');}} className="block max-w-full truncate text-left hover:text-[#2457D6] focus-visible:outline-2 focus-visible:outline-[#2457D6] rounded-sm">{empresaNombre}</button>
             </h1>
             <div className="flex items-center gap-1.5 text-[12px] font-normal text-[#5B6675] leading-tight mt-0.5">
               <span>RUC {empresaRuc}</span>
@@ -801,6 +801,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           Botones sin borde: alto 32px, radio 8px, texto 13px #1B2430, icono 16px #2457D6 (stroke 1.7)
           Hover: #EAF0FF
       ========================================================================= */}
+      {!activeModuleId && (
       <div
         role="toolbar"
         aria-label="Barra de herramientas de acceso rápido"
@@ -896,23 +897,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span>Conciliar SIRE</span>
         </button>
 
-        {/* Espacio flexible para empujar Cambiar empresa a la derecha */}
-        <div className="flex-1" aria-hidden="true" />
-
-        {/* 6. Cambiar empresa (Ctrl+K) */}
-        <button
-          type="button"
-          title="Abrir o cambiar empresa activa [Ctrl+K]"
-          onClick={() => {
-            closeAllMenus();
-            onAction('Archivo › Abrir empresa…', 'abrir-empresa');
-          }}
-          className="h-8 px-3 rounded-lg text-[13px] font-medium text-[#1B2430] inline-flex items-center gap-2 hover:bg-[#EAF0FF] transition-colors cursor-pointer border-0"
-        >
-          <Building2 className="w-4 h-4 text-[#2457D6] shrink-0" strokeWidth={1.7} />
-          <span>Cambiar empresa</span>
-        </button>
       </div>
+      )}
     </header>
   );
 };
