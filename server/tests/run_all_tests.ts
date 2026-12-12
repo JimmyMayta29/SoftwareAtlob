@@ -16,6 +16,8 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Conceptos mensuales separados y calendario de planilla', path: 'server/services/conceptosPlanillaMensual.test.ts' },
+  { name: 'Planilla mensual, contrato y conservación del desglose', path: 'server/services/planillaMensual.test.ts' },
   { name: 'Autorización HTTP de consultas informativas', path: 'server/tests/test_consultas_http.ts' },
   { name: 'Consulta RUC real y persistencia de anexos', path: 'server/services/consultaContribuyente.test.ts' },
   { name: 'Consulta de cotizaciones y persistencia estricta', path: 'server/services/consultaTipoCambio.test.ts' },

@@ -57,7 +57,9 @@ export const BoletasPagoView: React.FC = () => {
     return {
       tipoDocumento: ficha?.tipoDocumento,
       situacionLaboral: ficha?.activo===undefined ? undefined : ficha.activo ? "ACTIVO O SUBSIDIADO" : "BAJA / CESADO",
-      diasSubsidiados:l.detalleCalculo?.novedades?.diasSubsidiados,
+      diasSubsidiados:(l.detalleCalculo?.mensual?.diasSubsidioEnfermedad || 0)+(l.detalleCalculo?.mensual?.diasSubsidioMaternidad || 0),
+      diasVacaciones:l.detalleCalculo?.mensual?.diasVacaciones,
+      detalleMensual:l.detalleCalculo?.mensual,
       otrosDescuentos:l.otrosDescuentos,
       detalleConstruccion:l.detalleCalculo?.construccion,
       diasSuspensionPerfecta:l.detalleCalculo?.novedades?.diasSuspensionPerfecta,

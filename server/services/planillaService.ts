@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
+import { calcularDesgloseMensual, diasCalendarioDeVinculo, normalizarNovedadesMensuales, type DesgloseMensual, type NovedadesMensualesAdicionales } from './conceptosPlanillaMensual';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function toUuid(id?: string): string {
@@ -163,7 +164,7 @@ async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<
         cuspp: ficha?.cuspp || lr.cuspp || undefined,
         diasLaborados: diasLab,
         diasTrabajados: diasLab,
-        horasOrdinarias: diasLab * 8,
+        horasOrdinarias: lr.detalle_calculo_json?.mensual?.horasOrdinarias ?? diasLab * 8,
         diasFaltas: Number(lr.dias_faltas || 0),
         diasSuspensionPerfecta: lr.detalle_calculo_json?.novedades?.diasSuspensionPerfecta || 0,
         minutosTardanza: Number(lr.minutos_tardanza || 0),
@@ -405,7 +406,7 @@ export interface ProyeccionQuintaDetalle {
   retencionMensual: number;
 }
 
-export interface NovedadTrabajadorMes extends Partial<JornadaConstruccion> {
+export interface NovedadTrabajadorMes extends Partial<JornadaConstruccion>, NovedadesMensualesAdicionales {
   trabajadorId: string;
   diasLaborados?: number;
   diasSuspensionPerfecta?: number;
@@ -463,6 +464,7 @@ export interface PlanillaLineaModel {
   netoPagar: number;
   centroCosto: string;
   detalleCalculo?: {
+    mensual?: DesgloseMensual;
     revisado?: boolean;
     trabajador?: Pick<TrabajadorModel, 'tipoDocumento' | 'numeroDocumento' | 'nombres' | 'apellidos' | 'cargo' | 'fechaIngreso' | 'activo' | 'regimenLaboral' | 'sistemaPensiones' | 'afpAdministradora' | 'afpTipoComision' | 'cuspp'>;
     novedades?: Omit<NovedadTrabajadorMes, 'trabajadorId'>;
@@ -1640,15 +1642,24 @@ export const planillaService = {
       const diasSuspensionPerfecta = Number(nov?.diasSuspensionPerfecta || 0);
       const totalDiasNoLaborados = diasFaltas + diasSuspensionPerfecta;
       const minutosTardanza = Number(nov?.minutosTardanza || 0);
-      const diasLaborados = nov?.diasLaborados !== undefined
+      let diasLaborados = nov?.diasLaborados !== undefined
         ? Math.max(0, Math.min(30, nov.diasLaborados))
         : Math.max(0, diasCalendarioTrab - totalDiasNoLaborados);
 
       // Remuneración básica proporcional a los días de vínculo laboral en el mes (ej. baja a mitad de mes: 15/30)
       let sueldoBasico = Money.round(Money.create(trab.sueldoBase).times(diasCalendarioTrab).dividedBy(30));
+      const contextoMensual = { regimenLaboral:trab.regimenLaboral,mes,sueldoPeriodo:Money.toNumber(sueldoBasico),
+        diasBase:diasCalendarioTrab,diasCalendarioVinculo:diasCalendarioDeVinculo(mes,trab.fechaIngreso,trab.fechaCese),diasFaltas,diasSuspensionPerfecta };
+      const novedadesMensuales=normalizarNovedadesMensuales(nov || {},contextoMensual);
+      const mensual=trab.regimenLaboral === 'CONSTRUCCION' ? undefined : calcularDesgloseMensual(contextoMensual,novedadesMensuales);
+      if (mensual) {
+        sueldoBasico=Money.create(mensual.basicoOrdinario);
+        if (nov?.diasLaborados === undefined || mensual.diasVacaciones + mensual.diasSubsidioEnfermedad + mensual.diasSubsidioMaternidad > 0) diasLaborados=mensual.diasOrdinarios;
+        else { mensual.diasOrdinarios=diasLaborados; mensual.horasOrdinarias=nov?.horasOrdinarias ?? diasLaborados*8; }
+      }
       // Asignación familiar: 10% de RMV una sola vez por trabajador con derecho (independiente de si tiene 1 o 4 hijos)
       const tieneAsig = Boolean(trab.tieneAsignacionFamiliar || (trab.cargasFamiliares || 0) > 0);
-      let asigFamiliar = (tieneAsig && diasLaborados > 0) ? Money.create(montoAsignacionFamiliarFijo) : Money.create(0);
+      let asigFamiliar = (tieneAsig && (diasLaborados > 0 || (mensual?.diasVacaciones || 0) > 0)) ? Money.create(montoAsignacionFamiliarFijo) : Money.create(0);
 
       // Valor hora ordinaria = (Sueldo Base + Asignación Familiar) / 30 / 8
       let remOrdinariaContrato = Money.add(
@@ -1696,11 +1707,12 @@ export const planillaService = {
         sueldoBasico,
         Money.add(asigFamiliar, Money.add(horasExtras, Money.add(bonificacionesGravadas, otrosIngresos)))
       );
-      const baseImponibleAportes = Money.toNumber(ingresosGravadosBrutos) > Money.toNumber(descuentoFaltasTardanzas)
-        ? Money.sub(ingresosGravadosBrutos, descuentoFaltasTardanzas)
+      const ingresosConDesglose=Money.add(ingresosGravadosBrutos,mensual?.totalRemunerativos || 0);
+      const baseImponibleAportes = Money.toNumber(ingresosConDesglose) > Money.toNumber(descuentoFaltasTardanzas)
+        ? Money.sub(ingresosConDesglose, descuentoFaltasTardanzas)
         : Money.create(0);
 
-      const totalRemun = Money.add(baseImponibleAportes, conceptosNoGravados);
+      const totalRemun = Money.add(Money.add(baseImponibleAportes, conceptosNoGravados),mensual?.totalSubsidios || 0);
       if (construccion && trab.sistemaPensiones === 'AFP' && trab.construccion?.regimenGenericoAfp !== false) {
         construccion.afpComplementarioTrabajador = Money.toNumber(Money.round(baseImponibleAportes.times(0.01)));
         construccion.afpComplementarioEmpleador = construccion.afpComplementarioTrabajador;
@@ -1737,10 +1749,11 @@ export const planillaService = {
       }
 
       // Retención de 5ta Categoría con Proyección Anual
-      const ingresosVariablesMes = Money.toNumber(Money.add(horasExtras, Money.add(bonificacionesGravadas, otrosIngresos)));
+      const ingresosVariablesMes = Money.toNumber(Money.add(Money.add(horasExtras, Money.add(bonificacionesGravadas, otrosIngresos)),
+        (mensual?.comisiones || 0) + (mensual?.comisionesEventuales || 0) + (mensual?.montoFeriadosTrabajados || 0)));
       const remOrdMes = Money.toNumber(
-        Money.toNumber(Money.add(sueldoBasico, asigFamiliar)) > Money.toNumber(descuentoFaltasTardanzas)
-          ? Money.sub(Money.add(sueldoBasico, asigFamiliar), descuentoFaltasTardanzas)
+        Money.toNumber(Money.add(Money.add(sueldoBasico, asigFamiliar),mensual?.remuneracionVacacional || 0)) > Money.toNumber(descuentoFaltasTardanzas)
+          ? Money.sub(Money.add(Money.add(sueldoBasico, asigFamiliar),mensual?.remuneracionVacacional || 0), descuentoFaltasTardanzas)
           : Money.create(0)
       );
 
@@ -1773,9 +1786,13 @@ export const planillaService = {
 
       // Aportes del Empleador (EsSalud 9% - Art. 6° Ley N° 26790 y D.S. N° 009-97-SA Art. 33°)
       // La base imponible para el cálculo de aportaciones a EsSalud no puede ser menor a la RMV vigente (proporcional si vínculo es menor a 30 días)
-      const baseMinimaEssalud = diasCalendarioTrab >= 30
+      const baseMinimaSinSubsidio = diasCalendarioTrab >= 30
         ? rmvMonto
         : Money.toNumber(Money.round(Money.create(rmvMonto).dividedBy(30).times(diasCalendarioTrab)));
+      const diasSubsidiados=(mensual?.diasSubsidioEnfermedad || 0)+(mensual?.diasSubsidioMaternidad || 0);
+      const baseMinimaEssalud=diasSubsidiados > 0
+        ? (diasSubsidiados >= mensual!.diasCalendario ? 0 : Money.toNumber(Money.create(rmvMonto).times(Math.max(0,diasCalendarioTrab-diasSubsidiados)).dividedBy(30)))
+        : baseMinimaSinSubsidio;
       const baseEssaludEfectiva = diasLaborados > 0
         ? Math.max(Money.toNumber(baseImponibleAportes), baseMinimaEssalud)
         : Money.toNumber(baseImponibleAportes);
@@ -1804,7 +1821,7 @@ export const planillaService = {
         cuspp: trab.cuspp,
         diasLaborados,
         diasTrabajados: diasLaborados,
-        horasOrdinarias: diasLaborados * 8,
+        horasOrdinarias: mensual?.horasOrdinarias ?? diasLaborados * 8,
         diasFaltas,
         diasSuspensionPerfecta,
         minutosTardanza,
@@ -1832,7 +1849,7 @@ export const planillaService = {
         netoPagar: Money.toNumber(netoPagar),
         centroCosto: trab.centroCosto || 'ADMINISTRACION',
         otrosAportesEmpleador,
-        detalleCalculo: { novedades: novedadesPersistidas, revisado: false, construccion, trabajador: { tipoDocumento: trab.tipoDocumento, numeroDocumento: trab.numeroDocumento, nombres: trab.nombres, apellidos: trab.apellidos, cargo: trab.cargo, fechaIngreso: trab.fechaIngreso, activo: trab.activo, regimenLaboral: trab.regimenLaboral, sistemaPensiones: trab.sistemaPensiones, afpAdministradora: trab.afpAdministradora, afpTipoComision: trab.afpTipoComision, cuspp: trab.cuspp } },
+        detalleCalculo: { novedades: novedadesPersistidas, revisado: false, mensual, construccion, trabajador: { tipoDocumento: trab.tipoDocumento, numeroDocumento: trab.numeroDocumento, nombres: trab.nombres, apellidos: trab.apellidos, cargo: trab.cargo, fechaIngreso: trab.fechaIngreso, activo: trab.activo, regimenLaboral: trab.regimenLaboral, sistemaPensiones: trab.sistemaPensiones, afpAdministradora: trab.afpAdministradora, afpTipoComision: trab.afpTipoComision, cuspp: trab.cuspp } },
         proyeccionQuinta
       });
     }
@@ -1975,18 +1992,18 @@ export const planillaService = {
       const cc = linea.detalleCalculo?.construccion;
       if (cc && linea.otrosDescuentos + 0.001 < cc.conafovicer + (cc.afpComplementarioTrabajador || 0)) throw new Error('RETENCIONES_CC_OBLIGATORIAS');
       // Recalcular totales de la línea con Money
-      const ingresosGrav = Money.add(
+      const ingresosGrav = Money.add(Money.add(
         Money.create(linea.sueldoBasico),
         Money.add(
           Money.create(linea.asignacionFamiliar),
           Money.add(Money.create(linea.horasExtras), Money.create(linea.otrosIngresos || 0))
         )
-      );
+      ),linea.detalleCalculo?.mensual?.totalRemunerativos || 0);
       const descFaltas = Money.create(linea.descuentoFaltasTardanzas || 0);
       const remGravNeta = Money.toNumber(ingresosGrav) > Money.toNumber(descFaltas)
         ? Money.sub(ingresosGrav, descFaltas)
         : Money.create(0);
-      const totalRemun = Money.round(Money.add(remGravNeta, Money.create(linea.conceptosNoGravados || 0)));
+      const totalRemun = Money.round(Money.add(Money.add(remGravNeta, Money.create(linea.conceptosNoGravados || 0)),linea.detalleCalculo?.mensual?.totalSubsidios || 0));
 
       const totalDesc = Money.round(
         Money.add(

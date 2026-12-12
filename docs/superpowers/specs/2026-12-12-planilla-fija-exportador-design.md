@@ -1,6 +1,6 @@
 # Planilla mensual fija y exportador de archivos
 
-Estado: diseño para revisión. Fecha: 12 de diciembre de 2026.
+Estado: aprobado por el usuario para implementación en esta sesión. Fecha: 12 de diciembre de 2026.
 
 ## Dirección indicada por el usuario
 

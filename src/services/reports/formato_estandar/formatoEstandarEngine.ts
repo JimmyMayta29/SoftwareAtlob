@@ -2896,6 +2896,8 @@ export interface BoletaPagoPdfItem {
   otrosEmpleadoresQuinta?: boolean;
   domiciliado?: boolean;
   detalleConstruccion?: Record<string, number>;
+  detalleMensual?: Record<string, number>;
+  diasVacaciones?: number;
   otrosDescuentos?: number;
   trabajadorNombre: string;
   trabajadorDocumento: string;
@@ -2940,6 +2942,14 @@ export function totalAportesBoleta(boleta: BoletaPagoPdfItem): number {
 export function construirConceptosBoleta(boleta: BoletaPagoPdfItem): string[][] {
   // Construcción de filas de Conceptos PLAME
   const filasConceptos: string[][] = [];
+  const mensual=boleta.detalleMensual;
+  for (const [campo,codigo,nombre] of [
+    ['comisiones','0103','COMISIONES O DESTAJO'],['comisionesEventuales','0104','COMISIONES EVENTUALES'],
+    ['montoFeriadosTrabajados','0107','TRABAJO EN FERIADO O DESCANSO'],['remuneracionVacacional','0118','REMUNERACIÓN VACACIONAL'],
+    ['subsidioMaternidad','0915','SUBSIDIO POR MATERNIDAD'],['subsidioEnfermedad','0916','SUBSIDIO POR INCAPACIDAD'],
+  ]) {
+    if ((mensual?.[campo] || 0) > 0) filasConceptos.push([codigo,nombre,formatearImporteEstandar(mensual![campo]),'','']);
+  }
   filasConceptos.push([
     '0121',
     'REMUNERACIÓN O JORNAL BÁSICO',

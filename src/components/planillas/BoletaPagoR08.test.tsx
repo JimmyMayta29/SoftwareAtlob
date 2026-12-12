@@ -29,4 +29,9 @@ for (const [codigo,nombre] of construirConceptosBoleta(boleta)) {
   assert(html.includes(nombre.replaceAll('&','&amp;')),'La vista previa incluye cada concepto del PDF');
 }
 assert(!html.includes('<iframe'),'La vista previa funciona sin habilitar marcos ni complementos PDF en el portable');
+const general={...boleta,regimenLaboral:'GENERAL',detalleConstruccion:undefined,detalleMensual:{comisiones:620,comisionesEventuales:50,montoFeriadosTrabajados:100,remuneracionVacacional:571.67,subsidioEnfermedad:500,subsidioMaternidad:0}};
+const conceptosMensuales=construirConceptosBoleta(general);
+for(const codigo of ['0103','0104','0107','0118','0916']) assert(conceptosMensuales.some(f=>f[0]===codigo),`La boleta debe separar ${codigo}`);
+const htmlMensual=renderToStaticMarkup(<BoletaPagoR08 empresa={{ruc:'20123456789',razonSocial:'PRUEBA'}} periodo="2026-12" boleta={general}/>);
+assert(htmlMensual.includes('571.67'));
 console.log('Boleta R08: conceptos compartidos, jornada cero, minutos, moneda y nombres escapados verificados.');

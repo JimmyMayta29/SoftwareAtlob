@@ -164,6 +164,8 @@ export interface PlanillaApi {
     afpAdministradora?: string;
     cuspp?: string;
     diasLaborados: number;
+    horasOrdinarias?: number;
+    diasSuspensionPerfecta?: number;
     diasFaltas?: number;
     minutosTardanza?: number;
     horasExtras25?: number;
@@ -188,7 +190,7 @@ export interface PlanillaApi {
     aporteEssalud: number;
     netoPagar: number;
     centroCosto: string;
-    detalleCalculo?: { trabajador?: Partial<TrabajadorApi>; revisado?: boolean; novedades?: Record<string, any>; construccion?: Record<string, number>; camposManuales?: string[] };
+    detalleCalculo?: { mensual?: Record<string, number>; trabajador?: Partial<TrabajadorApi>; revisado?: boolean; novedades?: Record<string, any>; construccion?: Record<string, number>; camposManuales?: string[] };
     otrosAportesEmpleador?: number;
     proyeccionQuinta?: any;
   }>;

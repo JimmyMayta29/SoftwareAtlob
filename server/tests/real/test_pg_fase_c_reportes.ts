@@ -602,6 +602,18 @@ async function ejecutar() {
       assert.equal(planCont?.estado, 'CONTABILIZADA', 'Planilla debe quedar CONTABILIZADA en PostgreSQL');
       console.log('✅ Planilla editable y asiento editable persistidos en PostgreSQL real.');
 
+      const mensual = await planillaService.calcularPlanilla(empresaId,'per-2026-12','2026-12',usuarioEfectivoId,
+        [{trabajadorId:trab.id,diasVacaciones:7,remuneracionVacacional:583.33,comisiones:620}]);
+      await planillaService.actualizarPlanillaLineas(empresaId,mensual.id,[{id:mensual.lineas[0].id,revisado:true}],usuarioEfectivoId);
+      for(let i=PLANILLAS_MEMORIA.length-1;i>=0;i--) if(PLANILLAS_MEMORIA[i].empresaId===empresaId) PLANILLAS_MEMORIA.splice(i,1);
+      const mensualPg=(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-12'))!;
+      assert.equal(mensualPg.lineas[0].sueldoBasico,1916.67);
+      assert.equal(mensualPg.lineas[0].totalRemuneracion,3120);
+      assert.equal(mensualPg.lineas[0].horasOrdinarias,184);
+      assert.equal(mensualPg.lineas[0].detalleCalculo?.mensual?.comisiones,620);
+      assert.equal(mensualPg.lineas[0].detalleCalculo?.mensual?.remuneracionVacacional,583.33);
+      assert.equal(mensualPg.lineas[0].detalleCalculo?.revisado,true);
+
       const { db } = await import('../../config/database');
       const { TRABAJADORES_MEMORIA } = await import('../../services/planillaService');
       const obrero = await planillaService.crearTrabajador(empresaId, {

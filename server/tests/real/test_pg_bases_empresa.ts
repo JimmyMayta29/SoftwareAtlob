@@ -120,8 +120,8 @@ async function poblarEmpresa(api: Api, token: string, indice: number) {
       RETURNING id`, [empresa.id, `9990500${indice}`]);
     const { rows: [planilla] } = await client.query(`INSERT INTO planillas (empresa_id,periodo_id,mes,fecha_calculo,total_ingresos,total_descuentos,
       total_aportes_empleador,total_neto,estado) VALUES ($1,$2,$3,$4,1500,195,135,1305,'CALCULADA') RETURNING id`, [empresa.id, mes.id, periodo, fecha]);
-    await client.query(`INSERT INTO planilla_lineas (planilla_id,trabajador_id,sueldo_basico,total_remuneracion,total_descuentos,neto_pagar)
-      VALUES ($1,$2,1500,1500,195,1305)`, [planilla.id, trabajador.id]);
+    await client.query(`INSERT INTO planilla_lineas (planilla_id,trabajador_id,sueldo_basico,total_remuneracion,total_descuentos,neto_pagar,detalle_calculo_json)
+      VALUES ($1,$2,900,1500,195,1305,$3::jsonb)`, [planilla.id, trabajador.id,JSON.stringify({mensual:{version:1,comisiones:600,totalRemunerativos:600,totalSubsidios:0},revisado:true})]);
     await client.query(`INSERT INTO activos_fijos (empresa_id,codigo_activo,descripcion,categoria,fecha_adquisicion,fecha_inicio_uso)
       VALUES ($1,$2,'Equipo ficticio','EQUIPOS_COMPUTO',$3,$3)`, [empresa.id, `DEMO-ACT-${indice}`, fecha]);
     const { rows: [articulo] } = await client.query(`INSERT INTO articulos_kardex (empresa_id,codigo_producto,descripcion,stock_actual,costo_unitario_actual,costo_total_valorado)
@@ -163,7 +163,8 @@ async function leerEmpresa(api: Api, empresaId: string, token: string) {
       (SELECT COUNT(*)::int FROM activos_fijos WHERE empresa_id=$1) AS activos,
       (SELECT SUM(saldo_costo_total)::text FROM movimientos_kardex WHERE empresa_id=$1) AS kardex,
       (SELECT SUM(neto_pagar)::text FROM recibos_honorarios WHERE empresa_id=$1) AS honorarios,
-      (SELECT SUM(l.neto_pagar)::text FROM planilla_lineas l JOIN planillas p ON p.id=l.planilla_id WHERE p.empresa_id=$1) AS planilla`, [empresaId]));
+      (SELECT SUM(l.neto_pagar)::text FROM planilla_lineas l JOIN planillas p ON p.id=l.planilla_id WHERE p.empresa_id=$1) AS planilla,
+      (SELECT jsonb_agg(l.detalle_calculo_json->'mensual' ORDER BY l.total_remuneracion) FROM planilla_lineas l WHERE l.empresa_id=$1) AS conceptos_mensuales`, [empresaId]));
   const { base, ...datos } = persistencia.rows[0];
   const { empresaId: _empresaBalance, ...balanceContable } = balance;
   const archivos = archivosEmpresaService.listarArchivosExportables(empresaId);
