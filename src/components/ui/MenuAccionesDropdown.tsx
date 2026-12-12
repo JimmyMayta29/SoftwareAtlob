@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 
 export interface ItemMenuAccion {
@@ -40,34 +40,44 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
   const abrirAlFinal=useRef(false);
   const menuId=useId();
 
+  const enfocarOpcion=(alFinal=false)=>{
+    const habilitados=menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)');
+    if(habilitados?.length)habilitados[alFinal?habilitados.length-1:0].focus();
+    else menuRef.current?.focus();
+  };
+  const abrirMenu=(alFinal=false)=>{
+    abrirAlFinal.current=alFinal;
+    if(abierto)enfocarOpcion(alFinal);
+    else setAbierto(true);
+  };
+  const cerrarConFoco=()=>{
+    setAbierto(false);
+    botonRef.current?.focus({preventScroll:true});
+  };
+
+  useLayoutEffect(()=>{
+    if(abierto)enfocarOpcion(abrirAlFinal.current);
+  },[abierto]);
+
   useEffect(() => {
     if (!abierto) return;
-    const habilitados=menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)');
-    if(habilitados?.length)habilitados[abrirAlFinal.current?habilitados.length-1:0].focus();
     const onMouseDown = (e: MouseEvent) => {
       if (contRef.current && !contRef.current.contains(e.target as Node)) {
         setAbierto(false);
       }
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setAbierto(false);
-        botonRef.current?.focus();
-      }
-    };
     document.addEventListener('mousedown', onMouseDown);
-    document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('mousedown', onMouseDown);
-      document.removeEventListener('keydown', onKeyDown);
     };
   }, [abierto]);
 
   if (!items || items.length === 0) return null;
 
   return (
-    <div ref={contRef} className={`relative inline-block ${className}`} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAbierto(false);}}>
+    <div ref={contRef} className={`relative inline-block ${className}`}
+      onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setAbierto(false);}}
+      onKeyDown={e=>{if(abierto&&e.key==='Escape'){e.preventDefault();e.stopPropagation();cerrarConFoco();}}}>
       <button
         ref={botonRef}
         type="button"
@@ -79,11 +89,9 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
         title={ariaLabel || label}
         onClick={() => {abrirAlFinal.current=false;setAbierto((prev) => !prev);}}
         onKeyDown={e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-          e.preventDefault();abrirAlFinal.current=e.key==='ArrowUp';
-          if(abierto){const opciones=menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)');if(opciones?.length)opciones[abrirAlFinal.current?opciones.length-1:0].focus();}
-          else setAbierto(true);
+          e.preventDefault();e.stopPropagation();abrirMenu(e.key==='ArrowUp');
         }}}
-        className={`py-2 text-[12px] inline-flex items-center gap-1.5 rounded-md border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+        className={`py-2 text-[12px] inline-flex items-center gap-1.5 rounded-md border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2457D6] disabled:opacity-40 disabled:cursor-not-allowed ${
           soloIcono ? 'px-2.5' : 'px-3'
         }`}
       >
@@ -97,10 +105,17 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
           ref={menuRef}
           id={menuId}
           role="menu"
+          tabIndex={-1}
           aria-label={ariaLabel||label}
           onKeyDown={e=>{
+            if(e.key==='Tab'){
+              e.stopPropagation();
+              // El avance nativo parte del botón; Shift+Tab vuelve a él sin saltarlo.
+              if(e.shiftKey)e.preventDefault();
+              cerrarConFoco();return;
+            }
             if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
-            e.preventDefault();
+            e.preventDefault();e.stopPropagation();
             const botones=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'));
             if(!botones.length)return;
             const actual=botones.indexOf(document.activeElement as HTMLButtonElement);
@@ -119,14 +134,14 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
                 <button
                   type="button"
                   role="menuitem"
+                  tabIndex={-1}
                   disabled={item.disabled}
                   title={item.title || item.label}
                   onClick={() => {
-                    setAbierto(false);
-                    botonRef.current?.focus();
+                    cerrarConFoco();
                     item.onClick();
                   }}
-                  className={`w-full text-left px-3 py-2 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  className={`w-full text-left px-3 py-2 flex items-center gap-2 transition-colors cursor-pointer focus:bg-[#EAF0FF] focus:outline-2 focus:outline-offset-[-2px] focus:outline-[#2457D6] disabled:opacity-40 disabled:cursor-not-allowed ${
                     item.destructor
                       ? 'text-red-700 hover:bg-red-500/[0.06]'
                       : 'text-[#1D1D1F] hover:bg-black/[0.04]'

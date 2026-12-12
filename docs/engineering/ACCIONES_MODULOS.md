@@ -6,6 +6,8 @@ Se extiende el criterio ya solicitado para planillas a las barras generales: una
 
 La barra compartida debe aplicar el límite al conjunto de acciones declaradas y genéricas, deduplicar por identidad/manejador y priorizar la acción principal aunque no sea la primera del arreglo. Guardar y Cancelar permanecen visibles durante edición. Los componentes complementarios y selectores conservan una fila de contexto propia.
 
+Más acciones admite Enter/Espacio y flechas para abrir, flechas/Home/End dentro del menú y omite opciones deshabilitadas. El foco es visible y se establece antes de pintar. Escape cierra solo el menú y vuelve al botón. Tab sale al siguiente control; Shift+Tab cierra y vuelve al botón. Las opciones no se agregan al recorrido normal de Tab. Si todas están deshabilitadas, se enfoca el contenedor para conservar una salida con teclado. La regresión ejecuta el componente real en Chromium, además de la comprobación sobre el portable.
+
 PDT621 mantiene el paso principal según su estado y reúne presentación, rectificatoria, parámetros y descargas secundarias en su menú. Las páginas Bases/Deuda/Completo se seleccionan como navegación separada; versión y estado se leen como metadatos.
 
 La cartera de empresas reduce sus siete accesos simultáneos y separa gestión, importación/respaldo y navegación. Los libros con cabeceras propias usan el mismo criterio. Los botones de una fila, los pasos de un formulario y las pestañas se evalúan por su contexto; no se ocultan acciones necesarias por contar todos los botones de una pantalla como una sola barra.
