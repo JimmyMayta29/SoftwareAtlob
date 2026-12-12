@@ -1,0 +1,17 @@
+import React from 'react';
+import assert from 'node:assert/strict';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {ExploradorArchivos} from './ExploradorArchivos';
+import {normalizarArchivosExportacion} from './archivosPlame';
+const archivos=normalizarArchivosExportacion({archivos:{rem:{nombre:'060120261220600000001.rem',contenido:'01|12345678|0121|10.00|10.00|\r\n'},snl:{nombre:'060120261220600000001.snl',contenido:''}}});
+const props={archivos,seleccionado:archivos[0].nombre,onSeleccionar:()=>{},onDescargar:()=>{}};
+const vista=renderToStaticMarkup(<ExploradorArchivos {...props}/>);
+assert(vista.includes('Archivos generados <span>(2)</span>'));
+assert(vista.includes('aria-pressed="true"'));
+assert(vista.includes('Contenido del archivo seleccionado'));
+assert(vista.includes('01|12345678|0121|10.00|10.00|'));
+const vacio=renderToStaticMarkup(<ExploradorArchivos {...props} seleccionado={archivos[1].nombre}/>);
+assert(vacio.includes('Este archivo no contiene filas'));
+assert(!vacio.includes('<pre'));
+assert(renderToStaticMarkup(<ExploradorArchivos {...props} archivos={[]}/>).includes('después de validar y generar'));
+console.log('Explorador: lista, selección, contenido, descarga y archivo vacío comprobados.');

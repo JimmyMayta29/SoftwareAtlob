@@ -669,7 +669,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       )}
 
       <DetallePlanillaMensual
-        lineas={lineasPlanilla} bloqueada={estaContabilizada} edicion={modoEdicion}
+        lineas={lineasPlanilla} bloqueada={false} edicion={modoEdicion}
         guardando={actualizarLineasMutation.isPending} cargando={cargandoPlanillas}
         mensajeError={errorPlanillas ? 'No se pudo cargar la planilla desde el servidor. Vuelva a intentar.' : undefined}
         onCambio={actualizarCampoBorrador} onQuinta={setModalQuintaLinea}

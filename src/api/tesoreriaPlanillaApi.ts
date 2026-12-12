@@ -395,8 +395,8 @@ export const tesoreriaPlanillaApi = {
     return extractData(res);
   },
 
-  async exportarPlame(empresaId: string, planillaId: string) {
-    const res = await apiClient.get<any>(`/empresas/${empresaId}/planillas/${planillaId}/exportar-plame`);
+  async exportarPlame(empresaId: string, planillaId: string, version?:number) {
+    const res = await apiClient.get<any>(`/empresas/${empresaId}/planillas/${planillaId}/exportar-plame`,{params:{version}});
     return extractData(res);
   },
 

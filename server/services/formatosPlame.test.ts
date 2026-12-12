@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { construirRegistroCuarta,construirRegistroOtrasCondiciones,desglosarDescuentoJornada } from './formatosPlame';
+const recibo={proveedorRuc:'10445566771',serie:'E001',numero:'0000452',importeBruto:2500,moneda:'PEN' as const,tipoCambio:1,retencion:200,fechaEmision:'2026-09-15',fechaPago:'2026-09-20'};
+assert.equal(construirRegistroCuarta(recibo,'2026-09'),'06|10445566771|1|E001|0000452|2500.00|15/09/2026|20/09/2026|1|3||\r\n');
+assert(construirRegistroCuarta({...recibo,moneda:'USD',tipoCambio:3.75,retencion:0},'2026-09').includes('|9375.00|15/09/2026|20/09/2026|0|3||'));
+for(const cambio of [{fechaPago:undefined},{fechaPago:'2026-08-01'},{fechaPago:'2026-09-31'},{serie:'E|01'},{proveedorRuc:undefined},{importeBruto:NaN},{moneda:'USD',tipoCambio:0}]) assert.throws(()=>construirRegistroCuarta({...recibo,...cambio} as any,'2026-09'),/PLAME_HONORARIO_INVALIDO/);
+assert.equal(construirRegistroOtrasCondiciones('01','81234567'),'01|81234567|0|0|0|1|\r\n');
+assert.throws(()=>construirRegistroOtrasCondiciones('01','8123|567'),/PLAME_DOCUMENTO_INVALIDO/);
+assert.deepEqual(desglosarDescuentoJornada({descuentoFaltasTardanzas:90,minutosTardanza:30,diasFaltas:1,detalleCalculo:{mensual:{descuentoJornadaDesglosado:1,descuentoInasistencias:80,descuentoTardanzas:10}}}),{inasistencias:80,tardanzas:10});
+assert.deepEqual(desglosarDescuentoJornada({descuentoFaltasTardanzas:90,minutosTardanza:30,diasFaltas:0}),{inasistencias:0,tardanzas:90});
+assert.throws(()=>desglosarDescuentoJornada({descuentoFaltasTardanzas:90,minutosTardanza:30,diasFaltas:1}),/PLAME_JORNADA_SIN_DESGLOSE/);
+console.log('Formatos PLAME: E20, E26, fechas, moneda y validación de identificadores comprobados.');

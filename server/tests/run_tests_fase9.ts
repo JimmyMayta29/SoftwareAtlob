@@ -83,7 +83,7 @@ async function ejecutarSuiteFase9() {
     );
 
     // 1.2 Registrar Recibo por Honorarios para 4ta Categoría
-    await honorariosService.registrarRecibo(EMPRESA_A, {
+    const reciboPagado=await honorariosService.registrarRecibo(EMPRESA_A, {
       periodoId: `per-${PERIODO_TEST}`,
       proveedorId: 'prv-10445566771',
       proveedorRuc: '10445566771',
@@ -97,12 +97,15 @@ async function ejecutarSuiteFase9() {
       cuentaGasto: '6321',
       glosa: 'Servicio de consultoría en infraestructura TI'
     }, USER_ID);
+    // Fixture explícito de pago confirmado; la fecha prevista por sí sola no acredita pago.
+    reciboPagado.estado='PAGADO';
 
     // 1.3 Calcular Planilla
     const planillaCalculada = await planillaService.calcularPlanilla(EMPRESA_A, `per-${PERIODO_TEST}`, PERIODO_TEST, USER_ID);
     assert(planillaCalculada.lineas.length >= 2, 'Planilla calculó correctamente los colaboradores registrados');
 
     // 1.4 Exportar archivo PLAME PDT 0601
+    await planillaService.actualizarPlanillaLineas(EMPRESA_A,planillaCalculada.id,planillaCalculada.lineas.map(l=>({id:l.id,revisado:true})),'usuario-prueba');
     const exportacion = await planillaService.exportarPlame(EMPRESA_A, planillaCalculada.id);
 
     assert(exportacion.estado === 'GENERADO_OFICIAL', 'Estado de exportación marcado como GENERADO_OFICIAL');

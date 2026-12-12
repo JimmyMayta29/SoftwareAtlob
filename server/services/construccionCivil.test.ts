@@ -65,6 +65,7 @@ assert.ok(exportacion.archivos.jor.includes('|48|0|1|30|'), '1.5 horas se export
 assert.equal(exportacion.archivos.jor.contenido.trim().split('\r\n').length, 1, 'Una sola fila de jornada por trabajador');
 assert.equal(exportacion.archivos.snl.contenido, '', 'No se declaran conceptos remunerativos como suspensiones');
 const conFaltas = await planillaService.calcularPlanilla(empresa, 'per-feb', '2026-02', 'usuario-prueba', [{ trabajadorId: trabajador.id, diasLaborados: 6, diasDescanso: 1, diasFaltas: 2 }]);
+await planillaService.actualizarPlanillaLineas(empresa,conFaltas.id,conFaltas.lineas.map(l=>({id:l.id,revisado:true})),'usuario-prueba');
 const conSuspension = await planillaService.exportarPlame(empresa, conFaltas.id);
 assert.equal(conSuspension.archivos.snl.contenido, '01|87654321|07|2|\r\n', 'Solo se declaran la suspensión real y sus días');
 const conBeneficios = await planillaService.calcularPlanilla(empresa, 'per', '2026-01', 'usuario-prueba', [{ trabajadorId: trabajador.id, diasLaborados: 6, diasDescanso: 1, horasExtras25: 8, pagarBeneficiosCc: true }]);

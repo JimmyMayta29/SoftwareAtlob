@@ -69,7 +69,7 @@ export function calcularDesgloseMensual(contexto: ContextoDesgloseMensual, noved
     totalSubsidios:Money.toNumber(Money.add(subsidioEnfermedad,subsidioMaternidad)),
   };
 }
-export type DesgloseMensual = ReturnType<typeof calcularDesgloseMensual>;
+export type DesgloseMensual = ReturnType<typeof calcularDesgloseMensual> & {descuentoJornadaDesglosado?:number;descuentoInasistencias?:number;descuentoTardanzas?:number};
 
 export function diasCalendarioDeVinculo(mes: string, ingreso: string, cese?: string): number {
   const [anio,numeroMes]=mes.split('-').map(Number);

@@ -1,329 +1,77 @@
-import React, { useState } from 'react';
-import { Download, CheckCircle2, AlertTriangle, ShieldCheck, FileArchive, Eye } from 'lucide-react';
-import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
-import { useToast } from '../../context/ToastContext';
-import {
-  useCalcularPlanilla,
-  useValidarPlame,
-  useExportarPlame
-} from '../../hooks/useTesoreriaPlanilla';
-import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { TablaDensa, ColumnaTablaDensa } from '../ui/TablaDensa';
-import { VentanaModal } from '../ui/VentanaModal';
-
-interface ArchivoPlameFila {
-  extension: string;
-  estructura: string;
-  descripcionAnexo3: string;
-  nomenclatura: string;
-  contenido: string;
-  lineas: number;
-}
-
-export const ExportarPlameView: React.FC = () => {
-  const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
-  const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
-  const ruc = empresaActiva?.ruc || '20601234567';
-  const [periodo, setPeriodo] = useState(ctxPeriodo || '2026-09');
-  const { success, error } = useToast();
-
-  const calcularPlanillaMutation = useCalcularPlanilla(empresaId);
-  const validarPlameMutation = useValidarPlame(empresaId);
-  const exportarPlameMutation = useExportarPlame(empresaId);
-
-  const [validacionResult, setValidacionResult] = useState<any | null>(null);
-  const [exportResult, setExportResult] = useState<any | null>(null);
-  const [archivoPreview, setArchivoPreview] = useState<ArchivoPlameFila | null>(null);
-
-  const handleValidarYGenerarPlame = async () => {
-    try {
-      const planilla: any = await calcularPlanillaMutation.mutateAsync({
-        periodoId: `per-${periodo}`,
-        mes: periodo
-      });
-      const val = await validarPlameMutation.mutateAsync(planilla.id);
-      setValidacionResult(val);
-      const exp = await exportarPlameMutation.mutateAsync(planilla.id);
-      setExportResult(exp);
-      success(
-        `Estructura PLAME (${periodo}) validada y generada (.jor, .snl, .rem, .4ta, .toc).`,
-        'Validador PLAME OK'
-      );
-    } catch (err: any) {
-      error(err?.response?.data?.error || err.message || 'Error al validar o exportar PLAME', 'Error PLAME');
-    }
-  };
-
-  const perCompacto = periodo.replace('-', '');
-  const baseName = exportResult?.nombreBase || `0601${perCompacto}${ruc}`;
-
-  const construirFilasArchivos = (): ArchivoPlameFila[] => {
-    const getTxt = (val: any): string => (typeof val === 'string' ? val : val?.contenido || '');
-    const remTxt = getTxt(exportResult?.archivos?.rem);
-    const jorTxt = getTxt(exportResult?.archivos?.jor);
-    const snlTxt = getTxt(exportResult?.archivos?.snl);
-    const tocTxt = getTxt(exportResult?.archivos?.toc);
-    const cuartaTxt = getTxt(exportResult?.archivos?.['4ta'] ?? exportResult?.archivos?.cuarta);
-
-    const contarLineas = (txt: string) =>
-      txt
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean).length;
-
-    return [
-      {
-        extension: '.jor',
-        estructura: 'Estructura 14 — Datos de la Jornada Laboral por Trabajador',
-        descripcionAnexo3:
-          'Tipo Doc | N° Doc | Horas ordinarias | Minutos ordinarios | Horas sobretiempo (25%+35%) | Minutos sobretiempo |',
-        nomenclatura: `${baseName}.jor`,
-        contenido: jorTxt,
-        lineas: contarLineas(jorTxt)
-      },
-      {
-        extension: '.snl',
-        estructura: 'Estructura 15 — Subsidios y Otros Días No Laborados',
-        descripcionAnexo3:
-          'Tipo Doc | N° Doc | Tipo Suspensión Relación Laboral (Tabla 21: 07 Falta no justificada / 05 Licencia SGH) | N° Días |',
-        nomenclatura: `${baseName}.snl`,
-        contenido: snlTxt,
-        lineas: contarLineas(snlTxt)
-      },
-      {
-        extension: '.rem',
-        estructura: 'Estructura 18 — Detalle de Ingresos, Tributos, Descuentos y Aportes',
-        descripcionAnexo3:
-          'Tipo Doc | N° Doc | Cód. Concepto Tabla 22 (0121, 0201, 0105, 0106, 0601, 0605, 0606, 0607, 0608, 0705, 0804) | Monto Devengado | Monto Pagado/Descontado |',
-        nomenclatura: `${baseName}.rem`,
-        contenido: remTxt,
-        lineas: contarLineas(remTxt)
-      },
-      {
-        extension: '.4ta',
-        estructura: 'Estructura 20 — Prestadores de Servicios de Cuarta Categoría (Comprobantes)',
-        descripcionAnexo3:
-          'Tipo Doc | N° Doc | Tipo Comprobante (02=RxH) | Serie | Número | Monto Bruto | Retención 8% | Fecha Emisión | Fecha Pago |',
-        nomenclatura: `${baseName}.4ta`,
-        contenido: cuartaTxt,
-        lineas: contarLineas(cuartaTxt)
-      },
-      {
-        extension: '.toc',
-        estructura: 'Estructura 26 — Trabajador: Otras Condiciones y Tasas de Aseguramiento',
-        descripcionAnexo3:
-          'Tipo Doc | N° Doc | Ind. Asegura tu Pensión | Ind. +Vida | Ind. SCTR Salud | Ind. SCTR Pensión |',
-        nomenclatura: `${baseName}.toc`,
-        contenido: tocTxt,
-        lineas: contarLineas(tocTxt)
-      }
-    ];
-  };
-
-  const filas = construirFilasArchivos();
-
-  const descargarArchivoPlano = (item: ArchivoPlameFila) => {
-    const blob = new Blob([item.contenido], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = item.nomenclatura;
-    a.click();
-    URL.revokeObjectURL(url);
-    success(`Archivo ${item.nomenclatura} descargado.`, 'Exportación PLAME');
-  };
-
-  const descargarZipCompleto = () => {
-    if (!exportResult?.zipBase64) return;
-    const byteChars = atob(exportResult.zipBase64);
-    const byteNums = new Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) {
-      byteNums[i] = byteChars.charCodeAt(i);
-    }
-    const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/zip' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = exportResult.nombreArchivoZip || `${baseName}.zip`;
-    a.click();
-    URL.revokeObjectURL(url);
-    success(`Paquete ${exportResult.nombreArchivoZip || `${baseName}.zip`} descargado.`, 'ZIP PLAME');
-  };
-
-  const columnas: ColumnaTablaDensa<ArchivoPlameFila>[] = [
-    {
-      key: 'extension',
-      header: 'Ext.',
-      width: '65px',
-      align: 'center',
-      render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.extension}</span>
-    },
-    {
-      key: 'estructura',
-      header: 'Estructura Oficial Anexo 3 PLAME (R.S. 183-2011/SUNAT)',
-      width: '310px',
-      render: (r) => <span className="font-bold text-[#1D1D1F]">{r.estructura}</span>
-    },
-    {
-      key: 'descripcionAnexo3',
-      header: 'Layout de Campos Separados por Pipe (|)',
-      render: (r) => <span className="text-[11px] text-[#6E6E73]">{r.descripcionAnexo3}</span>
-    },
-    {
-      key: 'lineas',
-      header: 'Registros',
-      width: '75px',
-      align: 'center',
-      render: (r) => <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">{r.lineas}</span>
-    },
-    {
-      key: 'nomenclatura',
-      header: 'Nomenclatura PDT 0601',
-      width: '205px',
-      render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.nomenclatura}</span>
-    },
-    {
-      key: 'accion',
-      header: 'Acciones',
-      width: '155px',
-      align: 'center',
-      render: (r) => (
-        <div className="flex items-center justify-center gap-1">
-          <button
-            type="button"
-            disabled={!exportResult}
-            onClick={() => setArchivoPreview(r)}
-            className="h-7 px-2 text-[11px] font-semibold border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04] disabled:opacity-40 rounded-md inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Eye className="w-3 h-3 text-[#1D1D1F]" strokeWidth={1.5} />
-            Ver
-          </button>
-          <button
-            type="button"
-            disabled={!exportResult}
-            onClick={() => descargarArchivoPlano(r)}
-            className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold rounded-md inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-          >
-            <Download className="w-3 h-3" strokeWidth={1.5} />
-            TXT
-          </button>
-        </div>
-      )
-    }
-  ];
-
-  return (
-    <div className="flex flex-col h-full bg-[#FFFFFF]">
-      <BarraHerramientasLocal
-        titulo="Exportar PLAME"
-        derecha={
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-bold text-[#1D1D1F]">Período:</label>
-            <input
-              type="month"
-              value={periodo}
-              onChange={(e) => setPeriodo(e.target.value)}
-              className="h-8 px-2.5 font-mono text-[11px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-            />
-          </div>
-        }
-        acciones={[
-          {
-            id: 'validar-plame',
-            label: 'Validar Estructura y Generar Archivos PLAME',
-            icono: ShieldCheck,
-            primario: true,
-            onClick: handleValidarYGenerarPlame
-          },
-          ...(exportResult
-            ? [
-                {
-                  id: 'descargar-zip',
-                  label: `Descargar Paquete ${baseName}.zip`,
-                  icono: FileArchive,
-                  onClick: descargarZipCompleto
-                }
-              ]
-            : [])
-        ]}
-      />
-
-      {/* Panel del Validador de Estructura Previo */}
-      {validacionResult && (
-        <div
-          className={`mx-3 mt-2 p-2.5 border bg-[#FFFFFF] text-[11px] rounded-md ${
-            validacionResult.esValido
-              ? 'border-black/[0.10] text-[#1D1D1F]'
-              : 'border-[#B91C1C] text-[#B91C1C]'
-          }`}
-        >
-          <div className="flex items-center justify-between font-bold">
-            <div className="flex items-center gap-1.5">
-              {validacionResult.esValido ? (
-                <CheckCircle2 className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
-              ) : (
-                <AlertTriangle className="w-4 h-4 text-[#B91C1C]" strokeWidth={1.5} />
-              )}
-              <span>
-                VALIDADOR DE ESTRUCTURA PREVIO PLAME:{' '}
-                {validacionResult.esValido ? 'CONFORME (0 ERRORES CRÍTICOS)' : 'OBSERVADO'}
-              </span>
-            </div>
-            <span className="font-mono tabular-nums">
-              Trabajadores procesados: {validacionResult.resumen?.trabajadoresProcesados || 0} | Advertencias:{' '}
-              {validacionResult.advertencias?.length || 0}
-            </span>
-          </div>
-          {validacionResult.errores?.length > 0 && (
-            <ul className="list-disc pl-5 mt-1 text-[#B91C1C]">
-              {validacionResult.errores.map((e: string, idx: number) => (
-                <li key={idx}>{e}</li>
-              ))}
-            </ul>
-          )}
-          {validacionResult.advertencias?.length > 0 && (
-            <ul className="list-disc pl-5 mt-1 text-[#6E6E73]">
-              {validacionResult.advertencias.map((w: string, idx: number) => (
-                <li key={idx}>{w}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      <div className="flex-1 p-3 overflow-hidden flex flex-col gap-3">
-        <TablaDensa columnas={columnas} datos={filas} rowKey={(r) => r.extension} />
-
-        {/* Nota de supuestos normativos verificados */}
-        <details className="p-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] rounded-md">
-          <summary className="cursor-pointer">Especificación del archivo PLAME</summary>
-          <span className="text-[#6E6E73]">
-            Nomenclatura oficial <code className="font-mono text-[#1D1D1F]">0601AAAAMMRUC.ext</code>; separador de campos pipe (<code className="font-mono text-[#1D1D1F]">|</code>) con pipe final obligatorio y salto de línea CRLF; códigos de catálogo Tabla 22 (0121 Básico, 0201 Asig. Familiar, 0105/0106 Horas Extras 25%/35%, 0601/0606/0608 AFP, 0607 ONP, 0605 Renta 5ta, 0804 EsSalud). El exportador de T-Registro (altas, bajas y modificaciones) opera en módulo separado.
-          </span>
-        </details>
-      </div>
-
-      <VentanaModal
-        abierto={Boolean(archivoPreview)}
-        onCerrar={() => setArchivoPreview(null)}
-        titulo={`Contenido Plano — ${archivoPreview?.nomenclatura || ''}`}
-        ancho="lg"
-        footer={
-          <button
-            type="button"
-            onClick={() => setArchivoPreview(null)}
-            className="h-8 px-2.5 text-[11px] font-semibold border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04] rounded-md cursor-pointer"
-          >
-            Cerrar
-          </button>
-        }
-      >
-        {archivoPreview && (
-          <pre className="p-3 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] font-mono text-[11px] overflow-auto max-h-80 rounded-md">
-            {archivoPreview.contenido || '(Archivo sin registros en el período seleccionado)'}
-          </pre>
-        )}
-      </VentanaModal>
-    </div>
-  );
+import React, {useEffect,useRef,useState} from 'react';
+import {Download,ShieldCheck,ArrowLeft,RefreshCw} from 'lucide-react';
+import {useEmpresaPeriodo} from '../../context/EmpresaPeriodoContext';
+import {useToast} from '../../context/ToastContext';
+import {usePlanillas} from '../../hooks/useTesoreriaPlanilla';
+import {tesoreriaPlanillaApi} from '../../api/tesoreriaPlanillaApi';
+import {ExploradorArchivos} from '../planillas/ExploradorArchivos';
+import {normalizarArchivosExportacion,bytesArchivo,type ArchivoExportado} from '../planillas/archivosPlame';
+import {generarPlanillaGuardada} from '../planillas/generarPlanillaGuardada';
+import '../planillas/exportadorPlame.css';
+interface Props {onVolverPlanilla?:(periodo:string)=>void}
+export const ExportarPlameView:React.FC<Props>=({onVolverPlanilla})=>{
+ const {empresaActiva,periodo,setPeriodo}=useEmpresaPeriodo();
+ const empresaId=empresaActiva?.id || '';
+ const consulta=usePlanillas(empresaId,periodo);
+ const planilla=consulta.data?.find(p=>p.empresaId===empresaId&&p.mes===periodo);
+ const clave=[empresaId,periodo,planilla?.id,planilla?.version].join(':');
+ const contextoRef=useRef(clave);contextoRef.current=clave;
+ const secuencia=useRef(0);
+ const [ocupado,setOcupado]=useState(false);
+ const [validacion,setValidacion]=useState<any>(null);
+ const [resultado,setResultado]=useState<{clave:string;exportacion:any;archivos:ArchivoExportado[]}|null>(null);
+ const [seleccionado,setSeleccionado]=useState('');
+ const [fallo,setFallo]=useState('');
+ const {success,error}=useToast();
+ useEffect(()=>{secuencia.current++;setOcupado(false);setValidacion(null);setResultado(null);setSeleccionado('');setFallo('');},[clave]);
+ useEffect(()=>()=>{secuencia.current++;},[]);
+ const generar=async()=>{
+  if(!planilla||!empresaId||ocupado) return;
+  const solicitud=++secuencia.current,origen=clave;
+  const vigente=()=>contextoRef.current===origen&&secuencia.current===solicitud;
+  setOcupado(true);setResultado(null);setValidacion(null);setFallo('');
+  try {
+   const generado=await generarPlanillaGuardada(tesoreriaPlanillaApi,{empresaId,mes:periodo,planillaId:planilla.id,version:planilla.version || 1},vigente);
+   if(!vigente()) return;
+   setValidacion({clave:origen,datos:generado.validacion});
+   if(!generado.exportacion) return;
+   const archivos=normalizarArchivosExportacion(generado.exportacion);
+   setResultado({clave:origen,exportacion:generado.exportacion,archivos});setSeleccionado(archivos[0].nombre);
+   success(`${archivos.length} archivos generados desde la planilla guardada.`,'PLAME');
+  } catch(err:any) {
+   if(!vigente()) return;
+   const mensaje=err?.response?.data?.error || err.message || 'No se pudo generar el paquete PLAME.';
+   setFallo(mensaje);error(mensaje,'Exportación PLAME');
+   if(String(mensaje).includes('PLANILLA_ACTUALIZADA')) void consulta.refetch();
+  } finally {if(vigente()) setOcupado(false);}
+ };
+ const actual=resultado?.clave===clave?resultado:null;
+ const revision=planilla?.lineas.filter(l=>l.detalleCalculo?.revisado===true).length || 0;
+ const val=validacion?.clave===clave?validacion.datos:null;
+ const descargar=(nombre:string,bytes:Uint8Array<ArrayBuffer>,tipo:string)=>{
+  const url=URL.createObjectURL(new Blob([bytes],{type:tipo}));
+  const enlace=document.createElement('a');enlace.href=url;enlace.download=nombre;document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ const descargarIndividual=(archivo:ArchivoExportado)=>{if(actual&&!ocupado) descargar(archivo.nombre,bytesArchivo(archivo),'text/plain');};
+ return <div className="plame-pagina"><div className="plame-contenido">
+  <div className="plame-contexto"><div>
+   <p>{empresaActiva?`${empresaActiva.razonSocial} · RUC ${empresaActiva.ruc}`:'Seleccione una empresa'}</p>
+   <h2>Exportar planilla a PLAME</h2><p>Valida la planilla guardada y prepara los archivos de importación del PDT 0601.</p>
+  </div><div className="plame-acciones">
+   {onVolverPlanilla&&<button type="button" onClick={()=>onVolverPlanilla(periodo)}><ArrowLeft size={14}/> Volver a planilla</button>}
+   <button type="button" className="plame-generar" disabled={!planilla||consulta.isError||ocupado||consulta.isFetching} onClick={generar}><ShieldCheck size={15}/>{ocupado?'Validando y generando…':'Validar y generar'}</button>
+   <button type="button" disabled={!actual||ocupado} onClick={()=>actual&&descargar(actual.exportacion.nombreArchivoZip,bytesArchivo({base64:actual.exportacion.zipBase64}),'application/zip')}><Download size={15}/> Descargar ZIP</button>
+  </div></div>
+  <div className="plame-estado"><label>Período <input aria-label="Período de exportación" type="month" value={periodo} onChange={e=>{if(e.target.value) setPeriodo(e.target.value);}}/></label>
+   {consulta.isLoading?<span>Cargando planilla guardada…</span>:planilla?<><strong>{planilla.estado}</strong><span>{planilla.lineas.length} trabajadores</span><span>{revision}/{planilla.lineas.length} filas revisadas</span></>:<span>No hay una planilla guardada en este período.</span>}
+   <button type="button" aria-label="Actualizar planilla guardada" disabled={ocupado||consulta.isFetching} onClick={()=>consulta.refetch()}><RefreshCw size={14}/></button>
+  </div>
+  {consulta.isError&&<div role="alert" className="plame-error">No se pudo leer la planilla guardada. Actualice la consulta antes de generar.</div>}
+  {fallo&&<div role="alert" className="plame-error">{fallo}</div>}
+  {val&&!val.valido&&<div role="alert" className="plame-error"><strong>Corrija la planilla antes de generar.</strong><ul>{(val.items || []).filter((i:any)=>i.severidad==='ERROR').map((i:any,n:number)=><li key={n}>{i.mensaje}</li>)}</ul></div>}
+  {val?.totalAdvertencias>0&&<div className="plame-aviso">{(val.advertencias || []).join(' ')}</div>}
+  {actual&&<p className="text-[11px] text-slate-500">Archivos del período {periodo}, generados desde los importes y la revisión guardados. Los archivos sin filas se conservan cuando la estructura corresponde.</p>}
+  <ExploradorArchivos archivos={actual?.archivos || []} seleccionado={seleccionado} onSeleccionar={setSeleccionado} onDescargar={descargarIndividual}/>
+  <p className="text-[11px] text-slate-500">Se generan .jor, .snl, .rem y .toc; .4ta se incluye cuando hay recibos pagados. El paquete de T-Registro se prepara en su módulo.</p>
+ </div></div>;
 };

@@ -742,6 +742,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   empresaId={empresaId}
                   periodo={periodo}
                   trabajadores={dataState.trabajadoresPlanilla}
+                  onPrepararExportacion={({periodo:mes})=>{setPeriodo(mes);setActiveModuleId('exportar-plame');setActiveModuleTitle('Exportar PLAME');}}
                 />
               )}
               {activeModuleId === 'recibos-honorarios' && (
@@ -754,7 +755,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               )}
               {activeModuleId === 'boletas-pago' && <BoletasPagoView />}
               {activeModuleId === 'gratificaciones-cts' && <GratificacionesCtsView />}
-              {activeModuleId === 'exportar-plame' && <ExportarPlameView />}
+              {activeModuleId === 'exportar-plame' && <ExportarPlameView onVolverPlanilla={mes=>{setPeriodo(mes);setActiveModuleId('planilla-mensual');setActiveModuleTitle('Planilla mensual');}} />}
               {activeModuleId === 't-registro' && <TRegistroView />}
 
               {/* Registros Electrónicos */}

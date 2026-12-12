@@ -1,0 +1,20 @@
+.plame-pagina{display:flex;flex-direction:column;min-height:0;height:100%;background:#f8fafc;color:#173653;font-size:12px}
+.plame-contenido{padding:18px;display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto;flex:1}
+.plame-contexto{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.plame-contexto h2{font-size:18px;font-weight:700;margin:4px 0}.plame-contexto p{color:#5c728b;margin:0;line-height:1.7}
+.plame-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plame-acciones button,.plame-volver{border:1px solid #d3e0ec;border-radius:6px;padding:8px 12px;background:white;color:#174c76;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.plame-acciones .plame-generar{background:#103454;color:white;border-color:#103454}.plame-acciones button:disabled{opacity:.45;cursor:not-allowed}
+.plame-estado{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#edf4fb;border:1px solid #d7e4f0;border-radius:7px;padding:11px 14px;color:#345777}
+.plame-estado strong{color:#113b60}.plame-error{background:#fff5f4;border:1px solid #efb8b2;border-radius:6px;padding:12px;color:#962f24}.plame-error ul{margin:8px 0 0 20px;list-style:disc}.plame-aviso{padding:10px 14px;background:#fff9e8;border:1px solid #e7d7a3;border-radius:6px;color:#795b15}
+.plame-explorador{display:grid;grid-template-columns:minmax(280px,.42fr) minmax(0,.58fr);gap:18px;min-height:340px;flex:1}
+.plame-catalogo{border:1px solid #d4e0ed;border-radius:10px;overflow:hidden;background:white;min-width:0;display:flex;flex-direction:column;max-height:580px}
+.plame-catalogo h3{font-size:13px;font-weight:600;margin:0;padding:13px 15px;background:#f0f5fa;border-bottom:1px solid #dce6ef}
+.plame-catalogo ul{list-style:none;padding:0;margin:0;overflow:auto;flex:1}.plame-catalogo li{display:flex;align-items:center;border-bottom:1px solid #edf2f7;padding:2px 12px 2px 0;gap:8px;min-height:62px}.plame-catalogo li:last-child{border-bottom:0}.plame-archivo-activo{background:#edf5fc;box-shadow:inset 3px 0 #1e73a6}
+.plame-seleccionar{flex:1;min-width:0;text-align:left;padding:12px 15px;background:transparent;color:#164b76}.plame-seleccionar strong{display:block;font-family:ui-monospace,Consolas,monospace;font-size:11px;overflow-wrap:anywhere}.plame-seleccionar span{display:block;font-size:11px;color:#57738d;margin-top:4px;line-height:1.4}
+.plame-descarga{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:29px;height:29px;border:1px solid #d6e4ef;border-radius:5px;background:white;color:#2877a3}
+.plame-visor{min-width:0;min-height:340px;max-height:580px;border-radius:10px;background:#103354;color:#e8f4ff;display:flex;flex-direction:column;overflow:hidden}
+.plame-visor header{display:flex;align-items:center;gap:10px;border-bottom:1px solid #355775;padding:14px 17px}.plame-visor header>svg{color:#e9b84f;flex-shrink:0}.plame-visor header>div{flex:1;min-width:0}.plame-visor h3{font:600 11px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin:0}.plame-visor p{font-size:11px;margin:4px 0 0;color:#b7cfe4}.plame-visor header button{display:flex;gap:6px;align-items:center;border-radius:5px;padding:7px 10px;background:#2173a2;color:white;font-size:11px;font-weight:600;flex-shrink:0}
+.plame-visor pre{font:11px/1.7 ui-monospace,Consolas,monospace;padding:18px;margin:0;overflow:auto;flex:1;white-space:pre;tab-size:2}.plame-sin-filas{padding:25px;color:#bdd1e2}.plame-vacio{min-height:290px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;border:1px dashed #c2d3e2;border-radius:10px;color:#627c94;padding:24px}
+.plame-pagina button:focus-visible,.plame-visor pre:focus-visible{outline:2px solid #2d90c6;outline-offset:2px}.plame-pagina input[type=month]{border:1px solid #cbdbe8;border-radius:5px;background:white;padding:6px;color:#173653}
+@media(max-width:900px){.plame-explorador{grid-template-columns:1fr}.plame-catalogo{max-height:280px}.plame-visor{height:420px}.plame-contenido{padding:12px}.plame-visor header{padding:12px;flex-wrap:wrap}}

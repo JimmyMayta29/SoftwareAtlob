@@ -457,6 +457,7 @@ async function runTestsFase5Planillas() {
   assert.ok(lbs.ctsTrunca > 0 && lbs.netoLiquidacion > 0, 'CTS trunca y neto de liquidación deben ser mayores a cero');
 
   // Validador y exportador PLAME oficial (.jor, .rem, .snl, .toc, .4ta, .or5 - Anexo 3 R.M. 121-2011-TR / R.S. 016-2022/SUNAT)
+  await planillaService.actualizarPlanillaLineas(EMPRESA_PLANILLA_TEST,planillaSept.id,planillaSept.lineas.map(l=>({id:l.id,revisado:true})),'usuario-prueba');
   const valPlame = await planillaService.validarEstructuraPlame(EMPRESA_PLANILLA_TEST, planillaSept.id);
   assert.strictEqual(valPlame.esValido, true, 'El validador de estructura PLAME debe aprobar la planilla');
   const expPlame = await planillaService.exportarPlame(EMPRESA_PLANILLA_TEST, planillaSept.id);

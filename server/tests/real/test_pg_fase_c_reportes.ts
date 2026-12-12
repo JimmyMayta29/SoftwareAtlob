@@ -600,6 +600,9 @@ async function ejecutar() {
       });
       const planCont = await planillaService.obtenerPlanillaPorMes(empresaId, periodo);
       assert.equal(planCont?.estado, 'CONTABILIZADA', 'Planilla debe quedar CONTABILIZADA en PostgreSQL');
+      const revisadaCont=await planillaService.actualizarPlanillaLineas(empresaId,planCont!.id,planCont!.lineas.map(l=>({id:l.id,revisado:true})),usuarioEfectivoId);
+      assert.equal(revisadaCont.estado,'CONTABILIZADA');assert.equal(revisadaCont.asientoId,planCont!.asientoId);
+      assert.deepEqual(revisadaCont.lineas.map(l=>[l.id,l.netoPagar]),planCont!.lineas.map(l=>[l.id,l.netoPagar]));
       console.log('✅ Planilla editable y asiento editable persistidos en PostgreSQL real.');
 
       const mensual = await planillaService.calcularPlanilla(empresaId,'per-2026-12','2026-12',usuarioEfectivoId,
@@ -613,6 +616,14 @@ async function ejecutar() {
       assert.equal(mensualPg.lineas[0].detalleCalculo?.mensual?.comisiones,620);
       assert.equal(mensualPg.lineas[0].detalleCalculo?.mensual?.remuneracionVacacional,583.33);
       assert.equal(mensualPg.lineas[0].detalleCalculo?.revisado,true);
+      for(let i=PLANILLAS_MEMORIA.length-1;i>=0;i--) if(PLANILLAS_MEMORIA[i].empresaId===empresaId) PLANILLAS_MEMORIA.splice(i,1);
+      const exportada=await planillaService.exportarPlame(empresaId,mensualPg.id,usuarioEfectivoId,'ADMINISTRADOR',mensualPg.version);
+      assert.equal(exportada.versionPlanilla,mensualPg.version,'Exportación después de limpiar caché usa PostgreSQL real');
+      assert(exportada.archivos.rem.contenido.includes('|0103|620.00|620.00|'));
+      assert(exportada.archivos.rem.contenido.includes('|0118|583.33|583.33|'));
+      assert(exportada.archivos.jor.contenido.includes('|184|0|0|0|'));
+      assert.equal(JSON.stringify(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-12')),JSON.stringify(mensualPg),'Exportar conserva identidad, versión, revisión e importes persistidos');
+      await assert.rejects(planillaService.exportarPlame(empresaId,mensualPg.id,usuarioEfectivoId,'ADMINISTRADOR',999),/PLANILLA_ACTUALIZADA/);
 
       const { db } = await import('../../config/database');
       const { TRABAJADORES_MEMORIA } = await import('../../services/planillaService');

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import type { PoolClient } from 'pg';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
 import { calcularDesgloseMensual, diasCalendarioDeVinculo, normalizarNovedadesMensuales, type DesgloseMensual, type NovedadesMensualesAdicionales } from './conceptosPlanillaMensual';
@@ -14,7 +15,8 @@ import { periodoService } from './periodoService';
 import { parametroRepository } from '../repositories/parametroRepository';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { empresaRepository } from '../repositories/empresaRepository';
-import { HONORARIOS_MEMORIA } from './honorariosService';
+import { honorariosService } from './honorariosService';
+import { construirRegistroCuarta, construirRegistroOtrasCondiciones, desglosarDescuentoJornada } from './formatosPlame';
 import { cryptoService } from './cryptoService';
 import { buscarCuentaPCGE } from '../../src/data/pcgeAccounts';
 import AdmZip from 'adm-zip';
@@ -1651,7 +1653,7 @@ export const planillaService = {
       const contextoMensual = { regimenLaboral:trab.regimenLaboral,mes,sueldoPeriodo:Money.toNumber(sueldoBasico),
         diasBase:diasCalendarioTrab,diasCalendarioVinculo:diasCalendarioDeVinculo(mes,trab.fechaIngreso,trab.fechaCese),diasFaltas,diasSuspensionPerfecta };
       const novedadesMensuales=normalizarNovedadesMensuales(nov || {},contextoMensual);
-      const mensual=trab.regimenLaboral === 'CONSTRUCCION' ? undefined : calcularDesgloseMensual(contextoMensual,novedadesMensuales);
+      const mensual:DesgloseMensual|undefined=trab.regimenLaboral === 'CONSTRUCCION' ? undefined : calcularDesgloseMensual(contextoMensual,novedadesMensuales);
       if (mensual) {
         sueldoBasico=Money.create(mensual.basicoOrdinario);
         if (nov?.diasLaborados === undefined || mensual.diasVacaciones + mensual.diasSubsidioEnfermedad + mensual.diasSubsidioMaternidad > 0) diasLaborados=mensual.diasOrdinarios;
@@ -1685,6 +1687,7 @@ export const planillaService = {
       const descFaltasYSuspension = Money.round(Money.create(trab.sueldoBase).dividedBy(30).times(totalDiasNoLaborados));
       const descTardanzas = Money.round(valorHora.dividedBy(60).times(minutosTardanza));
       let descuentoFaltasTardanzas = Money.add(descFaltasYSuspension, descTardanzas);
+      if(mensual) Object.assign(mensual,{descuentoJornadaDesglosado:1,descuentoInasistencias:Money.toNumber(descFaltasYSuspension),descuentoTardanzas:Money.toNumber(descTardanzas)});
 
       let construccion: ReturnType<typeof calcularConstruccionCivil> | undefined;
       if (trab.regimenLaboral === 'CONSTRUCCION') {
@@ -1886,6 +1889,49 @@ export const planillaService = {
     return nuevaPlanilla;
   },
 
+  async actualizarRevisionPlanilla(empresaId:string,planillaId:string,ediciones:Array<{id?:string;trabajadorId?:string;revisado?:boolean}>,userId:string):Promise<PlanillaModel> {
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
+    const guardar=async(client?:PoolClient)=>{
+      if(client) {
+        const existe=await client.query('SELECT id FROM planillas WHERE empresa_id=$1 AND id=$2 FOR UPDATE',[empresaId,planillaId]);
+        if(!existe.rowCount) throw new Error('PLANILLA_NO_ENCONTRADA');
+      }
+      await cargarPlanillasDesdePg(empresaId);
+      const guardada=PLANILLAS_MEMORIA.find(p=>p.empresaId===empresaId&&p.id===planillaId);
+      if(!guardada) throw new Error('PLANILLA_NO_ENCONTRADA');
+      const planilla=structuredClone(guardada),ids=new Set<string>();
+      const cambios:Array<{id:string;revisado:boolean}>=[];
+      for(const edit of ediciones) {
+        const linea=planilla.lineas.find(l=>edit.id?l.id===edit.id:l.trabajadorId===edit.trabajadorId);
+        if(!linea||typeof edit.revisado!=='boolean'||ids.has(linea.id)) throw new Error('REVISION_PLANILLA_INVALIDA: Revise las filas seleccionadas.');
+        ids.add(linea.id);
+        if(Boolean(linea.detalleCalculo?.revisado)===edit.revisado) continue;
+        linea.detalleCalculo={...linea.detalleCalculo,revisado:edit.revisado};
+        cambios.push({id:linea.id,revisado:edit.revisado});
+        if(client) {
+          const res=await client.query(`UPDATE planilla_lineas SET detalle_calculo_json=jsonb_set(COALESCE(detalle_calculo_json,'{}'::jsonb),'{revisado}',$1::jsonb,true)
+            WHERE planilla_id=$3 AND id=$4 AND EXISTS(SELECT 1 FROM planillas p WHERE p.id=planilla_lineas.planilla_id AND p.empresa_id=$2)`,[JSON.stringify(edit.revisado),empresaId,planillaId,linea.id]);
+          if(res.rowCount!==1) throw new Error('REVISION_PLANILLA_INVALIDA');
+        }
+      }
+      if(cambios.length) {
+        planilla.version=(planilla.version || 1)+1;
+        if(client) {
+          const {rows:[cabecera]}=await client.query('UPDATE planillas SET version=version+1,updated_at=CURRENT_TIMESTAMP WHERE empresa_id=$1 AND id=$2 RETURNING version',[empresaId,planillaId]);
+          planilla.version=Number(cabecera.version);
+        }
+        await auditoriaRepository.registrar({empresaId,usuarioId:userId,tabla:'planillas',registroId:planillaId,accion:'UPDATE',valoresNuevos:{revision:cambios}},client);
+      }
+      return planilla;
+    };
+    const actualizada=db.isPostgresConnected()
+      ? await db.withTenantAndEmpresa(userId,empresaId,client=>guardar(client),{reutilizarConsultas:true})
+      : await guardar();
+    const indice=PLANILLAS_MEMORIA.findIndex(p=>p.empresaId===empresaId&&p.id===planillaId);
+    if(indice>=0) PLANILLAS_MEMORIA[indice]=actualizada;
+    return actualizada;
+  },
+
   async actualizarPlanillaLineas(
     empresaId: string,
     planillaId: string,
@@ -1894,6 +1940,9 @@ export const planillaService = {
   ): Promise<PlanillaModel> {
     if (!Array.isArray(lineasEditadas) || lineasEditadas.length === 0) {
       throw new Error('LINEAS_REQUERIDAS: Debe enviar al menos una línea para actualizar la planilla.');
+    }
+    if(lineasEditadas.every(l=>typeof l.revisado==='boolean'&&Object.keys(l).every(k=>['id','trabajadorId','revisado'].includes(k)))) {
+      return this.actualizarRevisionPlanilla(empresaId,planillaId,lineasEditadas,userId);
     }
 
     await cargarPlanillasDesdePg(empresaId);
@@ -1965,6 +2014,7 @@ export const planillaService = {
       }
       if (edit.descuentoFaltasTardanzas !== undefined) {
         linea.descuentoFaltasTardanzas = validarNumeroNoNeg(edit.descuentoFaltasTardanzas, 'descuentoFaltasTardanzas');
+        if(linea.detalleCalculo?.mensual) linea.detalleCalculo.mensual.descuentoJornadaDesglosado=0;
       }
       if (edit.aporteObligatorioPension !== undefined) {
         linea.aporteObligatorioPension = validarNumeroNoNeg(edit.aporteObligatorioPension, 'aporteObligatorioPension');
@@ -3168,6 +3218,7 @@ export const planillaService = {
   // 8. VALIDADOR Y EXPORTADOR OFICIAL PLAME (.jor, .snl, .rem, .4ta, .toc)
   // --------------------------------------------------------------------------
   async validarEstructuraPlame(empresaId: string, planillaId: string): Promise<ResultadoValidacionPlame> {
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
     await cargarPlanillasDesdePg(empresaId);
     const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
     if (!planilla) {
@@ -3175,13 +3226,10 @@ export const planillaService = {
     }
 
     const items: ValidacionPlameItem[] = [];
-    let ruc = '20100000001';
-    try {
-      const emp = await empresaRepository.obtenerPorId(empresaId);
-      if (emp?.ruc) ruc = emp.ruc;
-    } catch {
-      // Fallback RUC
-    }
+    if(!['CALCULADA','CONTABILIZADA','PAGADA'].includes(planilla.estado)) items.push({severidad:'ERROR',archivo:'GENERAL',codigoRegla:'PLAME-ESTADO',mensaje:'La planilla requiere cálculo y revisión antes de exportar.'});
+    const emp = await empresaRepository.obtenerPorId(empresaId);
+    const ruc = emp?.ruc || '';
+    if(!planilla.lineas.length) items.push({severidad:'ERROR',archivo:'GENERAL',codigoRegla:'PLAME-SIN-FILAS',mensaje:'La planilla no tiene trabajadores guardados.'});
 
     if (!/^\d{11}$/.test(ruc)) {
       items.push({
@@ -3203,8 +3251,14 @@ export const planillaService = {
 
     for (const linea of planilla.lineas) {
       const trab = TRABAJADORES_MEMORIA.find(t => t.id === linea.trabajadorId);
-      const tDoc = normalizarTipoDocSunat(trab?.tipoDocumento || '01');
+      const tDoc = normalizarTipoDocSunat(linea.detalleCalculo?.trabajador?.tipoDocumento || trab?.tipoDocumento || '01');
       const numDoc = linea.trabajadorDocumento.trim();
+      if(linea.detalleCalculo?.revisado!==true) items.push({severidad:'ERROR',archivo:'GENERAL',trabajadorDocumento:numDoc,codigoRegla:'PLAME-REV-PENDIENTE',mensaje:`Revise la fila de ${linea.trabajadorNombre} antes de exportar.`});
+      const cc=linea.detalleCalculo?.construccion;
+      const noGravadosSinClasificar=Money.sub(linea.conceptosNoGravados || 0,cc?cc.movilidad+cc.escolaridad+cc.cts+(cc.utilidades || 0)+cc.gratificacion+cc.bonificacionExtra:0);
+      if(noGravadosSinClasificar.abs().gte(.005)) items.push({severidad:'ERROR',archivo:'.rem',trabajadorDocumento:numDoc,codigoRegla:'PLAME-CONCEPTO-SIN-CLASIFICAR',mensaje:`${linea.trabajadorNombre} tiene otros ingresos no gravados sin código de Tabla 22. Desglóselos antes de exportar; no se asigna movilidad automáticamente.`});
+      try { construirRegistroOtrasCondiciones(tDoc,numDoc); desglosarDescuentoJornada(linea); }
+      catch(error) {items.push({severidad:'ERROR',archivo:'.rem',trabajadorDocumento:numDoc,codigoRegla:'PLAME-DESGLOSE',mensaje:(error as Error).message});}
 
       if (tDoc === '01' && !/^\d{8}$/.test(numDoc)) {
         items.push({
@@ -3216,7 +3270,7 @@ export const planillaService = {
         });
       }
 
-      if ((trab?.sistemaPensiones || linea.sistemaPensiones) === 'AFP' && !(trab?.cuspp || linea.cuspp)) {
+      if ((linea.sistemaPensiones || trab?.sistemaPensiones) === 'AFP' && !(linea.cuspp || trab?.cuspp)) {
         items.push({
           severidad: 'ADVERTENCIA',
           archivo: '.rem',
@@ -3226,18 +3280,19 @@ export const planillaService = {
         });
       }
 
-      const horasOrd = (linea.diasLaborados || 0) * 8;
-      if (horasOrd < 0 || horasOrd > 744) {
+      const horasOrd = linea.horasOrdinarias ?? (linea.diasLaborados || 0) * 8;
+      if (!Number.isFinite(horasOrd) || horasOrd < 0 || horasOrd > 360 || (linea.horasExtras25 || 0)+(linea.horasExtras35 || 0)>360) {
         items.push({
           severidad: 'ERROR',
           archivo: '.jor',
           trabajadorDocumento: numDoc,
           codigoRegla: 'PLAME-JOR-MAX',
-          mensaje: `Las horas ordinarias (${horasOrd}h) exceden el tope físico mensual de 744 horas del Anexo 3 SUNAT.`
+          mensaje: `Revise las horas ordinarias (${horasOrd}h) y de sobretiempo; la estructura 14 admite hasta 360 horas en cada campo.`
         });
       }
 
-      if (linea.sueldoBasico < 0 || linea.totalRemuneracion < 0 || linea.netoPagar < 0) {
+      const importes=[linea.sueldoBasico,linea.totalRemuneracion,linea.netoPagar,linea.asignacionFamiliar,linea.aporteObligatorioPension,linea.comisionAfp,linea.primaSeguroAfp,linea.retencionQuinta,linea.aporteEssalud,linea.horasExtras,linea.otrosIngresos,linea.conceptosNoGravados,linea.otrosDescuentos,linea.adelantosPrestamos,linea.descuentoFaltasTardanzas];
+      if (importes.some(v=>!Number.isFinite(v ?? 0)||(v ?? 0)<0)) {
         items.push({
           severidad: 'ERROR',
           archivo: '.rem',
@@ -3263,227 +3318,86 @@ export const planillaService = {
       },
       items,
       supuestosNormativos: [
-        'Anexo 3 R.M. N° 121-2011-TR y modificatorias (R.S. N° 183-2011/SUNAT y R.S. N° 016-2022/SUNAT — PDT PLAME Formulario Virtual N° 0601 v4.0+).',
+        'PDT PLAME Formulario Virtual N° 0601: Anexo 3 de estructuras de importación y Tabla 22 SUNAT.',
         'Estructura 14 (.jor): 6 campos separados por pipe (TipoDoc|NumDoc|HorasOrd|MinOrd|HorasSobretiempo|MinSobretiempo|).',
         'Estructura 15 (.snl): 4 campos separados por pipe (TipoDoc|NumDoc|TipoSuspensionTabla21|DiasSuspension|).',
         'Estructura 18 (.rem): 5 campos separados por pipe con códigos Tabla 22 SUNAT (TipoDoc|NumDoc|CodigoConcepto4Dig|MontoDevengado|MontoPagado|). Incluye descuentos al trabajador (06xx/07xx); no existe extensión .des.',
-        'Estructura 20 (.4ta): Prestadores de servicios de cuarta categoría — comprobantes emitidos.',
-        'Estructura 26 (.toc): 6 campos separados por pipe (TipoDoc|NumDoc|IndAseguraTuPension|IndMasVida|IndSctrSalud|IndSctrPension|).'
+        'Estructura 20 (.4ta): 11 campos de comprobantes de cuarta categoría pagados en el período; importes en soles, fechas dd/mm/yyyy e indicador de retención.',
+        'Estructura 26 (.toc): TipoDoc|NumDoc|AseguraTuPension|MasVida|FDSA|Domiciliado. Se usan los valores predeterminados 0|0|0|1.'
       ]
     } as any;
   },
 
-  async exportarPlame(empresaId: string, planillaId: string, userId: string = 'system', rolUsuario: string = 'ADMINISTRADOR'): Promise<any> {
-    const permisos = this.obtenerPermisosPlanilla(rolUsuario);
-    if (!permisos.puedeExportarPlameTRegistro) {
-      throw new Error(`ACCESO_DENEGADO_RBAC: El rol ${rolUsuario} no tiene permisos para exportar archivos PLAME.`);
-    }
-
+  async exportarPlame(empresaId: string, planillaId: string, userId: string = 'system', rolUsuario: string = 'ADMINISTRADOR', versionEsperada?:number, conexion?:PoolClient): Promise<any> {
+    if (!this.obtenerPermisosPlanilla(rolUsuario).puedeExportarPlameTRegistro) throw new Error('ACCESO_DENEGADO_RBAC: El rol no tiene permisos para exportar PLAME.');
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
+    if(db.isPostgresConnected()&&!conexion) return db.withTenantAndEmpresa(userId,empresaId,async client=>{
+      const cab=await client.query('SELECT id FROM planillas WHERE empresa_id=$1 AND id=$2 FOR SHARE',[empresaId,planillaId]);
+      if(!cab.rowCount) throw new Error('PLANILLA_NO_ENCONTRADA');
+      return this.exportarPlame(empresaId,planillaId,userId,rolUsuario,versionEsperada,client);
+    },{reutilizarConsultas:true});
+    await cargarPlanillasDesdePg(empresaId);
     const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
-    if (!planilla) {
-      throw new Error(`PLANILLA_NO_ENCONTRADA: No se encontró la planilla con ID ${planillaId} para la empresa solicitante.`);
-    }
-
+    if (!planilla) throw new Error('PLANILLA_NO_ENCONTRADA: No existe la planilla en la empresa solicitada.');
+    if(versionEsperada!==undefined&&versionEsperada!==planilla.version) throw new Error('PLANILLA_ACTUALIZADA: La planilla cambió. Vuelva a cargarla y validar.');
     const validacionPrevia = await this.validarEstructuraPlame(empresaId, planillaId);
-    if (!validacionPrevia.valido) {
-      throw new Error(`PLAME_ESTRUCTURA_INVALIDA: Se detectaron ${validacionPrevia.totalErrores} errores de estructura que impiden exportar el paquete PLAME.`);
-    }
-
-    let ruc = '20100000001';
-    try {
-      const emp = await empresaRepository.obtenerPorId(empresaId);
-      if (emp?.ruc) ruc = emp.ruc;
-    } catch {
-      // Fallback a default
-    }
-
+    if (!validacionPrevia.valido) throw new Error(`PLAME_ESTRUCTURA_INVALIDA: ${validacionPrevia.errores?.join(' ')}`);
+    const emp = await empresaRepository.obtenerPorId(empresaId);
+    if(!emp?.ruc||!/^\d{11}$/.test(emp.ruc)) throw new Error('PLAME_RUC_INVALIDO');
+    const ruc=emp.ruc;
     const [anio, mes] = planilla.mes.split('-');
     const nombreBase = `0601${anio}${mes}${ruc}`;
-
-    let remContent = '';
-    let jorContent = '';
-    let snlContent = '';
-    let tocContent = '';
-
+    let remContent='',jorContent='',snlContent='',tocContent='';
     for (const linea of planilla.lineas) {
-      const trab = TRABAJADORES_MEMORIA.find(t => t.id === linea.trabajadorId);
+      const trab = TRABAJADORES_MEMORIA.find(t => t.id === linea.trabajadorId&&t.empresaId===empresaId);
       const tipoDoc = normalizarTipoDocSunat(linea.detalleCalculo?.trabajador?.tipoDocumento || trab?.tipoDocumento || '01');
       const numDoc = linea.trabajadorDocumento;
-      const sueldo = Number(linea.sueldoBasico).toFixed(2);
-      const asigFam = Number(linea.asignacionFamiliar);
-
-      remContent += `${tipoDoc}|${numDoc}|0121|${sueldo}|${sueldo}|\r\n`;
-
-      if (asigFam > 0) {
-        remContent += `${tipoDoc}|${numDoc}|0201|${asigFam.toFixed(2)}|${asigFam.toFixed(2)}|\r\n`;
+      const conceptos=new Map<string,number>();
+      const agregar=(codigo:string,valor:number|undefined,obligatorio=false)=>{
+        const monto=valor ?? 0;
+        if(!Number.isFinite(monto)||monto<-.005) throw new Error('PLAME_IMPORTE_INVALIDO: Revise el desglose de conceptos.');
+        if(monto>0||obligatorio) conceptos.set(codigo,Money.toNumber(Money.round(Money.add(conceptos.get(codigo)||0,Math.max(0,monto)))));
+      };
+      agregar('0121',linea.sueldoBasico,true);
+      agregar('0201',linea.asignacionFamiliar);
+      agregar('0105',linea.montoHorasExtras25 || (!(linea.montoHorasExtras35)?linea.horasExtras:0));
+      agregar('0106',linea.montoHorasExtras35);
+      const mensual=linea.detalleCalculo?.mensual;
+      if(mensual) for(const [codigo,valor] of Object.entries({'0103':mensual.comisiones,'0104':mensual.comisionesEventuales,'0107':mensual.montoFeriadosTrabajados,'0118':mensual.remuneracionVacacional,'0915':mensual.subsidioMaternidad,'0916':mensual.subsidioEnfermedad})) agregar(codigo,valor);
+      const jornada=desglosarDescuentoJornada(linea);
+      agregar('0705',jornada.inasistencias); agregar('0704',jornada.tardanzas);
+      agregar('0605',linea.retencionQuinta);
+      if ((linea.sistemaPensiones || trab?.sistemaPensiones) === 'ONP') agregar('0607',linea.aporteObligatorioPension,true);
+      else { agregar('0608',linea.aporteObligatorioPension,true); agregar('0601',linea.comisionAfp); agregar('0606',linea.primaSeguroAfp); }
+      agregar('0804',linea.aporteEssalud);
+      const cc=linea.detalleCalculo?.construccion;
+      if(cc) {
+        const separados={'0115':cc.dominical,'0311':cc.buc,'0211':cc.escolaridad,'0114':cc.vacaciones,'0904':cc.cts,'0910':cc.utilidades || 0,'0909':cc.movilidad,'0406':cc.gratificacion,'0312':cc.bonificacionExtra,'0602':cc.conafovicer,[String(cc.codigoSctrSalud || 806).padStart(4,'0')]:cc.sctrSalud,[String(cc.codigoSctrPension || 813).padStart(4,'0')]:cc.sctrPension,'0611':cc.afpComplementarioTrabajador || 0,'0809':(cc.afpComplementarioEmpleador || 0)+cc.fondoCapacitacion};
+        for(const [codigo,valor] of Object.entries(separados)) agregar(codigo,valor);
       }
-
-      if ((linea.montoHorasExtras25 || 0) > 0) {
-        const m25 = Number(linea.montoHorasExtras25).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0105|${m25}|${m25}|\r\n`;
-      } else if (linea.horasExtras > 0 && !(linea.montoHorasExtras35)) {
-        const mHe = Number(linea.horasExtras).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0105|${mHe}|${mHe}|\r\n`;
-      }
-      if ((linea.montoHorasExtras35 || 0) > 0) {
-        const m35 = Number(linea.montoHorasExtras35).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0106|${m35}|${m35}|\r\n`;
-      }
-
-      if ((linea.descuentoFaltasTardanzas || 0) > 0) {
-        const mFaltas = Number(linea.descuentoFaltasTardanzas).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0705|${mFaltas}|${mFaltas}|\r\n`;
-      }
-
-      if (linea.retencionQuinta > 0) {
-        const m5ta = Number(linea.retencionQuinta).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0605|${m5ta}|${m5ta}|\r\n`;
-      }
-
-      if ((linea.sistemaPensiones || trab?.sistemaPensiones) === 'ONP') {
-        const mOnp = Number(linea.aporteObligatorioPension).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0607|${mOnp}|${mOnp}|\r\n`;
-      } else {
-        const mAfp = Number(linea.aporteObligatorioPension).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0608|${mAfp}|${mAfp}|\r\n`;
-        if (linea.comisionAfp > 0) {
-          const mCom = Number(linea.comisionAfp).toFixed(2);
-          remContent += `${tipoDoc}|${numDoc}|0601|${mCom}|${mCom}|\r\n`;
-        }
-        if (linea.primaSeguroAfp > 0) {
-          const mSeg = Number(linea.primaSeguroAfp).toFixed(2);
-          remContent += `${tipoDoc}|${numDoc}|0606|${mSeg}|${mSeg}|\r\n`;
-        }
-      }
-
-      if (linea.aporteEssalud > 0) {
-        const mEss = Number(linea.aporteEssalud).toFixed(2);
-        remContent += `${tipoDoc}|${numDoc}|0804|${mEss}|${mEss}|\r\n`;
-      }
-
-      const cc = linea.detalleCalculo?.construccion;
-      if (cc) {
-        const conceptos = { '0115': cc.dominical, '0311': cc.buc, '0211': cc.escolaridad, '0114': cc.vacaciones, '0904': cc.cts, '0910': cc.utilidades || 0, '0909': cc.movilidad, '0406': cc.gratificacion, '0312': cc.bonificacionExtra, '0602': cc.conafovicer, [String(cc.codigoSctrSalud || 806).padStart(4, '0')]: cc.sctrSalud, [String(cc.codigoSctrPension || 813).padStart(4, '0')]: cc.sctrPension, '0611': cc.afpComplementarioTrabajador || 0, '0809': (cc.afpComplementarioEmpleador || 0) + cc.fondoCapacitacion };
-        for (const [codigo, valor] of Object.entries(conceptos)) if (valor > 0) remContent += `${tipoDoc}|${numDoc}|${codigo}|${valor.toFixed(2)}|${valor.toFixed(2)}|\r\n`;
-      }
-      const bonoRegular = (linea.bonificacionesGravadas || 0) - (cc ? cc.dominical + cc.buc + cc.vacaciones : 0);
-      if (bonoRegular > 0) remContent += `${tipoDoc}|${numDoc}|0306|${bonoRegular.toFixed(2)}|${bonoRegular.toFixed(2)}|\r\n`;
-      const diasLab = linea.diasLaborados ?? 30;
-      const horasOrd = diasLab * 8;
-      const minOrd = 0;
-      const minutosExtTotales = Math.round(((linea.horasExtras25 || 0) + (linea.horasExtras35 || 0)) * 60);
-      const horasExt = Math.floor(minutosExtTotales / 60);
-      const minExt = minutosExtTotales % 60;
-      const diasFaltasInjust = Number(linea.diasFaltas || 0);
-      const diasSuspPerf = Number(linea.diasSuspensionPerfecta || 0);
-      const diasNoLab = diasFaltasInjust + diasSuspPerf || Math.max(0, 30 - diasLab);
-
-      jorContent += `${tipoDoc}|${numDoc}|${horasOrd}|${minOrd}|${horasExt}|${minExt}|\r\n`;
-      if (diasSuspPerf > 0) {
-        // Tabla 21 SUNAT: 05 = Permiso o licencia concedidos por el empleador sin goce de haber / Suspensión Perfecta
-        snlContent += `${tipoDoc}|${numDoc}|05|${diasSuspPerf}|\r\n`;
-      }
-      if (diasFaltasInjust > 0) {
-        // Tabla 21 SUNAT: 07 = Falta no justificada
-        snlContent += `${tipoDoc}|${numDoc}|07|${diasFaltasInjust}|\r\n`;
-      }
-      tocContent += `${tipoDoc}|${numDoc}|0|0|${cc && cc.sctrSalud > 0 ? 1 : 0}|${cc && cc.sctrPension > 0 ? 1 : 0}|\r\n`;
+      agregar('0306',Money.toNumber(Money.sub(linea.otrosIngresos || 0,cc?cc.dominical+cc.buc+cc.vacaciones:0)));
+      agregar('0701',linea.adelantosPrestamos);
+      agregar('0706',Money.toNumber(Money.sub(Money.sub(linea.otrosDescuentos || 0,linea.adelantosPrestamos || 0),cc?(cc.conafovicer || 0)+(cc.afpComplementarioTrabajador || 0):0)));
+      for(const [codigo,monto] of conceptos) remContent+=`${tipoDoc}|${numDoc}|${codigo}|${monto.toFixed(2)}|${monto.toFixed(2)}|\r\n`;
+      const minutosOrd=Math.round((linea.horasOrdinarias ?? (linea.diasLaborados || 0)*8)*60);
+      const minutosExt=Math.round(((linea.horasExtras25 || 0)+(linea.horasExtras35 || 0))*60);
+      jorContent+=`${tipoDoc}|${numDoc}|${Math.floor(minutosOrd/60)}|${minutosOrd%60}|${Math.floor(minutosExt/60)}|${minutosExt%60}|\r\n`;
+      for(const [codigo,dias] of [['05',linea.diasSuspensionPerfecta],['07',linea.diasFaltas],['23',mensual?.diasVacaciones],['21',mensual?.diasSubsidioEnfermedad],['22',mensual?.diasSubsidioMaternidad]] as const) if(dias) snlContent+=`${tipoDoc}|${numDoc}|${codigo}|${dias}|\r\n`;
+      tocContent+=construirRegistroOtrasCondiciones(tipoDoc,numDoc);
     }
-
-    let cuartaContent = '';
-    const honorariosPeriodo = HONORARIOS_MEMORIA.filter(
-      h => h.empresaId === empresaId && (h.periodoId === planilla.periodoId || h.fechaEmision.startsWith(planilla.mes))
-    );
-    for (const h of honorariosPeriodo) {
-      const tipoDoc = '06';
-      const numDoc = h.proveedorRuc || '20000000001';
-      const tipoComp = '02';
-      const serie = h.serie;
-      const numero = h.numero;
-      const bruto = Number(h.importeBruto).toFixed(2);
-      const ret = Number(h.retencion).toFixed(2);
-      const fEmision = h.fechaEmision;
-      const fPago = h.fechaPago || h.fechaEmision;
-
-      // Estructura 20: Prestadores de 4ta Categoría (.4ta) - Anexo 3 R.M. N° 121-2011-TR
-      cuartaContent += `${tipoDoc}|${numDoc}|${tipoComp}|${serie}|${numero}|${bruto}|${ret}|${fEmision}|${fPago}|\r\n`;
-    }
-
-    const zip = new AdmZip();
-    const remNombre = `${nombreBase}.rem`;
-    const jorNombre = `${nombreBase}.jor`;
-    const snlNombre = `${nombreBase}.snl`;
-    const tocNombre = `${nombreBase}.toc`;
-    const cuartaNombre = `${nombreBase}.4ta`;
-
-    // Anexo 3 R.M. N° 121-2011-TR / R.S. N° 016-2022/SUNAT: Estructuras 14 (.jor), 15 (.snl), 18 (.rem), 20 (.4ta) y 26 (.toc)
-    // Se retiró .des porque no figura en la normativa oficial; los descuentos van integrados en .rem
-    zip.addFile(remNombre, Buffer.from(remContent, 'latin1'));
-    zip.addFile(jorNombre, Buffer.from(jorContent, 'latin1'));
-    zip.addFile(snlNombre, Buffer.from(snlContent, 'latin1'));
-    zip.addFile(tocNombre, Buffer.from(tocContent, 'latin1'));
-    if (cuartaContent) {
-      zip.addFile(cuartaNombre, Buffer.from(cuartaContent, 'latin1'));
-    }
-
-    const zipBuffer = zip.toBuffer();
-    const zipBase64 = zipBuffer.toString('base64');
-    const zipNombre = `${nombreBase}.zip`;
-
-    const crearArchivoHibrido = (nombre: string, contenido: string, totalLineasOverride?: number) => ({
-      nombre,
-      contenido,
-      totalLineas: totalLineasOverride ?? contenido.split('\r\n').filter(Boolean).length,
-      length: contenido.length,
-      includes: (sub: string) => contenido.includes(sub),
-      split: (sep: string | RegExp) => contenido.split(sep),
-      toString: () => contenido
-    });
-
-    const archivosObj = {
-      rem: crearArchivoHibrido(remNombre, remContent),
-      jor: crearArchivoHibrido(jorNombre, jorContent),
-      snl: crearArchivoHibrido(snlNombre, snlContent),
-      toc: crearArchivoHibrido(tocNombre, tocContent),
-      cuarta: crearArchivoHibrido(cuartaNombre, cuartaContent, honorariosPeriodo.length),
-      '4ta': crearArchivoHibrido(cuartaNombre, cuartaContent, honorariosPeriodo.length)
+    const honorariosPeriodo=(await honorariosService.listarRecibos(empresaId)).filter(h=>h.estado==='PAGADO'&&h.fechaPago?.startsWith(planilla.mes+'-'));
+    const cuartaContent=honorariosPeriodo.map(h=>construirRegistroCuarta(h,planilla.mes)).join('');
+    const zip=new AdmZip();
+    const archivo=(extension:string,contenido:string,incluidoEnZip=true)=>{
+      const nombre=`${nombreBase}.${extension}`,bytes=Buffer.from(contenido,'latin1');
+      if(incluidoEnZip) zip.addFile(nombre,bytes);
+      return {nombre,contenido,totalLineas:contenido.split('\r\n').filter(Boolean).length,base64:bytes.toString('base64'),codificacion:'latin1',incluidoEnZip,length:contenido.length,includes:(sub:string)=>contenido.includes(sub),split:(sep:string|RegExp)=>contenido.split(sep),toString:()=>contenido};
     };
-
-    await auditoriaRepository.registrar({
-      empresaId,
-      usuarioId: userId,
-      accion: 'EXPORTAR_PLAME_PDT0601',
-      tabla: 'planillas',
-      registroId: planilla.id,
-      valoresNuevos: {
-        periodo: planilla.mes,
-        nombreArchivoZip: zipNombre,
-        trabajadoresExportados: planilla.lineas.length,
-        documentosEnmascarados: planilla.lineas.map(l => enmascararDni(l.trabajadorDocumento))
-      }
-    });
-
-    return {
-      estado: 'GENERADO_OFICIAL',
-      versionLayout: 'PLAME v4.0+ / Anexo 3 R.M. N° 121-2011-TR y R.S. N° 016-2022/SUNAT',
-      mensaje: `Paquete oficial PDT 0601 PLAME validado y generado con ${planilla.lineas.length} trabajadores y ${honorariosPeriodo.length} recibos por honorarios (.jor, .rem, .snl, .toc, .4ta).`,
-      normativaReferencia: 'Anexo 3 R.M. N° 121-2011-TR y R.S. N° 016-2022/SUNAT (PDT 0601 v4.0+)',
-      validacionPrevia,
-      nombreBase,
-      nombreArchivoZip: zipNombre,
-      zipBase64,
-      archivos: archivosObj,
-      archivosDetalle: archivosObj,
-      resumen: {
-        periodo: planilla.mes,
-        ruc,
-        totalTrabajadores: planilla.lineas.length,
-        totalHonorarios: honorariosPeriodo.length,
-        totalRemuneracion: planilla.totalIngresos,
-        totalDescuentos: planilla.totalDescuentos,
-        totalAportes: planilla.totalAportesEmpleador
-      }
-    };
+    const cuarta=archivo('4ta',cuartaContent,Boolean(cuartaContent));
+    const archivos={jor:archivo('jor',jorContent),snl:archivo('snl',snlContent),rem:archivo('rem',remContent),toc:archivo('toc',tocContent),cuarta,'4ta':cuarta};
+    const nombreArchivoZip=`${nombreBase}.zip`;
+    await auditoriaRepository.registrar({empresaId,usuarioId:userId,accion:'EXPORTAR_PLAME_PDT0601',tabla:'planillas',registroId:planilla.id,valoresNuevos:{periodo:planilla.mes,versionPlanilla:planilla.version,nombreArchivoZip,trabajadoresExportados:planilla.lineas.length,documentosEnmascarados:planilla.lineas.map(l=>enmascararDni(l.trabajadorDocumento))}},conexion);
+    return {estado:'GENERADO_OFICIAL',empresaId,planillaId,versionPlanilla:planilla.version,versionLayout:'PDT 0601 / Anexo 3',mensaje:`Archivos generados desde la planilla guardada: ${planilla.lineas.length} trabajadores y ${honorariosPeriodo.length} recibos pagados.`,normativaReferencia:'Anexo 3 de importación y Tabla 22 SUNAT',validacionPrevia,nombreBase,nombreArchivoZip,zipBase64:zip.toBuffer().toString('base64'),archivos,archivosDetalle:archivos,resumen:{periodo:planilla.mes,ruc,totalTrabajadores:planilla.lineas.length,totalHonorarios:honorariosPeriodo.length,totalRemuneracion:planilla.totalIngresos,totalDescuentos:planilla.totalDescuentos,totalAportes:planilla.totalAportesEmpleador}};
   },
 
   async exportarTRegistro(empresaId: string, userId: string = 'system', rolUsuario: string = 'ADMINISTRADOR'): Promise<any> {

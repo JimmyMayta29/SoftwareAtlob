@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {generarPlanillaGuardada} from './generarPlanillaGuardada';
+const contexto={empresaId:'empresa',mes:'2026-12',planillaId:'planilla',version:4};
+let vigente=true,validaciones=0,exportaciones=0;
+const planilla={id:'planilla',empresaId:'empresa',mes:'2026-12',version:4};
+const api={obtenerPlanillaPorMes:async()=>planilla,validarPlame:async()=>{validaciones++;return {valido:true};},exportarPlame:async(...args:any[])=>{assert.deepEqual(args,['empresa','planilla',4]);exportaciones++;return {empresaId:'empresa',planillaId:'planilla',versionPlanilla:4};}};
+await generarPlanillaGuardada(api,contexto,()=>vigente);
+assert.equal(validaciones,1);assert.equal(exportaciones,1);
+const invalida=await generarPlanillaGuardada({...api,validarPlame:async()=>({valido:false,errores:['Falta revisión']})},contexto,()=>true);
+assert.equal(invalida.exportacion,null);assert.equal(exportaciones,1);
+await assert.rejects(generarPlanillaGuardada({...api,obtenerPlanillaPorMes:async()=>({...planilla,version:5})},contexto,()=>true),/PLANILLA_ACTUALIZADA/);
+await assert.rejects(generarPlanillaGuardada({...api,obtenerPlanillaPorMes:async()=>({...planilla,empresaId:'otra'})},contexto,()=>true),/PLANILLA_CONTEXTO/);
+await assert.rejects(generarPlanillaGuardada({...api,validarPlame:async()=>{vigente=false;return {valido:true};}},contexto,()=>vigente),/CONTEXTO_CAMBIADO/);
+assert.equal(exportaciones,1,'La respuesta tardía nunca dispara exportación');
+console.log('Generación guardada: sin cálculo, versión, validación y contexto tardío comprobados.');

@@ -16,6 +16,11 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Explorador de archivos y estados vacíos', path: 'src/components/planillas/ExploradorArchivos.test.tsx' },
+  { name: 'Exportación desde planilla guardada, revisión y ZIP', path: 'server/services/exportacionPlanillaGuardada.test.ts' },
+  { name: 'Estructuras PLAME y desgloses de jornada', path: 'server/services/formatosPlame.test.ts' },
+  { name: 'Catálogo real de archivos y bytes individuales', path: 'src/components/planillas/archivosPlame.test.ts' },
+  { name: 'Generación sin cálculo y respuesta tardía', path: 'src/components/planillas/generarPlanillaGuardada.test.ts' },
   { name: 'Tabla mensual única y estados de carga', path: 'src/components/planillas/DetallePlanillaMensual.test.tsx' },
   { name: 'Columnas fijas y totales de la planilla mensual', path: 'src/components/planillas/columnasPlanilla.test.ts' },
   { name: 'Edición de planilla sin pérdida de desgloses', path: 'src/components/planillas/borradorPlanilla.test.ts' },

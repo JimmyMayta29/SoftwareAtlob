@@ -1,6 +1,6 @@
 # Configuración de empresa y planillas
 
-Actualización: 7 de diciembre de 2026.
+Actualización: 12 de diciembre de 2026.
 
 ## Configuración SUNAT
 
@@ -23,13 +23,29 @@ En construcción civil, el sueldo es **jornal diario**, con categoría operario/
 
 En la planilla mensual:
 
-1. Capturar jornada, horas extras, faltas, bonos y adelantos. En construcción civil indicar días efectivos, descansos y feriados. El descanso proporcional puede calcularse automáticamente; se puede informar el valor real de la jornada.
+1. Capturar jornada, horas extras, faltas, bonos y adelantos. Para el régimen general/MYPE se separan comisiones, feriado trabajado, vacaciones y subsidios. Los días de vacaciones/subsidios requieren su importe real: el sistema no lo presume desde un historial inexistente. En construcción civil indicar días efectivos, descansos y feriados; se conserva su motor específico.
 2. Elegir expresamente si se pagan CTS, asignación sustitutoria de utilidades, vacaciones truncas y gratificación proporcional de construcción en ese período. Verificar pagos acumulados para no duplicarlos. La liquidación del régimen general no se aplica al jornal de construcción.
-3. Calcular, revisar la grilla y abrir **Detalle por conceptos y revisión**. Allí se filtran ingresos, descuentos y aportes, se buscan trabajadores y se marca cada fila revisada. Las marcas y novedades se guardan y se recuperan después de recargar. La planilla conserva la ficha laboral utilizada en su cálculo, aunque luego cambie la afiliación previsional del trabajador.
+3. Calcular y revisar la tabla mensual única: identificación, jornada, ingresos, descuentos, neto y aportes mantienen columnas fijas. La identificación y cabeceras permanecen visibles al desplazarse. La búsqueda filtra trabajadores; los totales corresponden al período completo. Marcar cada fila revisada. Los históricos sin desglose muestran «—» en conceptos no separados y conservan sus importes. La ficha laboral, novedades y revisión se recuperan desde PostgreSQL.
 4. Los ajustes quedan identificados. Cambiar importes o recalcular vuelve a dejar la fila pendiente. Para conservar bases y desglose de construcción, sus ingresos se corrigen mediante jornada y recálculo; se permite ajustar retención de quinta, adelantos y centro de costo.
-5. Exportar boletas en formato estándar y preparar PLAME. Contabilizar sigue siendo una acción explícita en el editor de asiento.
+5. Exportar boletas en formato estándar y usar **Preparar exportación**. Se conserva la empresa y el período. Contabilizar sigue siendo una acción explícita en el editor de asiento. Marcar revisión sobre una planilla ya contabilizada modifica únicamente ese metadato; conserva asiento, identificadores e importes.
 
 Se conserva el motor existente para ONP/AFP, parámetros con vigencia y proyección de quinta. La tabla de referencia del ZIP no sustituye estos cálculos ni la persistencia/autorización del ERP.
+
+## Exportación mensual
+
+**Validar y generar** relee la planilla guardada, exige revisión completa y comprueba su versión. Exportar no recalcula ni modifica los importes. Si la planilla cambió, se debe volver a cargarla. Las respuestas tardías de otra empresa/período se descartan y las descargas anteriores dejan de mostrarse al cambiar de contexto.
+
+El explorador presenta los archivos reales a la izquierda y su contenido a la derecha; en ancho estrecho apila ambos paneles. El total es dinámico. Las descargas individuales conservan los mismos bytes Latin-1 y saltos CRLF que su miembro en el ZIP.
+
+- `.jor` (E14): horas/minutos ordinarios y de sobretiempo guardados.
+- `.snl` (E15): días de licencia sin goce, faltas, vacaciones y subsidios efectivamente informados.
+- `.rem` (E18): conceptos separados de Tabla 22, incluidos comisiones, vacaciones, subsidios, adelantos y descuentos. Faltas/tardanzas ya reducen ingresos en la tabla; no se vuelven a deducir del neto. Un histórico con faltas y tardanzas mezcladas requiere recálculo para separar 0704/0705.
+- `.toc` (E26): otras condiciones; usa los valores predeterminados sin Asegura tu Pensión, +Vida ni FDSA, y domiciliado. No contiene indicadores SCTR. Trabajadores con condiciones diferentes requieren su tratamiento específico antes de declarar.
+- `.4ta` (E20): solo cuando hay recibos con pago confirmado (`PAGADO`) y fecha de pago en el período. Una fecha prevista al registrar no acredita un pago. Once campos, fechas `dd/mm/yyyy`, indicador de retención y conversión de USD a PEN con el tipo de cambio guardado.
+
+Los otros ingresos no gravados agregados carecen de clasificación tributaria: mientras no estén desglosados en conceptos soportados bloquean la exportación, en vez de declararlos automáticamente como movilidad. No se generan archivos `.tas`, `.or5` o `.ps4` sin su implementación/datos; el paquete T-Registro permanece en su módulo. La generación local no equivale a presentación ni certificación en el PDT.
+
+Fuentes: [anexo de importación de SUNAT](https://orientacion.sunat.gob.pe/sites/default/files/inline-files/Anexo3_estructuras_Archivos_Importaci%C3%B3n%20JUL23_0_0.xls), [anexo E20 de R.S. 028-2018](https://www.sunat.gob.pe/legislacion/superin/2018/anexos-028-2018.zip) y [estructura E26](https://www.sunat.gob.pe/legislacion/superin/2017/anexo-223-2017.pdf).
 
 ## Correcciones verificables
 

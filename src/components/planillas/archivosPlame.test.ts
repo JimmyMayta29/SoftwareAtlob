@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {normalizarArchivosExportacion,bytesArchivo} from './archivosPlame';
+const archivo={nombre:'060120261220600000001.rem',contenido:'01|12345678|0121|100.00|100.00|\r\n',codificacion:'latin1',incluidoEnZip:true};
+const respuesta={archivosDetalle:{rem:{...archivo,base64:Buffer.from(archivo.contenido,'latin1').toString('base64')},cuarta:{nombre:'060120261220600000001.4ta',contenido:'',incluidoEnZip:false},'4ta':{nombre:'060120261220600000001.4ta',contenido:'',incluidoEnZip:false}}};
+const normalizados=normalizarArchivosExportacion(respuesta);
+assert.equal(normalizados.length,1); assert.equal(normalizados[0].filas,1);
+assert.deepEqual(Buffer.from(bytesArchivo(normalizados[0])),Buffer.from(archivo.contenido,'latin1'));
+assert.equal(normalizarArchivosExportacion({archivos:{a:archivo,b:archivo}}).length,1);
+assert.throws(()=>normalizarArchivosExportacion({archivos:{a:{...archivo,nombre:'../archivo.rem'}}}),/ARCHIVO_EXPORTACION_INVALIDO/);
+assert.throws(()=>normalizarArchivosExportacion({archivos:{a:{...archivo,base64:'cG9yIG90cm8='}}}),/ARCHIVO_EXPORTACION_INVALIDO/);
+assert.throws(()=>normalizarArchivosExportacion({}),/ARCHIVO_EXPORTACION_INVALIDO/);
+assert.equal(normalizarArchivosExportacion({archivos:{snl:{...archivo,nombre:'060120261220600000001.snl',contenido:''}}})[0].filas,0);
+console.log('Archivos PLAME: miembros reales, alias, vacíos, nombre y bytes exactos comprobados.');

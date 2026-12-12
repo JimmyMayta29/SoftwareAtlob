@@ -676,7 +676,9 @@ export const tesoreriaPlanillaController = {
       const planillaId = req.params.planillaId;
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
       const userRole = (req as any).user?.role || (req as any).user?.rol || 'ADMINISTRADOR';
-      const info = await planillaService.exportarPlame(empresaId, planillaId, userId, userRole);
+      const version=req.query.version===undefined?undefined:Number(req.query.version);
+      if(version!==undefined&&(!Number.isSafeInteger(version)||version<1)) throw new Error('VERSION_PLANILLA_INVALIDA');
+      const info = await planillaService.exportarPlame(empresaId, planillaId, userId, userRole,version);
       return successResponse(res, info);
     } catch (err: any) {
       return errorResponse(res, err.message, err.message.includes('ACCESO_DENEGADO') ? 403 : 400);
