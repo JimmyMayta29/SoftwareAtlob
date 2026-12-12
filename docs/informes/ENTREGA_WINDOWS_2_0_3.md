@@ -30,9 +30,9 @@ La revisión del rango `bffbaab..4e883c3` identificó ocho problemas importantes
 
 Los helpers puros están en el catálogo de servicios sin almacenamiento propio. Los datos mensuales amplían `detalle_calculo_json` de la tabla ya registrada `planilla_lineas`. La prueba B2 compara su contenido, sin añadir tablas empresariales ni dependencias entre empresas.
 
-La revisión adicional de la simplificación encontró un fallo importante: valores como 1.999 días se redondeaban antes de comprobar que fueran enteros. La regresión ampliada falló antes de corregirlo y pasó después; ahora la validación usa el valor original. No encontró otros fallos concretos en la separación de acciones ni en contexto/versiones. La diferencia visual de horas al restituir días originales se registra entre los pendientes menores.
+La revisión adicional de la simplificación encontró un fallo importante: valores como 1.999 días se redondeaban antes de comprobar que fueran enteros. La regresión ampliada falló antes de corregirlo y pasó después; ahora la validación usa el valor original. No encontró otros fallos concretos en la separación de acciones ni en contexto/versiones. La diferencia visual de horas al restituir días originales se corrigió en la continuación descrita abajo.
 
-## Evidencia disponible
+## Evidencia de la entrega base
 
 - Continuación 2.0.3: `npm run verify` final APROBADO, código 0, sobre la fuente respaldada en `53e03a02be3669d2c62775c1016938360860df3f` y subida a `origin/main`. 79/79 suites y 5.639 aserciones, 167,92 s para la batería unitaria; PostgreSQL real completo, p95 de 2.134,85 ms frente al límite de 2.500. B2 restauró 1.717 registros desde un respaldo de 33.728.167 bytes, verificó el adjunto, aislamiento y persistencia tras reinicio. Clúster de esta verificación detenido/eliminado. Evidencia: `build/entrega-2.0.3/verify-aislado.log` y `verify-aislado-resultado.json`.
 - La nueva prueba PG guarda 29 días, 232 horas y básico de S/2.400, limpia caché y comprueba sus valores, versión y revisión pendientes desde PostgreSQL. La primera ejecución 2.0.3 aprobó 79 suites/5.637 aserciones y p95 de 1.987,91 ms; se conservó en `verify-previo-ajuste-fracciones.log` antes de repetir todo tras la corrección fraccionaria. No se cambiaron umbrales.
@@ -55,18 +55,22 @@ Los otros ingresos no gravados agregados sin clasificación tributaria bloquean 
 
 Fuentes verificadas: [estructuras del anexo SUNAT](https://orientacion.sunat.gob.pe/sites/default/files/inline-files/Anexo3_estructuras_Archivos_Importaci%C3%B3n%20JUL23_0_0.xls), [E20, R.S. 028-2018](https://www.sunat.gob.pe/legislacion/superin/2018/anexos-028-2018.zip), [E26](https://www.sunat.gob.pe/legislacion/superin/2017/anexo-223-2017.pdf), [Tabla 22](https://orientacion.sunat.gob.pe/sites/default/files/inline-files/Tabla%20N22%20Definici%C3%B3n%20Conceptos%20Plame_181124_1.pdf) y [mínima EsSalud con subsidios](https://www.sunat.gob.pe/legislacion/oficios/2007/oficios/i0032007.htm).
 
-## Pendientes menores de presentación
+## Tres detalles de presentación corregidos
 
-- Identificar también el tipo de documento en la celda fija; su número, ficha, boleta y exportación se conservan.
-- Diferenciar visualmente cero y no aplicable en algunas casillas exclusivas de construcción/pensión. El cálculo y la exportación respetan el régimen de la fila.
-- Si se cambian días y se vuelve al valor original antes de guardar, el borrador puede mostrar horas calculadas a ocho por día aunque las horas originales fueran diferentes. Al guardar sin diferencias de días, el servidor conserva las horas originales. No altera la jornada persistida; queda pendiente mejorar esa previsualización.
+- La celda fija muestra DNI, CE o Pasaporte según el tipo guardado. Admite códigos de uno o dos dígitos; conserva otros códigos como «Tipo …» y señala «Tipo no registrado» si el histórico carece del dato. No lo deduce del número.
+- Las casillas exclusivas de construcción y pensión muestran «—» cuando no corresponden a la fila o falta su desglose; un cero registrado y aplicable conserva su valor. Los totales excluyen casillas no aplicables y conservan el cero cuando existe. Esta distinción solo afecta la presentación.
+- Cambiar días y restituirlos recupera las horas originales de la fila y de su detalle mensual, incluso si eran distintas de ocho por día. Se conservan otros ajustes pendientes y los históricos sin horas. El borrador no modifica la fila guardada ni envía diferencias de jornada al recuperar los días originales.
+
+Los tres casos tuvieron regresiones observadas antes de la corrección: documento sin tipo visible, casilla no aplicable mostrada como cero y 232 horas frente a las 155,5 originales. Pruebas ampliadas en `DetallePlanillaMensual.test.tsx`, `columnasPlanilla.test.ts` y `borradorPlanilla.test.ts`. Esta continuación conserva la versión 2.0.3 y reemplaza su EXE por solicitud del usuario.
+
+Validación de esta revisión: `npm run lint` y `npm test` aprobados, código0; 79/79 suites, 5.695 aserciones en 257,43s. Fuente respaldada en `c11ee03f95f5c384ac922939b82dcd2bca14e90b`, subida a `origin/main`. Evidencia en `build/entrega-2.0.3-correcciones/tipos.log`, `pruebas.log` y `pruebas-resultado.json`. La verificación integral PostgreSQL descrita arriba corresponde a la entrega base anterior a estas tres correcciones de presentación; el arranque del nuevo paquete se comprueba nuevamente con PostgreSQL aislado.
 
 ## Distribución y conservación
 
-- Portable vigente: `release/ATLOB-ERP-2.0.3-Portable-x64.exe`, **420.511.176 bytes**. Copia idéntica al generado en `build/entrega-portable/ATLOB-ERP-2.0.3-Portable-x64-actualizado.exe`.
-- SHA-256: `FA8D8416C559827C20EB483C98F2AD5D78071EBFAE872F28BB378CB3E4B07C19`. Archivo `.sha256` adjunto; metadatos en `build/entrega-2.0.3/distribucion.json`.
-- `npm run dist:portable`: código 0. `app.asar` real confirma versión 2.0.3; escaneo de 74 archivos y 56 textos, cero hallazgos. Evidencia en `empaquetado.log` y `escaneo-paquete.log` de la misma carpeta de entrega.
-- Arranque del portable real: aprobado con perfil cifrado y PostgreSQL nuevos, servidor local iniciado, conexión activa, salud HTTP200, configuración HTTP200 y puente de escritorio disponible. Se comprobó el renderizado inicial mediante la instrumentación de prueba existente; no se creó cuenta ni se automatizó autenticación. El EXE de prueba terminó con código0 y se detuvo/eliminó exclusivamente su clúster/perfil. Evidencias: `arranque-controlado.json`, `arranque-controlado.png` y `prueba-ejecutable-resultado.json`.
+- Portable vigente sobrescrito: `release/ATLOB-ERP-2.0.3-Portable-x64.exe`, **420.512.039 bytes**. Mantiene versión y nombre; copia idéntica al generado y probado en `build/entrega-portable/ATLOB-ERP-2.0.3-Portable-x64-actualizado.exe`.
+- SHA-256 actual: `FAE11F6184C0296EF77F3462D67F982A87F28D52072E48D679D17FC956BD5533`. Archivo `.sha256` actualizado; metadatos actuales y huella anterior en `build/entrega-2.0.3-correcciones/distribucion.json`.
+- `npm run dist:portable`: código0; Vite compiló en 8,88s. `app.asar` confirma versión2.0.3; escaneo de 74 archivos y 56 textos, cero hallazgos. Evidencia actual en `build/entrega-2.0.3-correcciones/empaquetado.log` y `escaneo-paquete.log`.
+- Arranque del nuevo portable real: aprobado antes del reemplazo con perfil cifrado y PostgreSQL nuevos, servidor local iniciado, conexión activa, salud HTTP200, configuración HTTP200 y puente de escritorio disponible. Se comprobó el renderizado inicial mediante la instrumentación de prueba existente; no se creó cuenta ni se automatizó autenticación. El EXE de prueba terminó con código0 y se detuvo/eliminó exclusivamente su clúster/perfil. Después se sustituyó el archivo de `release` y se comprobó igualdad SHA-256 con el probado. Evidencias actuales: `arranque-controlado.json`, `arranque-controlado.png`, `prueba-ejecutable-resultado.json` y `validar-entrega.mjs`, dentro de `build/entrega-2.0.3-correcciones`.
 - Retirados los portables 2.0.1 y 2.0.2 de `release`, sus huellas y las copias antiguas de `build/entrega-portable`. El primer retiro del 2.0.2 fue bloqueado por Windows al estar abierto; se conservó sin cerrar la sesión. Después de que el usuario confirmó su cierre se eliminó. Los dos intentos están registrados en `retiro-primer-intento.json` y `retiro-anteriores.json`.
 - La prueba 2.0.2 interrumpida con Escape permanece documentada; su directorio/perfil anterior se conserva para revisión y se detuvo únicamente su PostgreSQL descartable. No se terminaron procesos operativos. Se conserva la eliminación local previa de `Iniciar-Escritorio.bat` fuera de los commits. No se eliminaron datos, respaldos ni conectores necesarios.
 
@@ -91,4 +95,4 @@ Fuentes verificadas: [estructuras del anexo SUNAT](https://orientacion.sunat.gob
 - Final: Ruling: El empaquetado, arranque y verify los ejecuta el agente principal después de la revisión — revisión estática no los sustituye — la entrega permanece pendiente hasta su evidencia.
 - Task 4: Ruling: El cierre ejecuta validar-entrega.mjs contra la fuente53e03a0 y la evidencia integral final antes del empaquetado, con comprobación de Git/ASAR/SHA/arranque/retiro — npm run verify completo ya pasó y el código fuente no cambió después — el validador rechaza diferencias y no sustituye nuevas pruebas si cambia código.
 
-Los tres pendientes menores de presentación están descritos arriba. Las decisiones de persistencia/contexto se respaldan con las pruebas descritas; no habilitan una certificación general de fases fuera de este cambio.
+Los tres detalles menores están resueltos. Las decisiones de persistencia/contexto se respaldan con las pruebas descritas; no habilitan una certificación general de fases fuera de este cambio.
