@@ -1,0 +1,41 @@
+.planilla-mensual{min-height:0;display:flex;flex:1;flex-direction:column;gap:10px;padding:16px;color:#17324f}
+.planilla-filtros{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.planilla-busqueda{display:flex;align-items:center;gap:8px;flex:1;max-width:600px;min-width:180px;border:1px solid #d3deea;border-radius:7px;padding:7px 10px;background:white}
+.planilla-busqueda input{width:100%;min-width:0;outline:none;background:transparent;font-size:12px;color:#17324f}
+.planilla-busqueda:focus-within{outline:2px solid #1a6b9f;outline-offset:2px}
+.planilla-revision{font-size:12px;color:#53677d;display:flex;gap:6px;align-items:center}
+.planilla-desplazamiento{min-height:240px;max-height:calc(100vh - 320px);overflow:auto;border:1px solid #cfdeec;border-radius:9px;isolation:isolate;background:#fff;scrollbar-color:#b3c6d9 #edf3f9;scrollbar-width:thin}
+.planilla-desplazamiento:focus-visible{outline:2px solid #1a6b9f;outline-offset:2px}
+.planilla-fija{table-layout:fixed;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:11px;font-variant-numeric:tabular-nums}
+.planilla-fija th,.planilla-fija td{box-sizing:border-box;border-bottom:1px solid #e4ebf2;border-right:1px solid #edf2f7;padding:10px 9px;line-height:1.35;white-space:nowrap}
+.planilla-fija td{text-align:right;background:white;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.planilla-fija th{font-weight:600;text-align:center}
+.planilla-fija thead th{position:sticky;z-index:3}
+.planilla-grupos th{top:0;height:32px;max-height:32px;text-align:left;background:#123755;color:white;padding-top:7px;padding-bottom:7px}
+.planilla-grupos .planilla-grupo-ingresos{background:#20658e}.planilla-grupos .planilla-grupo-descuentos{background:#375a78}.planilla-grupos .planilla-grupo-neto{background:#0b4662}.planilla-grupos .planilla-grupo-empleador{background:#20566f}
+.planilla-cabeceras th{top:32px;height:54px;background:#eff5fb;color:#173653;white-space:normal;font-size:10px;border-bottom:1px solid #c9d9e8}
+.planilla-codigo{display:block;font-size:9px;color:#39729a;margin-bottom:3px}
+.planilla-fija .planilla-numero{position:sticky;left:0;min-width:42px;width:42px;text-align:center;z-index:2;background:#fff;color:#5b728b}
+.planilla-fija .planilla-marca{position:sticky;left:42px;min-width:48px;width:48px;text-align:center;z-index:2;background:#fff}
+.planilla-fija .planilla-trabajador{position:sticky;left:90px;min-width:290px;width:290px;max-width:290px;z-index:2;background:white;text-align:left;border-right:1px solid #c4d5e5;white-space:normal;box-shadow:4px 0 6px -5px #17365380}
+.planilla-fija thead .planilla-numero,.planilla-fija thead .planilla-marca,.planilla-fija thead .planilla-trabajador{z-index:5;background:#eff5fb}
+.planilla-fija thead .planilla-identidad-grupo{position:sticky;left:0;z-index:6;background:#0f2e4b;color:white;border-right:1px solid #608098}
+.planilla-nombre{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:#173653;font-weight:600}
+.planilla-ficha{display:block;font-size:10px;color:#64788e;margin-top:3px;font-weight:400;overflow-wrap:anywhere}
+.planilla-ficha input{max-width:155px;font-size:10px!important;font-family:inherit!important}
+.planilla-marca input{width:15px;height:15px;accent-color:#216b98;cursor:pointer}
+.planilla-fija input[type=number],.planilla-ficha input{width:100%;min-width:0;border:1px solid #c4d4e5;border-radius:4px;background:#fff;padding:5px;font-family:inherit;text-align:right;color:#173653;font-size:11px}
+.planilla-fija input:focus-visible,.planilla-documentos button:focus-visible{outline:2px solid #1973a5;outline-offset:2px}
+.planilla-fija input:disabled{background:#f1f4f7;cursor:not-allowed}
+.planilla-fija tbody tr:hover td,.planilla-fija tbody tr:hover th{background:#f4f8fc}
+.planilla-fila-revisada .planilla-marca{box-shadow:inset 3px 0 #216b98}
+.planilla-manual{display:inline-block;color:#85510c;background:#fff3dc;border-radius:3px;padding:1px 4px;font-size:9px;margin-top:3px;font-weight:500}
+.planilla-fija .planilla-celda-total{font-weight:700;background:#f2f7fc;color:#153653}
+.planilla-fija tfoot th,.planilla-fija tfoot td{position:sticky;bottom:0;background:#0f2e4b;color:#fff;font-weight:700;border-color:#294963;z-index:3;font-size:11px;padding-top:12px;padding-bottom:12px}
+.planilla-fija tfoot .planilla-total-etiqueta{left:0;z-index:5;text-align:left;white-space:normal;font-size:10px}
+.planilla-documentos{white-space:nowrap}.planilla-documentos button{display:inline-flex;align-items:center;gap:3px;border:1px solid #d3dfeb;padding:4px 5px;border-radius:4px;font-family:inherit;font-size:10px;margin:2px;color:#214e72;background:white;cursor:pointer}
+.planilla-documentos button:disabled{opacity:.45;cursor:not-allowed}.planilla-documentos button:hover:not(:disabled){background:#e8f1f9}
+.planilla-fija .planilla-vacia{text-align:left;height:130px;color:#667b91;padding-left:24px}
+.planilla-notas{font-size:11px;color:#5a6f84;line-height:1.5}.planilla-notas p+p{margin-top:4px}
+.planilla-error{border:1px solid #e7a6a6;background:#fff5f5;color:#9b2727;padding:10px;border-radius:6px;font-size:12px}
+@media(max-width:700px){.planilla-mensual{padding:10px}.planilla-desplazamiento{max-height:65vh}.planilla-fija .planilla-trabajador{min-width:210px;width:210px;max-width:210px}.planilla-fija col:nth-child(3){width:210px!important}.planilla-busqueda{min-width:0;flex-basis:100%}.planilla-revision{font-size:11px}}

@@ -1,62 +1,60 @@
-import React, { useState } from 'react';
-import { PlanillaApi } from '../../api/tesoreriaPlanillaApi';
+import React, { useMemo, useState } from 'react';
+import { FileText, Search, Eye } from 'lucide-react';
+import { columnasPlanilla, gruposPlanilla, sumarColumnasPlanilla, type LineaPlanilla } from './columnasPlanilla';
 
-type Linea = PlanillaApi['lineas'][number];
-type Grupo = 'INGRESOS' | 'DESCUENTOS' | 'EMPLEADOR';
-const columnas: Array<{ titulo: string; grupo: Grupo; valor: (linea: Linea) => number }> = [
-  { titulo: '0121 Básico', grupo: 'INGRESOS', valor: l => l.sueldoBasico },
-  { titulo: '0201 Asig. familiar', grupo: 'INGRESOS', valor: l => l.asignacionFamiliar },
-  { titulo: '0115 Dominical', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.dominical || 0 },
-  { titulo: '0311 BUC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.buc || 0 },
-  { titulo: '0211 Escolaridad', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.escolaridad || 0 },
-  { titulo: '0105 HE 25% / 60%', grupo: 'INGRESOS', valor: l => l.montoHorasExtras25 || 0 },
-  { titulo: '0106 HE 35% / 100%', grupo: 'INGRESOS', valor: l => l.montoHorasExtras35 || 0 },
-  { titulo: '0909 Movilidad CC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.movilidad || 0 },
-  { titulo: '0114 Vac. truncas CC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.vacaciones || 0 },
-  { titulo: '0904 CTS CC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.cts || 0 },
-  { titulo: '0910 Utilidades CC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.utilidades || 0 },
-  { titulo: '0406 Gratificación CC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.gratificacion || 0 },
-  { titulo: '0312 Bonif. extra CC', grupo: 'INGRESOS', valor: l => l.detalleCalculo?.construccion?.bonificacionExtra || 0 },
-  { titulo: 'Bonos adicionales', grupo: 'INGRESOS', valor: l => (l.bonificacionesGravadas || 0) - (l.detalleCalculo?.construccion ? l.detalleCalculo.construccion.dominical + l.detalleCalculo.construccion.buc + l.detalleCalculo.construccion.vacaciones : 0) },
-  { titulo: 'Otros no remunerativos', grupo: 'INGRESOS', valor: l => (l.conceptosNoGravados || 0) - (l.detalleCalculo?.construccion ? l.detalleCalculo.construccion.movilidad + l.detalleCalculo.construccion.escolaridad + l.detalleCalculo.construccion.cts + (l.detalleCalculo.construccion.utilidades || 0) + l.detalleCalculo.construccion.gratificacion + l.detalleCalculo.construccion.bonificacionExtra : 0) },
-  { titulo: '0607 / 0608 Pensión', grupo: 'DESCUENTOS', valor: l => l.aporteObligatorioPension },
-  { titulo: '0601 Comisión AFP', grupo: 'DESCUENTOS', valor: l => l.comisionAfp },
-  { titulo: '0606 Prima AFP', grupo: 'DESCUENTOS', valor: l => l.primaSeguroAfp },
-  { titulo: '0602 CONAFOVICER', grupo: 'DESCUENTOS', valor: l => l.detalleCalculo?.construccion?.conafovicer || 0 },
-  { titulo: '0611 AFP complementario', grupo: 'DESCUENTOS', valor: l => l.detalleCalculo?.construccion?.afpComplementarioTrabajador || 0 },
-  { titulo: '0605 Quinta', grupo: 'DESCUENTOS', valor: l => l.retencionQuinta },
-  { titulo: 'Faltas / tardanzas', grupo: 'DESCUENTOS', valor: l => l.descuentoFaltasTardanzas || 0 },
-  { titulo: 'Otros descuentos', grupo: 'DESCUENTOS', valor: l => l.otrosDescuentos - (l.detalleCalculo?.construccion?.conafovicer || 0) - (l.detalleCalculo?.construccion?.afpComplementarioTrabajador || 0) },
-  { titulo: '0804 EsSalud', grupo: 'EMPLEADOR', valor: l => l.aporteEssalud },
-  { titulo: 'SCTR Salud', grupo: 'EMPLEADOR', valor: l => l.detalleCalculo?.construccion?.sctrSalud || 0 },
-  { titulo: 'SCTR Pensión', grupo: 'EMPLEADOR', valor: l => l.detalleCalculo?.construccion?.sctrPension || 0 },
-  { titulo: 'AFP complementario empleador', grupo: 'EMPLEADOR', valor: l => l.detalleCalculo?.construccion?.afpComplementarioEmpleador || 0 },
-  { titulo: 'Fondo capacitación', grupo: 'EMPLEADOR', valor: l => l.detalleCalculo?.construccion?.fondoCapacitacion || 0 },
-];
+type Props={
+  lineas:LineaPlanilla[]; bloqueada:boolean; guardando:boolean; edicion?:boolean;
+  onRevision:(linea:LineaPlanilla,revisado:boolean)=>Promise<void>;
+  onCambio?:(id:string,campo:string,valor:number|string)=>void;
+  onBoleta?:(linea:LineaPlanilla)=>void; onQuinta?:(linea:LineaPlanilla)=>void;
+  cargando?:boolean; mensajeError?:string;
+};
+const buscar=(v:string)=>v.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+const formato=(valor:number|null,unidad:string)=>valor===null ? '—' : !Number.isFinite(valor) ? 'Inválido' : valor.toLocaleString('es-PE',{minimumFractionDigits:unidad==='días'||unidad==='min'?0:2,maximumFractionDigits:2});
 
-export function DetallePlanillaMensual({ lineas, bloqueada, guardando, onRevision }: {
-  lineas: Linea[]; bloqueada: boolean; guardando: boolean;
-  onRevision: (linea: Linea, revisado: boolean) => Promise<void>;
-}) {
-  const [busqueda, setBusqueda] = useState('');
-  const [grupo, setGrupo] = useState<Grupo>('INGRESOS');
-  const visibles = columnas.filter(c => c.grupo === grupo);
-  const filtradas = lineas.filter(l => `${l.trabajadorNombre} ${l.trabajadorDocumento}`.toLowerCase().includes(busqueda.toLowerCase()));
-  return <details className="mx-4 my-3 border border-black/10 rounded-md text-[12px]">
-    <summary className="p-3 cursor-pointer font-medium">Detalle por conceptos y revisión · {lineas.filter(l => l.detalleCalculo?.revisado).length}/{lineas.length} revisadas</summary>
-    <div className="px-3 pb-3 flex flex-wrap gap-3 items-end">
-      <label className="flex-1 min-w-48">Buscar trabajador<input value={busqueda} onChange={e => setBusqueda(e.target.value)} className="block w-full mt-1 p-2 border border-black/15 rounded-md" /></label>
-      <label>Conceptos<select value={grupo} onChange={e => setGrupo(e.target.value as Grupo)} className="block mt-1 p-2 border border-black/15 rounded-md"><option value="INGRESOS">Ingresos</option><option value="DESCUENTOS">Descuentos y retenciones</option><option value="EMPLEADOR">Aportes del empleador</option></select></label>
+export function DetallePlanillaMensual({lineas,bloqueada,guardando,edicion=false,onRevision,onCambio,onBoleta,onQuinta,cargando,mensajeError}:Props) {
+  const [busqueda,setBusqueda]=useState('');
+  const filtradas=useMemo(()=>lineas.filter(l=>buscar(`${l.trabajadorNombre} ${l.trabajadorDocumento} ${l.centroCosto}`).includes(buscar(busqueda))),[lineas,busqueda]);
+  const revisadas=lineas.filter(l=>l.detalleCalculo?.revisado).length;
+  const historicas=lineas.filter(l=>!l.detalleCalculo?.mensual&&l.regimenLaboral!=='CONSTRUCCION').length;
+  const totales=useMemo(()=>{try{return{valores:sumarColumnasPlanilla(lineas),error:''};}catch(err){return{valores:{},error:err instanceof Error?err.message:'Hay importes inválidos.'};}},[lineas]);
+  return <section className="planilla-mensual" aria-label="Planilla mensual de columnas fijas">
+    <div className="planilla-filtros">
+      <label className="planilla-busqueda"><Search size={15} aria-hidden="true"/><span className="sr-only">Buscar trabajador</span><input type="search" value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar por trabajador, documento o centro de costo"/></label>
+      <div className="planilla-revision"><strong>{revisadas} de {lineas.length}</strong> revisadas <span aria-hidden="true">·</span> {filtradas.length} visibles</div>
     </div>
-    <div className="overflow-x-auto max-h-96">
-      <table className="tabla-captura w-full"><thead className="sticky top-0 bg-white"><tr><th>Trabajador</th><th>Revisión</th>{visibles.map(c => <th key={c.titulo} className="whitespace-nowrap text-right">{c.titulo}</th>)}<th>Neto</th></tr></thead>
-        <tbody>{filtradas.map(l => <tr key={l.id}>
-          <td className="sticky left-0 bg-white whitespace-nowrap">{l.trabajadorNombre}<span className="block text-[#6E6E73]">{l.trabajadorDocumento} · {l.regimenLaboral}</span>{Boolean(l.detalleCalculo?.camposManuales?.length) && <span title={l.detalleCalculo!.camposManuales!.join(', ')} className="text-amber-800">Ajuste manual</span>}</td>
-          <td><label className="whitespace-nowrap"><input type="checkbox" checked={Boolean(l.detalleCalculo?.revisado)} disabled={bloqueada || guardando} onChange={e => { void onRevision(l, e.target.checked); }} aria-label={`Revisado: ${l.trabajadorNombre}`} /> {l.detalleCalculo?.revisado ? 'Revisada' : 'Pendiente'}</label></td>
-          {visibles.map(c => <td key={c.titulo} className="font-mono text-right tabular-nums">{c.valor(l).toFixed(2)}</td>)}<td className="font-mono text-right font-semibold">{l.netoPagar.toFixed(2)}</td>
-        </tr>)}</tbody>
+    {mensajeError&&<p role="alert" className="planilla-error">{mensajeError}</p>}
+    {totales.error&&<p role="alert" className="planilla-error">{totales.error}. Revise los datos antes de continuar.</p>}
+    <div className="planilla-desplazamiento" tabIndex={0} aria-label="Tabla de planilla, con desplazamiento horizontal y vertical" aria-busy={Boolean(cargando)}>
+      <table className="planilla-fija">
+        <caption className="sr-only">Planilla mensual: identificación, jornada, ingresos, descuentos, neto y aportes del empleador. Totales del período completo.</caption>
+        <colgroup><col style={{width:42}}/><col style={{width:48}}/><col style={{width:290}}/>{columnasPlanilla.map(c=><col key={c.id} style={{width:c.unidad==='S/'?116:92}}/>)}<col style={{width:120}}/></colgroup>
+        <thead>
+          <tr className="planilla-grupos"><th colSpan={3} scope="colgroup" className="planilla-identidad-grupo">Trabajador · Identificación y pensión</th>{gruposPlanilla.map(g=><th scope="colgroup" colSpan={columnasPlanilla.filter(c=>c.grupo===g.id).length} key={g.id} className={`planilla-grupo-${g.id.toLowerCase()}`}>{g.titulo}</th>)}<th scope="colgroup">Documentos</th></tr>
+          <tr className="planilla-cabeceras"><th scope="col" className="planilla-numero">N.°</th><th scope="col" className="planilla-marca">Rev.</th><th scope="col" className="planilla-trabajador">Apellidos y nombres / Documento / Pensión</th>{columnasPlanilla.map(c=><th scope="col" key={c.id} className={`planilla-grupo-${c.grupo.toLowerCase()}`}><span className="planilla-codigo">{c.codigo || c.unidad}</span>{c.titulo}</th>)}<th scope="col">Boleta / Quinta</th></tr>
+        </thead>
+        <tbody>
+          {cargando||mensajeError||!filtradas.length ? <tr><td colSpan={columnasPlanilla.length+4} className="planilla-vacia">{cargando?'Cargando la planilla guardada…':mensajeError?'No se pudo cargar la planilla.':lineas.length?'No hay trabajadores que coincidan con la búsqueda.':'Registre la jornada y calcule la planilla del período para comenzar.'}</td></tr> : filtradas.map(l=><tr key={l.id} className={l.detalleCalculo?.revisado?'planilla-fila-revisada':''}>
+            <td className="planilla-numero">{lineas.indexOf(l)+1}</td>
+            <td className="planilla-marca"><input type="checkbox" checked={Boolean(l.detalleCalculo?.revisado)} disabled={bloqueada||guardando||edicion} onChange={e=>void onRevision(l,e.target.checked)} aria-label={`Revisado: ${l.trabajadorNombre}`}/></td>
+            <th scope="row" className="planilla-trabajador">
+              <span className="planilla-nombre" title={l.trabajadorNombre}>{l.trabajadorNombre}</span>
+              <span className="planilla-ficha">{l.trabajadorDocumento} · {l.sistemaPensiones==='AFP'?`AFP ${l.afpAdministradora || 'Sin administradora'}`:l.sistemaPensiones || 'Pensión sin informar'}{l.cuspp?` · ${l.cuspp}`:''}</span>
+              <span className="planilla-ficha">{l.regimenLaboral || 'Régimen sin informar'} · {edicion?<input value={l.centroCosto} aria-label={`Centro de costo: ${l.trabajadorNombre}`} onChange={e=>onCambio?.(l.id,'centroCosto',e.target.value)} disabled={guardando}/>:l.centroCosto}</span>
+              {Boolean(l.detalleCalculo?.camposManuales?.length)&&<span className="planilla-manual" title={l.detalleCalculo!.camposManuales!.join(', ')}>Ajuste manual</span>}
+            </th>
+            {columnasPlanilla.map(c=>{
+              const valor=c.valor(l),editable=edicion&&Boolean(c.campo)&&Boolean(c.admiteEdicion?.(l));
+              return <td key={c.id} className={['ingresos','descuentos','neto','aportes'].includes(c.id)?'planilla-celda-total':''} title={valor===null?'Sin desglose registrado o concepto no aplicable':c.id==='faltasImporte'?'Ya deducido de ingresos. No se vuelve a descontar del neto.':undefined}>
+                {editable?<input type="number" min={0} step="0.01" value={valor??''} disabled={guardando} aria-label={`${c.titulo}: ${l.trabajadorNombre}`} onChange={e=>onCambio?.(l.id,c.campo!,Number(e.target.value))}/>:formato(valor,c.unidad)}
+              </td>;
+            })}
+            <td className="planilla-documentos"><button type="button" onClick={()=>onBoleta?.(l)} disabled={!onBoleta||edicion||guardando} title={`Descargar boleta de ${l.trabajadorNombre}`}><FileText size={13}/>PDF</button><button type="button" onClick={()=>onQuinta?.(l)} disabled={!onQuinta||edicion} title={`Ver proyección de quinta de ${l.trabajadorNombre}`}><Eye size={13}/>Quinta</button></td>
+          </tr>)}
+        </tbody>
+        {lineas.length>0&&<tfoot><tr><th scope="row" colSpan={3} className="planilla-total-etiqueta">TOTALES DEL PERÍODO ({lineas.length} trabajadores)</th>{columnasPlanilla.map(c=><td key={c.id}>{formato(totales.valores[c.id]??null,c.unidad)}</td>)}<td/></tr></tfoot>}
       </table>
     </div>
-    <p className="p-3 text-[#6E6E73]">Los ajustes manuales quedan identificados. Recalcular o editar vuelve a dejar la fila pendiente. La contabilización se confirma por separado en el editor de asiento.</p>
-  </details>;
+    <div className="planilla-notas"><p>¹ Faltas y tardanzas ya están deducidas del total de ingresos. La revisión se guarda por trabajador; editar o recalcular la deja pendiente.</p>{historicas>0&&<p>{historicas} fila(s) histórica(s) sin desglose mensual: «—» identifica casillas sin información separada; se conservan sus importes originales.</p>}</div>
+  </section>;
 }

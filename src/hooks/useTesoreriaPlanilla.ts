@@ -237,7 +237,8 @@ export function useCalcularPlanilla(empresaId: string) {
   return useMutation({
     mutationFn: ({ periodoId, mes, novedades }: { periodoId: string; mes: string; novedades?: any[] }) =>
       tesoreriaPlanillaApi.calcularPlanilla(empresaId, periodoId, mes, novedades),
-    onSuccess: () => {
+    onSuccess: (planilla) => {
+      queryClient.setQueryData(['planillas',empresaId,planilla.mes],[planilla]);
       queryClient.invalidateQueries({ queryKey: ['planillas', empresaId] });
     }
   });
@@ -248,7 +249,8 @@ export function useActualizarPlanillaLineas(empresaId: string) {
   return useMutation({
     mutationFn: ({ planillaId, lineas }: { planillaId: string; lineas: any[] }) =>
       tesoreriaPlanillaApi.actualizarPlanillaLineas(empresaId, planillaId, lineas),
-    onSuccess: () => {
+    onSuccess: (planilla) => {
+      queryClient.setQueryData(['planillas',empresaId,planilla.mes],[planilla]);
       queryClient.invalidateQueries({ queryKey: ['planillas', empresaId] });
     }
   });

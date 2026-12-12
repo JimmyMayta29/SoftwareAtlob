@@ -16,6 +16,9 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Tabla mensual única y estados de carga', path: 'src/components/planillas/DetallePlanillaMensual.test.tsx' },
+  { name: 'Columnas fijas y totales de la planilla mensual', path: 'src/components/planillas/columnasPlanilla.test.ts' },
+  { name: 'Edición de planilla sin pérdida de desgloses', path: 'src/components/planillas/borradorPlanilla.test.ts' },
   { name: 'Conceptos mensuales separados y calendario de planilla', path: 'server/services/conceptosPlanillaMensual.test.ts' },
   { name: 'Planilla mensual, contrato y conservación del desglose', path: 'server/services/planillaMensual.test.ts' },
   { name: 'Autorización HTTP de consultas informativas', path: 'server/tests/test_consultas_http.ts' },

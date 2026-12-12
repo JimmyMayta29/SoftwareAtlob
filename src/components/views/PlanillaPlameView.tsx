@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calculator,
   CheckCircle2,
@@ -30,6 +30,9 @@ import { VentanaModal } from '../ui/VentanaModal';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { DetallePlanillaMensual } from '../planillas/DetallePlanillaMensual';
+import { NovedadesPlanillaMensual } from '../planillas/NovedadesPlanillaMensual';
+import { prepararBorradorPlanilla, recalcularBorradorPlanilla } from '../planillas/borradorPlanilla';
+import '../planillas/planillaMensual.css';
 import { buscarCuentaPCGE } from '../../data/pcgeAccounts';
 import {
   exportarBoletaPagoEstandarPdf,
@@ -38,6 +41,7 @@ import {
 } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 
 interface PlanillaPlameViewProps {
+  onPrepararExportacion?: (contexto:{empresaId:string;periodo:string;planillaId:string})=>void;
   empresaId?: string;
   periodo?: string;
   trabajadores?: TrabajadorPlanilla[];
@@ -58,11 +62,15 @@ const redondear2 = (n: number) => Math.round((Number(n || 0) + Number.EPSILON) *
 
 export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   empresaId: propEmpresaId,
-  periodo: propPeriodo
+  periodo: propPeriodo,
+  onPrepararExportacion
 }) => {
   const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const empresaId = propEmpresaId || empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
   const [mesSeleccionado, setMesSeleccionado] = useState(propPeriodo || ctxPeriodo || '2026-09');
+  const contextoRef=useRef('');
+  contextoRef.current=empresaId+':'+mesSeleccionado;
+  const novedadesEditadas=useRef(false);
   const { success, error, warning } = useToast();
 
   useEffect(() => {
@@ -71,7 +79,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   }, [propPeriodo, ctxPeriodo]);
 
   const { data: trabajadores = [] } = useTrabajadores(empresaId);
-  const { data: planillasDelMes = PLANILLAS_VACIAS, refetch: refetchPlanillas } = usePlanillas(empresaId, mesSeleccionado);
+  const { data: planillasDelMes = PLANILLAS_VACIAS, refetch: refetchPlanillas, isLoading:cargandoPlanillas, isError:errorPlanillas } = usePlanillas(empresaId, mesSeleccionado);
   const calcularPlanillaMutation = useCalcularPlanilla(empresaId);
   const actualizarLineasMutation = useActualizarPlanillaLineas(empresaId);
   const contabilizarPlanillaMutation = useContabilizarPlanilla(empresaId);
@@ -98,6 +106,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     Record<
       string,
       {
+        [campo:string]:number|boolean|undefined;
         diasLaborados?: number;
         diasDescanso?: number;
         diasFeriados?: number;
@@ -116,74 +125,33 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   useEffect(() => {
     setModoEdicion(false);
     setLineasBorrador([]);
-    setNovedadesMap(Object.fromEntries((planillasDelMes[0]?.lineas || []).map((l: any) => [l.trabajadorId, { horasExtras25: 0, horasExtras35: 0, diasFaltas: 0, minutosTardanza: 0, bonificacionesGravadas: 0, conceptosNoGravados: 0, adelantosPrestamos: 0, ...l.detalleCalculo?.novedades }])));
+    setNovedadesMap({});novedadesEditadas.current=false;
+    setModalNovedadesAbierto(false);setModalQuintaLinea(null);
+    setPlanillaActual(null);
+  },[mesSeleccionado,empresaId]);
+
+  useEffect(() => {
+    if(modoEdicion) return;
+    const recibida=planillasDelMes[0];
+    if(recibida && (recibida.empresaId!==empresaId || recibida.mes!==mesSeleccionado)) return;
+    if(recibida && planillaActual?.id===recibida.id && Number(planillaActual.version || 0)>Number(recibida.version || 0)) return;
+    if(!novedadesEditadas.current) setNovedadesMap(Object.fromEntries((recibida?.lineas || []).map((l:any)=>[l.trabajadorId,{horasExtras25:0,horasExtras35:0,diasFaltas:0,minutosTardanza:0,bonificacionesGravadas:0,conceptosNoGravados:0,adelantosPrestamos:0,...l.detalleCalculo?.novedades}])));
     if (planillasDelMes && planillasDelMes.length > 0 && planillasDelMes[0]) {
       setPlanillaActual(planillasDelMes[0]);
     } else {
       setPlanillaActual(null);
     }
-  }, [planillasDelMes, mesSeleccionado, empresaId]);
+  }, [planillasDelMes, mesSeleccionado, empresaId,modoEdicion]);
 
-  const recalcularLinea = (l: any) => {
-    const basico = redondear2(Math.max(0, Number(l.sueldoBasico || 0)));
-    const asig = redondear2(Math.max(0, Number(l.asignacionFamiliar || 0)));
-    const he = redondear2(Math.max(0, Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)))));
-    const bonosGrav = redondear2(Math.max(0, Number(l.otrosIngresos ?? l.bonificacionesGravadas ?? 0)));
-    const noGrav = redondear2(Math.max(0, Number(l.conceptosNoGravados || 0)));
-    const faltas = redondear2(Math.max(0, Number(l.descuentoFaltasTardanzas || 0)));
-    const totalRemun = redondear2(Math.max(0, basico + asig + he + bonosGrav - faltas) + noGrav);
-
-    const pension = redondear2(Math.max(0, Number(l.aporteObligatorioPension || 0)));
-    const comision = redondear2(Math.max(0, Number(l.comisionAfp || 0)));
-    const seguro = redondear2(Math.max(0, Number(l.primaSeguroAfp || 0)));
-    const quinta = redondear2(Math.max(0, Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0)));
-    const adel = redondear2(Math.max(0, Number(l.adelantosPrestamos || 0)));
-    const otrosDescExtra = redondear2(Math.max(0, Number(l._extraOtrosDesc || 0)));
-    const otrosDescTotal = redondear2(adel + otrosDescExtra);
-
-    const totalDesc = redondear2(pension + comision + seguro + quinta + otrosDescTotal);
-    const essalud = redondear2(Math.max(0, Number(l.aporteEssalud || 0)));
-    const neto = redondear2(totalRemun - totalDesc);
-
-    return {
-      ...l,
-      horasExtras: he,
-      montoHorasExtras25: he,
-      montoHorasExtras35: 0,
-      bonificacionesGravadas: bonosGrav,
-      otrosIngresos: bonosGrav,
-      conceptosNoGravados: noGrav,
-      descuentoFaltasTardanzas: faltas,
-      totalRemuneracion: totalRemun,
-      retencionQuinta: quinta,
-      retencionQuintaCategoria: quinta,
-      adelantosPrestamos: adel,
-      otrosDescuentos: otrosDescTotal,
-      totalDescuentos: totalDesc,
-      aporteEssalud: essalud,
-      netoPagar: neto
-    };
-  };
+  const recalcularLinea = recalcularBorradorPlanilla;
 
   const iniciarEdicion = () => {
     if (!planillaActual?.lineas?.length) return;
     if (planillaActual.estado === 'CONTABILIZADA' || planillaActual.estado === 'PAGADA') {
-      warning('Debe anular/reabrir la planilla antes de modificar los montos.', 'Planilla Contabilizada');
+      warning('Debe anular/reabrir la planilla antes de modificar los montos.', 'Planilla contabilizada');
       return;
     }
-    const clon = planillaActual.lineas.map((l: any) => {
-      const adel = Number(l.adelantosPrestamos || 0);
-      const totOtros = Number(l.otrosDescuentos || 0);
-      return recalcularLinea({
-        ...l,
-        diasLaborados: Number(l.diasLaborados ?? l.diasTrabajados ?? 30),
-        horasExtras: Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0))),
-        bonificacionesGravadas: Number(l.otrosIngresos ?? l.bonificacionesGravadas ?? 0),
-        retencionQuinta: Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0),
-        _extraOtrosDesc: Math.max(0, redondear2(totOtros - adel))
-      });
-    });
-    setLineasBorrador(clon);
+    setLineasBorrador(planillaActual.lineas.map(prepararBorradorPlanilla));
     setModoEdicion(true);
   };
 
@@ -204,6 +172,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
   const handleGuardarEdicion = async () => {
     if (!planillaActual?.id || lineasBorrador.length === 0) return;
+    const contexto=contextoRef.current;
     const invalida = lineasBorrador.find((l) => l.netoPagar < 0);
     if (invalida) {
       error(`El neto a pagar de ${invalida.trabajadorNombre} no puede ser negativo.`, 'Validación');
@@ -216,8 +185,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         diasLaborados: Number(l.diasLaborados ?? 30),
         sueldoBasico: Number(l.sueldoBasico || 0),
         asignacionFamiliar: Number(l.asignacionFamiliar || 0),
-        horasExtras: Number(l.horasExtras || 0),
+        montoHorasExtras25: Number(l.montoHorasExtras25 || 0),
+        montoHorasExtras35: Number(l.montoHorasExtras35 || 0),
         bonificacionesGravadas: Number(l.bonificacionesGravadas || 0),
+        otrosIngresos: Number(l.otrosIngresos || 0),
         conceptosNoGravados: Number(l.conceptosNoGravados || 0),
         descuentoFaltasTardanzas: Number(l.descuentoFaltasTardanzas || 0),
         aporteObligatorioPension: Number(l.aporteObligatorioPension || 0),
@@ -233,11 +204,13 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         planillaId: planillaActual.id,
         lineas: payload
       });
+      if(contextoRef.current!==contexto) return;
       setPlanillaActual(actualizada);
       setModoEdicion(false);
       setLineasBorrador([]);
       success('Montos de planilla actualizados y guardados.', 'Planilla Actualizada');
     } catch (err: any) {
+      if(contextoRef.current!==contexto) return;
       error('Error al guardar cambios: ' + (err?.response?.data?.error || err.message), 'Error');
     }
   };
@@ -256,17 +229,19 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     );
   };
 
-  const actualizarNovedad = (trabId: string, campo: string, valor: number | boolean) => {
+  const actualizarNovedad = (trabId: string, campo: string, valor: number | boolean | undefined) => {
+    novedadesEditadas.current=true;
     setNovedadesMap((prev) => ({
       ...prev,
       [trabId]: {
         ...obtenerNovedad(trabId),
-        [campo]: typeof valor === 'boolean' ? valor : Math.max(0, valor)
+        [campo]: valor === undefined || typeof valor === 'boolean' ? valor : Math.max(0, valor)
       }
     }));
   };
 
   const handleCalcularPlanilla = async () => {
+    const contexto=contextoRef.current;
     try {
       const listaNovedades = Object.entries(novedadesMap).map(([trabajadorId, nov]) => ({
         trabajadorId,
@@ -277,6 +252,9 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         mes: mesSeleccionado,
         novedades: listaNovedades
       });
+      if(contextoRef.current!==contexto) return;
+      novedadesEditadas.current=false;
+      setNovedadesMap(Object.fromEntries(res.lineas.map(l=>[l.trabajadorId,{horasExtras25:0,horasExtras35:0,diasFaltas:0,minutosTardanza:0,bonificacionesGravadas:0,conceptosNoGravados:0,adelantosPrestamos:0,...l.detalleCalculo?.novedades}])));
       setPlanillaActual(res);
       setModoEdicion(false);
       setModalNovedadesAbierto(false);
@@ -285,6 +263,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         'Planilla Calculada'
       );
     } catch (err: any) {
+      if(contextoRef.current!==contexto) return;
       error('Error al calcular planilla: ' + (err?.response?.data?.error || err.message), 'Error');
     }
   };
@@ -374,11 +353,9 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           haber: Number(l.haber || 0)
         }))
       );
-    } catch {
-      setAsientoFecha(`${mesSeleccionado}-28`);
-      setAsientoSubdiario('07');
-      setAsientoGlosa(`Planilla de sueldos y aportes patronales por centro de costos - ${mesSeleccionado}`);
-      setAsientoLineas(construirPropuestaLocalFallback(planillaActual.lineas || []));
+    } catch (err:any) {
+      setAsientoLineas([]);setModalAsientoAbierto(false);
+      error(err?.response?.data?.error || err.message || 'No se pudo obtener la propuesta de asiento guardada.');
     } finally {
       setCargandoPropuesta(false);
     }
@@ -503,7 +480,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     };
   };
 
-  const lineasPlanilla = modoEdicion ? lineasBorrador : (planillaActual?.lineas || []);
+  const planillaEnContexto=planillaActual?.empresaId===empresaId && planillaActual?.mes===mesSeleccionado;
+  const lineasPlanilla = planillaEnContexto ? (modoEdicion ? lineasBorrador : (planillaActual?.lineas || [])) : [];
 
   const resumenKpis = useMemo(() => {
     if (!modoEdicion && planillaActual) {
@@ -517,55 +495,20 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     return {
       totalIngresos: redondear2(lineasBorrador.reduce((s, l) => s + Number(l.totalRemuneracion || 0), 0)),
       totalDescuentos: redondear2(lineasBorrador.reduce((s, l) => s + Number(l.totalDescuentos || 0), 0)),
-      totalAportesEmpleador: redondear2(lineasBorrador.reduce((s, l) => s + Number(l.aporteEssalud || 0), 0)),
+      totalAportesEmpleador: redondear2(lineasBorrador.reduce((s, l) => s + Number(l.aporteEssalud || 0)+Number(l.otrosAportesEmpleador || 0), 0)),
       totalNeto: redondear2(lineasBorrador.reduce((s, l) => s + Number(l.netoPagar || 0), 0))
     };
   }, [modoEdicion, planillaActual, lineasBorrador]);
 
-  const totalesGrilla = useMemo(() => {
-    return lineasPlanilla.reduce(
-      (acc: any, l: any) => ({
-        sueldoBasico: redondear2(acc.sueldoBasico + Number(l.sueldoBasico || 0)),
-        asignacionFamiliar: redondear2(acc.asignacionFamiliar + Number(l.asignacionFamiliar || 0)),
-        horasExtras: redondear2(
-          acc.horasExtras + Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)))
-        ),
-        bonosOtros: redondear2(acc.bonosOtros + Number(l.bonificacionesGravadas || 0) + Number(l.conceptosNoGravados || 0)),
-        totalRemuneracion: redondear2(acc.totalRemuneracion + Number(l.totalRemuneracion || 0)),
-        pension: redondear2(
-          acc.pension +
-            Number(l.aporteObligatorioPension || 0) +
-            Number(l.comisionAfp || 0) +
-            Number(l.primaSeguroAfp || 0)
-        ),
-        retencionQuinta: redondear2(acc.retencionQuinta + Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0)),
-        otrosDescuentos: redondear2(
-          acc.otrosDescuentos + Number(l.descuentoFaltasTardanzas || 0) + Number(l.otrosDescuentos || l.adelantosPrestamos || 0)
-        ),
-        essalud: redondear2(acc.essalud + Number(l.aporteEssalud || 0)),
-        netoPagar: redondear2(acc.netoPagar + Number(l.netoPagar || 0))
-      }),
-      {
-        sueldoBasico: 0,
-        asignacionFamiliar: 0,
-        horasExtras: 0,
-        bonosOtros: 0,
-        totalRemuneracion: 0,
-        pension: 0,
-        retencionQuinta: 0,
-        otrosDescuentos: 0,
-        essalud: 0,
-        netoPagar: 0
-      }
-    );
-  }, [lineasPlanilla]);
+
 
   const estaContabilizada = planillaActual?.estado === 'CONTABILIZADA' || planillaActual?.estado === 'PAGADA';
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
+      <div className="px-4 pt-3 pb-1 flex flex-wrap gap-2 text-[11px] text-[#526f8b]"><strong className="font-semibold text-[#1e577f]">{empresaActiva?.razonSocial || 'Seleccione una empresa'}</strong>{empresaActiva?.ruc&&<span>· RUC {empresaActiva.ruc}</span>}<span>· Período {mesSeleccionado}</span></div>
       <BarraHerramientasLocal
-        titulo="Planilla Mensual de Remuneraciones"
+        titulo="Planilla mensual"
         derecha={
           <div className="flex items-center gap-2">
             <label className="text-[11.5px] font-medium text-[#6E6E73]">Período:</label>
@@ -593,6 +536,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             primario: !modoEdicion,
             onClick: handleCalcularPlanilla
           },
+          ...(onPrepararExportacion && planillaActual && planillaEnContexto && !modoEdicion ? [{
+            id:'preparar-exportacion',label:'Preparar exportación',icono:FileText,
+            onClick:()=>onPrepararExportacion({empresaId,periodo:mesSeleccionado,planillaId:planillaActual.id})
+          }] : []),
           ...(planillaActual && !estaContabilizada && !modoEdicion && lineasPlanilla.length > 0
             ? [
                 {
@@ -653,29 +600,29 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       />
 
       {/* Resumen de totales de la planilla */}
-      {planillaActual && (
+      {planillaActual && planillaEnContexto && (
         <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-3 text-[12px]">
           <div className="flex flex-wrap items-center gap-5">
             <div>
-              <span className="text-[#6E6E73] text-[11.5px]">Total Ingresos (Cta. 6211): </span>
+              <span className="text-[#6E6E73] text-[11.5px]">Ingresos: </span>
               <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalIngresos.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#6E6E73] text-[11.5px]">Descuentos ONP/AFP/5ta (4032/407/40173): </span>
+              <span className="text-[#6E6E73] text-[11.5px]">Descuentos: </span>
               <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 - S/ {resumenKpis.totalDescuentos.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#6E6E73] text-[11.5px]">Aportes del empleador (EsSalud y otros): </span>
+              <span className="text-[#6E6E73] text-[11.5px]">Aportes: </span>
               <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalAportesEmpleador.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[#6E6E73] text-[11.5px]">Neto por Pagar (Cta. 4111): </span>
+              <span className="text-[#6E6E73] text-[11.5px]">Neto a pagar: </span>
               <span className="font-mono font-semibold text-[#1D1D1F] tabular-nums">
                 S/ {resumenKpis.totalNeto.toFixed(2)}
               </span>
@@ -721,480 +668,26 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         </div>
       )}
 
-      {planillaActual && <DetallePlanillaMensual lineas={planillaActual.lineas} bloqueada={estaContabilizada || modoEdicion} guardando={actualizarLineasMutation.isPending} onRevision={async (linea, revisado) => {
-        try {
-          const actualizada = await actualizarLineasMutation.mutateAsync({ planillaId: planillaActual.id, lineas: [{ id: linea.id, revisado }] });
-          setPlanillaActual(actualizada);
-        } catch (err: any) { error(err.message || 'No se pudo guardar la revisión.'); }
-      }} />}
-      {/* Grilla Densa de Planilla Mensual */}
-      <div className="flex-1 p-4 overflow-auto bg-[#FFFFFF]">
-        <div className="border border-black/[0.08] bg-[#FFFFFF] rounded-lg overflow-x-auto">
-          <table className="tabla-captura text-left">
-            <thead>
-              <tr>
-                <th className="text-left">Doc.</th>
-                <th className="text-left">Trabajador / C. Costo</th>
-                <th className="text-center">Días</th>
-                <th className="text-right">Básico</th>
-                <th className="text-right">Asig. Fam.</th>
-                <th className="text-right">H. Extras</th>
-                <th className="text-right">Bonos / Otros</th>
-                <th className="text-right">Total Remun.</th>
-                <th className="text-right">ONP / AFP</th>
-                <th className="text-right">5ta Cat.</th>
-                <th className="text-right">Faltas/Adel.</th>
-                <th className="text-right">EsSalud 9%</th>
-                <th className="text-right">Neto Pagar</th>
-                <th className="text-center">Boleta / 5ta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lineasPlanilla.length === 0 ? (
-                <tr>
-                  <td colSpan={14} className="p-6 text-center text-[#6E6E73] text-[12px]">
-                    Pulse <strong className="font-medium text-[#1D1D1F]">"Calcular Planilla Mensual"</strong> para procesar las remuneraciones, horas extras, retenciones ONP/AFP/5ta y EsSalud del período {mesSeleccionado}.
-                  </td>
-                </tr>
-              ) : (
-                lineasPlanilla.map((l: any) => {
-                  const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
-                  const totalHe = Number(l.horasExtras ?? (Number(l.montoHorasExtras25 || 0) + Number(l.montoHorasExtras35 || 0)));
-                  const totalBonos = Number(l.bonificacionesGravadas || 0) + Number(l.conceptosNoGravados || 0);
-                  const totalPension =
-                    Number(l.aporteObligatorioPension || 0) +
-                    Number(l.comisionAfp || 0) +
-                    Number(l.primaSeguroAfp || 0);
-                  const otrosDesc = Number(l.descuentoFaltasTardanzas || 0) + Number(l.otrosDescuentos || l.adelantosPrestamos || 0);
-                  const retQuinta = Number(l.retencionQuinta ?? l.retencionQuintaCategoria ?? 0);
-                  const ccLinea = l.centroCosto || trab?.centroCosto || 'ADMINISTRACION';
-                  const esAfp = l.sistemaPensiones === 'AFP';
+      <DetallePlanillaMensual
+        lineas={lineasPlanilla} bloqueada={estaContabilizada} edicion={modoEdicion}
+        guardando={actualizarLineasMutation.isPending} cargando={cargandoPlanillas}
+        mensajeError={errorPlanillas ? 'No se pudo cargar la planilla desde el servidor. Vuelva a intentar.' : undefined}
+        onCambio={actualizarCampoBorrador} onQuinta={setModalQuintaLinea}
+        onBoleta={linea => { if (!empresaActiva) return; exportarBoletaPagoEstandarPdf({empresa:{ruc:empresaActiva.ruc,razonSocial:empresaActiva.razonSocial},periodo:mesSeleccionado,boleta:construirBoletaItem(linea)}); }}
+        onRevision={async (linea,revisado)=>{
+          if(!planillaActual?.id) return;
+          const contexto=contextoRef.current,id=planillaActual.id;
+          try {
+            const actualizada=await actualizarLineasMutation.mutateAsync({planillaId:id,lineas:[{id:linea.id,revisado}]});
+            if(contextoRef.current===contexto) setPlanillaActual((prev:any)=>prev?.id===id?actualizada:prev);
+          } catch(err:any) { if(contextoRef.current===contexto) error(err.message || 'No se pudo guardar la revisión.'); }
+        }}
+      />
 
-                  return (
-                    <tr key={l.id} className="bg-[#FFFFFF]">
-                      <td className="font-mono font-medium text-[#1D1D1F] tabular-nums">
-                        {l.trabajadorDocumento}
-                      </td>
-                      <td>
-                        <div className="font-medium text-[#1D1D1F]">{l.trabajadorNombre}</div>
-                        {modoEdicion ? (
-                          <div className="flex items-center gap-1 mt-0.5 text-[10.5px]">
-                            <span className="text-[#6E6E73]">{l.sistemaPensiones} | C.C.:</span>
-                            <select
-                              value={ccLinea}
-                              onChange={(e) => actualizarCampoBorrador(l.id, 'centroCosto', e.target.value)}
-                              className="py-0.5 px-1.5 text-[10.5px] font-mono border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                            >
-                              <option value="ADMINISTRACION">ADMINISTRACION</option>
-                              <option value="VENTAS">VENTAS</option>
-                              <option value="PRODUCCION">PRODUCCION</option>
-                              <option value="OPERACIONES">OPERACIONES</option>
-                            </select>
-                          </div>
-                        ) : (
-                          <div className="text-[10.5px] text-[#6E6E73]">
-                            {l.sistemaPensiones} | C.C.: {ccLinea}
-                          </div>
-                        )}
-                      </td>
-                      <td className="text-center font-mono tabular-nums">
-                        {modoEdicion ? (
-                          <input
-                            type="number"
-                            min={0}
-                            max={30}
-                            value={l.diasLaborados ?? l.diasTrabajados ?? 30}
-                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'diasLaborados', parseInt(e.target.value, 10) || 0)}
-                            className="w-12 py-0.5 px-1.5 font-mono text-[11.5px] text-center border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                          />
-                        ) : (
-                          `${l.diasTrabajados ?? l.diasLaborados ?? 30}d`
-                        )}
-                      </td>
-                      <td className="text-right font-mono tabular-nums">
-                        {modoEdicion ? (
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.sueldoBasico}
-                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'sueldoBasico', parseFloat(e.target.value) || 0)}
-                            className="w-20 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                          />
-                        ) : (
-                          Number(l.sueldoBasico || 0).toFixed(2)
-                        )}
-                      </td>
-                      <td className="text-right font-mono tabular-nums">
-                        {modoEdicion ? (
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.asignacionFamiliar}
-                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'asignacionFamiliar', parseFloat(e.target.value) || 0)}
-                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                          />
-                        ) : (
-                          Number(l.asignacionFamiliar || 0) > 0 ? Number(l.asignacionFamiliar).toFixed(2) : '-'
-                        )}
-                      </td>
-                      <td className="text-right font-mono tabular-nums">
-                        {modoEdicion ? (
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.horasExtras}
-                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'horasExtras', parseFloat(e.target.value) || 0)}
-                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                          />
-                        ) : (
-                          totalHe > 0 ? totalHe.toFixed(2) : '-'
-                        )}
-                      </td>
-                      <td className="text-right font-mono tabular-nums">
-                        {modoEdicion ? (
-                          <div className="flex flex-col items-end gap-1">
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={l.bonificacionesGravadas || 0}
-                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                              onChange={(e) => actualizarCampoBorrador(l.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
-                              title="Bonificaciones gravadas"
-                              className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                            />
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={l.conceptosNoGravados || 0}
-                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                              onChange={(e) => actualizarCampoBorrador(l.id, 'conceptosNoGravados', parseFloat(e.target.value) || 0)}
-                              title="Conceptos no gravados (movilidad, refrigerio, etc.)"
-                              className="w-16 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                            />
-                          </div>
-                        ) : (
-                          totalBonos > 0 ? totalBonos.toFixed(2) : '-'
-                        )}
-                      </td>
-                      <td className="text-right font-mono font-medium text-[#1D1D1F] tabular-nums">
-                        {Number(l.totalRemuneracion || 0).toFixed(2)}
-                      </td>
-                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
-                        {modoEdicion ? (
-                          <div className="flex flex-col items-end gap-1">
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={l.aporteObligatorioPension}
-                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                              onChange={(e) => actualizarCampoBorrador(l.id, 'aporteObligatorioPension', parseFloat(e.target.value) || 0)}
-                              title={esAfp ? 'Fondo AFP obligatorio' : 'Aporte ONP 13%'}
-                              className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                            />
-                            {esAfp && (
-                              <div className="flex gap-1">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  step="0.01"
-                                  value={l.comisionAfp || 0}
-                                  disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                                  onChange={(e) => actualizarCampoBorrador(l.id, 'comisionAfp', parseFloat(e.target.value) || 0)}
-                                  title="Comisión AFP"
-                                  className="w-12 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                                />
-                                <input
-                                  type="number"
-                                  min={0}
-                                  step="0.01"
-                                  value={l.primaSeguroAfp || 0}
-                                  disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                                  onChange={(e) => actualizarCampoBorrador(l.id, 'primaSeguroAfp', parseFloat(e.target.value) || 0)}
-                                  title="Prima Seguro AFP"
-                                  className="w-12 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                                />
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          totalPension.toFixed(2)
-                        )}
-                      </td>
-                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
-                        {modoEdicion ? (
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={retQuinta}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'retencionQuinta', parseFloat(e.target.value) || 0)}
-                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                          />
-                        ) : (
-                          retQuinta > 0 ? retQuinta.toFixed(2) : '0.00'
-                        )}
-                      </td>
-                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
-                        {modoEdicion ? (
-                          <div className="flex flex-col items-end gap-1">
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={l.descuentoFaltasTardanzas || 0}
-                              disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                              onChange={(e) => actualizarCampoBorrador(l.id, 'descuentoFaltasTardanzas', parseFloat(e.target.value) || 0)}
-                              title="Descuento faltas y tardanzas"
-                              className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                            />
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              value={l.adelantosPrestamos || 0}
-                              onChange={(e) => actualizarCampoBorrador(l.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
-                              title="Adelantos y préstamos"
-                              className="w-16 py-0.5 px-1 font-mono text-[10.5px] text-right border border-black/[0.08] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                            />
-                          </div>
-                        ) : (
-                          otrosDesc > 0 ? otrosDesc.toFixed(2) : '-'
-                        )}
-                      </td>
-                      <td className="text-right font-mono text-[#1D1D1F] tabular-nums">
-                        {modoEdicion ? (
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={l.aporteEssalud}
-                            disabled={l.regimenLaboral === 'CONSTRUCCION'}
-                            onChange={(e) => actualizarCampoBorrador(l.id, 'aporteEssalud', parseFloat(e.target.value) || 0)}
-                            className="w-16 py-0.5 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md"
-                          />
-                        ) : (
-                          Number(l.aporteEssalud || 0).toFixed(2)
-                        )}
-                      </td>
-                      <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                        {Number(l.netoPagar || 0).toFixed(2)}
-                      </td>
-                      <td className="text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setModalQuintaLinea(l)}
-                            className="py-1 px-2 text-[11px] border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal inline-flex items-center gap-1 rounded-md cursor-pointer transition-colors"
-                            title="Ver hoja de proyección anual de Renta de 5ta Categoría"
-                          >
-                            <Eye className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
-                            5ta
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              exportarBoletaPagoEstandarPdf({
-                                empresa: {
-                                  ruc: empresaActiva?.ruc || '20601234567',
-                                  razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
-                                },
-                                periodo: mesSeleccionado,
-                                boleta: construirBoletaItem(l)
-                              });
-                            }}
-                            className="py-1 px-2 text-[11px] border border-black/[0.10] bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] font-normal inline-flex items-center gap-1 rounded-md cursor-pointer transition-colors"
-                            title="Descargar Boleta de Pago PDF en Formato estándar Atlob"
-                          >
-                            <FileText className="w-3 h-3 text-[#6E6E73]" strokeWidth={1.6} />
-                            PDF
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-            {lineasPlanilla.length > 0 && (
-              <tfoot>
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="text-left font-semibold text-[#1D1D1F]"
-                  >
-                    TOTAL PLANILLA ({lineasPlanilla.length} trabaj.)
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.sueldoBasico.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.asignacionFamiliar.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.horasExtras.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.bonosOtros.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.totalRemuneracion.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.pension.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.retencionQuinta.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.otrosDescuentos.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.essalud.toFixed(2)}
-                  </td>
-                  <td className="text-right font-mono font-semibold text-[#1D1D1F] tabular-nums">
-                    {totalesGrilla.netoPagar.toFixed(2)}
-                  </td>
-                  <td />
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-      </div>
-
-      {/* MODAL DE NOVEDADES MENSUALES (HORAS EXTRAS 25% Y 35%, FALTAS, TARDANZAS, BONOS, ADELANTOS) */}
-      <VentanaModal
-        abierto={modalNovedadesAbierto}
-        onCerrar={() => setModalNovedadesAbierto(false)}
-        titulo={`Ingreso de Novedades Variables del Período ${mesSeleccionado} (Sobretiempo, Inasistencias, Bonificaciones y Adelantos)`}
-        ancho="xl"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setModalNovedadesAbierto(false)}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-2 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
-            >
-              Cerrar
-            </button>
-            <button
-              type="button"
-              onClick={handleCalcularPlanilla}
-              className="bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer transition-colors"
-            >
-              Aplicar y Recalcular Planilla
-            </button>
-          </>
-        }
-      >
-        <div className="space-y-3 text-[12px]">
-          <p className="text-[#6E6E73]">
-            Registre las horas extras (25% primeras 2 horas, 35% adicionales según D.S. 007-2002-TR), días de falta injustificada, minutos de tardanza, bonificaciones gravadas (recalculan la proyección de 5ta categoría en el mes) y adelantos de sueldo.
-          </p>
-          <div className="max-h-80 overflow-auto border border-black/[0.08] bg-[#FFFFFF] rounded-lg">
-            <table className="tabla-captura text-left">
-              <thead className="sticky top-0 z-10">
-                <tr>
-                  <th className="text-left">Trabajador</th>
-                  <th className="text-right">Básico / Jornal S/</th>
-                  <th>Días efectivos CC</th><th>Descansos CC</th><th>Feriados CC</th><th>Beneficios CC</th>
-                  <th className="text-center">H.E. 25% / 60% CC</th>
-                  <th className="text-center">H.E. 35% / 100% CC</th>
-                  <th className="text-center">Días Falta</th>
-                  <th className="text-center">Min. Tardanza</th>
-                  <th className="text-center">Bonif. Gravada S/</th>
-                  <th className="text-center">Adelantos S/</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trabajadores.filter((t: any) => t.activo || planillaActual?.lineas.some((l: any) => l.trabajadorId === t.id)).map((t: any) => {
-                  const nov: any = obtenerNovedad(t.id);
-                  return (
-                    <tr key={t.id}>
-                      <td className="font-medium text-[#1D1D1F]">
-                        {t.apellidos}, {t.nombres} ({t.numeroDocumento})
-                      </td>
-                      <td className="text-right font-mono tabular-nums">
-                        {Number(t.sueldoBase || 0).toFixed(2)}
-                      </td>
-                      {['diasLaborados', 'diasDescanso', 'diasFeriados'].map(campo => <td key={campo}><input type="number" min={0} max={30} step="1" aria-label={`${campo}: ${t.apellidos}`} disabled={t.regimenLaboral !== 'CONSTRUCCION'} value={nov[campo] ?? ''} placeholder={campo === 'diasDescanso' ? 'Auto' : '0'} onChange={e => actualizarNovedad(t.id, campo, Number(e.target.value))} className="w-16 p-1 border border-black/15 rounded-md disabled:bg-black/5" /></td>)}
-                      <td>{t.regimenLaboral === 'CONSTRUCCION' && <label className="whitespace-nowrap"><input type="checkbox" checked={Boolean(nov.pagarBeneficiosCc)} onChange={e => actualizarNovedad(t.id, 'pagarBeneficiosCc', e.target.checked)} /> Pagar CTS, utilidades, vacaciones y gratificación proporcional</label>}</td>
-                      <td className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.5"
-                          value={nov.horasExtras25}
-                          onChange={(e) => actualizarNovedad(t.id, 'horasExtras25', parseFloat(e.target.value) || 0)}
-                          className="w-16 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
-                        />
-                      </td>
-                      <td className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.5"
-                          value={nov.horasExtras35}
-                          onChange={(e) => actualizarNovedad(t.id, 'horasExtras35', parseFloat(e.target.value) || 0)}
-                          className="w-16 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
-                        />
-                      </td>
-                      <td className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          max={30}
-                          value={nov.diasFaltas}
-                          onChange={(e) => actualizarNovedad(t.id, 'diasFaltas', parseInt(e.target.value, 10) || 0)}
-                          className="w-14 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
-                        />
-                      </td>
-                      <td className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          value={nov.minutosTardanza}
-                          onChange={(e) => actualizarNovedad(t.id, 'minutosTardanza', parseInt(e.target.value, 10) || 0)}
-                          className="w-16 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
-                        />
-                      </td>
-                      <td className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          step="10"
-                          value={nov.bonificacionesGravadas}
-                          onChange={(e) => actualizarNovedad(t.id, 'bonificacionesGravadas', parseFloat(e.target.value) || 0)}
-                          className="w-20 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
-                        />
-                      </td>
-                      <td className="text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          step="10"
-                          value={nov.adelantosPrestamos}
-                          onChange={(e) => actualizarNovedad(t.id, 'adelantosPrestamos', parseFloat(e.target.value) || 0)}
-                          className="w-20 py-1 px-1.5 font-mono text-[11.5px] text-right border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md tabular-nums"
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      <VentanaModal abierto={modalNovedadesAbierto} onCerrar={()=>setModalNovedadesAbierto(false)} titulo={`Jornada e ingresos del período ${mesSeleccionado}`} ancho="xl"
+        footer={<><button type="button" onClick={()=>setModalNovedadesAbierto(false)} className="px-3 py-2 text-[12px] border border-black/15 rounded-md">Cerrar</button><button type="button" disabled={calcularPlanillaMutation.isPending || estaContabilizada} onClick={handleCalcularPlanilla} className="px-3 py-2 text-[12px] bg-[#123755] text-white rounded-md disabled:opacity-40">{calcularPlanillaMutation.isPending?'Calculando…':'Calcular y guardar planilla'}</button></>}>
+        <NovedadesPlanillaMensual trabajadores={trabajadores.filter((t:any)=>t.activo || planillaActual?.lineas.some((l:any)=>l.trabajadorId===t.id))}
+          novedades={novedadesMap} onCambio={actualizarNovedad} guardando={calcularPlanillaMutation.isPending}/>
       </VentanaModal>
 
       {/* MODAL DETALLE PROYECCIÓN ANUAL DE 5TA CATEGORÍA (ART. 40° RGTO. LIR) */}

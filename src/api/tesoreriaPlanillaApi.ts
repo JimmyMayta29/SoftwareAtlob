@@ -141,6 +141,7 @@ export interface TrabajadorApi {
 }
 
 export interface PlanillaApi {
+  version?:number;
   id: string;
   empresaId: string;
   periodoId: string;

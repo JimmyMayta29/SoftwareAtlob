@@ -178,6 +178,8 @@ export const actualizarPlanillaLineasSchema = z.object({
     diasLaborados: z.number().min(0).max(30).optional(),
     sueldoBasico: z.number().min(0).optional(),
     asignacionFamiliar: z.number().min(0).optional(),
+    montoHorasExtras25: z.number().min(0).optional(),
+    montoHorasExtras35: z.number().min(0).optional(),
     horasExtras: z.number().min(0).optional(),
     bonificacionesGravadas: z.number().min(0).optional(),
     conceptosNoGravados: z.number().min(0).optional(),

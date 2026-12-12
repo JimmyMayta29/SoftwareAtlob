@@ -1936,7 +1936,13 @@ export const planillaService = {
       }
       if (edit.sueldoBasico !== undefined) linea.sueldoBasico = validarNumeroNoNeg(edit.sueldoBasico, 'sueldoBasico');
       if (edit.asignacionFamiliar !== undefined) linea.asignacionFamiliar = validarNumeroNoNeg(edit.asignacionFamiliar, 'asignacionFamiliar');
-      if (edit.horasExtras !== undefined) {
+      if (edit.montoHorasExtras25 !== undefined || edit.montoHorasExtras35 !== undefined) {
+        const m25=edit.montoHorasExtras25===undefined ? (linea.montoHorasExtras25 || 0) : validarNumeroNoNeg(edit.montoHorasExtras25,'montoHorasExtras25');
+        const m35=edit.montoHorasExtras35===undefined ? (linea.montoHorasExtras35 || 0) : validarNumeroNoNeg(edit.montoHorasExtras35,'montoHorasExtras35');
+        const total=Money.toNumber(Money.add(m25,m35));
+        if(edit.horasExtras!==undefined && !Money.isEqual(edit.horasExtras,total)) throw new Error('DESGLOSE_HE_INCONSISTENTE: El total no coincide con los importes de sobretiempo.');
+        linea.montoHorasExtras25=m25;linea.montoHorasExtras35=m35;linea.horasExtras=total;
+      } else if (edit.horasExtras !== undefined) {
         const he = validarNumeroNoNeg(edit.horasExtras, 'horasExtras');
         linea.horasExtras = he;
         // Sincronizar montoHorasExtras25/35 para mantener consistencia visual cuando se edita manualmente el total de horas extras
