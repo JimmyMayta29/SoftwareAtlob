@@ -1175,7 +1175,7 @@ function AplicacionConSesion() {
     </EmpresaPeriodoProvider>
   );
   if (estado === 'setup') return <AsistenteSetupInicial onSetupCompletado={abrirSesion} />;
-  if (estado === 'login') return <LoginView onAutenticado={abrirSesion} nombreEstudio={estudio} version="2.0.0" />;
+  if (estado === 'login') return <LoginView onAutenticado={abrirSesion} nombreEstudio={estudio} />;
   const esClienteLan = estadoDesktop?.modo === 'cliente';
   const detalleErrorConexion = estadoDesktop?.ultimoError === 'CERT_TLS_ERROR'
     ? 'No se pudo validar el certificado HTTPS del servidor principal. Revise el certificado atlob-lan-ca.crt.'

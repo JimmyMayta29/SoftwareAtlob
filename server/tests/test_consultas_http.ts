@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = ''; process.env.DOTENV_CONFIG_PATH = '';
 process.env.APISPERU_TOKEN = 'credencial-consulta-http-prueba';
-const { operacionesRoutes } = await import('../routes/operacionesRoutes');
-const { empresaRoutes } = await import('../routes/empresaRoutes');
+const { apiRoutes } = await import('../routes');
 const { USUARIOS_EMPRESA_MEMORIA } = await import('../services/authJwtService');
 USUARIOS_EMPRESA_MEMORIA.push(...['ADMINISTRADOR', 'AUDITOR_REVISOR'].map(rol => ({
   id: rol, usuarioId: rol, empresaId: 'empresa-consulta', rolEnEmpresa: rol as any, estado: 'ACTIVO' as const, createdAt: new Date().toISOString(),
@@ -14,7 +13,7 @@ app.use((req, _res, next) => {
   if (rol === 'ADMINISTRADOR' || rol === 'AUDITOR_REVISOR') req.user = { id: rol, email: 'prueba@example.invalid', rolGlobal: rol };
   next();
 });
-app.use('/api/empresas', empresaRoutes); app.use('/api', operacionesRoutes);
+app.use('/api', apiRoutes);
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>(resolve => server.once('listening', resolve));
 const base = `http://127.0.0.1:${(server.address() as any).port}`;
@@ -38,7 +37,7 @@ try {
   const noPersistente = await solicitar(ruta, 'ADMINISTRADOR', 'POST');
   assert.equal(noPersistente.status, 400);
   assert.match((await noPersistente.json()).error, /DATABASE_NO_DISPONIBLE/);
-  const rutaAlta = '/api/empresas/consulta-ruc/20131312955';
+  const rutaAlta = '/api/consultas/ruc/20131312955';
   assert.equal((await solicitar(rutaAlta)).status, 401);
   assert.equal((await solicitar(rutaAlta, 'AUDITOR_REVISOR')).status, 403);
   const alta = await solicitar(rutaAlta, 'ADMINISTRADOR');

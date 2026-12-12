@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { createCipheriv, createDecipheriv, randomBytes } = require('node:crypto');
 const { existsSync, readFileSync } = require('node:fs');
-const { mkdtemp, readFile, readdir, rm } = require('node:fs/promises');
+const { mkdtemp, readFile, readdir, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
@@ -167,4 +167,36 @@ test('normaliza URL HTTPS LAN privada, rechaza HTTP o IP pública y valida certi
 test('entrega las credenciales de consulta solo al servidor local', () => {
   assert.deepEqual(entornoServidor({ APISPERU_TOKEN: 'ruc-prueba', TIPO_CAMBIO_API_TOKEN: 'tc-prueba', VITE_APISPERU_TOKEN: 'no-transmitir', OTRO_TOKEN: 'no-transmitir' }),
     { APISPERU_TOKEN: 'ruc-prueba', TIPO_CAMBIO_API_TOKEN: 'tc-prueba' });
+});
+
+test('conserva las credenciales de consulta cifradas y separadas de la conexión', async () => {
+  const { guardarConsultasCifradas, leerConsultasCifradas } = require('./desktop-config.cjs');
+  assert.equal(typeof guardarConsultasCifradas, 'function', 'La configuración de consulta debe guardarse mediante DPAPI');
+  const clave = randomBytes(32);
+  const proveedor = {
+    isAsyncEncryptionAvailable: async () => true,
+    async encryptStringAsync(plano) { const iv=randomBytes(12); const c=createCipheriv('aes-256-gcm',clave,iv); return Buffer.concat([iv,c.update(plano),c.final(),c.getAuthTag()]); },
+    async decryptStringAsync(bytes) { const d=createDecipheriv('aes-256-gcm',clave,bytes.subarray(0,12));d.setAuthTag(bytes.subarray(-16));return { result: Buffer.concat([d.update(bytes.subarray(12,-16)),d.final()]).toString() }; },
+  };
+  const carpeta = await mkdtemp(join(tmpdir(), 'consultas-cifradas-'));
+  const archivo = join(carpeta, 'consultas.bin');
+  try {
+    assert.deepEqual(await leerConsultasCifradas(archivo, proveedor), {});
+    await guardarConsultasCifradas(archivo, { APISPERU_TOKEN:'ruc-fixture', TIPO_CAMBIO_API_TOKEN:'tc-fixture', DATABASE_URL:'no-copiar' }, proveedor);
+    const bytes = await readFile(archivo);
+    for (const valor of ['ruc-fixture','tc-fixture','no-copiar']) assert.equal(bytes.includes(valor), false);
+    assert.deepEqual(await leerConsultasCifradas(archivo, proveedor), { APISPERU_TOKEN:'ruc-fixture', TIPO_CAMBIO_API_TOKEN:'tc-fixture' });
+    await assert.rejects(guardarConsultasCifradas(archivo, { APISPERU_TOKEN:'valor\nno-valido' }, proveedor), /CONSULTAS_CONFIGURACION_INVALIDA/);
+    assert.deepEqual(await readFile(archivo), bytes);
+    await assert.rejects(leerConsultasCifradas(archivo, { ...proveedor, decryptStringAsync: async () => { throw new Error('no mostrar ruc-fixture'); } }), /CONSULTAS_NO_LEGIBLES/);
+    const { importarConsultasCifradas } = require('./desktop-config.cjs');
+    assert.equal(typeof importarConsultasCifradas, 'function', 'La importación debe poder recuperar una configuración ilegible');
+    assert.deepEqual(await importarConsultasCifradas(archivo, { APISPERU_TOKEN:'ruc-renovado' }, proveedor), { APISPERU_TOKEN:'ruc-renovado', TIPO_CAMBIO_API_TOKEN:'tc-fixture' });
+    await writeFile(archivo, 'archivo-alterado');
+    assert.deepEqual(await importarConsultasCifradas(archivo, { APISPERU_TOKEN:'ruc-recuperado' }, proveedor), { APISPERU_TOKEN:'ruc-recuperado' });
+    const recuperado = await readFile(archivo);
+    await assert.rejects(importarConsultasCifradas(archivo, {}, proveedor), /CONSULTAS_CONFIGURACION_INVALIDA/);
+    assert.deepEqual(await readFile(archivo), recuperado);
+
+  } finally { await rm(carpeta, { recursive:true,force:true }); }
 });

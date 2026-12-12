@@ -16,6 +16,7 @@ const {
   esperaSolicitudBackend,
   guardarConfiguracion,
   leerConfiguracion,
+  leerConsultasCifradas,
   nuevosSecretos,
   validarCertificadoCaPem,
   validarConexion,
@@ -1001,7 +1002,10 @@ async function detenerServidor() {
 
 async function iniciarServidorLocal(configuracion, migrar) {
   const { conexion, secretos } = configuracion;
-  const entorno = entornoServidor(process.env);
+  let consultas = {};
+  try { consultas = await leerConsultasCifradas(join(app.getPath('userData'), 'consultas.bin'), safeStorage); }
+  catch { console.warn('La configuración cifrada de consultas no se pudo leer. Puede configurarse de nuevo sin cambiar la conexión.'); }
+  const entorno = { ...consultas, ...entornoServidor(process.env) };
   const raiz = app.isPackaged ? join(process.resourcesPath, 'app.asar.unpacked') : app.getAppPath();
   const proceso = utilityProcess.fork(join(raiz, 'desktop', 'generated', 'server.mjs'), [], {
     cwd: app.getPath('userData'),

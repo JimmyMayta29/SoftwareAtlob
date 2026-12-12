@@ -1,7 +1,7 @@
 {
   "name": "contabilidad-estudio",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {
@@ -9,6 +9,8 @@
     "start": "tsx server.ts",
     "desktop:dev": "tsx desktop/prepare.ts --dev",
     "dist:win": "tsx desktop/prepare.ts --win",
+    "dist:portable": "tsx desktop/prepare.ts --portable",
+    "consultas:escritorio": "electron scripts/configurar-consultas-escritorio.cjs",
     "desktop:verify": "tsx desktop/verify-package.ts release/win-unpacked/resources/app.asar",
     "build": "vite build",
     "preview": "vite preview",

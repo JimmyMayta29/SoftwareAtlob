@@ -46,6 +46,36 @@ try {
   await assert.rejects(consultarTipoCambio('2026-12-10', 'SUNAT'), /CREDENCIAL/);
   globalThis.fetch = async () => { throw new Error('credencial-tc-prueba'); };
   await assert.rejects(consultarTipoCambio('2026-12-10', 'SUNAT'), (err: Error) => !err.message.includes('credencial-tc-prueba') && /NO_DISPONIBLE/.test(err.message));
+  delete process.env.TIPO_CAMBIO_API_TOKEN;
+  let oficial: any = { config: { series: [
+    { name: 'Tipo de cambio - TC Sistema bancario SBS (S/ por US$) - Compra' },
+    { name: 'Tipo de cambio - TC Sistema bancario SBS (S/ por US$) - Venta' },
+  ] }, periods: [{ name: '10.Dic.26', values: ['3.501', '3.512'] }] };
+  globalThis.fetch = async (url, input) => { urlEmitida=String(url);options=input;return Response.json(oficial); };
+  assert.deepEqual(await consultarTipoCambio('2026-12-10', 'SBS'), { fecha:'2026-12-10',compra:3.501,venta:3.512,fuente:'SBS' });
+  assert.equal(urlEmitida, 'https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PD04639PD-PD04640PD/json/2026-12-10/2026-12-10/esp');
+  assert.equal(new Headers(options?.headers).get('Authorization'), null, 'La fuente oficial nunca recibe tokens de otros servicios');
+  globalThis.fetch = async () => new Response(JSON.stringify(oficial) + '<br /><font><table class="xdebug-error xe-notice">Notice del servidor</table></font>');
+  assert.equal((await consultarTipoCambio('2026-12-10', 'SBS')).venta, 3.512, 'Una advertencia HTML posterior no cambia la cotización JSON validada');
+  globalThis.fetch = async () => new Response('<html>Request Rejected</html>');
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /RESPUESTA_INVALIDA/);
+  globalThis.fetch = async () => new Response(JSON.stringify(oficial) + '{"otro":true}');
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /RESPUESTA_INVALIDA/);
+  globalThis.fetch = async () => Response.json(oficial);
+  oficial = { ...oficial, periods: [{ name:'02.Set.24', values:['3.753','3.768'] }] };
+  assert.deepEqual(await consultarTipoCambio('2024-09-02', 'SBS'), { fecha:'2024-09-02', compra:3.753, venta:3.768, fuente:'SBS' }, 'La fuente oficial usa Set para septiembre');
+  oficial = { ...oficial, periods: [{ name:'10.Dic.26', values:['3.501','3.512'] }] };
+  const valido = oficial;
+  oficial = { ...valido, periods: [{ name:'09.Dic.26',values:['3.1','3.2'] }] };
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /RESPUESTA_INVALIDA/);
+  oficial = { ...valido, periods: [{ name:'10.Dic.26',values:['n.d.','n.d.'] }] };
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /NO_ENCONTRADO/);
+  oficial = { ...valido, config: { series: [...valido.config.series].reverse() } };
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /RESPUESTA_INVALIDA/);
+  oficial = { ...valido, periods: [{ name:'10.Dic.26',values:[true,'3.2'] }] };
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /RESPUESTA_INVALIDA/);
+  oficial = { ...valido, periods: [] };
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SBS'), /NO_ENCONTRADO/);
   console.log('TC: contrato, credencial separada, fechas, valores y persistencia estricta verificados.');
 } finally {
   db.isPostgresConnected = conectadoOriginal; db.query = queryOriginal; globalThis.fetch = fetchOriginal;

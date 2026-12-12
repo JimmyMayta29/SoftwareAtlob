@@ -4,9 +4,13 @@
 
 Las consultas RUC usan el contrato existente del facturador local. Configure APISPERU_TOKEN en el .env privado del ERP; nunca use un prefijo VITE_. En esta instalación se reutilizó únicamente esa variable y se comprobó por HTTPS el RUC público 20131312955 con documento coincidente, razón social, dirección, estado y condición. No se copiaron otras configuraciones del facturador.
 
-TC requiere TIPO_CAMBIO_API_TOKEN, generado en el panel específico del servicio de tipo de cambio. Es una credencial distinta: el token RUC no se envía al servicio TC. Sin ella aparece un error de configuración y sigue disponible el ingreso manual. No se guarda una cotización por el simple hecho de consultarla.
+Desde 2.0.1, la opción SBS consulta sin token las series oficiales de compra PD04639PD y venta PD04640PD publicadas por el BCRP. Se comprueban serie, moneda USD, fecha exacta e importes antes de completar el formulario. Una fecha sin publicación se informa y no se sustituye por otra. La opción SUNAT conserva el servicio configurado con TIPO_CAMBIO_API_TOKEN, independiente del token RUC. El ingreso manual sigue disponible y consultar no guarda una cotización.
 
-El servidor HTTP carga su .env al arrancar. desktop:dev transmite solo esas dos variables desde el entorno o el .env del checkout al servidor local. El EXE empaquetado recibe esas variables del entorno del proceso servidor y no lee el .env del repositorio. Un cliente conectado por LAN realiza las consultas en el servidor y no necesita el token en su equipo. Los ejecutables activos no se reemplazan ni se reinician en esta entrega de código.
+El servidor HTTP carga su .env al arrancar. desktop:dev transmite solo esas dos variables desde el entorno o el .env del checkout al servidor local. Desde 2.0.1, el EXE también lee consultas.bin del perfil de Windows, cifrado mediante safeStorage/DPAPI. Las variables explícitas del entorno tienen precedencia. La clave no está dentro del ejecutable ni en las respuestas del servidor. Este archivo pertenece a la configuración de instalación, fuera de los datos y respaldos por empresa.
+
+Para preparar o actualizar las credenciales del escritorio desde el checkout, en la misma cuenta de Windows que usa la aplicación, ejecutar npm run consultas:escritorio. El comando importa exclusivamente las dos variables de consulta del .env privado, conserva una credencial existente si falta en el origen, y permite regenerar un archivo cifrado ilegible cuando hay claves válidas de origen. No modifica instalacion.bin ni su conexión PostgreSQL. En esta PC se preparó RUC mediante ese procedimiento.
+
+Un cliente conectado por LAN realiza las consultas en el servidor central y no necesita el token en su equipo. Ese servidor debe ejecutar el código actualizado; actualizar solo el cliente no reemplaza el backend central.
 
 ## Uso
 
@@ -14,7 +18,7 @@ El servidor HTTP carga su .env al arrancar. desktop:dev transmite solo esas dos 
 - Compras, ventas, emisión, honorarios y caja/bancos: el selector compartido permite consultar y después guardar/seleccionar. Un directorio local se identifica como información sin verificación actual; la acción de actualizar fuerza la consulta externa.
 - Propuestas de compras y ventas: Consultar RUC abre una ficha sin modificar el documento original ni sus importes.
 - Alta de empresa: un administrador puede consultar antes de crear la empresa y completar sus datos. La consulta por sí sola no crea empresas ni anexos.
-- Tipo de cambio: elegir fecha y fuente SUNAT/SBS, consultar, revisar y guardar. Los demás módulos continúan leyendo las cotizaciones persistidas.
+- Tipo de cambio: elegir fecha y fuente SBS para consultar sin token; revisar y guardar. SUNAT se usa cuando su servicio independiente está configurado. Los demás módulos continúan leyendo las cotizaciones persistidas.
 
 Cambiar RUC o empresa descarta los datos de consulta anteriores. Una respuesta tardía no completa un documento diferente ni una ventana cerrada. Los campos editados durante la consulta no se sobrescriben con su respuesta.
 
@@ -22,12 +26,14 @@ Cambiar RUC o empresa descarta los datos de consulta anteriores. Una respuesta t
 
 No se generan contribuyentes, direcciones ni tasas ficticios. Un estado o condición ausente se conserva como DESCONOCIDO; no se interpreta como ACTIVO/HABIDO. Los errores de consulta no bloquean el ingreso manual. Los fallos de PostgreSQL se informan sin reemplazar datos por un respaldo silencioso en memoria. Los fixtures de TC en memoria solo se admiten en NODE_ENV=test sin conexión PostgreSQL.
 
-GET /api/empresas/:id/sunat/consulta-ruc/:ruc es informativo y exige acceso a esa empresa. POST en esa ruta y el guardado de anexos exigen ADMINISTRADOR, CONTADOR_SENIOR o ASISTENTE_CONTABLE. La consulta de alta GET /api/empresas/consulta-ruc/:ruc requiere ADMINISTRADOR autenticado.
+GET /api/empresas/:id/sunat/consulta-ruc/:ruc es informativo y exige acceso a esa empresa. POST en esa ruta y el guardado de anexos exigen ADMINISTRADOR, CONTADOR_SENIOR o ASISTENTE_CONTABLE. La consulta de alta GET /api/consultas/ruc/:ruc requiere ADMINISTRADOR autenticado.
 
 ## Comprobaciones
 
 Las suites aisladas prueban contrato, identidad, errores, autorización, ausencia de credencial, guardado explícito y fallos de almacenamiento. La prueba real server/tests/real/test_pg_consultas.ts rechaza conexiones fuera de atlob_test local con contabilidad_app, verifica aislamiento y persistencia y revierte todos sus fixtures. Forma parte de npm run test:pg y npm run verify.
 
-Las comprobaciones de esta entrega no certifican fases generales del plan ni constituyen una actualización de instaladores. El resultado final de la regresión integral se registra en el informe de entrega.
+La verificación del paquete utiliza su app.asar real, comprueba la ausencia de secretos y prueba el servidor empaquetado. Los resultados y el ejecutable 2.0.1 se documentan en el informe de entrega. Estas comprobaciones no declaran fases generales del plan terminadas.
 
 Contratos consultados: [RUC](https://apisperu.com/servicios/dniruc), [tipo de cambio](https://tipocambio.apisperu.com/doc).
+
+Fuente pública SBS: [catálogo de series del BCRP](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/tipo-de-cambio-nominal). La fuente devuelve septiembre como Set y puede añadir avisos HTML después de su objeto JSON; el lector admite únicamente esa cola técnica reconocida y valida todos los datos antes de utilizarlos. El portal directo SUNAT rechazó la consulta pública desde este equipo, por lo que no se utilizó para simular una cotización SUNAT.

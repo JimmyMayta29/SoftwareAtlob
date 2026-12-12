@@ -218,7 +218,48 @@ async function guardarConfiguracion(archivo, datos, proveedor) {
   }
 }
 
+function normalizarConsultas(datos) {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw new Error('CONSULTAS_CONFIGURACION_INVALIDA');
+  const resultado = {};
+  for (const nombre of ['APISPERU_TOKEN', 'TIPO_CAMBIO_API_TOKEN']) {
+    const valor = datos[nombre];
+    if (valor === undefined || valor === '') continue;
+    if (typeof valor !== 'string' || valor.length > 4096 || !/^[\x21-\x7e]+$/.test(valor.trim())) throw new Error('CONSULTAS_CONFIGURACION_INVALIDA');
+    resultado[nombre] = valor.trim();
+  }
+  return resultado;
+}
+async function leerConsultasCifradas(archivo, proveedor) {
+  let bytes;
+  try { bytes = await readFile(archivo); }
+  catch (error) { if (error.code === 'ENOENT') return {}; throw new Error('CONSULTAS_NO_LEGIBLES'); }
+  try {
+    await verificarCifrado(proveedor);
+    const { result } = await proveedor.decryptStringAsync(bytes);
+    const datos = JSON.parse(result);
+    if (datos.version !== 1) throw new Error('VERSION_CONFIGURACION');
+    return normalizarConsultas(datos.credenciales);
+  } catch { throw new Error('CONSULTAS_NO_LEGIBLES'); }
+}
+async function guardarConsultasCifradas(archivo, datos, proveedor) {
+  const credenciales = normalizarConsultas(datos);
+  await guardarConfiguracion(archivo, { version: 1, credenciales }, proveedor);
+}
+
+async function importarConsultasCifradas(archivo, datos, proveedor) {
+  const actuales = normalizarConsultas(datos);
+  if (!Object.keys(actuales).length) throw new Error('CONSULTAS_CONFIGURACION_INVALIDA');
+  let anteriores = {};
+  try { anteriores = await leerConsultasCifradas(archivo, proveedor); }
+  catch (error) { if (error.message !== 'CONSULTAS_NO_LEGIBLES') throw error; }
+  await guardarConsultasCifradas(archivo, { ...anteriores, ...actuales }, proveedor);
+  return leerConsultasCifradas(archivo, proveedor);
+}
+
 module.exports = {
+  importarConsultasCifradas,
+  leerConsultasCifradas,
+  guardarConsultasCifradas,
   esCargaRespaldo,
   esperaSolicitudBackend,
   entornoServidor,

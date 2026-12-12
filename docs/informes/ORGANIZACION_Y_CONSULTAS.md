@@ -1,6 +1,6 @@
 # Organización del proyecto y consultas externas
 
-Fecha: 11 de diciembre de 2026.
+Fecha: 11 de diciembre de 2026. Este informe describe la primera entrega de código; la continuación se registra en [Entrega Windows 2.0.1](ENTREGA_WINDOWS_2_0_1.md).
 
 ## Resultado
 

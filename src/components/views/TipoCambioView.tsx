@@ -16,7 +16,7 @@ export const TipoCambioView: React.FC = () => {
   const [fecha, setFecha] = useState(hoy);
   const [compra, setCompra] = useState(0);
   const [venta, setVenta] = useState(0);
-  const [fuente, setFuente] = useState<'SBS' | 'SUNAT' | 'MANUAL'>('MANUAL');
+  const [fuente, setFuente] = useState<'SBS' | 'SUNAT' | 'MANUAL'>('SBS');
 
   const { data: tiposCambio = [], isLoading, isError, error: errorLista, refetch } = useQuery<TipoCambioDTO[]>({
     queryKey: ['tipoCambioLista'],
@@ -159,7 +159,7 @@ export const TipoCambioView: React.FC = () => {
               onChange={(e) => { if (cotizacionConsultada.current && e.target.value !== 'MANUAL') { setCompra(0); setVenta(0); cotizacionConsultada.current = null; } setFuente(e.target.value as 'SBS' | 'SUNAT' | 'MANUAL'); }}
               className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white text-[#1D1D1F]"
             >
-              <option value="SBS">SBS (Oficial)</option>
+              <option value="SBS">SBS · Fuente oficial BCRP, sin token</option>
               <option value="SUNAT">SUNAT</option>
               <option value="MANUAL">Manual</option>
             </select>
@@ -169,7 +169,7 @@ export const TipoCambioView: React.FC = () => {
             className="px-3 py-2 border border-black/15 rounded-lg disabled:opacity-40">
             {consultando ? 'Consultando…' : 'Consultar tipo de cambio'}
           </button>
-          <p className="text-[11px] text-[#6E6E73]">Elija SUNAT o SBS para consultar por fecha. También puede ingresar los importes manualmente.</p>
+          <p className="text-[11px] text-[#6E6E73]">SBS consulta las series oficiales del BCRP sin token. SUNAT requiere la credencial de su servicio. Revise la fecha publicada antes de guardar.</p>
           <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
             <button
               type="button"

@@ -4,6 +4,7 @@ import { authApi, Sesion } from '../../api/authApi';
 import type { EstadoConexionDesktop } from '../../types/desktop';
 import atlobLogo from '../../assets/brand/atlob_logo_horizontal.webp';
 import { AtlobBackground } from '../common/AtlobBackground';
+import { version as versionAplicacion } from '../../../package.json';
 
 export interface LoginViewProps {
   onAutenticado: (sesion: Sesion) => Promise<void>;
@@ -23,7 +24,7 @@ function limpiarMensajeError(raw: string): string {
   return limpio || 'No se pudo iniciar sesión. Verifique sus datos.';
 }
 
-export function LoginView({ onAutenticado, nombreEstudio, version = '2.0.0' }: LoginViewProps) {
+export function LoginView({ onAutenticado, nombreEstudio, version = versionAplicacion }: LoginViewProps) {
   const [identificador, setIdentificador] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);

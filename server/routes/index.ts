@@ -1,3 +1,6 @@
+import { consultarContribuyente } from '../services/consultaContribuyente';
+import { successResponse, errorResponse } from '../utils/response';
+import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { Router } from 'express';
 import { empresaRoutes } from './empresaRoutes';
 import { parametroRoutes } from './parametroRoutes';
@@ -105,6 +108,10 @@ router.use((req, res, next) => {
 });
 router.use('/', usuariosRoutes);
 router.post('/empresas/demo/restablecer', requireRol(['ADMINISTRADOR']), empresaController.restablecerDemo);
+router.get('/consultas/ruc/:ruc', requireRol(['ADMINISTRADOR']), async (req, res) => {
+  try { return successResponse(res, { ...await consultarContribuyente(req.params.ruc), origen: 'API_SUNAT' }); }
+  catch (error) { return errorResponse(res, sanitizarMensaje(error), 400); }
+});
 router.use('/empresas/:empresaId', requireEmpresaMembership());
 router.get('/empresas/:empresaId/comprobantes-xml', xmlImportController.listar);
 router.post('/empresas/:empresaId/comprobantes-xml/importar', xmlImportController.importar);

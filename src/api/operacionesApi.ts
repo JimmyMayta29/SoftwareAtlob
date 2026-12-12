@@ -205,7 +205,7 @@ export const operacionesApi = {
   },
 
   async consultarRucNuevaEmpresa(ruc: string) {
-    const res: any = await apiClient.get(`/empresas/consulta-ruc/${encodeURIComponent(ruc)}`);
+    const res: any = await apiClient.get(`/consultas/ruc/${encodeURIComponent(ruc)}`);
     return res.data;
   },
 
