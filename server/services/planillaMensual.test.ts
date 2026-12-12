@@ -9,7 +9,7 @@ const trabajador=await planillaService.crearTrabajador(empresa,{
  centroCosto:'ADMINISTRACION',activo:true,
 },'usuario-mensual');
 const novedades={trabajadorId:trabajador.id,diasVacaciones:7,remuneracionVacacional:571.67,comisiones:620,comisionesEventuales:50,montoFeriadosTrabajados:100};
-const parseada=calcularPlanillaSchema.parse({periodoId:'per',mes:'2026-12',novedades:[novedades]});
+const parseada=calcularPlanillaSchema.parse({periodoId:'per',mes:'2026-12',versionEsperada:0,novedades:[novedades]});
 assert.equal((parseada.novedades![0] as any).comisiones,620,'El contrato HTTP debe conservar los conceptos separados');
 const planilla=await planillaService.calcularPlanilla(empresa,'per','2026-12','usuario-mensual',[novedades]);
 const l=planilla.lineas[0];
@@ -24,7 +24,7 @@ await planillaService.actualizarPlanillaLineas(empresa,planilla.id,[{id:l.id,rev
 const editada=await planillaService.actualizarPlanillaLineas(empresa,planilla.id,[{id:l.id,retencionQuinta:1}],'usuario-mensual');
 assert.equal(editada.lineas[0].totalRemuneracion,3220,'Un ajuste parcial conserva todos los ingresos desglosados');
 assert.equal(editada.lineas[0].detalleCalculo?.revisado,false);
-const hePayload=actualizarPlanillaLineasSchema.parse({lineas:[{id:l.id,montoHorasExtras25:10,montoHorasExtras35:20}]});
+const hePayload=actualizarPlanillaLineasSchema.parse({versionEsperada:editada.version,lineas:[{id:l.id,montoHorasExtras25:10,montoHorasExtras35:20}]});
 assert.equal((hePayload.lineas[0] as any).montoHorasExtras35,20,'El contrato de edición conserva ambos sobretiempos');
 const heEditada=await planillaService.actualizarPlanillaLineas(empresa,planilla.id,hePayload.lineas,'usuario-mensual');
 assert.equal(heEditada.lineas[0].montoHorasExtras25,10);

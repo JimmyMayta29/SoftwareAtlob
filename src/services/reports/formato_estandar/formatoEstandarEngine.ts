@@ -2920,6 +2920,7 @@ export interface BoletaPagoPdfItem {
   asignacionFamiliar: number;
   montoHorasExtras25?: number;
   montoHorasExtras35?: number;
+  horasExtrasSinDesglose?:number;
   bonificacionesGravadas?: number;
   conceptosNoGravados?: number;
   totalRemuneracion: number;
@@ -2939,6 +2940,11 @@ export function totalAportesBoleta(boleta: BoletaPagoPdfItem): number {
   return boleta.aporteEssalud + (cc ? cc.sctrSalud + cc.sctrPension + cc.fondoCapacitacion + (cc.afpComplementarioEmpleador || 0) : 0);
 }
 
+export function obtenerJornadaBoleta(b:BoletaPagoPdfItem) {
+  const m=b.detalleMensual,vacaciones=b.diasVacaciones ?? m?.diasVacaciones;
+  const motivos=[b.diasFaltas?`07 - Inasistencias (${b.diasFaltas} días)`:'',b.diasSuspensionPerfecta?`05 - Suspensión perfecta (${b.diasSuspensionPerfecta} días)`:'',vacaciones?`23 - Vacaciones (${vacaciones} días)`:'',m?.diasSubsidioEnfermedad?`21 - Incapacidad temporal (${m.diasSubsidioEnfermedad} días)`:'',m?.diasSubsidioMaternidad?`22 - Maternidad (${m.diasSubsidioMaternidad} días)`:''].filter(Boolean);
+  return {motivos,diasNoLaborados:vacaciones===undefined?null:(b.diasFaltas || 0)+(b.diasSuspensionPerfecta || 0)+vacaciones,diasSubsidiados:b.diasSubsidiados ?? (m?(m.diasSubsidioEnfermedad || 0)+(m.diasSubsidioMaternidad || 0):null),sinMotivos:m?'Sin suspensiones registradas':'Sin desglose de suspensiones'};
+}
 export function construirConceptosBoleta(boleta: BoletaPagoPdfItem): string[][] {
   // Construcción de filas de Conceptos PLAME
   const filasConceptos: string[][] = [];
@@ -2966,6 +2972,7 @@ export function construirConceptosBoleta(boleta: BoletaPagoPdfItem): string[][] 
       ''
     ]);
   }
+  if((boleta.horasExtrasSinDesglose || 0)>0) filasConceptos.push(['','HORAS EXTRAS (SIN DESGLOSE)',formatearImporteEstandar(boleta.horasExtrasSinDesglose || 0),'','']);
   if ((boleta.montoHorasExtras25 || 0) > 0) {
     filasConceptos.push([
       '0105',
@@ -3130,7 +3137,7 @@ function renderizarBoletaEnPagina(
   const pension = boleta.sistemaPensiones==='AFP' ? `AFP ${boleta.afpAdministradora || ''}` : 'ONP - D.L. 19990';
   const horasMinutos=(horas:number) => { const m=Math.round(horas*60); return [`${Math.floor(m/60)} h`,`${m%60} m`]; };
   const jornada=horasMinutos(boleta.horasOrdinarias),sobretiempo=horasMinutos((boleta.horasExtras25 || 0)+(boleta.horasExtras35 || 0));
-  const motivos=[boleta.diasFaltas?`07 - Inasistencias (${boleta.diasFaltas} días)`:null,boleta.diasSuspensionPerfecta?`05 - Suspensión perfecta (${boleta.diasSuspensionPerfecta} días)`:null].filter(Boolean);
+  const jornadaDetalle=obtenerJornadaBoleta(boleta),motivos=jornadaDetalle.motivos;
   const documento=({'1':'DNI','01':'DNI','4':'CE','04':'CE','7':'PAS','07':'PAS'} as Record<string,string>)[boleta.tipoDocumento || ''] || 'DOC.';
   const cab = (text: string, span=1) => ({content:text,colSpan:span,styles:{fillColor:[244,244,245] as [number,number,number],fontStyle:'bold' as const}});
   const valor = (text: string, span=1) => ({content:text,colSpan:span});
@@ -3144,9 +3151,9 @@ function renderizarBoletaEnPagina(
       [cab('FECHA DE INGRESO',2),cab('TIPO / RÉGIMEN LABORAL',2),cab('RÉGIMEN PENSIONARIO',2),cab('CUSPP',2)],
       [valor(boleta.fechaIngreso || '-',2),valor(boleta.regimenLaboral || '-',2),valor(pension,2),valor(boleta.cuspp || '-',2)],
       [cab('DÍAS LAB.'),cab('DÍAS NO LAB.'),cab('DÍAS SUBS.'),cab('CONDICIÓN'),cab('JORNADA ORDINARIA\n(HRS / MIN)',2),cab('SOBRETIEMPO\n(HRS / MIN)',2)],
-      [valor(String(boleta.diasTrabajados)),valor(String((boleta.diasFaltas || 0)+(boleta.diasSuspensionPerfecta || 0))),valor(boleta.diasSubsidiados===undefined?'-':String(boleta.diasSubsidiados)),valor(boleta.domiciliado===undefined?'-':boleta.domiciliado?'Domiciliado':'No domiciliado'),valor(jornada[0]),valor(jornada[1]),valor(sobretiempo[0]),valor(sobretiempo[1])],
+      [valor(String(boleta.diasTrabajados)),valor(jornadaDetalle.diasNoLaborados===null?'-':String(jornadaDetalle.diasNoLaborados)),valor(jornadaDetalle.diasSubsidiados===null?'-':String(jornadaDetalle.diasSubsidiados)),valor(boleta.domiciliado===undefined?'-':boleta.domiciliado?'Domiciliado':'No domiciliado'),valor(jornada[0]),valor(jornada[1]),valor(sobretiempo[0]),valor(sobretiempo[1])],
       [cab('MOTIVO DE SUSPENSIÓN DE LABORES (TIPO / MOTIVO / N.º DÍAS)',6),cab('OTROS EMPLEADORES 5TA',2)],
-      [valor(motivos.join(' · ') || 'Sin suspensiones registradas',6),valor(boleta.otrosEmpleadoresQuinta===undefined?'-':boleta.otrosEmpleadoresQuinta?'Sí tiene':'No tiene',2)],
+      [valor(motivos.join(' · ') || jornadaDetalle.sinMotivos,6),valor(boleta.otrosEmpleadoresQuinta===undefined?'-':boleta.otrosEmpleadoresQuinta?'Sí tiene':'No tiene',2)],
     ]
   });
   const yDatos = (doc as any).lastAutoTable.finalY;

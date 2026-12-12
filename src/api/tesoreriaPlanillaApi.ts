@@ -343,17 +343,17 @@ export const tesoreriaPlanillaApi = {
     return extractData<PlanillaApi | null>(res, null);
   },
 
-  async calcularPlanilla(empresaId: string, periodoId: string, mes: string, novedades?: any[]): Promise<PlanillaApi> {
+  async calcularPlanilla(empresaId: string, periodoId: string, mes: string, novedades: any[]|undefined,versionEsperada:number): Promise<PlanillaApi> {
     const res = await apiClient.post<any>(`/empresas/${empresaId}/planillas/calcular`, {
       periodoId,
       mes,
-      novedades
+      novedades,versionEsperada
     });
     return extractData<PlanillaApi>(res);
   },
 
-  async actualizarPlanillaLineas(empresaId: string, planillaId: string, lineas: any[]): Promise<PlanillaApi> {
-    const res = await apiClient.put<any>(`/empresas/${empresaId}/planillas/${planillaId}/lineas`, { lineas });
+  async actualizarPlanillaLineas(empresaId: string, planillaId: string, lineas: any[],versionEsperada:number): Promise<PlanillaApi> {
+    const res = await apiClient.put<any>(`/empresas/${empresaId}/planillas/${planillaId}/lineas`, { lineas,versionEsperada });
     return extractData<PlanillaApi>(res);
   },
 
@@ -366,6 +366,7 @@ export const tesoreriaPlanillaApi = {
     empresaId: string,
     planillaId: string,
     payload?: {
+      versionEsperada?:number;
       fecha?: string;
       subdiario?: string;
       glosa?: string;
@@ -385,8 +386,8 @@ export const tesoreriaPlanillaApi = {
     return extractData(res);
   },
 
-  async anularPlanilla(empresaId: string, planillaId: string, motivo: string) {
-    const res = await apiClient.post<any>(`/empresas/${empresaId}/planillas/${planillaId}/anular`, { motivo });
+  async anularPlanilla(empresaId: string, planillaId: string, motivo: string,versionEsperada:number) {
+    const res = await apiClient.post<any>(`/empresas/${empresaId}/planillas/${planillaId}/anular`, { motivo,versionEsperada });
     return extractData(res);
   },
 

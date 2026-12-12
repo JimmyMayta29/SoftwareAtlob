@@ -16,6 +16,9 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Regresiones financieras y versiones de planilla', path: 'server/services/revisionPlanilla.test.ts' },
+  { name: 'Vigencia de contexto y solicitudes de planilla', path: 'src/components/planillas/vigenciaPlanilla.test.ts' },
+  { name: 'Mapeo compartido de boletas y horas extras históricas', path: 'src/components/planillas/mapearBoletaPlanilla.test.ts' },
   { name: 'Explorador de archivos y estados vacíos', path: 'src/components/planillas/ExploradorArchivos.test.tsx' },
   { name: 'Exportación desde planilla guardada, revisión y ZIP', path: 'server/services/exportacionPlanillaGuardada.test.ts' },
   { name: 'Estructuras PLAME y desgloses de jornada', path: 'server/services/formatosPlame.test.ts' },

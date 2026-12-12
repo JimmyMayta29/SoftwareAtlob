@@ -138,6 +138,7 @@ export const trabajadorSchema = z.object({
 });
 
 export const calcularPlanillaSchema = z.object({
+  versionEsperada:z.number().int().min(0),
   periodoId: z.string().min(1),
   mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
   novedades: z.array(z.object({
@@ -171,6 +172,7 @@ export const calcularPlanillaSchema = z.object({
 });
 
 export const actualizarPlanillaLineasSchema = z.object({
+  versionEsperada:z.number().int().min(1),
   lineas: z.array(z.object({
     revisado: z.boolean().optional(),
     id: z.string().optional(),
@@ -197,6 +199,7 @@ export const actualizarPlanillaLineasSchema = z.object({
 });
 
 export const contabilizarPlanillaSchema = z.object({
+  versionEsperada:z.number().int().min(1),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   subdiario: z.string().min(1).max(10).optional(),
   glosa: z.string().min(3).max(255).optional(),
@@ -579,8 +582,8 @@ export const tesoreriaPlanillaController = {
       if (!permisos.puedeEditarTrabajadoresYProcesar) {
         return errorResponse(res, `ACCESO_DENEGADO_RBAC: El rol ${userRole} no tiene permisos para calcular planillas.`, 403);
       }
-      const { periodoId, mes, novedades } = calcularPlanillaSchema.parse(req.body);
-      const planilla = await planillaService.calcularPlanilla(empresaId, periodoId, mes, userId, novedades);
+      const { periodoId, mes, novedades,versionEsperada } = calcularPlanillaSchema.parse(req.body);
+      const planilla = await planillaService.calcularPlanilla(empresaId, periodoId, mes, userId, novedades,versionEsperada);
       return successResponse(res, planilla, 'Planilla calculada exitosamente', 200);
     } catch (err: any) {
       return errorResponse(res, err.message);
@@ -597,8 +600,8 @@ export const tesoreriaPlanillaController = {
       if (!permisos.puedeEditarTrabajadoresYProcesar) {
         return errorResponse(res, `ACCESO_DENEGADO_RBAC: El rol ${userRole} no tiene permisos para modificar planillas.`, 403);
       }
-      const { lineas } = actualizarPlanillaLineasSchema.parse(req.body);
-      const actualizada = await planillaService.actualizarPlanillaLineas(empresaId, planillaId, lineas, userId);
+      const { lineas,versionEsperada } = actualizarPlanillaLineasSchema.parse(req.body);
+      const actualizada = await planillaService.actualizarPlanillaLineas(empresaId, planillaId, lineas, userId,versionEsperada);
       return successResponse(res, actualizada, 'Montos de planilla actualizados exitosamente');
     } catch (err: any) {
       return errorResponse(res, err.message);
@@ -621,9 +624,7 @@ export const tesoreriaPlanillaController = {
       const empresaId = req.params.id;
       const planillaId = req.params.planillaId;
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
-      const payload = req.body && Object.keys(req.body).length > 0
-        ? contabilizarPlanillaSchema.parse(req.body)
-        : undefined;
+      const payload = contabilizarPlanillaSchema.parse(req.body);
       const result = await planillaService.contabilizarPlanilla(empresaId, planillaId, userId, payload);
       return successResponse(res, result, 'Planilla contabilizada');
     } catch (err: any) {
@@ -635,9 +636,9 @@ export const tesoreriaPlanillaController = {
     try {
       const empresaId = req.params.id;
       const planillaId = req.params.planillaId;
-      const { motivo } = req.body;
+      const { motivo,versionEsperada } = z.object({motivo:z.string().min(3),versionEsperada:z.number().int().min(1)}).parse(req.body);
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
-      const result = await planillaService.anularPlanilla(empresaId, planillaId, motivo || 'Anulación de planilla', userId);
+      const result = await planillaService.anularPlanilla(empresaId, planillaId, motivo, userId,versionEsperada);
       return successResponse(res, result, 'Planilla anulada y extornada');
     } catch (err: any) {
       return errorResponse(res, err.message);

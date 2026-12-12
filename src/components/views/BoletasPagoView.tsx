@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import {mapearBoletaPlanilla} from '../planillas/mapearBoletaPlanilla';
+import React, { useState, useEffect,useRef } from 'react';
+import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
 import { Printer, FileText, Calculator, Eye } from 'lucide-react';
 import { BoletaPagoR08 } from '../planillas/BoletaPagoR08';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
@@ -21,6 +23,8 @@ export const BoletasPagoView: React.FC = () => {
   const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
   const [mes, setMes] = useState(ctxPeriodo || '2026-09');
+  const vigencia=useRef(crearVigenciaPlanilla());vigencia.current.establecer(empresaId+':'+mes);
+  useEffect(()=>()=>vigencia.current.cancelarTodo(),[]);
   const { success, error } = useToast();
 
   const { data: trabajadores = [] } = useTrabajadores(empresaId);
@@ -34,72 +38,29 @@ export const BoletasPagoView: React.FC = () => {
 
   useEffect(() => {
     if (planillas && planillas.length > 0 && planillas[0]) {
-      setPlanilla(planillas[0]);
+      setPlanilla(planillas.find(p=>p.empresaId===empresaId&&p.mes===mes) || null);
     } else setPlanilla(null);
-  }, [planillas]);
+  }, [planillas,empresaId,mes]);
 
   const handleGenerarPlanillaSiFalta = async () => {
+    const vigente=vigencia.current.iniciar('generar');
     try {
       const p = await calcularMutation.mutateAsync({
         periodoId: `per-${mes}`,
-        mes
+        mes,versionEsperada:0
       });
+      if(!vigente()) return;
       setPlanilla(p);
       success(`Boletas de pago generadas para el período ${mes}.`, 'Boletas Listas');
     } catch (err: any) {
+      if(!vigente()) return;
       error(err?.response?.data?.error || err.message || 'Error al generar boletas', 'Error');
     }
   };
 
-  const construirBoleta = (l: any): BoletaPagoPdfItem => {
-    const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
-    const ficha=l.detalleCalculo?.trabajador || trab;
-    return {
-      tipoDocumento: ficha?.tipoDocumento,
-      situacionLaboral: ficha?.activo===undefined ? undefined : ficha.activo ? "ACTIVO O SUBSIDIADO" : "BAJA / CESADO",
-      diasSubsidiados:(l.detalleCalculo?.mensual?.diasSubsidioEnfermedad || 0)+(l.detalleCalculo?.mensual?.diasSubsidioMaternidad || 0),
-      diasVacaciones:l.detalleCalculo?.mensual?.diasVacaciones,
-      detalleMensual:l.detalleCalculo?.mensual,
-      otrosDescuentos:l.otrosDescuentos,
-      detalleConstruccion:l.detalleCalculo?.construccion,
-      diasSuspensionPerfecta:l.detalleCalculo?.novedades?.diasSuspensionPerfecta,
-      trabajadorNombre: l.trabajadorNombre,
-      trabajadorDocumento: l.trabajadorDocumento,
-      cargo: ficha?.cargo || 'COLABORADOR',
-      regimenLaboral: ficha?.regimenLaboral || 'GENERAL',
-      fechaIngreso: ficha?.fechaIngreso,
-      cuspp: ficha?.cuspp,
-      sistemaPensiones: l.sistemaPensiones,
-      afpAdministradora: ficha?.afpAdministradora,
-      afpTipoComision: ficha?.afpTipoComision,
-      centroCosto: trab?.centroCosto || 'ADMINISTRACION',
-      bancoSueldo: trab?.bancoSueldo,
-      cuentaBancoSueldo: trab?.cuentaBancoSueldo,
-      diasTrabajados: l.diasTrabajados ?? l.diasLaborados ?? 0,
-      diasFaltas: l.diasFaltas || 0,
-      horasOrdinarias: l.horasOrdinarias ?? 0,
-      horasExtras25: l.horasExtras25 || 0,
-      horasExtras35: l.horasExtras35 || 0,
-      sueldoBasico: l.sueldoBasico || 0,
-      asignacionFamiliar: l.asignacionFamiliar || 0,
-      montoHorasExtras25: l.montoHorasExtras25 || 0,
-      montoHorasExtras35: l.montoHorasExtras35 || 0,
-      bonificacionesGravadas: l.otrosIngresos ?? l.bonificacionesGravadas ?? 0,
-      conceptosNoGravados: l.conceptosNoGravados || 0,
-      totalRemuneracion: l.totalRemuneracion || 0,
-      aporteObligatorioPension: l.aporteObligatorioPension || 0,
-      comisionAfp: l.comisionAfp || 0,
-      primaSeguroAfp: l.primaSeguroAfp || 0,
-      retencionQuintaCategoria: l.retencionQuintaCategoria ?? l.retencionQuinta ?? 0,
-      descuentoFaltasTardanzas: l.descuentoFaltasTardanzas || 0,
-      adelantosPrestamos: l.adelantosPrestamos || 0,
-      totalDescuentos: l.totalDescuentos || 0,
-      aporteEssalud: l.aporteEssalud || 0,
-      netoPagar: l.netoPagar || 0
-    };
-  };
+  const construirBoleta=(l:any)=>mapearBoletaPlanilla(l,trabajadores.find((t:any)=>t.id===l.trabajadorId));
 
-  const lineas = planilla?.lineas || [];
+  const lineas = planilla?.empresaId===empresaId&&planilla?.mes===mes?planilla.lineas:[];
 
   const columnas: ColumnaTablaDensa<any>[] = [
     {

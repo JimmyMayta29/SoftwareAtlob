@@ -605,8 +605,13 @@ async function ejecutar() {
       assert.deepEqual(revisadaCont.lineas.map(l=>[l.id,l.netoPagar]),planCont!.lineas.map(l=>[l.id,l.netoPagar]));
       console.log('✅ Planilla editable y asiento editable persistidos en PostgreSQL real.');
 
-      const mensual = await planillaService.calcularPlanilla(empresaId,'per-2026-12','2026-12',usuarioEfectivoId,
+      await planillaService.calcularPlanilla(empresaId,'per-2026-11','2026-11',usuarioEfectivoId,[{trabajadorId:trab.id,diasSubsidioEnfermedad:5,subsidioEnfermedad:500}]);
+      let mensual = await planillaService.calcularPlanilla(empresaId,'per-2026-12','2026-12',usuarioEfectivoId,
         [{trabajadorId:trab.id,diasVacaciones:7,remuneracionVacacional:583.33,comisiones:620}]);
+      assert.equal(mensual.lineas[0].proyeccionQuinta?.remuneracionesAnteriores,27583.33,'La quinta acumulada excluye el subsidio de noviembre');
+      for(let i=PLANILLAS_MEMORIA.length-1;i>=0;i--) if(PLANILLAS_MEMORIA[i].empresaId===empresaId) PLANILLAS_MEMORIA.splice(i,1);
+      mensual=await planillaService.calcularPlanilla(empresaId,'per-2026-12','2026-12',usuarioEfectivoId);
+      assert.equal(mensual.lineas[0].proyeccionQuinta?.remuneracionesAnteriores,27583.33,'El cálculo en frío relee toda la historia persistente del año');
       await planillaService.actualizarPlanillaLineas(empresaId,mensual.id,[{id:mensual.lineas[0].id,revisado:true}],usuarioEfectivoId);
       for(let i=PLANILLAS_MEMORIA.length-1;i>=0;i--) if(PLANILLAS_MEMORIA[i].empresaId===empresaId) PLANILLAS_MEMORIA.splice(i,1);
       const mensualPg=(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-12'))!;
@@ -624,6 +629,27 @@ async function ejecutar() {
       assert(exportada.archivos.jor.contenido.includes('|184|0|0|0|'));
       assert.equal(JSON.stringify(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-12')),JSON.stringify(mensualPg),'Exportar conserva identidad, versión, revisión e importes persistidos');
       await assert.rejects(planillaService.exportarPlame(empresaId,mensualPg.id,usuarioEfectivoId,'ADMINISTRADOR',999),/PLANILLA_ACTUALIZADA/);
+      const anterior=periodoService.obtenerEstadoPeriodo;
+      let liberar!:()=>void,detenida!:()=>void,interceptada=false;
+      const continua=new Promise<void>(r=>liberar=r),esperar=new Promise<void>(r=>detenida=r);
+      periodoService.obtenerEstadoPeriodo=async(...args:Parameters<typeof anterior>)=>{
+        if(!interceptada&&args[0]===empresaId&&args[1]==='2026-12'){interceptada=true;detenida();await continua;}
+        return anterior.apply(periodoService,args);
+      };
+      try {
+        const guardado=planillaService.actualizarPlanillaLineas(empresaId,mensualPg.id,[{id:mensualPg.lineas[0].id,retencionQuinta:1}],usuarioEfectivoId,mensualPg.version);
+        const rechazo=assert.rejects(guardado,/PLANILLA_ACTUALIZADA|PLANILLA_CONTABILIZADA/);
+        await esperar;
+        await planillaService.contabilizarPlanilla(empresaId,mensualPg.id,usuarioEfectivoId,{versionEsperada:mensualPg.version});
+        liberar();await rechazo;
+        const conservada=(await planillaService.obtenerPlanillaPorMes(empresaId,'2026-12'))!;
+        assert.equal(conservada.estado,'CONTABILIZADA');assert.equal(conservada.lineas[0].retencionQuinta,mensualPg.lineas[0].retencionQuinta);
+        assert.equal(conservada.lineas[0].id,mensualPg.lineas[0].id);
+        await assert.rejects(planillaService.actualizarPlanillaLineas(empresaId,mensualPg.id,[{id:conservada.lineas[0].id,revisado:true}],usuarioEfectivoId,mensualPg.version),/PLANILLA_ACTUALIZADA/);
+      } finally {liberar();periodoService.obtenerEstadoPeriodo=anterior;}
+      const simultaneas=await Promise.allSettled([0,1].map(()=>planillaService.calcularPlanilla(empresaId,'per-2026-10','2026-10',usuarioEfectivoId,undefined,0)));
+      assert.equal(simultaneas.filter(r=>r.status==='fulfilled').length,1,'Dos altas simultáneas del mismo mes no se reemplazan');
+      assert.equal(simultaneas.filter(r=>r.status==='rejected'&&String(r.reason).includes('PLANILLA_ACTUALIZADA')).length,1);
 
       const { db } = await import('../../config/database');
       const { TRABAJADORES_MEMORIA } = await import('../../services/planillaService');

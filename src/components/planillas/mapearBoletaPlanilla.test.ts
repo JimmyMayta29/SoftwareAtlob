@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {mapearBoletaPlanilla} from './mapearBoletaPlanilla';
+import {construirConceptosBoleta} from '../../services/reports/formato_estandar/formatoEstandarEngine';
+const base:any={trabajadorNombre:'PRUEBA',trabajadorDocumento:'81234579',diasLaborados:23,horasOrdinarias:184,horasExtras:30,montoHorasExtras25:0,montoHorasExtras35:30,detalleCalculo:{mensual:{diasVacaciones:7,diasSubsidioEnfermedad:0,diasSubsidioMaternidad:0}},sueldoBasico:1000};
+const m=mapearBoletaPlanilla(base);
+assert.equal(m.montoHorasExtras25,0);assert.equal(m.montoHorasExtras35,30);
+assert(!construirConceptosBoleta(m).some(f=>f[0]==='0105'),'Solo HE35 no produce HE25');
+const historica=mapearBoletaPlanilla({...base,montoHorasExtras35:0});
+assert.equal(historica.montoHorasExtras25,0);assert.equal(historica.horasExtrasSinDesglose,30);
+assert(construirConceptosBoleta(historica).some(f=>f[1].includes('SIN DESGLOSE')&&f[2]==='30.00'));
+console.log('Boleta compartida: HE35 sin duplicado e histórico sin clasificación inventada comprobados.');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BoletaPagoR08 } from './BoletaPagoR08';
-import { BoletaPagoPdfItem, construirConceptosBoleta, totalAportesBoleta } from '../../services/reports/formato_estandar/formatoEstandarEngine';
+import { BoletaPagoPdfItem, construirConceptosBoleta, totalAportesBoleta,generarBoletaPagoPdfBuffer } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 
 const boleta: BoletaPagoPdfItem = {
   tipoDocumento:'4', trabajadorNombre:'PRUEBA <script>', trabajadorDocumento:'123456789', regimenLaboral:'CONSTRUCCION',
@@ -34,4 +34,8 @@ const conceptosMensuales=construirConceptosBoleta(general);
 for(const codigo of ['0103','0104','0107','0118','0916']) assert(conceptosMensuales.some(f=>f[0]===codigo),`La boleta debe separar ${codigo}`);
 const htmlMensual=renderToStaticMarkup(<BoletaPagoR08 empresa={{ruc:'20123456789',razonSocial:'PRUEBA'}} periodo="2026-12" boleta={general}/>);
 assert(htmlMensual.includes('571.67'));
+const vacaciones=renderToStaticMarkup(<BoletaPagoR08 empresa={{ruc:'20123456789',razonSocial:'PRUEBA'}} periodo="2026-12" boleta={{...general,diasTrabajados:15,diasVacaciones:7,diasSubsidiados:8,detalleMensual:{...general.detalleMensual,diasVacaciones:7,diasSubsidioEnfermedad:5,diasSubsidioMaternidad:3}}}/>);
+for(const motivo of ['23 - Vacaciones (7 días)','21 - Incapacidad temporal (5 días)','22 - Maternidad (3 días)']) assert(vacaciones.includes(motivo),`La boleta identifica ${motivo}`);
+const pdfVacaciones=generarBoletaPagoPdfBuffer({empresa:{ruc:'20123456789',razonSocial:'PRUEBA'},periodo:'2026-12',boleta:{...general,diasVacaciones:7,detalleMensual:{...general.detalleMensual,diasVacaciones:7,diasSubsidioEnfermedad:5,diasSubsidioMaternidad:3}}}).toString('latin1');
+for(const motivo of ['23 - Vacaciones','21 - Incapacidad temporal','22 - Maternidad']) assert(pdfVacaciones.includes(motivo),`El PDF identifica ${motivo}`);
 console.log('Boleta R08: conceptos compartidos, jornada cero, minutos, moneda y nombres escapados verificados.');

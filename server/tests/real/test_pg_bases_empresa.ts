@@ -164,7 +164,7 @@ async function leerEmpresa(api: Api, empresaId: string, token: string) {
       (SELECT SUM(saldo_costo_total)::text FROM movimientos_kardex WHERE empresa_id=$1) AS kardex,
       (SELECT SUM(neto_pagar)::text FROM recibos_honorarios WHERE empresa_id=$1) AS honorarios,
       (SELECT SUM(l.neto_pagar)::text FROM planilla_lineas l JOIN planillas p ON p.id=l.planilla_id WHERE p.empresa_id=$1) AS planilla,
-      (SELECT jsonb_agg(l.detalle_calculo_json->'mensual' ORDER BY l.total_remuneracion) FROM planilla_lineas l WHERE l.empresa_id=$1) AS conceptos_mensuales`, [empresaId]));
+      (SELECT jsonb_agg(l.detalle_calculo_json->'mensual' ORDER BY l.total_remuneracion) FROM planilla_lineas l JOIN planillas p ON p.id=l.planilla_id WHERE p.empresa_id=$1) AS conceptos_mensuales`, [empresaId]));
   const { base, ...datos } = persistencia.rows[0];
   const { empresaId: _empresaBalance, ...balanceContable } = balance;
   const archivos = archivosEmpresaService.listarArchivosExportables(empresaId);
@@ -347,7 +347,7 @@ async function ejecutar() {
     assert.equal(fotoA.diario.cuadra, true);
     assert(fotoA.diario.totalDebe > 0 && fotoA.diario.asientos.length >= 4);
     assert.deepEqual(fotoA.cartera, { porPagar: [[0,'CANCELADO']], porCobrar: [[176,'PARCIAL']], bancos: [['B-000',942]] });
-    assert.deepEqual(fotoA.datos, { mes_cerrado: 'CERRADO', activos: 1, kardex: '100.00', honorarios: '140.00', planilla: '1305.00' });
+    assert.deepEqual(fotoA.datos, { mes_cerrado: 'CERRADO', activos: 1, kardex: '100.00', honorarios: '140.00', planilla: '1305.00', conceptos_mensuales:[{version:1,comisiones:600,totalRemunerativos:600,totalSubsidios:0}] });
     const respaldo = await conContextoEmpresa(empresaA.id, original.actor, () =>
       backupEmpresaService.generarBackupZip(empresaA.id, 'MANUAL', original.actor, passwordCifrado));
     assert(respaldo.archivoZipBuffer);

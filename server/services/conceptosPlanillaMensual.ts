@@ -53,6 +53,7 @@ export function calcularDesgloseMensual(contexto: ContextoDesgloseMensual, noved
   const noOrdinarios = diasVacaciones + diasSubsidioEnfermedad + diasSubsidioMaternidad;
   const sinJornada = noOrdinarios + contexto.diasFaltas + contexto.diasSuspensionPerfecta >= contexto.diasCalendarioVinculo;
   const diasOrdinarios = sinJornada ? 0 : Math.max(0, contexto.diasBase - noOrdinarios - contexto.diasFaltas - contexto.diasSuspensionPerfecta);
+  if(diasOrdinarios===0&&(nov.horasOrdinarias || 0)>0) throw new Error('NOVEDAD_MENSUAL_INVALIDA: No puede informar horas ordinarias sin días ordinarios.');
   const reduccion = contexto.diasBase > 0 ? Money.create(contexto.sueldoPeriodo).times(noOrdinarios).dividedBy(contexto.diasBase) : Money.create(0);
   const ordinario = sinJornada && contexto.diasBase > 0
     ? Money.create(contexto.sueldoPeriodo).times(contexto.diasFaltas + contexto.diasSuspensionPerfecta).dividedBy(contexto.diasBase)

@@ -235,11 +235,11 @@ export function usePlanillas(empresaId: string, mes?: string) {
 export function useCalcularPlanilla(empresaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ periodoId, mes, novedades }: { periodoId: string; mes: string; novedades?: any[] }) =>
-      tesoreriaPlanillaApi.calcularPlanilla(empresaId, periodoId, mes, novedades),
+    mutationFn: ({ periodoId, mes, novedades,versionEsperada }: { periodoId: string; mes: string; novedades?: any[];versionEsperada:number }) =>
+      tesoreriaPlanillaApi.calcularPlanilla(empresaId, periodoId, mes, novedades,versionEsperada),
     onSuccess: (planilla) => {
-      queryClient.setQueryData(['planillas',empresaId,planilla.mes],[planilla]);
-      queryClient.invalidateQueries({ queryKey: ['planillas', empresaId] });
+      queryClient.setQueryData(['planillas',planilla.empresaId,planilla.mes],[planilla]);
+      queryClient.invalidateQueries({ queryKey: ['planillas', planilla.empresaId] });
     }
   });
 }
@@ -247,11 +247,11 @@ export function useCalcularPlanilla(empresaId: string) {
 export function useActualizarPlanillaLineas(empresaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ planillaId, lineas }: { planillaId: string; lineas: any[] }) =>
-      tesoreriaPlanillaApi.actualizarPlanillaLineas(empresaId, planillaId, lineas),
+    mutationFn: ({ planillaId, lineas,versionEsperada }: { planillaId: string; lineas: any[];versionEsperada:number }) =>
+      tesoreriaPlanillaApi.actualizarPlanillaLineas(empresaId, planillaId, lineas,versionEsperada),
     onSuccess: (planilla) => {
-      queryClient.setQueryData(['planillas',empresaId,planilla.mes],[planilla]);
-      queryClient.invalidateQueries({ queryKey: ['planillas', empresaId] });
+      queryClient.setQueryData(['planillas',planilla.empresaId,planilla.mes],[planilla]);
+      queryClient.invalidateQueries({ queryKey: ['planillas', planilla.empresaId] });
     }
   });
 }
@@ -275,8 +275,8 @@ export function useContabilizarPlanilla(empresaId: string) {
 export function useAnularPlanilla(empresaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ planillaId, motivo }: { planillaId: string; motivo: string }) =>
-      tesoreriaPlanillaApi.anularPlanilla(empresaId, planillaId, motivo),
+    mutationFn: ({ planillaId, motivo,versionEsperada }: { planillaId: string; motivo: string;versionEsperada:number }) =>
+      tesoreriaPlanillaApi.anularPlanilla(empresaId, planillaId, motivo,versionEsperada),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['planillas', empresaId] });
       queryClient.invalidateQueries({ queryKey: ['asientos', empresaId] });

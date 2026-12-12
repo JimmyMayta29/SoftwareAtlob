@@ -1,3 +1,5 @@
+import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
+import {mapearBoletaPlanilla} from '../planillas/mapearBoletaPlanilla';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calculator,
@@ -31,7 +33,7 @@ import { AvisoBanner } from '../ui/AvisoBanner';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { DetallePlanillaMensual } from '../planillas/DetallePlanillaMensual';
 import { NovedadesPlanillaMensual } from '../planillas/NovedadesPlanillaMensual';
-import { prepararBorradorPlanilla, recalcularBorradorPlanilla } from '../planillas/borradorPlanilla';
+import { prepararBorradorPlanilla, recalcularBorradorPlanilla,construirCambiosPlanilla } from '../planillas/borradorPlanilla';
 import '../planillas/planillaMensual.css';
 import { buscarCuentaPCGE } from '../../data/pcgeAccounts';
 import {
@@ -68,8 +70,10 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const empresaId = propEmpresaId || empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
   const [mesSeleccionado, setMesSeleccionado] = useState(propPeriodo || ctxPeriodo || '2026-09');
-  const contextoRef=useRef('');
-  contextoRef.current=empresaId+':'+mesSeleccionado;
+  const controlContexto=useRef(crearVigenciaPlanilla());
+  controlContexto.current.establecer(empresaId+':'+mesSeleccionado);
+  const contextoRef=useRef('');contextoRef.current=controlContexto.current.identidad();
+  useEffect(()=>()=>controlContexto.current.cancelarTodo(),[]);
   const novedadesEditadas=useRef(false);
   const { success, error, warning } = useToast();
 
@@ -92,6 +96,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   const [modalQuintaLinea, setModalQuintaLinea] = useState<any | null>(null);
   const [modalAsientoAbierto, setModalAsientoAbierto] = useState(false);
   const [modalReabrirAbierto, setModalReabrirAbierto] = useState(false);
+  const [contextoEditor,setContextoEditor]=useState('');
+  const [versionEditor,setVersionEditor]=useState(0);
   const [motivoReapertura, setMotivoReapertura] = useState('Ajuste de montos o cuentas contables de planilla');
 
   // Estado del editor del asiento contable
@@ -128,6 +134,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     setNovedadesMap({});novedadesEditadas.current=false;
     setModalNovedadesAbierto(false);setModalQuintaLinea(null);
     setPlanillaActual(null);
+    setModalAsientoAbierto(false);setModalReabrirAbierto(false);setAsientoLineas([]);setCargandoPropuesta(false);setContextoEditor('');
+    setAsientoFecha('');setAsientoGlosa('');setAsientoSubdiario('07');
   },[mesSeleccionado,empresaId]);
 
   useEffect(() => {
@@ -171,46 +179,27 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   };
 
   const handleGuardarEdicion = async () => {
-    if (!planillaActual?.id || lineasBorrador.length === 0) return;
-    const contexto=contextoRef.current;
+    if (!planillaActual?.id || !planillaEnContexto || lineasBorrador.length === 0) return;
+    const contexto=controlContexto.current.capturar();
     const invalida = lineasBorrador.find((l) => l.netoPagar < 0);
     if (invalida) {
       error(`El neto a pagar de ${invalida.trabajadorNombre} no puede ser negativo.`, 'Validación');
       return;
     }
     try {
-      const payload = lineasBorrador.map((l) => l.regimenLaboral === 'CONSTRUCCION' ? { id: l.id, trabajadorId: l.trabajadorId, retencionQuinta: Number(l.retencionQuinta || 0), adelantosPrestamos: Number(l.adelantosPrestamos || 0), otrosDescuentos: Number(l.otrosDescuentos || 0), centroCosto: l.centroCosto } : ({
-        id: l.id,
-        trabajadorId: l.trabajadorId,
-        diasLaborados: Number(l.diasLaborados ?? 30),
-        sueldoBasico: Number(l.sueldoBasico || 0),
-        asignacionFamiliar: Number(l.asignacionFamiliar || 0),
-        montoHorasExtras25: Number(l.montoHorasExtras25 || 0),
-        montoHorasExtras35: Number(l.montoHorasExtras35 || 0),
-        bonificacionesGravadas: Number(l.bonificacionesGravadas || 0),
-        otrosIngresos: Number(l.otrosIngresos || 0),
-        conceptosNoGravados: Number(l.conceptosNoGravados || 0),
-        descuentoFaltasTardanzas: Number(l.descuentoFaltasTardanzas || 0),
-        aporteObligatorioPension: Number(l.aporteObligatorioPension || 0),
-        comisionAfp: Number(l.comisionAfp || 0),
-        primaSeguroAfp: Number(l.primaSeguroAfp || 0),
-        retencionQuinta: Number(l.retencionQuinta || 0),
-        adelantosPrestamos: Number(l.adelantosPrestamos || 0),
-        otrosDescuentos: Number(l.otrosDescuentos || 0),
-        aporteEssalud: Number(l.aporteEssalud || 0),
-        centroCosto: String(l.centroCosto || 'ADMINISTRACION').toUpperCase()
-      }));
+      const payload=construirCambiosPlanilla(lineasBorrador,planillaActual.lineas);
+      if(!payload.length) {setModoEdicion(false);setLineasBorrador([]);return;}
       const actualizada = await actualizarLineasMutation.mutateAsync({
         planillaId: planillaActual.id,
-        lineas: payload
+        lineas: payload,versionEsperada:planillaActual.version
       });
-      if(contextoRef.current!==contexto) return;
+      if(!contexto()) return;
       setPlanillaActual(actualizada);
       setModoEdicion(false);
       setLineasBorrador([]);
       success('Montos de planilla actualizados y guardados.', 'Planilla Actualizada');
     } catch (err: any) {
-      if(contextoRef.current!==contexto) return;
+      if(!contexto()) return;
       error('Error al guardar cambios: ' + (err?.response?.data?.error || err.message), 'Error');
     }
   };
@@ -241,7 +230,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   };
 
   const handleCalcularPlanilla = async () => {
-    const contexto=contextoRef.current;
+    const contexto=controlContexto.current.capturar();
     try {
       const listaNovedades = Object.entries(novedadesMap).map(([trabajadorId, nov]) => ({
         trabajadorId,
@@ -250,9 +239,9 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       const res = await calcularPlanillaMutation.mutateAsync({
         periodoId: `per-${mesSeleccionado}`,
         mes: mesSeleccionado,
-        novedades: listaNovedades
+        novedades: listaNovedades,versionEsperada:planillaActual?.version || 0
       });
-      if(contextoRef.current!==contexto) return;
+      if(!contexto()) return;
       novedadesEditadas.current=false;
       setNovedadesMap(Object.fromEntries(res.lineas.map(l=>[l.trabajadorId,{horasExtras25:0,horasExtras35:0,diasFaltas:0,minutosTardanza:0,bonificacionesGravadas:0,conceptosNoGravados:0,adelantosPrestamos:0,...l.detalleCalculo?.novedades}])));
       setPlanillaActual(res);
@@ -263,7 +252,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         'Planilla Calculada'
       );
     } catch (err: any) {
-      if(contextoRef.current!==contexto) return;
+      if(!contexto()) return;
       error('Error al calcular planilla: ' + (err?.response?.data?.error || err.message), 'Error');
     }
   };
@@ -330,15 +319,19 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   };
 
   const abrirEditorAsiento = async () => {
-    if (!planillaActual?.id) return;
+    if (!planillaActual?.id || !planillaEnContexto) return;
     if (modoEdicion) {
       warning('Guarde o descarte los cambios de montos en la grilla antes de abrir el editor de asiento.', 'Edición Activa');
       return;
     }
+    const vigente=controlContexto.current.iniciar('propuesta');
+    setContextoEditor(contextoRef.current);setVersionEditor(planillaActual.version);setAsientoLineas([]);setAsientoFecha('');setAsientoGlosa('');
     setModalAsientoAbierto(true);
     setCargandoPropuesta(true);
     try {
       const prop = await tesoreriaPlanillaApi.obtenerPropuestaAsientoPlanilla(empresaId, planillaActual.id);
+      if(!vigente()) return;
+      setVersionEditor(prop.versionPlanilla ?? planillaActual.version);
       setAsientoFecha(prop.fecha || `${mesSeleccionado}-28`);
       setAsientoSubdiario(prop.subdiario || '07');
       setAsientoGlosa(prop.glosa || `Planilla de sueldos y aportes patronales por centro de costos - ${mesSeleccionado}`);
@@ -354,10 +347,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         }))
       );
     } catch (err:any) {
+      if(!vigente()) return;
       setAsientoLineas([]);setModalAsientoAbierto(false);
       error(err?.response?.data?.error || err.message || 'No se pudo obtener la propuesta de asiento guardada.');
     } finally {
-      setCargandoPropuesta(false);
+      if(vigente()) setCargandoPropuesta(false);
     }
   };
 
@@ -377,7 +371,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   }, [asientoLineas]);
 
   const handleContabilizar = async (conAsientoEditor = false) => {
-    if (!planillaActual?.id) return;
+    if (!planillaActual?.id || !planillaEnContexto || cargandoPropuesta || (conAsientoEditor&&contextoEditor!==contextoRef.current)) return;
+    const vigente=controlContexto.current.iniciar('contabilizar'),id=planillaActual.id;
     if (modoEdicion) {
       warning('Guarde o descarte los cambios de montos antes de contabilizar.', 'Edición Activa');
       return;
@@ -385,6 +380,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
     try {
       const payload = conAsientoEditor
         ? {
+            versionEsperada:versionEditor,
             fecha: asientoFecha,
             subdiario: asientoSubdiario,
             glosa: asientoGlosa,
@@ -396,12 +392,13 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
               centroCostoId: l.centroCostoId?.trim() || undefined
             }))
           }
-        : undefined;
+        : {versionEsperada:planillaActual.version};
 
       const res: any = await contabilizarPlanillaMutation.mutateAsync(
         payload ? { planillaId: planillaActual.id, payload } : planillaActual.id
       );
-      setPlanillaActual((prev: any) => ({
+      if(!vigente()) return;
+      setPlanillaActual((prev: any) => prev?.id!==id?prev:({
         ...prev,
         estado: 'CONTABILIZADA',
         asientoId: res.asientoId,
@@ -413,72 +410,32 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         'Asiento Contabilizado'
       );
     } catch (err: any) {
+      if(!vigente()) return;
       error('Error al contabilizar planilla: ' + (err?.response?.data?.error || err.message), 'Error');
     }
   };
 
   const handleAnularYReabrir = async () => {
-    if (!planillaActual?.id) return;
+    if (!planillaActual?.id || !planillaEnContexto) return;
+    const vigente=controlContexto.current.iniciar('reabrir');
     try {
       await anularPlanillaMutation.mutateAsync({
         planillaId: planillaActual.id,
+        versionEsperada:planillaActual.version,
         motivo: motivoReapertura.trim() || 'Ajuste de planilla mensual'
       });
+      if(!vigente()) return;
       setModalReabrirAbierto(false);
       await refetchPlanillas();
+      if(!vigente()) return;
       success('Asiento extornado y planilla reabierta. Ya puede editar los montos y volver a contabilizar.', 'Planilla Reabierta');
     } catch (err: any) {
+      if(!vigente()) return;
       error('Error al anular/reabrir planilla: ' + (err?.response?.data?.error || err.message), 'Error');
     }
   };
 
-  const construirBoletaItem = (l: any): BoletaPagoPdfItem => {
-    const trab = trabajadores.find((t: any) => t.id === l.trabajadorId);
-    const ficha = l.detalleCalculo?.trabajador || trab;
-    return {
-      tipoDocumento:ficha?.tipoDocumento,
-      situacionLaboral:ficha?.activo===undefined ? undefined : ficha.activo ? 'ACTIVO O SUBSIDIADO' : 'BAJA / CESADO',
-      diasSubsidiados:(l.detalleCalculo?.mensual?.diasSubsidioEnfermedad || 0)+(l.detalleCalculo?.mensual?.diasSubsidioMaternidad || 0),
-      diasVacaciones:l.detalleCalculo?.mensual?.diasVacaciones,
-      detalleMensual:l.detalleCalculo?.mensual,
-      diasSuspensionPerfecta:l.detalleCalculo?.novedades?.diasSuspensionPerfecta,
-      trabajadorNombre: l.trabajadorNombre,
-      trabajadorDocumento: l.trabajadorDocumento,
-      cargo: ficha?.cargo || l.trabajadorCargo || 'COLABORADOR',
-      regimenLaboral: ficha?.regimenLaboral || l.regimenLaboral || 'GENERAL',
-      fechaIngreso: ficha?.fechaIngreso,
-      cuspp: ficha?.cuspp || l.cuspp,
-      sistemaPensiones: l.sistemaPensiones,
-      afpAdministradora: ficha?.afpAdministradora || l.afpAdministradora,
-      afpTipoComision: ficha?.afpTipoComision,
-      centroCosto: l.centroCosto || trab?.centroCosto || 'ADMINISTRACION',
-      bancoSueldo: trab?.bancoSueldo,
-      cuentaBancoSueldo: trab?.cuentaBancoSueldo,
-      diasTrabajados: l.diasTrabajados ?? l.diasLaborados ?? 30,
-      diasFaltas: l.diasFaltas || 0,
-      horasOrdinarias: l.horasOrdinarias ?? 0,
-      horasExtras25: l.horasExtras25 || 0,
-      horasExtras35: l.horasExtras35 || 0,
-      sueldoBasico: l.sueldoBasico || 0,
-      asignacionFamiliar: l.asignacionFamiliar || 0,
-      montoHorasExtras25: l.montoHorasExtras25 || l.horasExtras || 0,
-      montoHorasExtras35: l.montoHorasExtras35 || 0,
-      bonificacionesGravadas: l.otrosIngresos ?? l.bonificacionesGravadas ?? 0,
-      conceptosNoGravados: l.conceptosNoGravados || 0,
-      totalRemuneracion: l.totalRemuneracion || 0,
-      aporteObligatorioPension: l.aporteObligatorioPension || 0,
-      comisionAfp: l.comisionAfp || 0,
-      primaSeguroAfp: l.primaSeguroAfp || 0,
-      retencionQuintaCategoria: l.retencionQuintaCategoria ?? l.retencionQuinta ?? 0,
-      descuentoFaltasTardanzas: l.descuentoFaltasTardanzas || 0,
-      adelantosPrestamos: l.adelantosPrestamos || 0,
-      totalDescuentos: l.totalDescuentos || 0,
-      aporteEssalud: l.aporteEssalud || 0,
-      otrosDescuentos: l.otrosDescuentos,
-      detalleConstruccion: l.detalleCalculo?.construccion,
-      netoPagar: l.netoPagar || 0
-    };
-  };
+  const construirBoletaItem=(l:any)=>mapearBoletaPlanilla(l,trabajadores.find((t:any)=>t.id===l.trabajadorId));
 
   const planillaEnContexto=planillaActual?.empresaId===empresaId && planillaActual?.mes===mesSeleccionado;
   const lineasPlanilla = planillaEnContexto ? (modoEdicion ? lineasBorrador : (planillaActual?.lineas || [])) : [];
@@ -676,11 +633,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         onBoleta={linea => { if (!empresaActiva) return; exportarBoletaPagoEstandarPdf({empresa:{ruc:empresaActiva.ruc,razonSocial:empresaActiva.razonSocial},periodo:mesSeleccionado,boleta:construirBoletaItem(linea)}); }}
         onRevision={async (linea,revisado)=>{
           if(!planillaActual?.id) return;
-          const contexto=contextoRef.current,id=planillaActual.id;
+          const contexto=controlContexto.current.capturar(),id=planillaActual.id;
           try {
-            const actualizada=await actualizarLineasMutation.mutateAsync({planillaId:id,lineas:[{id:linea.id,revisado}]});
-            if(contextoRef.current===contexto) setPlanillaActual((prev:any)=>prev?.id===id?actualizada:prev);
-          } catch(err:any) { if(contextoRef.current===contexto) error(err.message || 'No se pudo guardar la revisión.'); }
+            const actualizada=await actualizarLineasMutation.mutateAsync({planillaId:id,lineas:[{id:linea.id,revisado}],versionEsperada:planillaActual.version});
+            if(contexto()) setPlanillaActual((prev:any)=>prev?.id===id?actualizada:prev);
+          } catch(err:any) { if(contexto()) error(err.message || 'No se pudo guardar la revisión.'); }
         }}
       />
 
@@ -772,8 +729,8 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
       {/* MODAL EDITOR DE ASIENTO CONTABLE DE PLANILLA POR CENTRO DE COSTOS */}
       <VentanaModal
-        abierto={modalAsientoAbierto}
-        onCerrar={() => setModalAsientoAbierto(false)}
+        abierto={modalAsientoAbierto&&contextoEditor===contextoRef.current}
+        onCerrar={() => {controlContexto.current.cancelar('propuesta');setCargandoPropuesta(false);setModalAsientoAbierto(false);}}
         titulo={`Asiento Contable de Planilla por Centro de Costos — Subdiario ${asientoSubdiario} (${mesSeleccionado})`}
         ancho="xl"
         footer={
@@ -788,7 +745,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             {!estaContabilizada && (
               <button
                 type="button"
-                disabled={!totalesAsientoEditor.cuadrado || contabilizarPlanillaMutation.isPending}
+                disabled={cargandoPropuesta || contextoEditor!==contextoRef.current || !totalesAsientoEditor.cuadrado || contabilizarPlanillaMutation.isPending}
                 onClick={() => handleContabilizar(true)}
                 className="bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 text-white font-medium py-2 px-3.5 rounded-md text-[12px] cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
@@ -1015,7 +972,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
       {/* MODAL ANULAR Y REABRIR PLANILLA CONTABILIZADA */}
       <VentanaModal
-        abierto={modalReabrirAbierto}
+        abierto={modalReabrirAbierto&&planillaEnContexto}
         onCerrar={() => setModalReabrirAbierto(false)}
         titulo={`Anular Asiento y Reabrir Planilla — ${mesSeleccionado}`}
         ancho="md"

@@ -43,4 +43,5 @@ assert.equal(calcularDesgloseMensual(contexto,normalizarNovedadesMensuales({},co
 const parcial = { ...contexto,sueldoPeriodo:1225,diasBase:15,diasCalendarioVinculo:15,diasFaltas:2,diasSuspensionPerfecta:1 };
 assert.equal(calcularDesgloseMensual(parcial,normalizarNovedadesMensuales({diasVacaciones:3,remuneracionVacacional:245},parcial)).diasOrdinarios,9);
 assert.throws(()=>normalizarNovedadesMensuales({diasVacaciones:13,remuneracionVacacional:100},parcial),/NOVEDAD_MENSUAL_INVALIDA/);
+assert.throws(()=>calcularDesgloseMensual(contexto,{diasSubsidioEnfermedad:30,subsidioEnfermedad:2450,horasOrdinarias:160}),/NOVEDAD_MENSUAL_INVALIDA/);
 console.log('Conceptos mensuales: desglose, ausencia de doble pago, subsidios, calendario y validación comprobados.');

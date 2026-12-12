@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {crearVigenciaPlanilla} from './vigenciaPlanilla';
+const control=crearVigenciaPlanilla();control.establecer('empresaA:2026-11');
+const a=control.iniciar('propuesta');
+control.establecer('empresaB:2026-12');assert.equal(a(),false);
+control.establecer('empresaA:2026-11');assert.equal(a(),false,'A→B→A no rehabilita una respuesta anterior');
+const primera=control.iniciar('propuesta'),segunda=control.iniciar('propuesta');assert.equal(primera(),false);assert.equal(segunda(),true);
+control.cancelar('propuesta');assert.equal(segunda(),false);
+const contabilizacion=control.iniciar('contabilizar');control.establecer('empresaB:2026-12');assert.equal(contabilizacion(),false);
+console.log('Contexto de planilla: cambio de empresa/período, ida y vuelta y solicitudes superpuestas comprobados.');

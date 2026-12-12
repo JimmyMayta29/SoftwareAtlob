@@ -101,7 +101,7 @@ async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> 
   }
 }
 
-async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<PlanillaModel[] | null> {
+async function cargarPlanillasDesdePg(empresaId: string, mes?: string, anio?:string): Promise<PlanillaModel[] | null> {
   if (!db.isPostgresConnected() || !esUuidValido(empresaId)) return null;
   const params: any[] = [empresaId];
   let sql = `
@@ -117,6 +117,7 @@ async function cargarPlanillasDesdePg(empresaId: string, mes?: string): Promise<
   }
   sql += ` ORDER BY mes DESC`;
 
+  if(anio) {params.push(anio+'-%');sql=sql.replace('ORDER BY',`AND mes LIKE $${params.length} ORDER BY`);}
   const cabRes = await db.query(sql, params);
   for (let i = PLANILLAS_MEMORIA.length - 1; i >= 0; i--) {
     if (PLANILLAS_MEMORIA[i].empresaId === empresaId && (!mes || PLANILLAS_MEMORIA[i].mes === mes)) PLANILLAS_MEMORIA.splice(i, 1);
@@ -239,8 +240,16 @@ async function resolverPeriodoUuidParaPg(empresaId: string, mes: string): Promis
   return perCheck.rows[0]?.id ? String(perCheck.rows[0].id) : null;
 }
 
-async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string): Promise<void> {
-  if (!db.isPostgresConnected() || !esUuidValido(planilla.empresaId)) return;
+async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string, versionEsperada:number): Promise<void> {
+  const comprobar=(actual?:{id:string;version:number;estado:string})=>{
+    if((actual?.version || 0)!==versionEsperada||(actual&&actual.id!==planilla.id)) throw new Error('PLANILLA_ACTUALIZADA: La planilla cambió. Vuelva a cargarla.');
+    if(actual&&['CONTABILIZADA','PAGADA'].includes(actual.estado)) throw new Error('PLANILLA_CONTABILIZADA: No se pueden reemplazar los importes contabilizados.');
+  };
+  if (!db.isPostgresConnected() || !esUuidValido(planilla.empresaId)) {
+    if(process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
+    comprobar(PLANILLAS_MEMORIA.find(p=>p.empresaId===planilla.empresaId&&p.mes===planilla.mes));
+    syncPlanillaEnMemoria(planilla);return;
+  }
 
   const perUuid = await resolverPeriodoUuidParaPg(planilla.empresaId, planilla.mes);
   if (!perUuid) throw new Error('PERIODO_PLANILLA_NO_DISPONIBLE');
@@ -251,6 +260,9 @@ async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string): P
   }
 
   await db.withTenantAndEmpresa(userId, planilla.empresaId, async client => {
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[planilla.empresaId+':'+planilla.mes]);
+  const {rows:[vigente]}=await client.query('SELECT id,version,estado FROM planillas WHERE empresa_id=$1 AND mes=$2 FOR UPDATE',[planilla.empresaId,planilla.mes]);
+  comprobar(vigente?{...vigente,version:Number(vigente.version)}:undefined);
   const asientoUuid = esUuidValido(planilla.asientoId) ? planilla.asientoId! : null;
   const userUuid = esUuidValido(userId) ? userId : null;
 
@@ -1258,6 +1270,7 @@ export const planillaService = {
     incluirGratificacionEnProyeccion?: boolean;
     gratificacionPagadaMes?: number;
     bonificacionExtraPagadaMes?: number;
+    historialPlanillas?:PlanillaModel[];
   }): Promise<ProyeccionQuintaDetalle> {
     const {
       empresaId,
@@ -1287,7 +1300,8 @@ export const planillaService = {
 
     // 1. Remuneraciones anteriores percibidas en el año (meses 1 .. mesNumero - 1)
     // Incluye remuneraciones y retenciones acreditadas de empleadores anteriores (Certificado de 5ta Categoría - Art. 41° Rgto. LIR)
-    const planillasAnioPrevias = PLANILLAS_MEMORIA.filter(
+    const historial=params.historialPlanillas ?? (await cargarPlanillasDesdePg(empresaId,undefined,anioStr)) ?? PLANILLAS_MEMORIA;
+    const planillasAnioPrevias = historial.filter(
       p => p.empresaId === empresaId && p.mes.startsWith(`${anio}-`) && Number(p.mes.split('-')[1]) < mesNumero
     );
 
@@ -1318,7 +1332,7 @@ export const planillaService = {
       const linea = pl?.lineas.find(l => l.trabajadorId === trabajador.id);
 
       if (linea) {
-        remAnteriores = Money.add(remAnteriores, Money.create(linea.totalRemuneracion - (linea.detalleCalculo?.construccion?.cts || 0)));
+        remAnteriores = Money.add(remAnteriores, Money.sub(Money.sub(linea.totalRemuneracion,linea.detalleCalculo?.construccion?.cts || 0),linea.detalleCalculo?.mensual?.totalSubsidios || 0));
         if (m <= mesCorteRetenciones) {
           retencionesPreviasReales = Money.add(retencionesPreviasReales, Money.create(linea.retencionQuinta));
         }
@@ -1567,11 +1581,12 @@ export const planillaService = {
     periodoId: string,
     mes: string,
     userId: string,
-    novedades?: NovedadTrabajadorMes[]
+    novedades?: NovedadTrabajadorMes[],
+    versionEsperada?:number
   ): Promise<PlanillaModel> {
     // Sincronizar trabajadores y planilla previa desde PostgreSQL si está conectado
     await sincronizarTrabajadoresDesdePg(empresaId);
-    await cargarPlanillasDesdePg(empresaId, mes);
+    const historialPlanillas=(await cargarPlanillasDesdePg(empresaId, undefined, mes.slice(0,4))) ?? PLANILLAS_MEMORIA.filter(p=>p.empresaId===empresaId&&p.mes.startsWith(mes.slice(0,4)+'-'));
 
     // 1. Validar Período Contable Abierto
     const estadoPeriodo = await periodoService.obtenerEstadoPeriodo(empresaId, mes);
@@ -1580,7 +1595,9 @@ export const planillaService = {
     }
 
     // 2. Comprobar si ya existe planilla y si está contabilizada
-    const planillaExistente = PLANILLAS_MEMORIA.find(p => p.empresaId === empresaId && p.mes === mes);
+    const planillaExistente = historialPlanillas.find(p => p.empresaId === empresaId && p.mes === mes);
+    const versionInicial=planillaExistente?.version || 0;
+    if(versionEsperada!==undefined&&versionEsperada!==versionInicial) throw new Error('PLANILLA_ACTUALIZADA: La planilla cambió. Vuelva a cargarla.');
     if (planillaExistente && (planillaExistente.estado === 'CONTABILIZADA' || planillaExistente.estado === 'PAGADA')) {
       throw new Error('PLANILLA_CONTABILIZADA: No se puede recalcular una planilla ya contabilizada. Debe anular el asiento contable primero.');
     }
@@ -1687,6 +1704,7 @@ export const planillaService = {
       const descFaltasYSuspension = Money.round(Money.create(trab.sueldoBase).dividedBy(30).times(totalDiasNoLaborados));
       const descTardanzas = Money.round(valorHora.dividedBy(60).times(minutosTardanza));
       let descuentoFaltasTardanzas = Money.add(descFaltasYSuspension, descTardanzas);
+      if(nov?.horasExtrasMonto!==undefined&&!Money.round(Money.add(montoHe25,montoHe35)).eq(Money.round(Money.create(nov.horasExtrasMonto)))) throw new Error('DESGLOSE_HE_INCONSISTENTE: El total debe coincidir con las horas extras por tasa.');
       if(mensual) Object.assign(mensual,{descuentoJornadaDesglosado:1,descuentoInasistencias:Money.toNumber(descFaltasYSuspension),descuentoTardanzas:Money.toNumber(descTardanzas)});
 
       let construccion: ReturnType<typeof calcularConstruccionCivil> | undefined;
@@ -1768,6 +1786,7 @@ export const planillaService = {
         ingresosVariablesMes: ingresosVariablesMes + (construccion ? construccion.movilidad + construccion.escolaridad + construccion.utilidades + construccion.gratificacion + construccion.bonificacionExtra : 0),
         gratificacionPagadaMes: construccion?.gratificacion,
         bonificacionExtraPagadaMes: construccion?.bonificacionExtra,
+        historialPlanillas,
         remuneracionMensualContrato: Money.toNumber(remOrdinariaContrato),
         deduccionAdicional3Uit: nov?.deduccionAdicional3Uit ?? trab.deduccionAdicional3Uit
       });
@@ -1804,6 +1823,7 @@ export const planillaService = {
 
       // Neto a Pagar
       const netoPagar = Money.sub(totalRemun, totalDescTrabajador);
+      if(netoPagar.isNegative()) throw new Error(`NETO_NEGATIVO: Los descuentos superan los ingresos de ${trab.apellidos}, ${trab.nombres}.`);
 
       totIngresos = Money.add(totIngresos, totalRemun);
       totDescuentos = Money.add(totDescuentos, totalDescTrabajador);
@@ -1874,7 +1894,7 @@ export const planillaService = {
       lineas
     };
 
-    await persistirPlanillaEnPg(nuevaPlanilla, userId);
+    await persistirPlanillaEnPg(nuevaPlanilla, userId,versionInicial);
     syncPlanillaEnMemoria(nuevaPlanilla);
 
     await auditoriaRepository.registrar({
@@ -1889,7 +1909,7 @@ export const planillaService = {
     return nuevaPlanilla;
   },
 
-  async actualizarRevisionPlanilla(empresaId:string,planillaId:string,ediciones:Array<{id?:string;trabajadorId?:string;revisado?:boolean}>,userId:string):Promise<PlanillaModel> {
+  async actualizarRevisionPlanilla(empresaId:string,planillaId:string,ediciones:Array<{id?:string;trabajadorId?:string;revisado?:boolean}>,userId:string,versionEsperada?:number):Promise<PlanillaModel> {
     if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
     const guardar=async(client?:PoolClient)=>{
       if(client) {
@@ -1899,6 +1919,7 @@ export const planillaService = {
       await cargarPlanillasDesdePg(empresaId);
       const guardada=PLANILLAS_MEMORIA.find(p=>p.empresaId===empresaId&&p.id===planillaId);
       if(!guardada) throw new Error('PLANILLA_NO_ENCONTRADA');
+      if(versionEsperada!==undefined&&versionEsperada!==guardada.version) throw new Error('PLANILLA_ACTUALIZADA: La planilla cambió. Vuelva a cargarla antes de revisar.');
       const planilla=structuredClone(guardada),ids=new Set<string>();
       const cambios:Array<{id:string;revisado:boolean}>=[];
       for(const edit of ediciones) {
@@ -1936,18 +1957,21 @@ export const planillaService = {
     empresaId: string,
     planillaId: string,
     lineasEditadas: Array<Partial<PlanillaLineaModel> & { id?: string; trabajadorId?: string; revisado?: boolean }>,
-    userId: string
+    userId: string,
+    versionEsperada?:number
   ): Promise<PlanillaModel> {
     if (!Array.isArray(lineasEditadas) || lineasEditadas.length === 0) {
       throw new Error('LINEAS_REQUERIDAS: Debe enviar al menos una línea para actualizar la planilla.');
     }
     if(lineasEditadas.every(l=>typeof l.revisado==='boolean'&&Object.keys(l).every(k=>['id','trabajadorId','revisado'].includes(k)))) {
-      return this.actualizarRevisionPlanilla(empresaId,planillaId,lineasEditadas,userId);
+      return this.actualizarRevisionPlanilla(empresaId,planillaId,lineasEditadas,userId,versionEsperada);
     }
 
     await cargarPlanillasDesdePg(empresaId);
     const guardada = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
     if (!guardada) throw new Error('PLANILLA_NO_ENCONTRADA');
+    if(versionEsperada!==undefined&&versionEsperada!==guardada.version) throw new Error('PLANILLA_ACTUALIZADA: La planilla cambió. Vuelva a cargarla.');
+    const versionInicial=guardada.version;
     const planilla = structuredClone(guardada);
 
     if (planilla.estado === 'CONTABILIZADA' || planilla.estado === 'PAGADA') {
@@ -1979,9 +2003,10 @@ export const planillaService = {
 
       if (edit.diasLaborados !== undefined) {
         const d = Math.max(0, Math.min(30, Math.round(validarNumeroNoNeg(edit.diasLaborados, 'diasLaborados'))));
-        linea.diasLaborados = d;
-        linea.diasTrabajados = d;
-        linea.horasOrdinarias = d * 8;
+        if(d!==linea.diasLaborados) {
+          linea.diasLaborados = d;linea.diasTrabajados = d;linea.horasOrdinarias = d * 8;
+          if(linea.detalleCalculo?.mensual) {linea.detalleCalculo.mensual.diasOrdinarios=d;linea.detalleCalculo.mensual.horasOrdinarias=d*8;}
+        }
       }
       if (edit.sueldoBasico !== undefined) linea.sueldoBasico = validarNumeroNoNeg(edit.sueldoBasico, 'sueldoBasico');
       if (edit.asignacionFamiliar !== undefined) linea.asignacionFamiliar = validarNumeroNoNeg(edit.asignacionFamiliar, 'asignacionFamiliar');
@@ -2013,8 +2038,9 @@ export const planillaService = {
         linea.conceptosNoGravados = validarNumeroNoNeg(edit.conceptosNoGravados, 'conceptosNoGravados');
       }
       if (edit.descuentoFaltasTardanzas !== undefined) {
+        const anterior=linea.descuentoFaltasTardanzas;
         linea.descuentoFaltasTardanzas = validarNumeroNoNeg(edit.descuentoFaltasTardanzas, 'descuentoFaltasTardanzas');
-        if(linea.detalleCalculo?.mensual) linea.detalleCalculo.mensual.descuentoJornadaDesglosado=0;
+        if(linea.detalleCalculo?.mensual&&anterior!==linea.descuentoFaltasTardanzas) linea.detalleCalculo.mensual.descuentoJornadaDesglosado=0;
       }
       if (edit.aporteObligatorioPension !== undefined) {
         linea.aporteObligatorioPension = validarNumeroNoNeg(edit.aporteObligatorioPension, 'aporteObligatorioPension');
@@ -2105,7 +2131,7 @@ export const planillaService = {
     planilla.estado = 'CALCULADA';
     planilla.version = (planilla.version || 1) + 1;
 
-    await persistirPlanillaEnPg(planilla, userId);
+    await persistirPlanillaEnPg(planilla, userId,versionInicial);
     syncPlanillaEnMemoria(planilla);
 
     await auditoriaRepository.registrar({
@@ -2320,6 +2346,7 @@ export const planillaService = {
 
     return {
       planillaId: planilla.id,
+      versionPlanilla:planilla.version,
       mes: planilla.mes,
       fecha: `${planilla.mes}-28`,
       subdiario: '07',
@@ -2336,6 +2363,7 @@ export const planillaService = {
     planillaId: string,
     userId: string,
     opciones?: {
+      versionEsperada?:number;
       fecha?: string;
       subdiario?: string;
       glosa?: string;
@@ -2346,11 +2374,20 @@ export const planillaService = {
         glosa?: string;
         centroCostoId?: string;
       }>;
-    }
-  ) {
+    },
+    conexion?:PoolClient
+  ):Promise<any> {
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
+    if(db.isPostgresConnected()&&!conexion) return db.withTenantAndEmpresa(userId,empresaId,async client=>{
+      const r=await client.query('SELECT id FROM planillas WHERE empresa_id=$1 AND id=$2 FOR UPDATE',[empresaId,planillaId]);
+      if(!r.rowCount) throw new Error('PLANILLA_NO_ENCONTRADA');
+      return this.contabilizarPlanilla(empresaId,planillaId,userId,opciones,client);
+    },{reutilizarConsultas:true});
     await cargarPlanillasDesdePg(empresaId);
-    const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
-    if (!planilla) throw new Error('PLANILLA_NO_ENCONTRADA');
+    const guardada = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
+    if (!guardada) throw new Error('PLANILLA_NO_ENCONTRADA');
+    const planilla=structuredClone(guardada);
+    if(opciones?.versionEsperada!==undefined&&opciones.versionEsperada!==planilla.version) throw new Error('PLANILLA_ACTUALIZADA: Vuelva a cargar la propuesta de asiento.');
     if (planilla.estado === 'CONTABILIZADA' || planilla.estado === 'PAGADA') {
       throw new Error('PLANILLA_YA_CONTABILIZADA: La planilla ya se encuentra contabilizada.');
     }
@@ -2428,10 +2465,11 @@ export const planillaService = {
       glosa: glosaAsiento,
       origenModulo: 'PLANILLA',
       lineas: lineasAsiento
-    }, userId);
+    }, userId,conexion);
 
     planilla.estado = 'CONTABILIZADA';
     planilla.asientoId = asiento.id;
+    planilla.version++;
 
     if (db.isPostgresConnected() && esUuidValido(empresaId) && esUuidValido(planilla.id)) {
       const asientoUuid = esUuidValido(asiento.id) ? asiento.id : null;
@@ -2450,7 +2488,8 @@ export const planillaService = {
       tabla: 'planillas',
       registroId: planilla.id,
       valoresNuevos: { estado: 'CONTABILIZADA', asientoId: asiento.id, personalizado: Boolean(opciones?.lineas) }
-    });
+    },conexion);
+    if(!conexion) syncPlanillaEnMemoria(planilla);
 
     return {
       success: true,
@@ -2461,10 +2500,18 @@ export const planillaService = {
     };
   },
 
-  async anularPlanilla(empresaId: string, planillaId: string, motivo: string, userId: string) {
+  async anularPlanilla(empresaId: string, planillaId: string, motivo: string, userId: string,versionEsperada?:number,conexion?:PoolClient):Promise<any> {
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test') throw new Error('DATABASE_NO_DISPONIBLE');
+    if(db.isPostgresConnected()&&!conexion) return db.withTenantAndEmpresa(userId,empresaId,async client=>{
+      const r=await client.query('SELECT id FROM planillas WHERE empresa_id=$1 AND id=$2 FOR UPDATE',[empresaId,planillaId]);
+      if(!r.rowCount) throw new Error('PLANILLA_NO_ENCONTRADA');
+      return this.anularPlanilla(empresaId,planillaId,motivo,userId,versionEsperada,client);
+    },{reutilizarConsultas:true});
     await cargarPlanillasDesdePg(empresaId);
-    const planilla = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
-    if (!planilla) throw new Error('PLANILLA_NO_ENCONTRADA');
+    const guardada = PLANILLAS_MEMORIA.find(p => p.id === planillaId && p.empresaId === empresaId);
+    if (!guardada) throw new Error('PLANILLA_NO_ENCONTRADA');
+    const planilla=structuredClone(guardada);
+    if(versionEsperada!==undefined&&versionEsperada!==planilla.version) throw new Error('PLANILLA_ACTUALIZADA: Vuelva a cargar la planilla antes de reabrir.');
 
     const estadoPeriodo = await periodoService.obtenerEstadoPeriodo(empresaId, planilla.mes);
     if (estadoPeriodo === 'CERRADO' || estadoPeriodo === 'BLOQUEADO') {
@@ -2472,11 +2519,12 @@ export const planillaService = {
     }
 
     if (planilla.asientoId) {
-      await asientoService.anularAsiento(empresaId, planilla.asientoId, motivo, userId);
+      await asientoService.anularAsiento(empresaId, planilla.asientoId, motivo, userId,conexion);
     }
 
     planilla.estado = 'BORRADOR';
     planilla.asientoId = undefined;
+    planilla.version++;
 
     if (db.isPostgresConnected() && esUuidValido(empresaId) && esUuidValido(planilla.id)) {
       await db.query(
@@ -2494,7 +2542,8 @@ export const planillaService = {
       tabla: 'planillas',
       registroId: planilla.id,
       valoresNuevos: { estado: 'BORRADOR', motivo }
-    });
+    },conexion);
+    if(!conexion) syncPlanillaEnMemoria(planilla);
 
     return { success: true, message: 'Planilla anulada y asiento contable extornado' };
   },
@@ -3281,6 +3330,8 @@ export const planillaService = {
       }
 
       const horasOrd = linea.horasOrdinarias ?? (linea.diasLaborados || 0) * 8;
+      if(linea.detalleCalculo?.mensual?.diasOrdinarios===0&&horasOrd>0) items.push({severidad:'ERROR',archivo:'.jor',codigoRegla:'PLAME-JORNADA-CONTRADICTORIA',mensaje:`${linea.trabajadorNombre} registra horas ordinarias sin días ordinarios.`});
+      if(!Money.round(Money.add(linea.montoHorasExtras25 || 0,linea.montoHorasExtras35 || 0)).eq(Money.round(Money.create(linea.horasExtras || 0)))) items.push({severidad:'ERROR',archivo:'.rem',codigoRegla:'PLAME-HE-DESGLOSE',mensaje:`${linea.trabajadorNombre} requiere conciliar el total de horas extras con su desglose antes de exportar.`});
       if (!Number.isFinite(horasOrd) || horasOrd < 0 || horasOrd > 360 || (linea.horasExtras25 || 0)+(linea.horasExtras35 || 0)>360) {
         items.push({
           severidad: 'ERROR',

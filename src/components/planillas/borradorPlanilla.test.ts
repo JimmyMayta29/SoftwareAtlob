@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { prepararBorradorPlanilla,recalcularBorradorPlanilla } from './borradorPlanilla';
+import { prepararBorradorPlanilla,recalcularBorradorPlanilla,construirCambiosPlanilla } from './borradorPlanilla';
 const fila:any={id:'uno',sueldoBasico:1000,asignacionFamiliar:0,montoHorasExtras25:10,montoHorasExtras35:20,horasExtras:30,bonificacionesGravadas:100,otrosIngresos:140,conceptosNoGravados:20,descuentoFaltasTardanzas:10,aporteObligatorioPension:150,comisionAfp:0,primaSeguroAfp:0,retencionQuinta:0,adelantosPrestamos:20,otrosDescuentos:25,aporteEssalud:90,detalleCalculo:{mensual:{totalRemunerativos:200,totalSubsidios:300}}};
 const borrador=prepararBorradorPlanilla(fila);
 assert.equal(borrador.montoHorasExtras25,10);
@@ -12,4 +12,8 @@ assert.equal(recalcularBorradorPlanilla({...borrador,montoHorasExtras35:30}).tot
 const cc=prepararBorradorPlanilla({...fila,detalleCalculo:{construccion:{conafovicer:20,afpComplementarioTrabajador:5}},otrosDescuentos:50});
 assert.equal(cc._extraOtrosDesc,5);
 assert.equal(recalcularBorradorPlanilla({...cc,adelantosPrestamos:30}).otrosDescuentos,60,'El adelanto no borra retenciones obligatorias de construcción');
+const historico=prepararBorradorPlanilla({...fila,horasExtras:100,montoHorasExtras25:0,montoHorasExtras35:0});
+assert.equal(historico.horasExtras,100,'Entrar a editar no elimina un importe histórico sin desglose');
+const cambios=construirCambiosPlanilla([{...fila,retencionQuinta:2}],[fila]);
+assert.deepEqual(cambios,[{id:'uno',retencionQuinta:2}],'Se envían únicamente diferencias, sin invalidar jornada intacta');
 console.log('Borrador de planilla: desgloses, horas, otros gravados y retenciones preservados.');
