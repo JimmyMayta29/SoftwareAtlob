@@ -8,15 +8,15 @@ import { formatearMontoFinanciero } from './estadosFinancierosHelper';
 
 type EstiloReporte = 'estandar' | 'actual';
 
-function aplicarFormatoMonocromo(wb:ExcelJSType.Workbook){
-  wb.eachSheet(ws=>ws.eachRow(fila=>{
+function aplicarFormatoMonocromo(wb:ExcelJSType.Workbook,sinBordes=false){
+  wb.eachSheet(ws=>{if(sinBordes)ws.views=[{showGridLines:false}];ws.eachRow(fila=>{
     fila.height=Math.max(15,fila.height||15);
     fila.eachCell(celda=>{
       celda.font={...celda.font,name:'Arial Narrow',size:10,color:{argb:'FF000000'}};
       celda.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFFFF'}};
-      if(celda.border)celda.border=Object.fromEntries(Object.entries(celda.border).map(([lado,borde])=>[lado,{...borde,color:{argb:'FF000000'}}]));
+      if(sinBordes)celda.border={};else if(celda.border)celda.border=Object.fromEntries(Object.entries(celda.border).map(([lado,borde])=>[lado,{...borde,color:{argb:'FF000000'}}]));
     });
-  }));
+  });});
 }
 
 async function cargarExcelJs(): Promise<typeof ExcelJSType> {
@@ -97,6 +97,7 @@ async function generarEstadoFinancieroExcel(
   rMon.height = 15;
   ws.mergeCells(rMon.number, 1, rMon.number, numCols);
   rMon.getCell(1).font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: textArgb } };
+  for(const fila of [rEmp,rTit,rPer,rMon])fila.getCell(1).alignment={horizontal:'center',vertical:'middle',wrapText:true};
 
   const borderTopBottom: Partial<ExcelJSType.Borders> = {
     top: { style: 'thin', color: { argb: textArgb } },
@@ -278,7 +279,7 @@ async function generarEstadoFinancieroExcel(
 
 /**
  * Genera un libro Excel (.xlsx) real con estructura, encabezados combinados,
- * bordes finos, formatos numéricos y configuración de página A4 idénticos al PDF.
+ * texto sin bordes, formatos numéricos y página A4 para revisión y exportación.
  */
 export async function generarReporteEstandarExcelBuffer(
   def: EstandarReportDefinition,
@@ -329,84 +330,20 @@ export async function generarReporteEstandarExcelBuffer(
   // -------------------------------------------------------------------------
   // 1. MEMBRETE SUPERIOR FORMAL (Idéntico al PDF)
   // -------------------------------------------------------------------------
-  const colIzqFin = Math.max(1, Math.min(4, Math.floor(numCols * 0.3)));
-  const colDerIni = numCols >= 6 ? Math.max(colIzqFin + 2, numCols - 2) : numCols;
-  const colCentroIni = colIzqFin + 1;
-  const colCentroFin = numCols >= 6 ? colDerIni - 1 : numCols;
-
-  const r1 = ws.addRow([]);
-  const r2 = ws.addRow([]);
-  const r3 = ws.addRow([]);
-  const r4 = ws.addRow([]);
-  r1.height = 17;
-  r2.height = 14;
-  r3.height = 13;
-  r4.height = 13;
-
-  // Bloque Izquierdo: Empresa / Período / Dirección / RUC
-  if (colIzqFin > 1) {
-    ws.mergeCells(1, 1, 1, colIzqFin);
-    ws.mergeCells(2, 1, 2, colIzqFin);
-    ws.mergeCells(3, 1, 3, colIzqFin);
-    ws.mergeCells(4, 1, 4, colIzqFin);
-  }
-  ws.getCell(1, 1).value = def.empresa.razonSocial.toUpperCase();
-  ws.getCell(1, 1).font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF000000' } };
-  ws.getCell(2, 1).value = `PERIODO ${def.empresa.periodo}`;
-  ws.getCell(2, 1).font = { name: 'Calibri', size: 8.5, color: { argb: 'FF1E293B' } };
-  ws.getCell(3, 1).value = def.empresa.direccion || '';
-  ws.getCell(3, 1).font = { name: 'Calibri', size: 8.5, color: { argb: 'FF334155' } };
-  ws.getCell(4, 1).value = `R.U.C.: ${def.empresa.ruc}`;
-  ws.getCell(4, 1).font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: 'FF000000' } };
-
-  // Bloque Centro: Título y Moneda
-  if (numCols >= 4 && colCentroIni <= colCentroFin) {
-    if (colCentroFin > colCentroIni) {
-      ws.mergeCells(1, colCentroIni, 1, colCentroFin);
-      ws.mergeCells(2, colCentroIni, 2, colCentroFin);
-    }
-    const cTit = ws.getCell(1, colCentroIni);
-    cTit.value = tituloLimpio;
-    cTit.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
-    cTit.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-
-    const cMon = ws.getCell(2, colCentroIni);
-    cMon.value = `(${def.moneda.toUpperCase()})`;
-    cMon.font = { name: 'Calibri', size: 9, color: { argb: 'FF334155' } };
-    cMon.alignment = { horizontal: 'center', vertical: 'middle' };
-  } else {
-    // Reportes muy angostos (3 columnas, ej. Flujo de Efectivo): título en fila dedicada
-    const rTit = ws.addRow([tituloLimpio]);
-    rTit.height = 18;
-    ws.mergeCells(rTit.number, 1, rTit.number, numCols);
-    const cTit = ws.getCell(rTit.number, 1);
-    cTit.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
-    cTit.alignment = { horizontal: 'center', vertical: 'middle' };
-
-    const rMon = ws.addRow([`(${def.moneda.toUpperCase()})`]);
-    rMon.height = 14;
-    ws.mergeCells(rMon.number, 1, rMon.number, numCols);
-    const cMon = ws.getCell(rMon.number, 1);
-    cMon.font = { name: 'Calibri', size: 9, color: { argb: 'FF334155' } };
-    cMon.alignment = { horizontal: 'center', vertical: 'middle' };
-  }
-
-  // Bloque Derecho: Fecha/Hora y Estilo
-  if (numCols >= 6) {
-    if (numCols > colDerIni) {
-      ws.mergeCells(1, colDerIni, 1, numCols);
-      ws.mergeCells(2, colDerIni, 2, numCols);
-    }
-    if (def.mostrarFechaHoraImpresion) {
-      const cFec = ws.getCell(1, colDerIni);
-      cFec.value = `Emitido: ${formatearFechaHora24h()}`;
-      cFec.font = { name: 'Calibri', size: 8, color: { argb: 'FF475569' } };
-      cFec.alignment = { horizontal: 'right', vertical: 'middle' };
-    }
-    const cEst = ws.getCell(2, colDerIni);
-    cEst.value = esActual ? 'Formato actual Atlob' : 'Formato estándar Atlob';
-    cEst.font = { name: 'Calibri', size: 8, color: { argb: 'FF64748B' } };
-    cEst.alignment = { horizontal: 'right', vertical: 'middle' };
+  const cabecera = [
+    {texto:def.empresa.razonSocial.toUpperCase(),negrita:true},
+    {texto:`RUC ${def.empresa.ruc} · Período ${def.empresa.periodo}`},
+    {texto:`${tituloLimpio} · ${def.moneda.toUpperCase()}`,negrita:true},
+    ...(def.empresa.direccion?[{texto:def.empresa.direccion}]:[]),
+    ...(def.mostrarFechaHoraImpresion?[{texto:'Emitido: '+formatearFechaHora24h()}]:[])
+  ];
+  for(const linea of cabecera){
+    const fila=ws.addRow([linea.texto]);
+    if(numCols>1)ws.mergeCells(fila.number,1,fila.number,numCols);
+    const celda=fila.getCell(1);
+    celda.font={name:'Arial Narrow',size:10,bold:!!linea.negrita};
+    celda.alignment={horizontal:'center',vertical:'middle',wrapText:true};
+    fila.height=linea.texto.length>Math.max(80,numCols*12)?28:17;
   }
 
   // Separador fino
@@ -448,7 +385,7 @@ export async function generarReporteEstandarExcelBuffer(
     cell.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: COLOR_HEAD_TEXT } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_HEAD_BG } };
     cell.alignment = {
-      horizontal: col.align || 'center',
+      horizontal: 'center',
       vertical: 'middle',
       wrapText: true
     };
@@ -494,6 +431,7 @@ export async function generarReporteEstandarExcelBuffer(
   const firstSumIdx = def.columnas.findIndex((c) => c.isNumeric && c.sumar);
 
   for (const grupo of def.grupos) {
+    if(grupo.tituloGrupo){
     // Subtítulo del grupo
     const rGrp = ws.addRow([grupo.tituloGrupo]);
     rGrp.height = 17;
@@ -513,6 +451,7 @@ export async function generarReporteEstandarExcelBuffer(
       };
     }
 
+    }
     // Filas de datos
     grupo.filas.forEach((fila, filaIdx) => {
       const valores = def.columnas.map((col) => {
@@ -557,6 +496,7 @@ export async function generarReporteEstandarExcelBuffer(
       r.height = Math.max(14.5, maxLineas * 12.5);
     });
 
+    if(Object.keys(grupo.totalesGrupo).length>0){
     // Fila TOTALES del grupo
     const valsTotal = def.columnas.map((col, idx) => {
       if (firstSumIdx > 0) {
@@ -596,10 +536,12 @@ export async function generarReporteEstandarExcelBuffer(
       }
     });
 
+    }
     const rBlank = ws.addRow([]);
     rBlank.height = 5;
   }
 
+  if(Object.keys(def.totalesGenerales).length>0){
   // Fila TOTAL GENERAL final
   const valsGrand = def.columnas.map((col, idx) => {
     if (firstSumIdx > 0) {
@@ -639,6 +581,7 @@ export async function generarReporteEstandarExcelBuffer(
     }
   });
 
+  }
   // Aplicar anchos de columna
   anchosCols.forEach((w, idx) => {
     ws.getColumn(idx + 1).width = Number(w.toFixed(1));
@@ -667,7 +610,7 @@ export async function generarReporteEstandarExcelBuffer(
     oddFooter: '&C&8Pág. &P de &N'
   };
 
-  const rawBuf = await (aplicarFormatoMonocromo(wb),wb.xlsx.writeBuffer());
+  const rawBuf = await (aplicarFormatoMonocromo(wb,true),wb.xlsx.writeBuffer());
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
   const view = new Uint8Array(rawBuf as any);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);

@@ -29,6 +29,7 @@ import { pcgeRoutes } from './pcgeRoutes';
 import { subdiarioRoutes } from './subdiarioRoutes';
 import { tipoCambioRoutes } from './tipoCambioRoutes';
 import { analisisCuentaRoutes } from './analisisCuentaRoutes';
+import {notasEstadosFinancierosRoutes} from './notasEstadosFinancierosRoutes';
 import { conciliacionV2Routes } from './conciliacionV2Routes';
 import { centrosCostoRoutes } from './centrosCostoRoutes';
 import { requireAuth, requireEmpresaMembership, requireRol } from '../middlewares/auth';
@@ -123,6 +124,7 @@ router.post('/empresas/:empresaId/comprobantes-xml/importar', xmlImportControlle
 router.use('/empresas/:empresaId/plan-cuentas', pcgeRoutes);
 router.use('/empresas/:empresaId/subdiarios', subdiarioRoutes);
 router.use('/empresas/:empresaId/analisis-cuentas', analisisCuentaRoutes);
+router.use('/empresas/:empresaId/notas-estados-financieros',notasEstadosFinancierosRoutes);
 router.use('/empresas/:empresaId/conciliacion-v2', conciliacionV2Routes);
 router.use('/empresas/:empresaId/centros-costo', centrosCostoRoutes);
 router.use('/importacion', importacionRoutes);

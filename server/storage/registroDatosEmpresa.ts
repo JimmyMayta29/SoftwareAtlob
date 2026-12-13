@@ -84,6 +84,9 @@ export const REGISTRO_DATOS_EMPRESA: readonly RegistroTablaEmpresa[] = [
   { tabla: 'plan_cuentas', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },
   ] },
+  { tabla: 'notas_estados_financieros', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa:'empresa_id', referencias:[
+    { columna:'empresa_id',tabla:'empresas',columnaDestino:'id',remapeo:'empresa_destino' },
+  ] },
   { tabla: 'cuentas_financieras', ambito: 'empresa', exportar: true, clavePrimaria: ['id'], remapearClave: true, columnaEmpresa: 'empresa_id', referencias: [
     { columna: 'cuenta_contable_id', tabla: 'plan_cuentas', columnaDestino: 'id', remapeo: 'identificador' },
     { columna: 'empresa_id', tabla: 'empresas', columnaDestino: 'id', remapeo: 'empresa_destino' },

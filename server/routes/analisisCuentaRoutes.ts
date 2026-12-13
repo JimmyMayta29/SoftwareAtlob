@@ -65,7 +65,7 @@ analisisCuentaRoutes.get('/antiguedad', async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, error: 'ACCESO_DENEGADO_EMPRESA' });
     }
 
-    const resultado = await analisisCuentaService.obtenerAntiguedadSaldos(empresaId, periodo, cuenta, cuentaHasta);
+    const resultado = await analisisCuentaService.obtenerAntiguedadSaldos(empresaId, periodo, cuenta, cuentaHasta,req.query.anexo as string|undefined);
     res.json({ success: true, data: resultado });
   } catch (err: any) {
     res.status(500).json({ success: false, error: sanitizarMensaje(err) });

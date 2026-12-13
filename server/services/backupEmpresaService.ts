@@ -658,8 +658,8 @@ export const backupEmpresaService = {
               ? String(rowsUsuarios[0].id)
               : null;
 
-        const { rows: columnas } = await client.query<{ table_name: string; column_name: string; is_nullable: string; is_generated: string }>(
-          "SELECT table_name, column_name, is_nullable, is_generated FROM information_schema.columns WHERE table_schema = 'public'"
+        const { rows: columnas } = await client.query<{ table_name: string; column_name: string; is_nullable: string; is_generated: string; data_type:string }>(
+          "SELECT table_name, column_name, is_nullable, is_generated, data_type FROM information_schema.columns WHERE table_schema = 'public'"
         );
         const columnasReales = new Map(columnas.map(r => [`${r.table_name}.${r.column_name}`, r]));
 
@@ -698,6 +698,7 @@ export const backupEmpresaService = {
             const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ');
             const values = cols.map(c => {
               const v = row[c];
+              if(Array.isArray(v)&&columnasReales.get(`${reg.tabla}.${c}`)?.data_type==='ARRAY')return v;
               if (v !== null && typeof v === 'object' && !(v instanceof Date)) {
                 return JSON.stringify(v);
               }

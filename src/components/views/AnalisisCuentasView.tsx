@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   Printer,
@@ -43,7 +43,8 @@ import {
   formatearImporteEstandar,
   construirDefinicionVoucherContableEstandar,
 } from '../../services/reports/formato_estandar/formatoEstandarEngine';
-import { EMPRESAS_CLIENTES_DEMO } from '../../data/empresasClientes';
+import {filtrarMovimientosAnalisis} from '../analisis/filtrarMovimientos';
+import {definirReporteAnalisis} from '../../services/reports/formato_estandar/analisisCuentasReporte';
 import { SelectorCuentaContable } from '../common/SelectorCuentaContable';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { PestanasTexto } from '../ui/PestanasTexto';
@@ -88,11 +89,11 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
 
   // Estados de datos
   const [cargando, setCargando] = useState(false);
-  const [movimientosData, setMovimientosData] = useState<ResultadoMovimientosCuenta | null>(null);
-  const [antiguedadData, setAntiguedadData] = useState<ResultadoAntiguedadSaldos | null>(null);
-  const [cuentasControl, setCuentasControl] = useState<FilaCuentaControl[]>([]);
-  const [alertas, setAlertas] = useState<AlertaAuditoria[]>([]);
-  const [comparativoData, setComparativoData] = useState<ResultadoComparativoAnual | null>(null);
+  const [movimientosCache, setMovimientosData] = useState<ResultadoMovimientosCuenta | null>(null);
+  const [antiguedadCache, setAntiguedadData] = useState<ResultadoAntiguedadSaldos | null>(null);
+  const [controlCache, setCuentasControl] = useState<FilaCuentaControl[]>([]);
+  const [alertasCache, setAlertas] = useState<AlertaAuditoria[]>([]);
+  const [comparativoCache, setComparativoData] = useState<ResultadoComparativoAnual | null>(null);
 
   // Modal de auditoría de marca
   const [modalMarcaOpen, setModalMarcaOpen] = useState(false);
@@ -109,59 +110,40 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
   // Visor de reporte estándar
   const [visorModalOpen, setVisorModalOpen] = useState(false);
 
-  const empresaActiva = empresa || EMPRESAS_CLIENTES_DEMO[0];
+  const empresaActiva = empresa;
+  const contextoClave=[empresaId,periodoActual,tabActiva,cuentaFiltro,cuentaHasta,anexoFiltro].join('|');
+  const contextoActual=useRef(contextoClave);contextoActual.current=contextoClave;
+  const solicitudActual=useRef(0);
+  const [contextoDatos,setContextoDatos]=useState('');
+  const [errorCarga,setErrorCarga]=useState('');
+  const movimientosData=contextoDatos===contextoClave?movimientosCache:null;
+  const antiguedadData=contextoDatos===contextoClave?antiguedadCache:null;
+  const cuentasControl=contextoDatos===contextoClave?controlCache:[];
+  const alertas=contextoDatos===contextoClave?alertasCache:[];
+  const comparativoData=contextoDatos===contextoClave?comparativoCache:null;
   const anioActual = parseInt(periodoActual.split('-')[0], 10) || 2026;
 
   useEffect(() => {
     setPeriodoActual(periodo);
   }, [periodo]);
 
-  // Carga de datos según la pestaña activa
   const cargarDatos = async () => {
-    if (!empresaId) return;
-    setCargando(true);
+    if(!empresaId)return;
+    const solicitud=++solicitudActual.current,identidad=contextoClave;
+    const vigente=()=>solicitud===solicitudActual.current&&identidad===contextoActual.current;
+    const asignar=(setter:any,valor:any)=>{if(vigente()){setter(valor);setContextoDatos(identidad);}};
+    setCargando(true);setErrorCarga('');
     try {
-      if (tabActiva === 'movimientos') {
-        const res = await analisisCuentasApi.obtenerMovimientos(
-          empresaId,
-          periodoActual,
-          cuentaFiltro,
-          anexoFiltro,
-          cuentaHasta || undefined
-        );
-        setMovimientosData(res);
-      } else if (tabActiva === 'antiguedad') {
-        const res = await analisisCuentasApi.obtenerAntiguedad(
-          empresaId,
-          periodoActual,
-          cuentaFiltro || '12',
-          cuentaHasta || undefined
-        );
-        setAntiguedadData(res);
-      } else if (tabActiva === 'evolucion') {
-        const res = await analisisCuentasApi.obtenerComparativoAnual(
-          empresaId,
-          anioActual,
-          cuentaFiltro || '12'
-        );
-        setComparativoData(res);
-      } else if (tabActiva === 'control') {
-        const res = await analisisCuentasApi.obtenerCuentasControl(empresaId, periodoActual);
-        setCuentasControl(res);
-      } else if (tabActiva === 'alertas') {
-        const res = await analisisCuentasApi.obtenerAlertas(empresaId, periodoActual);
-        setAlertas(res);
-      }
-    } catch (err) {
-      console.error('Error al cargar datos de análisis de cuentas:', err);
-    } finally {
-      setCargando(false);
-    }
+      if(tabActiva==='movimientos')asignar(setMovimientosData,await analisisCuentasApi.obtenerMovimientos(empresaId,periodoActual,cuentaFiltro,anexoFiltro,cuentaHasta||undefined));
+      else if(tabActiva==='antiguedad')asignar(setAntiguedadData,await analisisCuentasApi.obtenerAntiguedad(empresaId,periodoActual,cuentaFiltro||'12',cuentaHasta||undefined,anexoFiltro));
+      else if(tabActiva==='evolucion')asignar(setComparativoData,await analisisCuentasApi.obtenerComparativoAnual(empresaId,anioActual,cuentaFiltro||'12'));
+      else if(tabActiva==='control')asignar(setCuentasControl,await analisisCuentasApi.obtenerCuentasControl(empresaId,periodoActual));
+      else asignar(setAlertas,await analisisCuentasApi.obtenerAlertas(empresaId,periodoActual));
+    }catch(err:any){if(vigente()){setContextoDatos('');setErrorCarga(err.message||'No se pudo cargar el análisis.');}}
+    finally{if(vigente())setCargando(false);}
   };
-
-  useEffect(() => {
-    cargarDatos();
-  }, [empresaId, periodoActual, tabActiva, cuentaFiltro]);
+  useEffect(()=>{const espera=setTimeout(()=>{void cargarDatos();},180);setCargando(true);return()=>{clearTimeout(espera);solicitudActual.current++;};},[empresaId,periodoActual,tabActiva,cuentaFiltro,cuentaHasta,anexoFiltro]);
+  useEffect(()=>{setVisorModalOpen(false);setModalVoucherOpen(false);setAsientoVoucher(null);setCargandoVoucher(false);setModalMarcaOpen(false);},[empresaId,periodoActual]);
 
   // Manejador para aplicar filtros de cuenta / anexo en movimientos
   const handleBuscar = (e: React.FormEvent) => {
@@ -180,15 +162,17 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
   // Abrir modal de Voucher Contable Completo (Doble clic)
   const handleVerVoucher = async (asientoId: string) => {
     if (!asientoId) return;
+    const identidad=contextoActual.current;
     setCargandoVoucher(true);
     try {
       const data = await asientosApi.obtener(asientoId);
+      if(contextoActual.current!==identidad)return;
       setAsientoVoucher(data);
       setModalVoucherOpen(true);
     } catch (err) {
       console.error('Error al cargar detalle del voucher:', err);
     } finally {
-      setCargandoVoucher(false);
+      if(contextoActual.current===identidad)setCargandoVoucher(false);
     }
   };
 
@@ -212,40 +196,8 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
     }
   };
 
-  // Filtrado de movimientos con cancelaciones, tipo de documento y texto libre
-  const movimientosFiltrados = useMemo(() => {
-    if (!movimientosData?.movimientos) return [];
-    let list = movimientosData.movimientos;
-
-    // Filtro por estado de cancelación (saldos abiertos)
-    if (filtroCancelacion === 'PENDIENTES') {
-      list = list.filter((m) => Math.abs(m.saldoPen) > 0.001);
-    } else if (filtroCancelacion === 'SALDADOS') {
-      list = list.filter((m) => Math.abs(m.saldoPen) <= 0.001);
-    }
-
-    // Filtro por tipo de documento SUNAT
-    if (filtroTipoDoc !== 'TODOS') {
-      list = list.filter((m) => m.docTipo === filtroTipoDoc);
-    }
-
-    // Filtro por texto libre
-    if (filtroTexto.trim()) {
-      const txt = filtroTexto.toLowerCase();
-      list = list.filter(
-        (m) =>
-          m.codigoCuenta.toLowerCase().includes(txt) ||
-          m.denominacionCuenta.toLowerCase().includes(txt) ||
-          (m.anexoNumeroDoc && m.anexoNumeroDoc.includes(txt)) ||
-          (m.anexoRazonSocial && m.anexoRazonSocial.toLowerCase().includes(txt)) ||
-          (m.docNumero && m.docNumero.toLowerCase().includes(txt)) ||
-          (m.glosaLinea && m.glosaLinea.toLowerCase().includes(txt)) ||
-          m.voucherNumero.toLowerCase().includes(txt)
-      );
-    }
-
-    return list;
-  }, [movimientosData, filtroTexto, filtroCancelacion, filtroTipoDoc]);
+  const movimientosFiltrados=useMemo(()=>filtrarMovimientosAnalisis(movimientosData?.movimientos||[],filtroTexto,filtroCancelacion,filtroTipoDoc),[movimientosData,filtroTexto,filtroCancelacion,filtroTipoDoc]);
+  const datosReporte=contextoDatos!==contextoClave?null:tabActiva==='movimientos'?movimientosFiltrados:tabActiva==='antiguedad'?antiguedadData:tabActiva==='evolucion'?comparativoData:tabActiva==='control'?cuentasControl:alertas;
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF] text-[#1D1D1F] text-[12px] font-sans">
@@ -281,6 +233,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
             {/* Único Botón Primario: Reporte Estándar */}
             <button
               type="button"
+              disabled={cargando||!!errorCarga||!datosReporte}
               onClick={() => setVisorModalOpen(true)}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-md text-[12px] font-medium bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] transition-colors cursor-pointer"
             >
@@ -311,36 +264,15 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
 
       {/* 3. Contenido Principal */}
       <div className="flex-1 overflow-auto px-5 py-4 bg-[#FFFFFF]">
+        {errorCarga&&<AvisoBanner variante="error">{errorCarga}</AvisoBanner>}
         {/* PESTAÑA 1: MOVIMIENTOS POR CUENTA */}
         {tabActiva === 'movimientos' && (
           <div className="flex flex-col gap-3.5 h-full">
-            {/* Chips de Selección Rápida de Cuentas y Rangos */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 text-[12px]">
-              <span className="text-[11px] font-medium text-[#6E6E73] uppercase tracking-wider shrink-0 mr-2">
-                Rangos Rápidos:
-              </span>
-              {PRESETS_CUENTAS_RANGO.map((c) => {
-                const esActivo = cuentaFiltro === c.desde && cuentaHasta === (c.hasta === c.desde ? '' : c.hasta);
-                return (
-                  <button
-                    key={c.label}
-                    type="button"
-                    onClick={() => {
-                      setCuentaFiltro(c.desde);
-                      setCuentaHasta(c.hasta === c.desde ? '' : c.hasta);
-                    }}
-                    className={`px-2.5 py-1.5 rounded-md text-[12px] transition-colors shrink-0 cursor-pointer ${
-                      esActivo
-                        ? 'bg-black/[0.06] text-[#1D1D1F] font-medium'
-                        : 'bg-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F] hover:bg-black/[0.03]'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                );
-              })}
-            </div>
-
+            <label className="flex items-center gap-2 text-[12px] text-[#6E6E73]">Rango rápido
+              <select aria-label="Rango rápido" className="px-2.5 py-1.5 border border-black/10 rounded-md text-[#1D1D1F] bg-white" value={String(PRESETS_CUENTAS_RANGO.findIndex(c=>c.desde===cuentaFiltro&&(c.hasta===c.desde?'':c.hasta)===cuentaHasta))} onChange={e=>{const c=PRESETS_CUENTAS_RANGO[Number(e.target.value)];if(c){setCuentaFiltro(c.desde);setCuentaHasta(c.hasta===c.desde?'':c.hasta);}}}>
+                <option value="-1">Personalizado</option>{PRESETS_CUENTAS_RANGO.map((c,i)=><option key={c.label} value={i}>{c.label}</option>)}
+              </select>
+            </label>
             {/* Barra de Filtro de Cuenta, Cancelación y Búsqueda */}
             <form
               onSubmit={handleBuscar}
@@ -410,13 +342,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                 </select>
               </div>
 
-              <button
-                type="submit"
-                className="flex items-center gap-1.5 px-3 py-2 bg-transparent hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] text-[12px] font-normal rounded-md transition-colors cursor-pointer"
-              >
-                <Filter className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Filtrar</span>
-              </button>
+
 
               <div className="ml-auto relative">
                 <Search className="w-3.5 h-3.5 text-[#6E6E73] absolute left-2.5 top-2.5" strokeWidth={1.5} />
@@ -468,17 +394,8 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
             )}
 
             {/* Aviso informativo de doble clic */}
-            <AvisoBanner
-              variante="info"
-              className="rounded-md border-b-0"
-              accion={
-                <span className="font-mono tabular-nums text-[11px] text-[#6E6E73]">
-                  {movimientosFiltrados.length} registros
-                </span>
-              }
-            >
-              <strong>Doble clic</strong> en cualquier fila para inspeccionar el <strong>Voucher Contable Completo</strong> con partida doble y documento origen.
-            </AvisoBanner>
+            <p className="text-[11px] text-[#6E6E73]">{movimientosFiltrados.length} movimientos visibles</p>
+
 
             {/* Tabla de Movimientos */}
             <div className="bg-[#FFFFFF] rounded-lg border border-black/[0.08] overflow-hidden flex-1 flex flex-col">
@@ -494,7 +411,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                       <th className="py-2.5 px-3 font-medium">Glosa</th>
                       <th className="py-2.5 px-3 text-right tabular-nums w-24 font-medium">Cargos S/</th>
                       <th className="py-2.5 px-3 text-right tabular-nums w-24 font-medium">Abonos S/</th>
-                      <th className="py-2.5 px-3 text-right tabular-nums w-24 font-medium">Saldo S/</th>
+                      <th className="py-2.5 px-3 text-right tabular-nums w-24 font-medium">{filtroCancelacion==='TODOS'?'Saldo acumulado S/':'Saldo documento S/'}</th>
                       <th className="py-2.5 px-2.5 text-center w-24 font-medium">Auditoría</th>
                     </tr>
                   </thead>
@@ -551,7 +468,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                             {m.haberPen > 0 ? formatearImporteEstandar(m.haberPen) : '-'}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-[#1D1D1F]">
-                            {formatearImporteEstandar(m.saldoPen)}
+                            {filtroCancelacion==='TODOS'?formatearImporteEstandar(m.saldoPen):m.saldoDocumentoPen==null?'—':formatearImporteEstandar(m.saldoDocumentoPen)}
                           </td>
                           <td className="py-2.5 px-2.5 text-center">
                             <button
@@ -583,14 +500,13 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
         {/* PESTAÑA 2: ANTIGÜEDAD DE SALDOS */}
         {tabActiva === 'antiguedad' && (
           <div className="flex flex-col gap-3.5 h-full">
-            <div className="bg-[#FFFFFF] px-3.5 py-2.5 rounded-lg border border-black/[0.08] flex items-center justify-between">
+            <div className="bg-[#FFFFFF] px-3.5 py-2.5 rounded-lg border border-black/[0.08] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-[12px] font-medium text-[#6E6E73]">Cuenta de Cartera:</span>
                 <select
                   value={cuentaFiltro}
                   onChange={(e) => {
                     setCuentaFiltro(e.target.value);
-                    cargarDatos();
                   }}
                   className="px-3 py-1.5 text-[12px] font-mono font-medium border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/30"
                 >
@@ -611,6 +527,10 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
               )}
             </div>
 
+            <div className="flex flex-wrap items-center gap-3 text-[12px]">
+              <label>Hasta cuenta<input aria-label="Hasta cuenta en antigüedad" value={cuentaHasta} onChange={e=>setCuentaHasta(e.target.value)} placeholder="Opcional" className="ml-2 w-24 px-2 py-1.5 border border-black/10 rounded-md"/></label>
+              <label>Anexo<input aria-label="Anexo en antigüedad" value={anexoFiltro} onChange={e=>setAnexoFiltro(e.target.value)} placeholder="RUC o razón social" className="ml-2 px-2 py-1.5 border border-black/10 rounded-md"/></label>
+            </div>
             {/* Cuadrícula de Tramos de Antigüedad */}
             {antiguedadData && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -1215,24 +1135,9 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
         </div>
       )}
 
-      {/* Modal Visor de Reporte Estándar */}
-      {visorModalOpen && movimientosData && (
-        <VisorReporteModal
-          isOpen={visorModalOpen}
-          onClose={() => setVisorModalOpen(false)}
-          definicion={construirDefinicionAnalisisCuentasEstandar(
-            empresaActiva,
-            periodoActual,
-            cuentaFiltro,
-            movimientosData.movimientos,
-            {
-              saldoInicialPen: movimientosData.saldoInicialPen,
-              totalDebePen: movimientosData.totalDebePen,
-              totalHaberPen: movimientosData.totalHaberPen,
-              saldoFinalPen: movimientosData.saldoFinalPen,
-            }
-          )}
-        />
+      {visorModalOpen && datosReporte && empresaActiva && (
+        <VisorReporteModal isOpen={visorModalOpen} onClose={()=>setVisorModalOpen(false)} definicion={definirReporteAnalisis(empresaActiva,periodoActual,tabActiva,datosReporte,
+          [['control','alertas'].includes(tabActiva)?'Todas las cuentas':'Cuenta: '+(cuentaFiltro||'todas')+(tabActiva!=='evolucion'&&cuentaHasta?' a '+cuentaHasta:''),['movimientos','antiguedad'].includes(tabActiva)&&anexoFiltro?'Anexo: '+anexoFiltro:'',tabActiva==='movimientos'?'Partidas: '+filtroCancelacion:'',tabActiva==='movimientos'&&filtroTexto?'Buscar: '+filtroTexto:''].filter(Boolean).join(' · '))}/>
       )}
     </div>
   );

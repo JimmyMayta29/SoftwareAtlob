@@ -144,6 +144,8 @@ async function ejecutar() {
         const centroSire=crypto.randomUUID();
         await client.query(`INSERT INTO centros_costo(id,empresa_id,codigo,descripcion)VALUES($1,$2,$3,'Centro de prueba')`,[centroSire,empId,'CC-'+sufijo]);
         await client.query(`INSERT INTO reglas_proveedor_sire(empresa_id,proveedor_ruc,proveedor_razon_social,destino_compra,cuenta_gasto,centro_costo_id)VALUES($1,$2,'Proveedor de prueba','DESTINO_1','60111',$3)`,[empId,'2011111111'+sufijo,centroSire]);
+        await client.query(`INSERT INTO notas_estados_financieros(empresa_id,periodo,numero,titulo,contenido,cuentas,naturaleza,version)
+          VALUES($1,'2026-11',1,'Nota de prueba','Texto íntegro de la nota.\nSegundo párrafo conservado.',ARRAY['1041','4212'],'DEUDORA',3)`,[empId]);
         // Asiento 1: Compra (Se crea en BORRADOR y se contabiliza tras registrar el detalle)
         const ast1Id = crypto.randomUUID();
         await client.query(`
@@ -636,6 +638,9 @@ async function ejecutar() {
     // 5.4. Verificar Restauración de Datos en Empresa A
     await client.query("SELECT set_config('app.empresa_id', $1, false), set_config('app.current_empresa_id', $1, false)", [empresaA_id]);
     const {rows: laboralRestaurado}=await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaA_id]);
+    const notaEsperada=[{numero:1,titulo:'Nota de prueba',contenido:'Texto íntegro de la nota.\nSegundo párrafo conservado.',cuentas:['1041','4212'],naturaleza:'DEUDORA',version:3}];
+    const leerNotas=(id:string)=>client.query('SELECT numero,titulo,contenido,cuentas,naturaleza,version FROM notas_estados_financieros WHERE empresa_id=$1 ORDER BY numero',[id]);
+    assert.deepEqual((await leerNotas(empresaA_id)).rows,notaEsperada,'Restaurar debe conservar texto, cuentas y versión de las notas');
     assert.deepEqual(laboralRestaurado,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
     assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaA_id])).rows,[{estado:'COMPLETADO',total:1}]);
     const { rows: depreciacionRestaurada } = await client.query(`
@@ -725,6 +730,7 @@ async function ejecutar() {
     assert.equal(Number(estadoPostB.suma_debe), Number(estadoPrevioB.suma_debe), 'Suma Debe de Empresa B no debe haber cambiado');
     assert.equal(Number(estadoPostB.suma_haber), Number(estadoPrevioB.suma_haber), 'Suma Haber de Empresa B no debe haber cambiado');
     assert.deepEqual((await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaB_id])).rows,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
+    assert.deepEqual((await leerNotas(empresaB_id)).rows,notaEsperada,'La restauración no debe cambiar las notas de otra empresa');
     assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaB_id])).rows,[{estado:'COMPLETADO',total:1}]);
     console.log('✔ Aislamiento verificado: Empresa B registró exactamente 0 modificaciones o pérdidas durante la restauración de Empresa A.');
 
@@ -744,6 +750,7 @@ async function ejecutar() {
     console.log('✔ Nueva conexión PostgreSQL establecida tras reinicio.');
     await client.query("SELECT set_config('app.empresa_id', $1, false), set_config('app.current_empresa_id', $1, false)", [empresaA_id]);
     assert.deepEqual((await client.query("SELECT datos,revision_hash=contenido_hash AS revisado FROM sunat_laboral_registros WHERE empresa_id=$1",[empresaA_id])).rows,[{datos:{nombres:'PRUEBA DE RESPALDO'},revisado:true}]);
+    assert.deepEqual((await leerNotas(empresaA_id)).rows,notaEsperada,'Las notas restauradas deben persistir después de reconectar');
     assert.deepEqual((await client.query('SELECT estado,total FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1',[empresaA_id])).rows,[{estado:'COMPLETADO',total:1}]);
 
     const { rows: [postReinicioA] } = await client.query(`

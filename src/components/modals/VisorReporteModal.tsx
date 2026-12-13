@@ -92,7 +92,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
       className="ui-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
     >
       <style>{`@media print { @page { size: A4 ${definicion.orientacion}; margin: 6mm; } }`}</style>
-      <style>{`.reporte-documento,.reporte-documento *{font-family:"Arial Narrow",Arial,sans-serif!important;font-size:10pt!important;color:#000!important;background-color:#fff!important;border-color:#000!important}.reporte-documento [data-cuo]{white-space:nowrap}`}</style>
+      <style>{`.reporte-documento,.reporte-documento *{font-family:"Arial Narrow",Arial,sans-serif!important;font-size:10pt!important;color:#000!important;background-color:#fff!important;border:0!important}.reporte-documento [data-cuo]{white-space:nowrap}.reporte-documento th{text-align:center!important}.reporte-cabecera{display:block!important;text-align:center!important}.reporte-cabecera>div{text-align:center!important}`}</style>
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[calc(100dvh-1.5rem)] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Barra Superior de Control sticky: siempre visible durante el scroll (No imprimible) */}
         <div className="print:hidden sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-black/[0.08] gap-3">
@@ -193,7 +193,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
           {ff ? (
             <div className={`reporte-documento bg-white ${colorTextoFf} w-full max-w-[210mm] shadow-lg print:shadow-none print:max-w-none px-7 py-6 sm:px-9 sm:py-8 border border-slate-300 print:border-none font-sans text-[10px] leading-snug select-text flex flex-col justify-between`}>
               <div>
-                <div className="flex items-start justify-between mb-4">
+                <div className="reporte-cabecera mb-4">
                   <div className="space-y-0.5">
                     <div className="text-[9px] text-slate-600 uppercase tracking-wide">
                       {definicion.empresa.razonSocial.toUpperCase()} · R.U.C.: <span className="font-mono">{definicion.empresa.ruc}</span>
@@ -387,15 +387,12 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                 )}
               </div>
 
-              <div className="mt-6 text-center text-[9px] text-slate-600">
-                Pág. 1 de 1
-              </div>
             </div>
           ) : (
           <div className={`reporte-documento bg-white text-black w-full ${esPortrait ? 'max-w-[210mm]' : 'max-w-[297mm]'} shadow-lg print:shadow-none print:max-w-none p-5 sm:p-7 border border-slate-300 print:border-none font-sans font-light text-[10px] leading-tight select-text`}>
             
             {/* 1. Encabezado del reporte sin asteriscos */}
-            <div className="flex justify-between items-start mb-3 pb-2 border-b border-black">
+            <div className="reporte-cabecera space-y-1 mb-3 pb-2">
               {/* Izquierda */}
               <div className="space-y-0.5 text-left">
                 <div className="font-normal text-xs text-black tracking-tight">
@@ -472,14 +469,14 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                   {definicion.grupos.map((grupo) => (
                     <React.Fragment key={grupo.grupoId}>
                       {/* Subtítulo de Grupo */}
-                      <tr className="border-t border-black/40">
+                      {grupo.tituloGrupo && <tr>
                         <td
                           colSpan={definicion.columnas.length}
                           className="pt-2 pb-1 font-bold text-black text-left"
                         >
                           {grupo.tituloGrupo}
                         </td>
-                      </tr>
+                      </tr>}
 
                       {/* Filas de datos del grupo */}
                       {grupo.filas.map((fila, fIdx) => (
@@ -508,7 +505,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                       ))}
 
                       {/* Fila TOTALES del grupo */}
-                      <tr className="border-t border-b border-black font-bold">
+                      {Object.keys(grupo.totalesGrupo).length>0 && <tr className="font-bold">
                         {firstSumIdx > 0 ? (
                           <>
                             <td colSpan={firstSumIdx} className="px-1 py-1 text-right font-bold">
@@ -527,12 +524,12 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                             </td>
                           ))
                         )}
-                      </tr>
+                      </tr>}
                     </React.Fragment>
                   ))}
 
                   {/* Fila TOTAL GENERAL final */}
-                  <tr className={`border-t border-black border-b-4 border-double border-black font-bold text-[9.5px] ${
+                  {Object.keys(definicion.totalesGenerales).length>0&&<tr className={`border-t border-black border-b-4 border-double border-black font-bold text-[9.5px] ${
                     reportStyle === 'actual' ? 'bg-slate-100' : ''
                   }`}>
                     {firstSumIdx > 0 ? (
@@ -553,15 +550,11 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                         </td>
                       ))
                     )}
-                  </tr>
+                  </tr>}
                 </tbody>
               </table>
             </div>
 
-            {/* 3. Pie de página centrado */}
-            <div className="mt-6 text-center text-[9px] text-black">
-              Pág. 1 de 1
-            </div>
           </div>
           )}
         </div>

@@ -16,6 +16,7 @@ export interface MovimientoAnalisisCuenta {
   debePen: number;
   haberPen: number;
   saldoPen: number;
+  saldoDocumentoPen: number | null;
   debeUsd: number;
   haberUsd: number;
   saldoUsd: number;
@@ -52,6 +53,7 @@ export interface ResultadoMovimientosCuenta {
 }
 
 export interface FilaAntiguedadSaldo {
+  codigoCuenta?: string;
   anexoId?: string;
   anexoNumeroDoc: string;
   anexoRazonSocial: string;
@@ -124,6 +126,12 @@ function redondear(num: number): number {
   return Math.round((num + Number.EPSILON) * 100) / 100;
 }
 
+function validarFiltros(periodo:string,desde?:string,hasta?:string){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo))throw new Error('PERIODO_INVALIDO');
+ if([desde,hasta].some(c=>c&&!/^\d{1,10}$/.test(c))||desde&&hasta&&desde>hasta)throw new Error('RANGO_CUENTAS_INVALIDO');
+}
+function numeroDocumentoSql(alias:string){return `CASE WHEN trim(coalesce(${alias}.doc_numero,''))~'^[0-9]+$' THEN coalesce(nullif(ltrim(trim(${alias}.doc_numero),'0'),''),'0') ELSE upper(trim(coalesce(${alias}.doc_numero,''))) END`;}
+
 export class AnalisisCuentaService {
   /**
    * Obtiene los movimientos contables de una cuenta o prefijo para un período determinado,
@@ -136,6 +144,7 @@ export class AnalisisCuentaService {
     anexoFiltro?: string,
     cuentaHasta?: string
   ): Promise<ResultadoMovimientosCuenta> {
+    validarFiltros(periodo,codigoCuenta,cuentaHasta);
     const anio = parseInt(periodo.split('-')[0], 10);
 
     // 1. Calcular Saldo Inicial (Asientos contabilizados anteriores en el mismo ejercicio)
@@ -155,6 +164,7 @@ export class AnalisisCuentaService {
       JOIN asientos a ON a.id = ad.asiento_id
       JOIN periodos p ON p.id = a.periodo_id
       JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
+      LEFT JOIN anexos an ON an.id=ad.anexo_id AND an.empresa_id=ad.empresa_id
       WHERE a.empresa_id = $1
         AND ${ASIENTO_CONTABILIZADO_SQL}
         AND p.anio = $2
@@ -162,11 +172,12 @@ export class AnalisisCuentaService {
         AND (
           ($4::text IS NULL AND $5::text IS NULL)
           OR ($5::text IS NULL AND pc.codigo LIKE $4 || '%')
-          OR ($4::text IS NULL AND $5::text IS NOT NULL AND pc.codigo <= $5)
+          OR ($4::text IS NULL AND $5::text IS NOT NULL AND (pc.codigo <= $5 OR pc.codigo LIKE $5 || '%'))
           OR (pc.codigo >= $4 AND (pc.codigo <= $5 OR pc.codigo LIKE $5 || '%'))
         )
+        AND ($6::text IS NULL OR an.numero_documento ILIKE '%'||$6||'%' OR an.razon_social ILIKE '%'||$6||'%' OR ad.doc_numero ILIKE '%'||$6||'%')
       `,
-      [empresaId, anio, periodo, codigoCuenta || null, cuentaHasta || null]
+      [empresaId, anio, periodo, codigoCuenta || null, cuentaHasta || null,anexoFiltro||null]
     );
 
     const debeIni = parseFloat(saldoInicialRes.rows[0]?.debe_inicial || '0');
@@ -194,6 +205,7 @@ export class AnalisisCuentaService {
       haber: string;
       debe_me: string;
       haber_me: string;
+      saldo_documento_pen:string|null;
       doc_tipo: string;
       doc_serie: string;
       doc_numero: string;
@@ -208,6 +220,17 @@ export class AnalisisCuentaService {
       marca_updated_at: string;
     }>(
       `
+      WITH partidas AS (
+        SELECT d.cuenta_id,d.anexo_id,upper(trim(COALESCE(d.doc_tipo,''))) tipo,upper(trim(COALESCE(d.doc_serie,''))) serie,${numeroDocumentoSql('d')} numero,SUM(d.debe-d.haber) saldo
+        FROM asiento_detalle d JOIN asientos a ON a.id=d.asiento_id AND a.empresa_id=d.empresa_id
+        JOIN periodos p ON p.id=a.periodo_id AND p.empresa_id=a.empresa_id
+        JOIN plan_cuentas pc ON pc.id=d.cuenta_id AND pc.empresa_id=d.empresa_id
+        WHERE a.empresa_id=$1 AND ${ASIENTO_CONTABILIZADO_SQL} AND p.codigo_periodo<=$2 AND p.anio=left($2,4)::int
+          AND NULLIF(trim(d.doc_numero),'') IS NOT NULL
+          AND (($3::text IS NULL AND $5::text IS NULL) OR ($5::text IS NULL AND pc.codigo LIKE $3||'%')
+            OR ($3::text IS NULL AND $5::text IS NOT NULL AND (pc.codigo<=$5 OR pc.codigo LIKE $5||'%')) OR (pc.codigo>=$3 AND (pc.codigo<=$5 OR pc.codigo LIKE $5||'%')))
+        GROUP BY d.cuenta_id,d.anexo_id,upper(trim(COALESCE(d.doc_tipo,''))),upper(trim(COALESCE(d.doc_serie,''))),${numeroDocumentoSql('d')}
+      )
       SELECT 
         ad.id AS linea_id,
         a.id AS asiento_id,
@@ -224,6 +247,7 @@ export class AnalisisCuentaService {
         ad.haber,
         ad.debe_me,
         ad.haber_me,
+        partidas.saldo AS saldo_documento_pen,
         ad.doc_tipo,
         ad.doc_serie,
         ad.doc_numero,
@@ -242,14 +266,17 @@ export class AnalisisCuentaService {
       JOIN subdiarios s ON s.id = a.subdiario_id
       JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
       LEFT JOIN anexos an ON an.id = ad.anexo_id
-      LEFT JOIN marcas_analisis_cuenta m ON m.asiento_id = a.id AND (m.linea_id IS NULL OR m.linea_id = ad.id)
+      LEFT JOIN LATERAL (SELECT * FROM marcas_analisis_cuenta marca WHERE marca.empresa_id=a.empresa_id AND marca.asiento_id=a.id
+        AND (marca.linea_id IS NULL OR marca.linea_id=ad.id) ORDER BY (marca.linea_id IS NOT NULL) DESC,marca.updated_at DESC,marca.id LIMIT 1) m ON true
+      LEFT JOIN partidas ON partidas.cuenta_id=ad.cuenta_id AND partidas.anexo_id IS NOT DISTINCT FROM ad.anexo_id
+        AND partidas.tipo=upper(trim(COALESCE(ad.doc_tipo,''))) AND partidas.serie=upper(trim(COALESCE(ad.doc_serie,''))) AND partidas.numero=${numeroDocumentoSql('ad')}
       WHERE a.empresa_id = $1
         AND ${ASIENTO_CONTABILIZADO_SQL}
         AND p.codigo_periodo = $2
         AND (
           ($3::text IS NULL AND $5::text IS NULL)
           OR ($5::text IS NULL AND pc.codigo LIKE $3 || '%')
-          OR ($3::text IS NULL AND $5::text IS NOT NULL AND pc.codigo <= $5)
+          OR ($3::text IS NULL AND $5::text IS NOT NULL AND (pc.codigo <= $5 OR pc.codigo LIKE $5 || '%'))
           OR (pc.codigo >= $3 AND (pc.codigo <= $5 OR pc.codigo LIKE $5 || '%'))
         )
         AND (
@@ -299,6 +326,7 @@ export class AnalisisCuentaService {
         debePen: debe,
         haberPen: haber,
         saldoPen: runningPen,
+        saldoDocumentoPen:row.saldo_documento_pen==null?null:redondear(Number(row.saldo_documento_pen)),
         debeUsd: debeUsd,
         haberUsd: haberUsd,
         saldoUsd: runningUsd,
@@ -345,9 +373,13 @@ export class AnalisisCuentaService {
     empresaId: string,
     periodo: string,
     cuentaPrefijo: string = '1212',
-    cuentaHasta?: string
+    cuentaHasta?: string,
+    anexoFiltro?:string
   ): Promise<ResultadoAntiguedadSaldos> {
+    validarFiltros(periodo,cuentaPrefijo,cuentaHasta);
     const res = await db.query<{
+      codigo_cuenta:string;
+      tipo_cuenta:string;
       anexo_id: string;
       anexo_numero: string;
       anexo_nombre: string;
@@ -361,12 +393,13 @@ export class AnalisisCuentaService {
     }>(
       `
       SELECT 
+        pc.codigo AS codigo_cuenta,pc.tipo_cuenta,
         an.id AS anexo_id,
         COALESCE(an.numero_documento, 'SIN_RUC') AS anexo_numero,
         COALESCE(an.razon_social, 'SIN RAZON SOCIAL') AS anexo_nombre,
-        COALESCE(ad.doc_tipo, '01') AS doc_tipo,
-        COALESCE(ad.doc_serie, 'F001') AS doc_serie,
-        COALESCE(ad.doc_numero, '0000000') AS doc_numero,
+        COALESCE(MIN(ad.doc_tipo), '') AS doc_tipo,
+        COALESCE(MIN(ad.doc_serie), '') AS doc_serie,
+        COALESCE(MIN(ad.doc_numero), '') AS doc_numero,
         TO_CHAR(MIN(a.fecha), 'YYYY-MM-DD') AS fecha_origen,
         TO_CHAR(MIN(COALESCE(ad.fecha_vencimiento, a.fecha)), 'YYYY-MM-DD') AS fecha_vencimiento,
         SUM(ad.debe) AS total_debe,
@@ -379,15 +412,17 @@ export class AnalisisCuentaService {
       WHERE a.empresa_id = $1
         AND ${ASIENTO_CONTABILIZADO_SQL}
         AND p.codigo_periodo <= $2
+        AND p.anio=left($2,4)::int
         AND (
           ($4::text IS NULL AND pc.codigo LIKE $3 || '%')
           OR ($4::text IS NOT NULL AND pc.codigo >= $3 AND (pc.codigo <= $4 OR pc.codigo LIKE $4 || '%'))
         )
-      GROUP BY an.id, an.numero_documento, an.razon_social, ad.doc_tipo, ad.doc_serie, ad.doc_numero
+        AND ($5::text IS NULL OR an.numero_documento ILIKE '%'||$5||'%' OR an.razon_social ILIKE '%'||$5||'%' OR ad.doc_numero ILIKE '%'||$5||'%')
+      GROUP BY pc.codigo,pc.tipo_cuenta,an.id,an.numero_documento,an.razon_social,upper(trim(COALESCE(ad.doc_tipo,''))),upper(trim(COALESCE(ad.doc_serie,''))),${numeroDocumentoSql('ad')}
       HAVING SUM(ad.debe) <> SUM(ad.haber)
       ORDER BY an.razon_social ASC, MIN(a.fecha) ASC
       `,
-      [empresaId, periodo, cuentaPrefijo, cuentaHasta || null]
+      [empresaId, periodo, cuentaPrefijo, cuentaHasta || null,anexoFiltro||null]
     );
 
     const [anioStr, mesStr] = periodo.split('-');
@@ -408,7 +443,7 @@ export class AnalisisCuentaService {
       const haber = parseFloat(r.total_haber || '0');
       // Si es cuenta de activo (12, 16), el saldo deudor es Debe - Haber.
       // Si es cuenta de pasivo (42, 46), el saldo acreedor es Haber - Debe.
-      const esPasivo = cuentaPrefijo.startsWith('4');
+      const esPasivo = r.tipo_cuenta?['PASIVO','PATRIMONIO','INGRESO'].includes(r.tipo_cuenta):cuentaPrefijo.startsWith('4');
       const saldo = esPasivo ? redondear(haber - debe) : redondear(debe - haber);
 
       if (saldo === 0) continue;
@@ -439,6 +474,7 @@ export class AnalisisCuentaService {
       totalTramoMas90 = redondear(totalTramoMas90 + tramoMas90);
 
       partidas.push({
+        codigoCuenta:r.codigo_cuenta,
         anexoId: r.anexo_id,
         anexoNumeroDoc: r.anexo_numero,
         anexoRazonSocial: r.anexo_nombre,

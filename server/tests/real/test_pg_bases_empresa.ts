@@ -412,43 +412,14 @@ async function ejecutar() {
     console.log('Migración verificada: bases separadas, permisos de conexión y datos de origen conservados.');
     const { actualizarEsquemasInstalacion } = await import('../../db/actualizarEsquemas');
     await closeDatabase();
-    const baseAnterior = new Pool({ connectionString: url(baseB) });
+    const baseAnterior = new Pool({ connectionString: url(baseB),max:1 });
     const controlActualizacion = new Pool({ connectionString: url(origen) });
     const bloqueoActualizacion = await controlActualizacion.connect();
     try {
-      // Simular el esquema inmediatamente anterior: relaciones operativas simples.
-      // No borrar una migración intermedia: el historial debe seguir siendo un prefijo válido.
-      await baseAnterior.query(`DO $anterior$
-        DECLARE r RECORD; t TEXT; forzadas TEXT[];
-        BEGIN
-          SELECT ARRAY(SELECT relname::text FROM pg_class WHERE relnamespace='public'::regnamespace
-            AND relforcerowsecurity AND relname IN ('reglas_proveedor_sire','centros_costo','cajas_chicas',
-              'movimientos_tesoreria','rendiciones_caja_chica','asientos','sire_conciliacion_lineas',
-              'comprobantes_compra','comprobantes_venta')) INTO forzadas;
-          FOREACH t IN ARRAY forzadas LOOP
-            EXECUTE format('ALTER TABLE public.%I NO FORCE ROW LEVEL SECURITY',t);
-          END LOOP;
-          FOR r IN SELECT * FROM (VALUES
-            ('reglas_proveedor_sire','centro_costo_id','centros_costo'),
-            ('cajas_chicas','movimiento_apertura_id','movimientos_tesoreria'),
-            ('rendiciones_caja_chica','asiento_gasto_id','asientos'),
-            ('sire_conciliacion_lineas','compra_sistema_id','comprobantes_compra'),
-            ('sire_conciliacion_lineas','venta_sistema_id','comprobantes_venta'),
-            ('sire_conciliacion_lineas','asiento_ajuste_id','asientos'),
-            ('sire_conciliacion_lineas','asiento_extorno_id','asientos')
-          ) AS refs(hija,columna,padre) LOOP
-            EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT %I',r.hija,r.hija||'_'||r.columna||'_fkey');
-            EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I FOREIGN KEY(%I) REFERENCES public.%I(id)',r.hija,r.hija||'_'||r.columna||'_fkey',r.columna,r.padre);
-          END LOOP;
-          FOREACH t IN ARRAY ARRAY['centros_costo','asientos','movimientos_tesoreria','comprobantes_compra','comprobantes_venta'] LOOP
-            EXECUTE format('DROP INDEX public.%I','uq_operativa_'||t);
-          END LOOP;
-          FOREACH t IN ARRAY forzadas LOOP
-            EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY',t);
-          END LOOP;
-        END;
-        $anterior$;
-        DELETE FROM schema_migrations WHERE nombre='schema_integridad_operativa_empresa.sql'`);
+      // Simular la versión anterior sin notas: retirar solamente la última migración.
+      await baseAnterior.query("SELECT set_config('app.empresa_id',$1,false)",[empresaB.id]);
+      assert.equal(Number((await baseAnterior.query("SELECT count(*) total FROM notas_estados_financieros")).rows[0].total),0);
+      await baseAnterior.query("DROP TABLE notas_estados_financieros; DELETE FROM schema_migrations WHERE nombre='schema_notas_estados_financieros.sql'");
       await assert.rejects(initializeDatabase(), { code: 'MIGRATIONS_PENDING' });
       await bloqueoActualizacion.query('SELECT pg_advisory_lock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
       await assert.rejects(actualizarEsquemasInstalacion(), /MIGRACION_REQUIERE_SERVIDOR_DETENIDO/);

@@ -830,7 +830,13 @@ export function construirDefinicionLibroMayorEstandar(
 /**
  * Construye la definición tabular para el BALANCE DE COMPROBACIÓN (Hoja de Trabajo 10 Columnas)
  */
-export function construirDefinicionHojaTrabajo10ColEstandar(
+export function construirDefinicionHojaTrabajo10ColEstandar(empresa:EmpresaCliente,datos:any,periodo:string,opciones?:{mostrarFechaHora?:boolean}):EstandarReportDefinition{
+  const def=construirHojaTrabajoBase(empresa,datos,periodo,opciones);
+  const filas=def.grupos.flatMap(g=>g.filas);
+  const cuentas=filas.filter(f=>/^\d/.test(String(f.codigo))).sort((a,b)=>compararCodigoPcge(String(a.codigo),String(b.codigo)));
+  return {...def,grupos:[{grupoId:'CUENTAS',tituloGrupo:'',filas:[...cuentas,...filas.filter(f=>!/^\d/.test(String(f.codigo)))],totalesGrupo:{}}]};
+}
+function construirHojaTrabajoBase(
   empresa: EmpresaCliente,
   asientosOReporte: any,
   periodo: string,

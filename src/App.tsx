@@ -93,6 +93,7 @@ import { BalanceGeneralView } from './components/views/BalanceGeneralView';
 import { EstadoResultadosView } from './components/views/EstadoResultadosView';
 import { FlujoEfectivoView } from './components/views/FlujoEfectivoView';
 import { AnalisisCuentasView } from './components/views/AnalisisCuentasView';
+import {NotasEstadosFinancierosView} from './components/views/NotasEstadosFinancierosView';
 import { MisEmpresasNivel1View } from './components/views/MisEmpresasNivel1View';
 import { DashboardView } from './components/views/DashboardView';
 import { ControlCalidadEstudioView } from './components/views/ControlCalidadEstudioView';
@@ -840,6 +841,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   persistente={conectado}
                 />
               )}
+              {activeModuleId === 'notas-estados-financieros' && <NotasEstadosFinancierosView/>}
               {activeModuleId === 'analisis-cuentas' && (
                 <AnalisisCuentasView
                   empresaId={empresaActual?.id || ''}

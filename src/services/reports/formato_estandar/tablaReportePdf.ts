@@ -43,7 +43,7 @@ export function generarTablaReportePdf(def:EstandarReportDefinition):jsPDF{
   const columnStyles:any=Object.fromEntries(cols.map((c,i)=>[i,{cellWidth:anchos.get(c.id)!+(c===descriptiva?sobra:0),halign:c.align||(c.isNumeric?'right':'left'),overflow:/cuo|voucher|numero|fecha/i.test(c.id)?'visible':'linebreak'}]));
   const cuerpo:any[]=[];
   for(const grupo of def.grupos){
-   if(grupo.tituloGrupo)cuerpo.push([{content:grupo.tituloGrupo,colSpan:cols.length,styles:{fontStyle:'bold'}}]);
+   if(grupo.tituloGrupo)cuerpo.push([{content:grupo.tituloGrupo,colSpan:cols.length,styles:{fontStyle:'bold',halign:'left'}}]);
    for(const f of grupo.filas)cuerpo.push(cols.map(c=>valor(c,f[c.id])));
    if(Object.keys(grupo.totalesGrupo).length)cuerpo.push(cols.map((c,i)=>({content:c.isNumeric&&c.sumar?valor(c,grupo.totalesGrupo[c.id]||0):i===0?'Subtotal':'',styles:{fontStyle:'bold'}})));
   }
@@ -55,11 +55,15 @@ export function generarTablaReportePdf(def:EstandarReportDefinition):jsPDF{
     cabeceras.push(grupos);
   }
   cabeceras.push(cols.map(c=>c.label));
-  autoTable(doc,{tableWidth:util,head:cabeceras,body:cuerpo,foot:Object.keys(def.totalesGenerales).length?[pie]:[],showFoot:'lastPage',startY:34,margin:{top:34,bottom:15,left:10,right:10},theme:'plain',rowPageBreak:'avoid',styles:{font:'ArialNarrow',fontSize:10,cellPadding:1.1,textColor:0,fillColor:255,lineColor:0,lineWidth:0.12},headStyles:{fontStyle:'bold',textColor:0,fillColor:255},footStyles:{fontStyle:'bold',textColor:0,fillColor:255},columnStyles,
+  doc.setFont('ArialNarrow','bold');const nombreCabecera=doc.splitTextToSize(def.empresa.razonSocial,util);
+  doc.setFont('ArialNarrow','normal');const tituloCabecera=doc.splitTextToSize(`${def.titulo.replace(/\*/g,'')} · ${def.moneda}${partes.length>1?` · Bloque ${parte+1}/${partes.length}`:''}`,util);
+  const yDatos=12+nombreCabecera.length*4.5+2,yTitulo=yDatos+7,inicioTabla=Math.max(34,yTitulo+tituloCabecera.length*4.5+4);
+  autoTable(doc,{tableWidth:util,head:cabeceras,body:cuerpo,foot:Object.keys(def.totalesGenerales).length?[pie]:[],showFoot:'lastPage',startY:inicioTabla,margin:{top:inicioTabla,bottom:15,left:10,right:10},theme:'plain',rowPageBreak:'avoid',styles:{font:'ArialNarrow',fontSize:10,cellPadding:1.1,textColor:0,fillColor:false,lineWidth:0},headStyles:{fontStyle:'bold',textColor:0,fillColor:false,halign:'center'},footStyles:{fontStyle:'bold',textColor:0,fillColor:false},columnStyles,
+   didParseCell:celda=>{if(celda.section==='head')celda.cell.styles.halign='center';},
    didDrawPage:()=>{
-    doc.setFont('ArialNarrow','bold');doc.text(def.empresa.razonSocial,10,12,{maxWidth:util});
-    doc.setFont('ArialNarrow','normal');doc.text(`RUC ${def.empresa.ruc} · Período ${def.empresa.periodo}`,10,18);
-    doc.text(`${def.titulo.replace(/\*/g,'')} · ${def.moneda}${partes.length>1?` · Bloque ${parte+1}/${partes.length}`:''}`,10,25,{maxWidth:util});
+    doc.setFont('ArialNarrow','bold');doc.text(nombreCabecera,ancho/2,12,{align:'center'});
+    doc.setFont('ArialNarrow','normal');doc.text(`RUC ${def.empresa.ruc} · Período ${def.empresa.periodo}`,ancho/2,yDatos,{align:'center'});
+    doc.text(tituloCabecera,ancho/2,yTitulo,{align:'center'});
    }
   });
  });

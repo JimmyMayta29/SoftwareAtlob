@@ -15,6 +15,7 @@ export interface MovimientoAnalisisCuenta {
   debePen: number;
   haberPen: number;
   saldoPen: number;
+  saldoDocumentoPen?: number | null;
   debeUsd: number;
   haberUsd: number;
   saldoUsd: number;
@@ -50,6 +51,7 @@ export interface ResultadoMovimientosCuenta {
 }
 
 export interface FilaAntiguedadSaldo {
+  codigoCuenta?:string;
   anexoId?: string;
   anexoNumeroDoc: string;
   anexoRazonSocial: string;
@@ -118,6 +120,11 @@ export interface AlertaAuditoria {
   monto?: number;
 }
 
+function leerDatosAnalisis<T>(respuesta:any):T {
+ if(respuesta?.success!==true||respuesta.data===undefined)throw new Error("RESPUESTA_ANALISIS_INVALIDA");
+ return respuesta.data;
+}
+
 export const analisisCuentasApi = {
   obtenerMovimientos: async (
     empresaId: string,
@@ -132,22 +139,23 @@ export const analisisCuentasApi = {
         params: { periodo, codigoCuenta, anexo, cuentaHasta },
       }
     );
-    return res.data.data;
+    return leerDatosAnalisis(res);
   },
 
   obtenerAntiguedad: async (
     empresaId: string,
     periodo: string,
     cuenta?: string,
-    cuentaHasta?: string
+    cuentaHasta?: string,
+    anexo?:string
   ): Promise<ResultadoAntiguedadSaldos> => {
     const res = await apiClient.get<{ success: boolean; data: ResultadoAntiguedadSaldos }>(
       `/empresas/${empresaId}/analisis-cuentas/antiguedad`,
       {
-        params: { periodo, cuenta, cuentaHasta },
+        params: { periodo, cuenta, cuentaHasta,anexo },
       }
     );
-    return res.data.data;
+    return leerDatosAnalisis(res);
   },
 
   obtenerComparativoAnual: async (
@@ -161,7 +169,7 @@ export const analisisCuentasApi = {
         params: { anio, cuenta },
       }
     );
-    return res.data.data;
+    return leerDatosAnalisis(res);
   },
 
   obtenerCuentasControl: async (
@@ -174,7 +182,7 @@ export const analisisCuentasApi = {
         params: { periodo },
       }
     );
-    return res.data.data;
+    return leerDatosAnalisis(res);
   },
 
   obtenerAlertas: async (empresaId: string, periodo: string): Promise<AlertaAuditoria[]> => {
@@ -184,7 +192,7 @@ export const analisisCuentasApi = {
         params: { periodo },
       }
     );
-    return res.data.data;
+    return leerDatosAnalisis(res);
   },
 
   guardarMarca: async (
@@ -200,6 +208,6 @@ export const analisisCuentasApi = {
       `/empresas/${empresaId}/analisis-cuentas/marcas`,
       data
     );
-    return res.data.data;
+    return leerDatosAnalisis(res);
   },
 };

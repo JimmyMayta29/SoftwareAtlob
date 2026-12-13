@@ -16,6 +16,11 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  {name:'Reportes, cartera y notas en Chromium real',path:'src/components/views/ReportesAnalisis.dom.test.ts'},
+  {name:'Hoja de trabajo continua y orden de cuentas',path:'server/tests/test_reportes_continuos.ts'},
+  {name:'Cartera personalizable: filtros, moneda y totales',path:'server/tests/test_cartera_personalizable.ts'},
+  {name:'Contrato API del análisis de cuentas',path:'src/api/analisisCuentasApi.test.ts'},
+  {name:'Partidas pendientes por documento',path:'src/components/analisis/filtrarMovimientos.test.ts'},
   {name:'Planilla PDF selectiva y Excel completo; fuente y monocromo',path:'src/services/reports/formato_estandar/planillaReporte.test.ts'},
   { name: 'Cabecera contextual sin franja de acciones repetidas', path: 'src/components/desktop/TopBar.render.test.ts' },
   { name: 'Barra local sin operaciones duplicadas', path: 'src/components/ui/BarraHerramientasLocal.test.tsx' },

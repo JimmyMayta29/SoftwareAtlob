@@ -526,6 +526,9 @@ export const MENU_DATA: MenuGroup[] = [
         vista: 'FlujoEfectivoView'
       },
       {
+        id:'notas-estados-financieros',label:'Notas a los estados financieros',estado:'activo',vista:'NotasEstadosFinancierosView'
+      },
+      {
         id: 'analisis-cuentas',
         label: 'Análisis de cuentas',
         estado: 'activo',

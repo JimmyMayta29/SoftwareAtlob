@@ -117,7 +117,7 @@ export const saldosService = {
         LEFT JOIN comprobantes_compra c ON c.id = p.comprobante_id AND c.empresa_id=p.empresa_id
         LEFT JOIN recibos_honorarios rh ON rh.cuenta_por_pagar_id=p.id AND rh.empresa_id=p.empresa_id
         JOIN anexos a ON a.id = p.proveedor_id
-        WHERE p.empresa_id = $1 AND (c.id IS NOT NULL OR rh.id IS NOT NULL)
+        WHERE p.empresa_id = $1 AND (c.id IS NOT NULL OR rh.id IS NOT NULL) AND COALESCE(c.estado,rh.estado)<>'ANULADO'
       `;
       const params: any[] = [empresaId];
 
@@ -135,7 +135,7 @@ export const saldosService = {
 
       if (filtros?.search) {
         params.push(`%${filtros.search.toLowerCase()}%`);
-        sql += ` AND (LOWER(a.razon_social) LIKE $${params.length} OR a.numero_documento LIKE $${params.length} OR COALESCE(c.serie,rh.serie) LIKE ${params.length} OR COALESCE(c.numero,rh.numero) LIKE ${params.length})`;
+        sql += ` AND (LOWER(a.razon_social) LIKE $${params.length} OR a.numero_documento LIKE $${params.length} OR LOWER(COALESCE(c.serie,rh.serie)) LIKE $${params.length} OR LOWER(COALESCE(c.numero,rh.numero)) LIKE $${params.length})`;
       }
 
       sql += ` ORDER BY p.fecha_vencimiento ASC`;
@@ -189,7 +189,7 @@ export const saldosService = {
         FROM cuentas_por_cobrar c
         JOIN comprobantes_venta v ON v.id = c.comprobante_id
         JOIN anexos a ON a.id = c.cliente_id
-        WHERE c.empresa_id = $1
+        WHERE c.empresa_id = $1 AND v.estado<>'ANULADO'
       `;
       const params: any[] = [empresaId];
 

@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {Pool} from 'pg';
+const url=process.env.TEST_DATABASE_URL;assert(url,'TEST_DATABASE_URL_REQUERIDA');
+const destino=new URL(url);assert.equal(destino.pathname,'/atlob_test');assert(['localhost','127.0.0.1','[::1]'].includes(destino.hostname));
+process.env.NODE_ENV='test';process.env.DATABASE_URL='';process.env.DOTENV_CONFIG_PATH='';
+for(const k of ['JWT_SECRET','JWT_REFRESH_SECRET','BACKUP_ENCRYPTION_KEY','SUNAT_ENCRYPTION_KEY'])process.env[k]=randomBytes(32).toString('hex');
+delete process.env.EMPRESA_DATABASE_CONFIG;delete process.env.EMPRESA_DATABASE_PROVISION_URL;
+const {db,setPostgresPool,conContextoEmpresa}=await import('../../config/database');
+const {runMigrations}=await import('../../db/migrate');
+const {empresaRepository}=await import('../../repositories/empresaRepository');
+const {anexoService}=await import('../../services/anexoService');
+const {asientoService}=await import('../../services/asientoService');
+const {analisisCuentaService}=await import('../../services/analisisCuentaService');
+const {honorariosService}=await import('../../services/honorariosService');
+const {saldosService}=await import('../../services/saldosService');
+const pool=new Pool({connectionString:url,max:4});setPostgresPool(pool);
+try{
+ await runMigrations();
+ const actor=randomUUID(),tenant=randomUUID();
+ await pool.query("INSERT INTO tenants(id,nombre)VALUES($1,'Análisis de prueba')",[tenant]);
+ await pool.query("INSERT INTO usuarios_estudio(id,email,password_hash,nombre,rol_global)VALUES($1,$2,'fixture','Prueba','ADMINISTRADOR')",[actor,actor+'@example.invalid']);
+ let consecutivo=0;
+ const crear=()=>empresaRepository.crear({tenantId:tenant,usuarioId:actor,codigoEmpresa:randomUUID().slice(0,8),ruc:consecutivo++?'20991213002':'20991213001',razonSocial:'Empresa de análisis de prueba',regimenTributario:'REGIMEN_GENERAL',domicilioFiscal:'Prueba',monedaPrincipal:'PEN',ejercicio:2026,metodoInventario:'PERIODICO'});
+ const e=await crear(),otra=await crear();
+ let notaId='';
+ await conContextoEmpresa(e.id,actor,async()=>{
+  const anexo=async(n:string)=>anexoService.crear(e.id,{tipoDocumento:'6',numeroDocumento:n,razonSocial:'Contraparte '+n,tipoEntidad:'AMBOS'});
+  const a=await anexo('20991213010'),b=await anexo('20991213011');
+  const movimiento=async(fecha:string,anexoId:string,num:string,monto:number,cobro=false)=>asientoService.crearAsiento(e.id,{periodoId:fecha.slice(0,7),subdiario:'10',fecha,moneda:'PEN',tipoCambio:1,glosa:'Ensayo de análisis',origen:'MANUAL',detalles:[
+   {linea:1,cuentaId:'1212',anexoId,docTipo:'01',docSerie:'F001',docNumero:num,debe:cobro?0:monto,haber:cobro?monto:0},
+   {linea:2,cuentaId:cobro?'1041':'5011',debe:cobro?monto:0,haber:cobro?0:monto}
+  ]},actor);
+  await movimiento('2026-08-10',a.id,'0001',118);
+  await movimiento('2026-08-11',b.id,'3',888);
+  await movimiento('2026-09-10',a.id,'1',118,true);
+  await movimiento('2026-09-11',a.id,'2',118);
+  await movimiento('2026-09-12',b.id,'3',222);
+  const filtrado=await analisisCuentaService.obtenerMovimientosCuenta(e.id,'2026-09','12',a.numeroDocumento);
+  assert.equal(filtrado.saldoInicialPen,118,'El saldo inicial debe aplicar el mismo anexo que los movimientos');
+  assert.equal(filtrado.saldoFinalPen,118);assert.equal(filtrado.movimientos.length,2);
+  const hastaPrefijo=await analisisCuentaService.obtenerMovimientosCuenta(e.id,'2026-09',undefined,a.numeroDocumento,'12');
+  assert.equal(hastaPrefijo.saldoInicialPen,118,'El límite superior incluye las subcuentas del prefijo');
+  assert.equal(hastaPrefijo.movimientos.length,2);
+  assert.equal((filtrado.movimientos.find(m=>m.docNumero==='1') as any).saldoDocumentoPen,0,'Una factura cancelada no es pendiente por el saldo acumulado de otra factura');
+  assert.equal((filtrado.movimientos.find(m=>m.docNumero==='2') as any).saldoDocumentoPen,118);
+  const partidas=await analisisCuentaService.obtenerAntiguedadSaldos(e.id,'2026-09','12',undefined,a.numeroDocumento);
+  assert.equal(partidas.partidas.length,1);assert.equal(partidas.partidas[0].docNumero,'2');assert.equal(partidas.totalSaldo,118);
+  await assert.rejects(()=>analisisCuentaService.obtenerMovimientosCuenta(e.id,'2026-13','12'),/PERIODO_INVALIDO/);
+  await assert.rejects(()=>analisisCuentaService.obtenerMovimientosCuenta(e.id,'2026-09','42',undefined,'12'),/RANGO_CUENTAS_INVALIDO/);
+  console.log('ANALISIS: anexo coherente, partidas por documento y corte de período verificados.');
+  assert((await db.query("SELECT to_regclass('public.notas_estados_financieros') tabla")).rows[0].tabla,'Falta persistencia de notas a los estados financieros');
+  const rutaServicio='../../services/notasEstadosFinancierosService';
+  const {notasEstadosFinancierosService:notas}=await import(rutaServicio);
+  const entrada={periodo:'2026-09',numero:1,titulo:'Cuentas por cobrar',contenido:'Detalle de saldos de prueba.\nTexto editable.',cuentas:['12','1212'],naturaleza:'DEUDORA'};
+  const nota=await notas.guardar(e.id,entrada,actor);notaId=nota.id;
+  assert.equal(nota.importeActual,1228);assert.equal(nota.importeAnterior,0);assert.equal(nota.version,1);
+  await assert.rejects(()=>notas.guardar(e.id,{...entrada,cuentas:['99999999']},actor),/CUENTA_NO_ENCONTRADA/);
+  const cambiada=await notas.guardar(e.id,{...entrada,id:nota.id,version:1,contenido:'Texto guardado de nuevo.'},actor);assert.equal(cambiada.version,2);
+  await assert.rejects(()=>notas.guardar(e.id,{...entrada,id:nota.id,version:1},actor),/VERSION_DESACTUALIZADA/);
+  assert.equal((await notas.listar(e.id,'2026-09'))[0].contenido,'Texto guardado de nuevo.');
+  const recibo=await honorariosService.registrarRecibo(e.id,{periodoId:'2026-09',proveedorId:a.id,serie:'RH13',numero:'1',fechaEmision:'2026-09-15',importeBruto:100,cuentaGasto:'6321'},actor);
+  assert.equal((await saldosService.listarCxP(e.id,{estado:'TODOS',search:'RH13'})).length,1,'Buscar por serie también debe funcionar en honorarios');
+  await honorariosService.anularRecibo(e.id,recibo.id,'Fin del ensayo de cartera',actor);
+  assert.equal((await saldosService.listarCxP(e.id,{estado:'TODOS',search:'RH13'})).length,0,'Una obligación anulada no es una deuda pagada');
+ });
+ const rutaServicio='../../services/notasEstadosFinancierosService';const {notasEstadosFinancierosService:notas}=await import(rutaServicio);
+ await conContextoEmpresa(otra.id,actor,async()=>{assert.equal((await notas.listar(otra.id,'2026-09')).length,0);await assert.rejects(()=>notas.eliminar(otra.id,notaId,2,actor),/NOTA_NO_ENCONTRADA/);});
+ await conContextoEmpresa(e.id,actor,async()=>{await notas.eliminar(e.id,notaId,2,actor);assert.equal((await notas.listar(e.id,'2026-09')).length,0);});
+ console.log('REPORTES_ANALISIS_NOTAS_PG=APROBADO');
+}finally{setPostgresPool(null,false);await pool.end();}
