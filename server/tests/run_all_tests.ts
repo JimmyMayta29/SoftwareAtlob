@@ -24,6 +24,8 @@ const suites: SuitePrueba[] = [
   {name:'Contrato API del análisis de cuentas',path:'src/api/analisisCuentasApi.test.ts'},
   {name:'Partidas pendientes por documento',path:'src/components/analisis/filtrarMovimientos.test.ts'},
   {name:'Planilla PDF selectiva y Excel completo; fuente y monocromo',path:'src/services/reports/formato_estandar/planillaReporte.test.ts'},
+  {name:'Estado de Cambios en el Patrimonio Neto',path:'server/tests/test_cambios_patrimonio.ts'},
+  {name:'Estados y formatos de renta anual',path:'server/tests/test_renta_anual_formato.ts'},
   { name: 'Cabecera contextual sin franja de acciones repetidas', path: 'src/components/desktop/TopBar.render.test.ts' },
   { name: 'Barra local sin operaciones duplicadas', path: 'src/components/ui/BarraHerramientasLocal.test.tsx' },
   { name: 'Foco y navegación del menú en Chromium real', path: 'src/components/ui/MenuAccionesDropdown.dom.test.ts' },

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+const ruta='../services/cambiosPatrimonioService';const {construirCambiosPatrimonio}=await import(ruta);
+const asiento=(id:string,origen:string,items:any[])=>({id,origen,fecha:'2026-01-01',cuo:id,glosa:id,items});
+const movimiento=(codigoCuenta:string,debe:number,haber:number)=>({codigoCuenta,debe,haber});
+const base=[asiento('APERTURA','APERTURA',[movimiento('1041',12000,0),movimiento('5011',0,10000),movimiento('5911',0,2000)]),asiento('APORTE','MANUAL',[movimiento('1041',1200,0),movimiento('5011',0,1200)]),asiento('RESERVA','MANUAL',[movimiento('5911',100,0),movimiento('5811',0,100)]),asiento('VENTA','VENTA',[movimiento('1212',1000,0),movimiento('70111',0,1000)]),asiento('COSTO','VENTA',[movimiento('69111',600,0),movimiento('20111',0,600)]),asiento('IMPUESTO','TRIBUTOS',[movimiento('8811',30,0),movimiento('40171',0,30)])];
+const estado=construirCambiosPatrimonio('empresa','2026-12',base);
+assert.equal(estado.saldoInicial.total,12000);assert.equal(estado.resultadoDelEjercicio,370);assert.equal(estado.saldoFinal.capital,11200);assert.equal(estado.saldoFinal.reservas,100);assert.equal(estado.saldoFinal.acumulados,1900);assert.equal(estado.saldoFinal.resultado,370);assert.equal(estado.saldoFinal.total,13570);assert.equal(estado.diferenciaConciliacion,0);
+assert.equal(estado.movimientos.length,2,'Las ventas y gastos integran el resultado, sin convertirse en miles de filas de patrimonio');
+const cerrado=construirCambiosPatrimonio('empresa','2026-12',[...base,asiento('TRASLADO','CIERRE',[movimiento('8911',370,0),movimiento('5911',0,370)])]);
+assert.equal(cerrado.saldoFinal.total,13570,'El traslado a resultados acumulados no duplica la utilidad');assert.equal(cerrado.saldoFinal.resultado,0);assert.equal(cerrado.saldoFinal.acumulados,2270);assert.equal(cerrado.resultadoDelEjercicio,370);assert.equal(cerrado.movimientos.at(-1).importes.total,0);
+assert.equal(construirCambiosPatrimonio('empresa','2026-12',[]).saldoFinal.total,0,'Una empresa vacía no contiene importes ficticios');
+console.log('Patrimonio: apertura, aportes, reservas, resultado neto, traslado sin duplicación y cuadre exacto.');

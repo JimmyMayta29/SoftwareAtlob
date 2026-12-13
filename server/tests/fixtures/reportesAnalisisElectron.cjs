@@ -37,6 +37,18 @@ app.whenReady().then(async()=>{
   comprobar('Volver al módulo recupera la nota guardada',(await texto()).includes('Contenido actualizado mediante la interfaz.'));await captura('notas-amplio');
   ventana.setContentSize(390,844);await pausa(100);comprobar('Notas se adapta al ancho estrecho',await js(`document.documentElement.scrollWidth<=document.documentElement.clientWidth+1`));await captura('notas-estrecho');
   await js(`cambiarVista('notas','A','AUDITOR')`);await pausa(100);comprobar('Auditor consulta sin editar notas',await js(`!boton('Nueva nota')&&!boton('Editar')&&!boton('Eliminar')`));
+  ventana.setContentSize(1280,900);await js(`cambiarVista('anual')`);await esperar(`document.body.innerText.includes('Situación financiera')`);
+  comprobar('Abrir 710 solo consulta',await js(`!llamadas.some(l=>l.url.includes('renta-anual')&&l.method==='post')`));
+  await js(`boton('Conciliación tributaria').click()`);await esperar(`!!boton('Agregar concepto')`);await js(`boton('Agregar concepto').click()`);await esperar(`!!document.querySelector('input[aria-label="Adiciones descripción 1"]')`);
+  await js(`cambiarControl(document.querySelector('input[aria-label="Adiciones descripción 1"]'),'Reparo guardado en prueba');cambiarControl(document.querySelector('input[aria-label="Adiciones monto 1"]'),'12.30');boton('Calcular y guardar').click()`);
+  await esperar(`document.body.innerText.includes('Cálculo guardado')`);
+  comprobar('Guardar 710 conserva concepto e importe',await js(`llamadas.filter(l=>l.url.includes('renta-anual')&&l.method==='post').length`),1);
+  await js(`cambiarVista('cartera')`);await pausa(100);await js(`cambiarVista('anual')`);await esperar(`document.body.innerText.includes('Cálculo guardado')`);await js(`boton('Conciliación tributaria').click()`);await pausa(100);
+  comprobar('Volver al 710 recupera los reparos guardados',await js(`document.querySelector('input[aria-label="Adiciones descripción 1"]').value==='Reparo guardado en prueba'&&Number(document.querySelector('input[aria-label="Adiciones monto 1"]').value)===12.3`));await captura('renta-anual-conciliacion');
+  await js(`cambiarVista('cartera')`);await pausa(50);await js(`cambiarVista('anual','A','AUDITOR')`);await esperar(`!!boton('Calcular y guardar')`);
+  comprobar('Auditor no puede guardar el 710',await js(`boton('Calcular y guardar').disabled`));
+  await js(`globalThis.fallarAnual=true;boton('Actualizar').click()`);await esperar(`document.body.innerText.includes('No se pudo leer el Diario anual.')`);comprobar('Fallo del Diario anual impide exportar datos anteriores',await js(`boton('Reporte').disabled`));
+  await js(`cambiarVista('patrimonio')`);await esperar(`document.body.innerText.includes('Patrimonio final:')`);comprobar('Estado de cambios muestra saldo conciliado',(await texto()).includes('1,000.00'));await captura('cambios-patrimonio');
   comprobar('Interfaz sin errores de ejecución',await js('globalThis.errores'),[]);
  }catch(e){casos.push({nombre:'Ejecución de la interfaz',ok:false,observado:{mensaje:e.message,texto:await texto(),errores:await js('globalThis.errores')},esperado:'sin errores'});await captura('interfaz-fallo');}
  finally{const resultado={casos};fs.writeFileSync(path.join(base,'resultado.json'),JSON.stringify(resultado,null,2));fs.writeFileSync(path.join(evidencia,'interfaz-resultado.json'),JSON.stringify(resultado,null,2));ventana.destroy();app.exit(casos.every(c=>c.ok)?0:1);}

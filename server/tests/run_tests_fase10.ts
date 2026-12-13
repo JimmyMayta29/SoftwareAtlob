@@ -352,19 +352,32 @@ async function runFase10Tests() {
   // =========================================================================
   console.log('\n🔹 Test 5: Simulador de DJ Anual del Impuesto a la Renta (FV 710)');
 
-  // Cálculo en Régimen General (29.5%)
+  // Sin reparos registrados, el cálculo no debe inventar adiciones ni deducciones.
+  const sinReparos = await djRentaAnualService.calcularDjAnual(empresaAId, anio);
+  assert.strictEqual(sinReparos.totalAdiciones, 0);
+  assert.strictEqual(sinReparos.totalDeducciones, 0);
+  const parametrosAnuales = {
+    utilidadContableOverride: 100000,
+    adicionesManuales: [{id:'ad-prueba',codigo:'AD',descripcion:'Gasto reparado de prueba',baseLegal:'Sustento de prueba',monto:1250}],
+    deduccionesManuales: [{id:'dd-prueba',codigo:'DD',descripcion:'Deducción de prueba',baseLegal:'Sustento de prueba',monto:250}]
+  };
+  // Cálculo en Régimen General con importes declarados por este caso de prueba.
   const djRG = await djRentaAnualService.calcularDjAnual(empresaAId, anio, {
+    ...parametrosAnuales,
     regimen: 'REGIMEN_GENERAL'
   });
 
   assert.ok(djRG, 'Debe calcular la liquidación anual de renta');
   assert.strictEqual(djRG.regimenTributario, 'REGIMEN_GENERAL');
-  assert.ok(djRG.totalAdiciones > 0, 'Debe incluir adiciones tributarias (Art. 44 LIR)');
-  assert.ok(djRG.totalDeducciones > 0, 'Debe incluir deducciones');
+  assert.strictEqual(djRG.totalAdiciones, 1250, 'Solo incluye las adiciones registradas');
+  assert.strictEqual(djRG.totalDeducciones, 250, 'Solo incluye las deducciones registradas');
+  assert.strictEqual(djRG.rentaNetaImponible, 101000);
+  assert.strictEqual(djRG.impuestoRentaCalculado, 29795);
   assert.strictEqual(djRG.tasaEfectiva, 29.5, 'Tasa efectiva en RG debe ser 29.5%');
 
   // Cálculo en Régimen MYPE Tributario (10% tramo 15 UIT)
   const djRMT = await djRentaAnualService.calcularDjAnual(empresaAId, anio, {
+    ...parametrosAnuales,
     regimen: 'MYPE_TRIBUTARIO'
   });
 

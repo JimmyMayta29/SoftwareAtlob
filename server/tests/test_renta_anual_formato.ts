@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {construirEstadosRentaAnual} from '../services/rentaAnualReporteService';
+import {generarRentaAnualPdf,generarRentaAnualExcelBuffer,casillasDeterminacionAnual} from '../../src/services/reports/formato_estandar/rentaAnualReporte';
+process.env.NODE_ENV='test';
+const fila=(codigoCuenta:string,debe:number,haber:number)=>({codigoCuenta,debe,haber});
+const e=construirEstadosRentaAnual('prueba',2026,[{origen:'APERTURA',items:[fila('1041',1000,0),fila('5011',0,1000)]},{origen:'VENTA',items:[fila('1212',118.59,0),fila('70111',0,100.50),fila('40111',0,18.09)]}]);
+assert.equal(e.situacion.find(f=>f.casilla==='390')?.importeContable,1118.59);assert.equal(e.situacion.find(f=>f.casilla==='390')?.importeDeclaracion,1119);assert.equal(e.resultados.find(f=>f.casilla==='492')?.importeContable,100.5);assert.equal(e.resultados.find(f=>f.casilla==='492')?.importeDeclaracion,101);assert.equal(e.controles.diferenciaBalance,0);
+const vacio=construirEstadosRentaAnual('prueba',2023,[]);assert(vacio.situacion.every(f=>f.importeContable===0));assert.equal(casillasDeterminacionAnual(null).length,0);
+const impuestoCierre=construirEstadosRentaAnual('prueba',2026,[{origen:'VENTA',items:[fila('1212',100,0),fila('70111',0,100)]},{origen:'CIERRE',items:[fila('881',10,0),fila('40171',0,10),fila('851',100,0),fila('881',0,10),fila('891',0,90)]}]);
+assert.equal(impuestoCierre.resultados.find(f=>f.casilla==='490')!.importeContable,-10,'Conservar la provisión de impuesto incluida en el asiento compuesto de cierre');assert.equal(impuestoCierre.resultados.find(f=>f.casilla==='492')!.importeContable,90);assert.equal(impuestoCierre.controles.diferenciaBalance,0);
+const empresa:any={razonSocial:'Empresa de prueba',ruc:'20991214000',direccionFiscal:'Prueba'};
+const pdf=generarRentaAnualPdf(empresa,e,null);assert.equal(pdf.getNumberOfPages(),2,'Sin cálculo guardado se exportan solamente los dos estados');const texto=pdf.output();assert(texto.includes('PRELIMINAR'));assert(!texto.includes('DEFINITIVO'));assert(!texto.includes('1003748321'));assert(!texto.includes('Bloque 1/'));
+const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();await wb.xlsx.load(await generarRentaAnualExcelBuffer(empresa,e,null) as any);assert.equal(wb.worksheets.length,3);assert.equal(wb.getWorksheet('Situación financiera')!.getCell('C5').value,1000);assert.equal(wb.getWorksheet('Situación financiera')!.getCell('D5').value,1000);assert.equal(wb.getWorksheet('Situación financiera')!.getCell('A5').border.top,undefined);assert.equal(wb.getWorksheet('Situación financiera')!.getCell('A4').border.top?.style,'thin');
+console.log('RENTA_ANUAL_FORMATO=APROBADO');

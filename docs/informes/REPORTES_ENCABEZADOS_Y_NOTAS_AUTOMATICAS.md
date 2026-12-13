@@ -52,3 +52,8 @@ La revisión de PDF comprueba fuente incrustada, blanco y negro, límites de pá
 Se aprobaron 90 suites y 5.893 aserciones, las pruebas PostgreSQL de las notas y su edición, tipos, las seis revisiones completas de PDF y el arranque del candidato portable. El candidato del lote tiene huella SHA-256 `077058740EE680F3B10A69D84660C14236C18F53E13C76F05F0124C8F3797D03`.
 
 La ejecución integral se detuvo en la prueba de carga multiusuario: p95 de 2.799,52 ms frente al límite de 2.500 ms, con compilación simultánea. Se mantiene pendiente repetir `npm run verify` sin esa carga. Este documento registra el lote de reportes; la entrega del ejecutable incorporará también el Estado de Cambios en el Patrimonio Neto y los formatos 710 solicitados después. No se certifica una nueva entrega integral en este punto.
+
+
+## Cierre de la entrega integrada
+
+El pendiente de verificación de este lote se cerró con la ejecución final aprobada de `npm run verify`: 92 suites, 5.944 aserciones y PostgreSQL/B2 completos. El p95 multiusuario final fue 1.755,99 ms, dentro del límite original de 2.500 ms. El portable integrado incorpora también patrimonio y renta anual. El detalle y la huella del archivo final están en [Estados financieros y renta anual](ESTADOS_PATRIMONIO_Y_RENTA_ANUAL.md). Las cifras y el candidato anteriores corresponden al punto de control previo.

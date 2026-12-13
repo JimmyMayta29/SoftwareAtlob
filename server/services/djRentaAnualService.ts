@@ -7,76 +7,29 @@ import { DECLARACIONES_PDT621_MEMORIA } from './liquidacionIGVService';
 import { parametroRepository } from '../repositories/parametroRepository';
 import { empresaRepository } from '../repositories/empresaRepository';
 
-export interface ConceptoConciliacionTributaria {
-  id: string;
-  codigo: string;
-  descripcion: string;
-  baseLegal: string;
-  monto: number;
-}
-
-export interface TramoCalculoRentaAnual {
-  tramo: string;
-  topeUit: number | null;
-  topeSoles: number | null;
-  baseAfecta: number;
-  tasaPorcentaje: number;
-  impuestoTramo: number;
-}
-
-export interface CalculoDjAnualRenta {
-  id?: string;
-  empresaId: string;
-  anio: number;
-  regimenTributario: 'REGIMEN_GENERAL' | 'MYPE_TRIBUTARIO';
-  uitAplicable: number;
-  ingresosBrutosAnuales: number;
-  costoGastoContableAnual: number;
-  utilidadContableAntesImpuestos: number;
-  totalAdiciones: number;
-  adicionesDetalle: ConceptoConciliacionTributaria[];
-  totalDeducciones: number;
-  deduccionesDetalle: ConceptoConciliacionTributaria[];
-  rentaNetaAntesPerdidas: number;
-  sistemaCompensacionPerdidas: 'SISTEMA_A' | 'SISTEMA_B';
-  perdidaArrastrableDeclarada: number;
-  perdidaCompensadaEjercicio: number;
-  saldoPerdidaArrastrableSiguienteAnio: number;
-  rentaNetaImponible: number;
-  tramosCalculo: TramoCalculoRentaAnual[];
-  impuestoRentaCalculado: number;
-  tasaEfectiva: number; // Porcentaje
-  totalCreditos: number;
-  creditosDetalle: {
-    pagosACuentaMensuales: number;
-    saldoAFavorAnterior: number;
-    itanPagado: number;
-  };
-  saldoPorRegularizar: number; // Si > 0 por pagar a SUNAT; si < 0 saldo a favor contribuyente
-  saldoAFavorContribuyente: number;
-  estadoDeclaracion: 'POR_PAGAR_SUNAT' | 'SALDO_A_FAVOR';
-  updatedAt: string;
-}
-
-export interface ParametrosCalculoDjAnual {
-  regimen?: 'REGIMEN_GENERAL' | 'MYPE_TRIBUTARIO';
-  utilidadContableOverride?: number;
-  adicionesManuales?: ConceptoConciliacionTributaria[];
-  reemplazarAdicionesBase?: boolean;
-  deduccionesManuales?: ConceptoConciliacionTributaria[];
-  reemplazarDeduccionesBase?: boolean;
-  sistemaCompensacionPerdidas?: 'SISTEMA_A' | 'SISTEMA_B';
-  perdidaArrastrableDeclarada?: number;
-  pagosACuentaMensualesOverride?: number;
-  saldoAFavorAnterior?: number;
-  itanPagado?: number;
-}
+import type {ConceptoConciliacionTributaria,TramoCalculoRentaAnual,CalculoDjAnualRenta,ParametrosCalculoDjAnual} from '../../src/types/djRentaAnual';
+export type {ConceptoConciliacionTributaria,TramoCalculoRentaAnual,CalculoDjAnualRenta,ParametrosCalculoDjAnual} from '../../src/types/djRentaAnual';
+import {rentaAnualReporteService,validarAnioRenta} from './rentaAnualReporteService';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const DECLARACIONES_RENTA_ANUAL_MEMORIA: CalculoDjAnualRenta[] = [];
 
+export function validarParametrosRenta(p?:ParametrosCalculoDjAnual){
+ if(!p)return;
+ if(p.regimen&&!['REGIMEN_GENERAL','MYPE_TRIBUTARIO'].includes(p.regimen))throw Error('REGIMEN_ANUAL_NO_ADMITIDO');
+ if(p.sistemaCompensacionPerdidas&&!['SISTEMA_A','SISTEMA_B'].includes(p.sistemaCompensacionPerdidas))throw Error('SISTEMA_PERDIDAS_INVALIDO');
+ for(const k of ['utilidadContableOverride','perdidaArrastrableDeclarada','pagosACuentaMensualesOverride','saldoAFavorAnterior','itanPagado']as const){if(p[k]!==undefined&&(!Number.isFinite(p[k])||(k!=='utilidadContableOverride'&&p[k]!<0)))throw Error('IMPORTE_ANUAL_INVALIDO');}
+ for(const lista of [p.adicionesManuales,p.deduccionesManuales]){if(lista!==undefined&&(!Array.isArray(lista)||lista.length>500))throw Error('REPAROS_INVALIDOS');for(const l of lista||[])if(!l||!Number.isFinite(l.monto)||l.monto<0||typeof l.descripcion!=='string'||!l.descripcion.trim()||l.descripcion.length>1000)throw Error('REPARO_INVALIDO');}
+}
 export const djRentaAnualService = {
+ async obtenerGuardado(empresaId:string,anio:number):Promise<CalculoDjAnualRenta|null>{
+  validarAnioRenta(anio);
+  if(!db.isPostgresConnected()){if(process.env.NODE_ENV!=='test')throw Error('DATABASE_NO_DISPONIBLE');return DECLARACIONES_RENTA_ANUAL_MEMORIA.find(d=>d.empresaId===empresaId&&d.anio===anio)||null;}
+  const q=await db.query('SELECT * FROM declaraciones_renta_anual WHERE empresa_id=$1 AND anio=$2',[empresaId,anio]);const r=q.rows[0];if(!r)return null;
+  const j=typeof r.reparos_json==='string'?JSON.parse(r.reparos_json):r.reparos_json||{},n=(k:string)=>Number(r[k]||0),creditos={pagosACuentaMensuales:n('pagos_a_cuenta_mensuales'),saldoAFavorAnterior:n('saldo_favor_anterior'),itanPagado:n('itan_pagado')};
+  return {id:r.id,empresaId,anio,regimenTributario:r.regimen,uitAplicable:n('uit_aplicada'),ingresosBrutosAnuales:Number(j.resumen?.ingresosBrutosAnuales||0),costoGastoContableAnual:Number(j.resumen?.costoGastoContableAnual||0),utilidadContableAntesImpuestos:n('utilidad_contable'),totalAdiciones:n('total_adiciones'),adicionesDetalle:j.adiciones||[],totalDeducciones:n('total_deducciones'),deduccionesDetalle:j.deducciones||[],rentaNetaAntesPerdidas:n('renta_neta_antes_perdidas'),sistemaCompensacionPerdidas:r.sistema_compensacion_perdidas,perdidaArrastrableDeclarada:n('perdida_arrastrable_declarada'),perdidaCompensadaEjercicio:n('perdida_compensada_ejercicio'),saldoPerdidaArrastrableSiguienteAnio:Money.toNumber(Money.sub(n('perdida_arrastrable_declarada'),n('perdida_compensada_ejercicio'))),rentaNetaImponible:n('renta_neta_imponible'),tramosCalculo:j.resumen?.tramosCalculo||[],impuestoRentaCalculado:n('impuesto_renta_calculado'),tasaEfectiva:Number(j.resumen?.tasaEfectiva||0),totalCreditos:Money.toNumber(Money.add(Money.add(creditos.pagosACuentaMensuales,creditos.saldoAFavorAnterior),creditos.itanPagado)),creditosDetalle:creditos,saldoPorRegularizar:n('saldo_por_regularizar'),saldoAFavorContribuyente:n('saldo_a_favor_contribuyente'),estadoDeclaracion:n('saldo_por_regularizar')>=0?'POR_PAGAR_SUNAT':'SALDO_A_FAVOR',updatedAt:new Date(r.updated_at).toISOString()};
+ },
   /**
    * Realiza el cálculo y conciliación tributaria de la Declaración Anual del Impuesto a la Renta
    * (Papeles de trabajo para FV 710) leyendo parámetros de parametros_tributarios.
@@ -86,113 +39,36 @@ export const djRentaAnualService = {
     anio: number = 2026,
     params?: ParametrosCalculoDjAnual
   ): Promise<CalculoDjAnualRenta> {
-    const empresa = await empresaRepository.obtenerPorId(empresaId).catch(() => null);
+    validarAnioRenta(anio);
+    const persistente=db.isPostgresConnected();
+    if(!persistente&&process.env.NODE_ENV!=='test')throw Error('DATABASE_NO_DISPONIBLE');
+    validarParametrosRenta(params);
+    const empresa = await empresaRepository.obtenerPorId(empresaId);
     const regimen: 'REGIMEN_GENERAL' | 'MYPE_TRIBUTARIO' =
       params?.regimen ||
       (empresa?.regimenTributario === 'MYPE_TRIBUTARIO' ? 'MYPE_TRIBUTARIO' : 'REGIMEN_GENERAL');
 
     const fechaRef = `${anio}-12-31`;
-    const uit = await parametroRepository.obtenerUitPorAnio(anio);
+    const parametroUit=await parametroRepository.obtenerParametroPorCodigo(`VALOR_UIT_${anio}`,fechaRef);
+    if(persistente&&!parametroUit)throw Error('UIT_EJERCICIO_NO_CONFIGURADA: Registre el parámetro oficial del ejercicio en Parámetros tributarios.');
+    const uit = parametroUit?Number(parametroUit.valorNumerico):await parametroRepository.obtenerUitPorAnio(anio);
     const tasaMypeTramo1 = await parametroRepository.obtenerValorNumerico('TASA_RENTA_ANUAL_MYPE_T1', 0.10, fechaRef);
     const topeMypeUit = await parametroRepository.obtenerValorNumerico('TRAMO_RENTA_ANUAL_MYPE_UIT', 15, fechaRef);
     const tasaGeneral = await parametroRepository.obtenerValorNumerico('TASA_RENTA_ANUAL_GENERAL', 0.295, fechaRef);
 
-    let sumaVentas = 0;
-    let sumaCompras = 0;
-
-    if (db.isPostgresConnected()) {
-      try {
-        const qV = await db.query(`
-          SELECT COALESCE(SUM(CASE WHEN tipo_comprobante = '07' THEN -base_gravada ELSE base_gravada END), 0)::numeric as total
-          FROM comprobantes_venta
-          WHERE empresa_id = $1 AND EXTRACT(YEAR FROM fecha_emision) = $2 AND estado != 'ANULADO'
-        `, [empresaId, anio]);
-        sumaVentas = Number(qV.rows[0]?.total || 0);
-
-        const qC = await db.query(`
-          SELECT COALESCE(SUM(CASE WHEN tipo_comprobante = '07' THEN -base_gravada ELSE base_gravada END), 0)::numeric as total
-          FROM comprobantes_compra
-          WHERE empresa_id = $1 AND EXTRACT(YEAR FROM fecha_emision) = $2 AND estado != 'ANULADO'
-        `, [empresaId, anio]);
-        sumaCompras = Number(qC.rows[0]?.total || 0);
-      } catch {}
-    }
-
-    if (sumaVentas === 0 && sumaCompras === 0) {
-      const ventas = VENTAS_MEMORIA.filter(v => v.empresaId === empresaId && v.estado !== 'ANULADO');
-      const compras = COMPRAS_MEMORIA.filter(c => c.empresaId === empresaId && c.estado !== 'ANULADO');
-
-      const ventasAnio = ventas.filter(
-        v => (v.fechaEmision || '').startsWith(String(anio)) || (v.periodoId || '').includes(String(anio))
-      );
-      const comprasAnio = compras.filter(
-        c => (c.fechaEmision || '').startsWith(String(anio)) || (c.periodoId || '').includes(String(anio))
-      );
-
-      sumaVentas = ventasAnio.reduce(
-        (acc, v) => acc + (Number((v as any).baseGravada ?? (v as any).baseImponible) || 0) * (v.tipoComprobante === '07' ? -1 : 1),
-        0
-      );
-      sumaCompras = comprasAnio.reduce(
-        (acc, c) => acc + (Number((c as any).baseGravada ?? (c as any).baseImponible) || 0) * (c.tipoComprobante === '07' ? -1 : 1),
-        0
-      );
-    }
-
-    const totalIngresosVentas = sumaVentas > 0 ? sumaVentas : 180000;
-    const totalCostosGastos = sumaCompras > 0 ? sumaCompras : 115000;
-
-    const utilidadContable = params?.utilidadContableOverride !== undefined
-      ? Money.toNumber(Money.create(params.utilidadContableOverride))
-      : Money.toNumber(Money.sub(totalIngresosVentas, totalCostosGastos));
-
-    // Adiciones normativas base + manuales
-    const adicionesBase: ConceptoConciliacionTributaria[] = [
-      {
-        id: 'adic-1',
-        codigo: 'AD-01',
-        descripcion: 'Multas, recargos e intereses moratorios tributarios',
-        baseLegal: 'Art. 44° Inciso c) del TUO de la Ley del Impuesto a la Renta',
-        monto: 1250.00
-      },
-      {
-        id: 'adic-2',
-        codigo: 'AD-02',
-        descripcion: 'Gastos sin comprobante de pago fidedigno o emitidos por proveedores NO HABIDOS',
-        baseLegal: 'Art. 44° Inciso j) del TUO de la Ley del Impuesto a la Renta',
-        monto: 2400.00
-      },
-      {
-        id: 'adic-3',
-        codigo: 'AD-03',
-        descripcion: 'Gastos de representación en exceso al límite legal (0.5% ingresos brutos)',
-        baseLegal: 'Art. 37° Inciso q) del TUO de la Ley del Impuesto a la Renta',
-        monto: 850.00
-      }
-    ];
-
-    const adiciones: ConceptoConciliacionTributaria[] = params?.reemplazarAdicionesBase
-      ? [...(params.adicionesManuales || [])]
-      : [...adicionesBase, ...(params?.adicionesManuales || [])];
+    const guardada=await this.obtenerGuardado(empresaId,anio);
+    const estados=persistente?await rentaAnualReporteService.generar(empresaId,anio):null;
+    const ventas=persistente?[]:VENTAS_MEMORIA.filter(v=>v.empresaId===empresaId&&v.estado!=='ANULADO'&&String(v.fechaEmision).startsWith(String(anio)));
+    const compras=persistente?[]:COMPRAS_MEMORIA.filter(v=>v.empresaId===empresaId&&v.estado!=='ANULADO'&&String(v.fechaEmision).startsWith(String(anio)));
+    const totalIngresosVentas=estados?.ingresosBrutos??ventas.reduce((s,v)=>s+Number(v.baseGravada||0)*(v.tipoComprobante==='07'?-1:1),0);
+    const totalCostosGastos=estados?.costosGastos??compras.reduce((s,v)=>s+Number(v.baseGravada||0)*(v.tipoComprobante==='07'?-1:1),0);
+    const utilidadContable=params?.utilidadContableOverride!==undefined?Money.toNumber(Money.create(params.utilidadContableOverride)):(estados?.utilidadAntesImpuestos??Money.toNumber(Money.sub(totalIngresosVentas,totalCostosGastos)));
+    const adiciones:ConceptoConciliacionTributaria[]=params?.adicionesManuales!==undefined?[...params.adicionesManuales]:[...(guardada?.adicionesDetalle||[])];
+    const deducciones:ConceptoConciliacionTributaria[]=params?.deduccionesManuales!==undefined?[...params.deduccionesManuales]:[...(guardada?.deduccionesDetalle||[])];
 
     const totalAdiciones = Money.toNumber(
       adiciones.reduce((acc, a) => Money.add(acc, Number(a.monto) || 0), Money.create(0))
     );
-
-    // Deducciones normativas base + manuales
-    const deduccionesBase: ConceptoConciliacionTributaria[] = [
-      {
-        id: 'ded-1',
-        codigo: 'DD-01',
-        descripcion: 'Ingresos por dividendos de personas jurídicas domiciliadas no gravados',
-        baseLegal: 'Art. 24°-B y Art. 73°-A del TUO de la Ley del Impuesto a la Renta',
-        monto: 1500.00
-      }
-    ];
-
-    const deducciones: ConceptoConciliacionTributaria[] = params?.reemplazarDeduccionesBase
-      ? [...(params.deduccionesManuales || [])]
-      : [...deduccionesBase, ...(params?.deduccionesManuales || [])];
 
     const totalDeducciones = Money.toNumber(
       deducciones.reduce((acc, d) => Money.add(acc, Number(d.monto) || 0), Money.create(0))
@@ -205,8 +81,8 @@ export const djRentaAnualService = {
     );
 
     // Compensación de pérdidas tributarias arrastrables (Art. 50° TUO LIR)
-    const sistemaPerdidas = params?.sistemaCompensacionPerdidas || 'SISTEMA_A';
-    const perdidaDeclarada = Math.max(0, Number(params?.perdidaArrastrableDeclarada || 0));
+    const sistemaPerdidas = params?.sistemaCompensacionPerdidas || guardada?.sistemaCompensacionPerdidas || 'SISTEMA_A';
+    const perdidaDeclarada = Math.max(0, Number(params?.perdidaArrastrableDeclarada ?? guardada?.perdidaArrastrableDeclarada ?? 0));
 
     let perdidaCompensada = 0;
     if (perdidaDeclarada > 0 && rentaNetaAntesPerdidas > 0) {
@@ -269,35 +145,14 @@ export const djRentaAnualService = {
       : 0;
 
     // Créditos contra el Impuesto (Pagos a cuenta mensuales del ejercicio + Saldo a favor anterior + ITAN)
-    let sumaPagosCuentaDeclarados = 0;
-    if (db.isPostgresConnected()) {
-      try {
-        const qPagos = await db.query(
-          'SELECT COALESCE(SUM(pago_cuenta_renta), 0)::numeric as total FROM declaraciones_pdt621 WHERE empresa_id = $1 AND periodo LIKE $2 AND estado != \'SUSTITUIDA\'',
-          [empresaId, `${anio}-%`]
-        );
-        sumaPagosCuentaDeclarados = Number(qPagos.rows[0]?.total || 0);
-      } catch {}
-    }
-
-    if (sumaPagosCuentaDeclarados === 0) {
-      const declaracionesMesesAnio = DECLARACIONES_PDT621_MEMORIA.filter(
-        d => d.empresaId === empresaId && d.periodo.startsWith(`${anio}-`) && d.estado !== 'SUSTITUIDA'
-      );
-      sumaPagosCuentaDeclarados = declaracionesMesesAnio.reduce(
-        (acc, d) => Money.toNumber(Money.add(acc, d.pagoCuentaRenta)),
-        0
-      );
-    }
-
-    const pagosACuentaMensuales = params?.pagosACuentaMensualesOverride !== undefined
-      ? Money.toNumber(Money.create(params.pagosACuentaMensualesOverride))
-      : sumaPagosCuentaDeclarados > 0
-      ? sumaPagosCuentaDeclarados
-      : Money.toNumber(Money.round(Money.times(totalIngresosVentas, 0.015)));
-
-    const saldoAFavorAnterior = Number(params?.saldoAFavorAnterior || 0);
-    const itanPagado = Number(params?.itanPagado || 0);
+    let sumaPagosCuentaDeclarados=0;
+    if(persistente){
+      const pagos=await db.query("SELECT COALESCE(SUM(pago_a_cuenta_renta),0)::numeric total FROM declaraciones_pdt621 WHERE empresa_id=$1 AND periodo LIKE $2 AND estado IN ('PRELIQUIDADO','PRESENTADO')",[empresaId,`${anio}-%`]);
+      sumaPagosCuentaDeclarados=Number(pagos.rows[0]?.total||0);
+    }else sumaPagosCuentaDeclarados=DECLARACIONES_PDT621_MEMORIA.filter(d=>d.empresaId===empresaId&&d.periodo.startsWith(`${anio}-`)&&d.estado!=='SUSTITUIDA').reduce((s,d)=>Money.toNumber(Money.add(s,d.pagoCuentaRenta)),0);
+    const pagosACuentaMensuales=params?.pagosACuentaMensualesOverride!==undefined?Money.toNumber(Money.create(params.pagosACuentaMensualesOverride)):sumaPagosCuentaDeclarados;
+    const saldoAFavorAnterior=Number(params?.saldoAFavorAnterior??guardada?.creditosDetalle.saldoAFavorAnterior??0);
+    const itanPagado=Number(params?.itanPagado??guardada?.creditosDetalle.itanPagado??0);
 
     const totalCreditos = Money.toNumber(
       Money.add(Money.add(pagosACuentaMensuales, saldoAFavorAnterior), itanPagado)
@@ -342,14 +197,14 @@ export const djRentaAnualService = {
     const idx = DECLARACIONES_RENTA_ANUAL_MEMORIA.findIndex(
       d => d.empresaId === empresaId && d.anio === anio
     );
-    if (idx >= 0) {
+    if (!persistente && idx >= 0) {
       DECLARACIONES_RENTA_ANUAL_MEMORIA[idx] = resultado;
-    } else {
+    } else if(!persistente) {
       DECLARACIONES_RENTA_ANUAL_MEMORIA.push(resultado);
     }
 
     if (db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-      try {
+      {
         const djId = UUID_REGEX.test(resultado.id || '') ? resultado.id! : randomUUID();
         resultado.id = djId;
         await db.query(`
@@ -393,10 +248,9 @@ export const djRentaAnualService = {
           sistemaPerdidas, perdidaDeclarada, perdidaCompensada,
           rentaNetaImponible, impuestoCalculado, pagosACuentaMensuales,
           saldoAFavorAnterior, itanPagado, saldoPorRegularizar, saldoAFavorContribuyente,
-          JSON.stringify({ adiciones, deducciones })
+          JSON.stringify({ adiciones, deducciones, resumen:{ingresosBrutosAnuales:totalIngresosVentas,costoGastoContableAnual:totalCostosGastos,tramosCalculo,tasaEfectiva} })
         ]);
-      } catch (err) {
-        console.warn('⚠️ [djRentaAnualService] Error persistiendo DJ Anual en PostgreSQL:', err);
+        const existente=await db.query('SELECT id FROM declaraciones_renta_anual WHERE empresa_id=$1 AND anio=$2',[empresaId,anio]);resultado.id=existente.rows[0].id;
       }
     }
 

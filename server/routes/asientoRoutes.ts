@@ -13,6 +13,8 @@ import { validateBody } from '../middlewares/validate';
 import { requireDocumentoEmpresa } from '../middlewares/empresaGuard';
 import { asientoService } from '../services/asientoService';
 import { db } from '../config/database';
+import {sanitizarMensaje} from '../utils/seguridadDatos';
+import {cambiosPatrimonioService} from '../services/cambiosPatrimonioService';
 import { PERIODOS_MEMORIA } from '../services/periodoService';
 import { ErrorImportacionDiario, importacionDiarioSchema, importarDiario, ROLES_IMPORTACION_DIARIO } from '../services/importarDiarioService';
 import { errorResponse, successResponse } from '../utils/response';
@@ -64,6 +66,7 @@ router.get('/empresas/:id/libro-mayor', requireEmpresaMembership(), asientoContr
 router.get('/empresas/:id/balance-comprobacion', requireEmpresaMembership(), asientoController.obtenerBalanceComprobacion);
 router.get('/empresas/:id/estado-situacion-financiera', requireEmpresaMembership(), asientoController.obtenerEstadoSituacionFinanciera);
 router.get('/empresas/:id/estado-resultados', requireEmpresaMembership(), asientoController.obtenerEstadoResultados);
+router.get('/empresas/:id/cambios-patrimonio',requireEmpresaMembership(),async(req,res)=>{try{return res.json({success:true,data:await cambiosPatrimonioService.generar(String(req.params.id),String(req.query.periodo||''))});}catch(e:any){return res.status(400).json({success:false,error:sanitizarMensaje(e)});}});
 router.get('/empresas/:id/flujo-efectivo', requireEmpresaMembership(), asientoController.obtenerFlujoEfectivo);
 router.get('/empresas/:id/ratios-financieros', requireEmpresaMembership(), asientoController.obtenerRatiosFinancieros);
 router.post('/empresas/:id/reconstruir-saldos', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR']), asientoController.reconstruirSaldos);

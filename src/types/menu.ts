@@ -519,6 +519,7 @@ export const MENU_DATA: MenuGroup[] = [
         estado: 'activo',
         vista: 'EstadoResultadosView'
       },
+      {id:'estado-cambios-patrimonio',label:'Estado de cambios en el patrimonio neto',estado:'activo',vista:'CambiosPatrimonioView'},
       {
         id: 'flujo-efectivo',
         label: 'Estado de flujo de efectivo',

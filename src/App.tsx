@@ -91,6 +91,7 @@ import { ReglasContabilizacionView } from './components/views/ReglasContabilizac
 import { HojaTrabajo10ColumnasView } from './components/views/HojaTrabajo10ColumnasView';
 import { BalanceGeneralView } from './components/views/BalanceGeneralView';
 import { EstadoResultadosView } from './components/views/EstadoResultadosView';
+import {CambiosPatrimonioView} from './components/views/CambiosPatrimonioView';
 import { FlujoEfectivoView } from './components/views/FlujoEfectivoView';
 import { AnalisisCuentasView } from './components/views/AnalisisCuentasView';
 import {NotasEstadosFinancierosView} from './components/views/NotasEstadosFinancierosView';
@@ -841,6 +842,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   persistente={conectado}
                 />
               )}
+              {activeModuleId === 'estado-cambios-patrimonio' && <CambiosPatrimonioView />}
               {activeModuleId === 'notas-estados-financieros' && <NotasEstadosFinancierosView/>}
               {activeModuleId === 'analisis-cuentas' && (
                 <AnalisisCuentasView

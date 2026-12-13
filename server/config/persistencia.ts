@@ -30,6 +30,8 @@ export const MODULOS_SOLO_MEMORIA: ModuloSoloMemoria[] = [];
  * No almacenan tablas transaccionales de negocio en arreglos *_MEMORIA.
  */
 export const HELPERS_SIN_PERSISTENCIA: readonly HelperServicioCatalogado[] = [
+  {servicio:'cambiosPatrimonioService.ts',categoria:'utilitario',descripcion:'Construye el estado de cambios en el patrimonio desde la lectura PostgreSQL autorizada de librosEEFFService, sin almacenamiento propio.'},
+  {servicio:'rentaAnualReporteService.ts',categoria:'utilitario',descripcion:'Adapta los estados anuales a casillas desde el Diario PostgreSQL autorizado; no persiste estados ni sustituye datos por ejemplos.'},
   {servicio:'fuentesReporteService.ts',categoria:'utilitario',descripcion:'Lectura de tipografías instaladas para documentos, sin datos de empresa ni almacenamiento transaccional propio.'},
   { servicio:'conceptosPlanillaMensual.ts',categoria:'utilitario',descripcion:'Calculadora pura del desglose mensual de jornada, vacaciones y subsidios; planillaService persiste su resultado.' },
   { servicio:'formatosPlame.ts',categoria:'validacion',descripcion:'Validación y serialización pura de registros de importación PLAME, sin almacenamiento propio.' },
