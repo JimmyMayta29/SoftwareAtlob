@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import { jsPDF } from '../documentoReporte';
 import autoTable from 'jspdf-autotable';
 import type { ReporteConciliacionOficialV2 } from '../../../../server/types/conciliacionV2';
 import {

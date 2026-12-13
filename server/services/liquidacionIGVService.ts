@@ -1,3 +1,5 @@
+import type {PoolClient} from 'pg';
+import {importeComprobanteSoles} from '../../src/utils/importesComprobante';
 import { randomUUID } from 'node:crypto';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
@@ -399,7 +401,7 @@ export const liquidacionIGVService = {
 
     if (db.isPostgresConnected()) {
       const vRes = await db.query(`
-        SELECT tipo_comprobante,
+        SELECT tipo_comprobante,moneda,tipo_cambio,
                base_gravada::numeric as bg,
                igv::numeric as igv,
                base_no_gravada::numeric as inaf,
@@ -408,17 +410,17 @@ export const liquidacionIGVService = {
                total::numeric as tot
         FROM comprobantes_venta
         WHERE empresa_id = $1
-          AND (periodo_id IN (SELECT id FROM periodos WHERE empresa_id = $1 AND (codigo_periodo = $2 OR anio || '-' || lpad(mes::text, 2, '0') = $2))
-               OR to_char(fecha_emision, 'YYYY-MM') = $2)
-          AND estado <> 'ANULADO'
+          AND periodo_id IN (SELECT id FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2)
+          AND estado = 'REGISTRADO'
       `, [empresaId, periodo]);
 
       for (const v of vRes.rows) {
-        const bg = Math.abs(Number(v.bg || 0));
-        const igv = Math.abs(Number(v.igv || 0));
-        const exp = Math.abs(Number(v.exp || 0));
-        const bng = Math.abs(Number(v.inaf || 0) + Number(v.exon || 0));
-        const tot = Math.abs(Number(v.tot || 0));
+        const soles=(valor:number)=>importeComprobanteSoles({moneda:v.moneda,tipoCambio:Number(v.tipo_cambio),tipoComprobante:v.tipo_comprobante},valor);
+        const bg = Math.abs(soles(Number(v.bg || 0)));
+        const igv = Math.abs(soles(Number(v.igv || 0)));
+        const exp = Math.abs(soles(Number(v.exp || 0)));
+        const bng = Math.abs(soles(Number(v.inaf || 0) + Number(v.exon || 0)));
+        const tot = Math.abs(soles(Number(v.tot || 0)));
 
         if (v.tipo_comprobante === '07') {
           descuentosVentasBase = Money.add(descuentosVentasBase, bg);
@@ -437,8 +439,9 @@ export const liquidacionIGVService = {
         v => v.empresaId === empresaId && v.estado !== 'ANULADO' && coincidePeriodo(v.periodoId, v.fechaContable || v.fechaEmision, periodo)
       );
       for (const v of ventasMemoria) {
+        const soles=(valor:number)=>importeComprobanteSoles(v,valor);
         const bg = Math.abs(Number((v as any).baseGravada ?? (v as any).baseImponible ?? 0));
-        const igv = Math.abs(Number(v.igv || 0));
+        const igv = Math.abs(soles(Number(v.igv || 0)));
         const exp = Math.abs(Number((v as any).exportacion ?? (v.tipoOperacion === '0200' ? (v as any).inafecto || 0 : 0)));
         const bng = Math.abs(Number((v as any).baseNoGravada || 0) + Number((v as any).exonerado || 0) + (v.tipoOperacion !== '0200' ? Number((v as any).inafecto || 0) : 0));
         const tot = Math.abs(Number(v.total || 0));
@@ -469,7 +472,7 @@ export const liquidacionIGVService = {
 
     if (db.isPostgresConnected()) {
       const cRes = await db.query(`
-        SELECT tipo_comprobante,
+        SELECT tipo_comprobante,moneda,tipo_cambio,
                tipo_adquisicion,
                base_gravada::numeric as bg,
                igv::numeric as igv,
@@ -477,17 +480,16 @@ export const liquidacionIGVService = {
                exonerado::numeric as exon
         FROM comprobantes_compra
         WHERE empresa_id = $1
-          AND (periodo_id IN (SELECT id FROM periodos WHERE empresa_id = $1 AND (codigo_periodo = $2 OR anio || '-' || lpad(mes::text, 2, '0') = $2))
-               OR to_char(fecha_emision, 'YYYY-MM') = $2)
-          AND estado <> 'ANULADO'
+          AND periodo_id IN (SELECT id FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2)
+          AND estado = 'REGISTRADO'
       `, [empresaId, periodo]);
 
       for (const row of cRes.rows) {
-        const signo = row.tipo_comprobante === '07' ? -1 : 1;
+        const soles=(valor:number)=>importeComprobanteSoles({moneda:row.moneda,tipoCambio:Number(row.tipo_cambio),tipoComprobante:row.tipo_comprobante},valor);
         const destino = String(row.tipo_adquisicion || '1');
-        const bg = Number(row.bg || 0) * signo;
-        const igv = Number(row.igv || 0) * signo;
-        const bng = (Number(row.bng || 0) + Number(row.exon || 0)) * signo;
+        const bg = soles(Number(row.bg || 0));
+        const igv = soles(Number(row.igv || 0));
+        const bng = soles(Number(row.bng || 0) + Number(row.exon || 0));
 
         if (destino === '3' || destino === '4') {
           comprasSinCredito = Money.add(comprasSinCredito, bg + bng);
@@ -921,12 +923,21 @@ export const liquidacionIGVService = {
     periodo: string,
     usuarioId: string,
     rolUsuario: string,
-    opciones: OpcionesLiquidacionPdt621 = {}
+    opciones: OpcionesLiquidacionPdt621 = {},
+    conexion?:PoolClient
   ): Promise<LiquidacionIGVResultado> {
+    if(db.isPostgresConnected()&&!conexion)return db.withTenantAndEmpresa(usuarioId,empresaId,async c=>{
+      await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['pdt:'+empresaId+':'+periodo]);
+      const p=(await c.query('SELECT estado FROM periodos WHERE empresa_id=$1 AND codigo_periodo=$2 FOR SHARE',[empresaId,periodo])).rows[0];
+      if(!p||p.estado!=='ABIERTO')throw new Error('PERIODO_NO_DISPONIBLE');
+      const presentada=await c.query(`SELECT id FROM declaraciones_pdt621 WHERE empresa_id=$1 AND periodo=$2 AND estado='PRESENTADO'`,[empresaId,periodo]);
+      if(presentada.rowCount)throw new Error('DECLARACION_PRESENTADA: Use el flujo de rectificatoria.');
+      return this.preliquidar(empresaId,periodo,usuarioId,rolUsuario,opciones,c);
+    },{reutilizarConsultas:true});
     validarPermisoOperativoTributos(rolUsuario);
 
     const calculada = await this.calcular(empresaId, periodo, opciones);
-    await periodoService.abrirPeriodo(empresaId, periodo, usuarioId).catch(() => null);
+    if(!db.isPostgresConnected())await periodoService.abrirPeriodo(empresaId, periodo, usuarioId);
 
     // Construir detalles de partida doble para el asiento de determinación del impuesto
     const detalles: Array<{ linea: number; cuentaId: string; glosa?: string; debe: number; haber: number }> = [];
@@ -1022,6 +1033,15 @@ export const liquidacionIGVService = {
     }
 
     let asientoId: string | null = calculada.asientoDeterminacionId || null;
+    if(conexion&&asientoId){
+      const anterior=(await conexion.query('SELECT estado FROM asientos WHERE empresa_id=$1 AND id=$2 FOR UPDATE',[empresaId,asientoId])).rows[0];
+      if(anterior?.estado==='CONTABILIZADO'){
+        const previas=(await conexion.query('SELECT pc.codigo,d.debe::text,d.haber::text FROM asiento_detalle d JOIN plan_cuentas pc ON pc.id=d.cuenta_id AND pc.empresa_id=d.empresa_id WHERE d.empresa_id=$1 AND d.asiento_id=$2 ORDER BY d.linea',[empresaId,asientoId])).rows;
+        if(previas.length===detalles.length&&previas.every((l,i)=>l.codigo===detalles[i].cuentaId&&Money.isEqual(l.debe,detalles[i].debe)&&Money.isEqual(l.haber,detalles[i].haber)))return {...calculada,estado:'PRELIQUIDADO'};
+        await asientoService.anular(asientoId,'Actualización de determinación mensual desde documentos guardados',usuarioId,empresaId,conexion);
+      }
+      asientoId=null;
+    }
     if (detalles.length >= 2) {
       const borrador = await asientoService.crearBorrador(
         empresaId,
@@ -1029,6 +1049,7 @@ export const liquidacionIGVService = {
           periodoId: `per-${periodo}`,
           subdiarioId: '06',
           fecha: `${periodo}-28`,
+          origen:db.isPostgresConnected()?'AJUSTE':undefined,
           glosa: `DETERMINACIÓN MENSUAL PDT 621 IGV-RENTA (${periodo}) V.${calculada.version}`,
           moneda: 'PEN',
           tipoCambio: 1.0,
@@ -1064,7 +1085,7 @@ export const liquidacionIGVService = {
         pagoCuentaRenta: actualizada.pagoCuentaRenta,
         asientoDeterminacionId: asientoId
       }
-    });
+    },conexion);
 
     return actualizada;
   },

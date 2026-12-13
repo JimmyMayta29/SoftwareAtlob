@@ -34,7 +34,6 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
 }) => {
   const { 
     reportStyle, 
-    setReportStyle, 
     mostrarFechaHoraImpresion, 
     setMostrarFechaHoraImpresion 
   } = useReportStyle();
@@ -93,12 +92,13 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
       className="ui-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
     >
       <style>{`@media print { @page { size: A4 ${definicion.orientacion}; margin: 6mm; } }`}</style>
+      <style>{`.reporte-documento,.reporte-documento *{font-family:"Arial Narrow",Arial,sans-serif!important;font-size:10pt!important;color:#000!important;background-color:#fff!important;border-color:#000!important}.reporte-documento [data-cuo]{white-space:nowrap}`}</style>
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[calc(100dvh-1.5rem)] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Barra Superior de Control sticky: siempre visible durante el scroll (No imprimible) */}
         <div className="print:hidden sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-black/[0.08] gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="text-[11px] font-medium px-2 py-1 rounded-md bg-black/[0.04] text-[#1D1D1F] shrink-0">
-              {reportStyle === 'actual' ? 'Formato actual' : 'Formato estándar'}
+              Formato estándar
             </span>
             <span className="text-[11px] font-normal px-2 py-1 rounded-md border border-black/[0.08] text-[#6E6E73] shrink-0">
               {esPortrait ? 'A4 Vertical' : 'A4 Horizontal'}
@@ -109,32 +109,6 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
           </div>
 
           <div className="flex items-center flex-wrap gap-2">
-            {/* Conmutador Formato: texto plano con subrayado fino */}
-            <div className="flex items-center gap-3 mr-1 border-r border-black/[0.08] pr-3 text-[12px]">
-              <button
-                type="button"
-                onClick={() => setReportStyle('estandar')}
-                className={`py-2 transition-colors cursor-pointer bg-transparent border-0 border-b-2 ${
-                  reportStyle === 'estandar'
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Estándar (B/N)
-              </button>
-              <button
-                type="button"
-                onClick={() => setReportStyle('actual')}
-                className={`py-2 transition-colors cursor-pointer bg-transparent border-0 border-b-2 ${
-                  reportStyle === 'actual'
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Actual (Color)
-              </button>
-            </div>
-
             {/* Checkbox Fecha y Hora */}
             <label className="flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-black/[0.08] text-[12px] font-normal text-[#1D1D1F] hover:bg-black/[0.03] transition-colors cursor-pointer">
               <input
@@ -217,7 +191,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
         {/* Hoja Imprimible (A4 Horizontal o Vertical Exacto) */}
         <div className="flex-1 p-4 sm:p-8 bg-[#F5F5F7] print:bg-white print:p-0 print:m-0 flex justify-center items-start reporte-imprimible">
           {ff ? (
-            <div className={`bg-white ${colorTextoFf} w-full max-w-[210mm] shadow-lg print:shadow-none print:max-w-none px-7 py-6 sm:px-9 sm:py-8 border border-slate-300 print:border-none font-sans text-[10px] leading-snug select-text flex flex-col justify-between`}>
+            <div className={`reporte-documento bg-white ${colorTextoFf} w-full max-w-[210mm] shadow-lg print:shadow-none print:max-w-none px-7 py-6 sm:px-9 sm:py-8 border border-slate-300 print:border-none font-sans text-[10px] leading-snug select-text flex flex-col justify-between`}>
               <div>
                 <div className="flex items-start justify-between mb-4">
                   <div className="space-y-0.5">
@@ -418,7 +392,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
               </div>
             </div>
           ) : (
-          <div className={`bg-white text-black w-full ${esPortrait ? 'max-w-[210mm]' : 'max-w-[297mm]'} shadow-lg print:shadow-none print:max-w-none p-5 sm:p-7 border border-slate-300 print:border-none font-sans font-light text-[10px] leading-tight select-text`}>
+          <div className={`reporte-documento bg-white text-black w-full ${esPortrait ? 'max-w-[210mm]' : 'max-w-[297mm]'} shadow-lg print:shadow-none print:max-w-none p-5 sm:p-7 border border-slate-300 print:border-none font-sans font-light text-[10px] leading-tight select-text`}>
             
             {/* 1. Encabezado del reporte sin asteriscos */}
             <div className="flex justify-between items-start mb-3 pb-2 border-b border-black">

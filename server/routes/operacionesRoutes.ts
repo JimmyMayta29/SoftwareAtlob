@@ -1,3 +1,4 @@
+import {previsualizarDiferenciaCambio,aplicarDiferenciaCambio} from '../services/diferenciaCambioPersistente';
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { 
   operacionesController, 
@@ -145,46 +146,14 @@ async function resolverPeriodoOperaciones(req: Request, res: Response, next: Nex
 router.post('/operaciones/periodos/cerrar', prepararEmpresaPeriodo, requireEmpresaMembership(ROLES_CIERRE_PERIODO), resolverPeriodoOperaciones, asientoController.cerrarPeriodo);
 router.post('/operaciones/periodos/reabrir', prepararEmpresaPeriodo, requireEmpresaMembership(ROLES_REAPERTURA_PERIODO), resolverPeriodoOperaciones, validateBody(reabrirPeriodoSchema), asientoController.reabrirPeriodo);
 
-router.post('/operaciones/cierre/diferencia-cambio', async (req, res) => {
-  try {
-    const empresaId = req.empresaId || req.body.empresaId || (req.user?.empresasPermitidas && req.user.empresasPermitidas[0]);
-    if (!empresaId) return errorResponse(res, 'EMPRESA_NO_ESPECIFICADA', 400);
-    const { periodo, tcCompraCierre, tcVentaCierre } = req.body;
-    const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
-
-    const tcVenta = Number(tcVentaCierre) || 3.738;
-    const ajuste = aperturaCierreService.calcularDiferenciaCambio(15200, 3.730, tcVenta, false);
-
-    const asientoCreado = await asientoService.crearAsiento(empresaId, {
-      periodoId: periodo || '2026-03',
-      subdiarioId: '06',
-      fecha: `${periodo || '2026-03'}-28`,
-      glosa: `Ajuste mensual por diferencia de cambio NIC 21 (${periodo || '2026-03'})`,
-      moneda: 'PEN',
-      tipoCambio: tcVenta,
-      origen: 'AJUSTE',
-      detalles: ajuste.lineas.map((l, i) => ({
-        linea: i + 1,
-        cuentaId: l.codigoCuenta,
-        debe: l.debe,
-        haber: l.haber,
-        glosaLinea: l.glosaLinea
-      }))
-    }, userId);
-
-    return res.status(200).json({
-      status: 'success',
-      data: {
-        asiento: {
-          id: asientoCreado.id,
-          correlativo: asientoCreado.numero || '06-0001'
-        }
-      },
-      message: 'Asiento de diferencia de cambio NIC 21 generado y contabilizado.'
-    });
-  } catch (err: any) {
-    return errorResponse(res, sanitizarMensaje(err));
-  }
+router.get('/operaciones/cierre/diferencia-cambio', requireEmpresaMembership(), async(req,res)=>{
+ try { return successResponse(res,await previsualizarDiferenciaCambio(req.empresaId!,String(req.query.periodo||''),req.query.tcCompraCierre?Number(req.query.tcCompraCierre):undefined,req.query.tcVentaCierre?Number(req.query.tcVentaCierre):undefined)); }
+ catch(err){return errorResponse(res,sanitizarMensaje(err));}
+});
+router.post('/operaciones/cierre/diferencia-cambio', prepararEmpresaPeriodo, requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']),async(req,res)=>{
+ try{if(!req.user?.id)return errorResponse(res,'USUARIO_REQUERIDO',401);
+ return successResponse(res,await aplicarDiferenciaCambio(req.empresaId!,req.body.periodo,Number(req.body.tcCompraCierre),Number(req.body.tcVentaCierre),req.body.huella,req.user.id),'Diferencia de cambio procesada.');}
+ catch(err){return errorResponse(res,sanitizarMensaje(err));}
 });
 
 const estadoEmisionCpe = {

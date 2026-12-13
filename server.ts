@@ -1,3 +1,5 @@
+import {cargarFuentesReporte} from './server/services/fuentesReporteService';
+try{cargarFuentesReporte();}catch{console.warn('[Reportes] Arial Narrow no disponible; la generación PDF requiere instalarla.');}
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';

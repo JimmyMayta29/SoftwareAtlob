@@ -6,6 +6,7 @@ import { periodoService } from './periodoService';
 import { CXP_MEMORIA } from './compraService';
 import { CXC_MEMORIA } from './ventaService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
+import {aplicarNotaPersistente,anularNotaPersistente} from './notasPersistenciaService';
 
 export interface NotaInput {
   esVenta: boolean; // true si es venta (RVIE), false si es compra (RCE)
@@ -48,6 +49,8 @@ export const NOTAS_MEMORIA: NotaModel[] = [];
 
 export const notaCreditoDebitoService = {
   async aplicarNota(empresaId: string, documentoOriginalId: string, input: NotaInput, userId: string) {
+    if(db.isPostgresConnected())return aplicarNotaPersistente(empresaId,documentoOriginalId,input,userId);
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     const total = Money.create(input.total);
     const base = Money.create(input.baseGravada);
     const igv = Money.create(input.igv);
@@ -226,6 +229,8 @@ export const notaCreditoDebitoService = {
    * Genera extorno del asiento y RESTITUYE el saldo en el documento original.
    */
   async anularNota(empresaId: string, notaId: string, motivo: string, userId: string) {
+    if(db.isPostgresConnected())return anularNotaPersistente(empresaId,notaId,motivo,userId);
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     const nota = NOTAS_MEMORIA.find(n => n.id === notaId && n.empresaId === empresaId);
     if (!nota) {
       throw new Error('NOTA_NO_ENCONTRADA: La nota no existe.');

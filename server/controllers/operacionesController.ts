@@ -299,6 +299,7 @@ export const operacionesController = {
     try {
       const empresaId = req.params.id || req.empresaId!;
       const compras = await compraService.listar(empresaId, {
+        completo: req.query.completo==='true',
         page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
         limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 50,
         periodoId: req.query.periodoId as string,
@@ -442,6 +443,7 @@ export const operacionesController = {
     try {
       const empresaId = req.params.id || req.empresaId!;
       const ventas = await ventaService.listar(empresaId, {
+        completo: req.query.completo==='true',
         page: req.query.page ? parseInt(req.query.page as string, 10) : 1,
         limit: req.query.limit ? parseInt(req.query.limit as string, 10) : 50,
         periodoId: req.query.periodoId as string,

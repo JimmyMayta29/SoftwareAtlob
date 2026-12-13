@@ -1,3 +1,6 @@
+import {leerComprobantesPeriodo,listarComprobantesCompletos} from '../repositories/comprobantesLecturaRepository';
+import {leerTotalesDiarioRegistro} from './cuadreRegistroService';
+import {importeComprobanteSoles} from '../../src/utils/importesComprobante';
 import { db } from '../config/database';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
@@ -773,6 +776,7 @@ export const compraService = {
           anexoId: l.anexoId || input.proveedorId,
           debe: l.debe,
           haber: l.haber,
+          centroCostoId: /^[69]/.test(l.codigoCuenta||'')?(input as any).centroCostoId||undefined:undefined,
           debeMe: l.debeMe,
           haberMe: l.haberMe,
           docTipo: l.docTipo || input.tipoComprobante,
@@ -1074,6 +1078,7 @@ export const compraService = {
    * Listado paginado con filtros y orden en servidor
    */
   async listar(empresaId: string, params: {
+    completo?:boolean;
     page?: number;
     limit?: number;
     periodoId?: string;
@@ -1086,6 +1091,7 @@ export const compraService = {
     sortBy?: string;
     sortOrder?: 'ASC' | 'DESC';
   } = {}) {
+    if(params.completo&&db.isPostgresConnected())return listarComprobantesCompletos(empresaId,'COMPRAS',params);
     const page = Math.max(1, params.page || 1);
     const limit = Math.min(100, Math.max(1, params.limit || 50));
     const offset = (page - 1) * limit;
@@ -1190,9 +1196,8 @@ export const compraService = {
    * Vista oficial del Registro de Compras (Libro 8.4) con totales y cuadre contra el Libro Diario
    */
   async obtenerRegistroCompras(empresaId: string, periodoId: string) {
-    const listado = await this.listar(empresaId, { periodoId, limit: 1000 });
-    const comprobantes = listado.items.filter(c => c.estado === 'REGISTRADO');
-
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
+    const comprobantes = db.isPostgresConnected() ? (await leerComprobantesPeriodo(empresaId,'COMPRAS',periodoId)).filter(c=>c.estado==='REGISTRADO') : COMPRAS_MEMORIA.filter(c=>c.empresaId===empresaId&&(c.periodoId===periodoId||c.periodoId===`per-${periodoId}`)&&c.estado==='REGISTRADO');
     let totalBase1 = 0; // Adquisiciones gravadas destinadas a operaciones gravadas (100% crédito)
     let totalBase2 = 0; // Prorrata / mixtas
     let totalBase3 = 0; // Sin crédito
@@ -1203,8 +1208,8 @@ export const compraService = {
     let totalGeneral = 0;
 
     comprobantes.forEach(c => {
-      const base = Number(c.baseGravada || 0);
-      const igv = Number(c.igv || 0);
+      const base = importeComprobanteSoles(c,c.baseGravada);
+      const igv = importeComprobanteSoles(c,c.igv);
       const adq = c.tipoAdquisicion || '1';
 
       if (adq === '1') totalBase1 = Money.toNumber(Money.add(totalBase1, base));
@@ -1213,30 +1218,21 @@ export const compraService = {
       else totalBase4 = Money.toNumber(Money.add(totalBase4, base));
 
       totalIgv = Money.toNumber(Money.add(totalIgv, igv));
-      totalExonerado = Money.toNumber(Money.add(totalExonerado, c.exonerado || 0));
-      totalOtros = Money.toNumber(Money.add(totalOtros, (c.isc || 0) + (c.icbper || 0) + (c.otrosTributos || 0)));
-      totalGeneral = Money.toNumber(Money.add(totalGeneral, c.total || 0));
+      totalExonerado = Money.toNumber(Money.add(totalExonerado, importeComprobanteSoles(c,c.exonerado)));
+      totalOtros = Money.toNumber(Money.add(totalOtros, importeComprobanteSoles(c,(c.isc || 0) + (c.icbper || 0) + (c.otrosTributos || 0))));
+      totalGeneral = Money.toNumber(Money.add(totalGeneral, importeComprobanteSoles(c,c.total)));
     });
 
     // Cuadre contra Libro Diario (Cuenta 40111 en Debe para Subdiario 01)
     let totalDiarioIgv = 0;
     if (db.isPostgresConnected()) {
-      const resDiario = await db.query(`
-        SELECT COALESCE(SUM(ad.debe), 0) as total_debe
-        FROM asiento_detalle ad
-        JOIN asientos a ON a.id = ad.asiento_id
-        JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
-        JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = a.empresa_id
-        JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-        WHERE a.empresa_id = $1 AND (p.id::text = $2 OR p.codigo_periodo = $2) AND s.codigo = '01'
-          AND a.estado = 'CONTABILIZADO' AND pc.codigo LIKE '40111%'
-      `, [empresaId, periodoId]);
-      totalDiarioIgv = parseFloat(resDiario.rows[0]?.total_debe || '0');
+      totalDiarioIgv=(await leerTotalesDiarioRegistro(empresaId,periodoId,'COMPRAS')).igv;
     } else {
       totalDiarioIgv = totalIgv; // En memoria coinciden
     }
 
-    const diferenciaCuadre = Money.toNumber(Money.sub(totalIgv, totalDiarioIgv).abs());
+    const totalIgvCreditoFiscal=comprobantes.filter(c=>!['3','4'].includes(c.tipoAdquisicion)).reduce((s,c)=>Money.toNumber(Money.add(s,importeComprobanteSoles(c,c.igv))),0);
+    const diferenciaCuadre = Money.toNumber(Money.sub(totalIgvCreditoFiscal, totalDiarioIgv).abs());
     const estaCuadrado = diferenciaCuadre <= 0.05;
 
     return {
@@ -1253,7 +1249,7 @@ export const compraService = {
         totalGeneral
       },
       cuadreLibroDiario: {
-        totalIgvRegistro: totalIgv,
+        totalIgvRegistro: totalIgvCreditoFiscal,
         totalDebeCuenta40111Diario: totalDiarioIgv,
         diferencia: diferenciaCuadre,
         estaCuadrado,

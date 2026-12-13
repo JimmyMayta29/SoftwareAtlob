@@ -305,7 +305,7 @@ async function ejecutarSuiteFase9() {
       aprobacionAutomatica: true
     });
 
-    const reglas = conciliadorSireService.listarReglasProveedor(EMPRESA_A);
+    const reglas = await conciliadorSireService.listarReglasProveedor(EMPRESA_A);
     assert(reglas.some(r => r.proveedorRuc === RUC_REG_1 && r.destinoCompra === 'DESTINO_1'), 'Regla Destino 1 (Crédito Fiscal) registrada');
     assert(reglas.some(r => r.proveedorRuc === RUC_REG_3 && r.destinoCompra === 'DESTINO_3'), 'Regla Destino 3 (Sin Crédito Fiscal) registrada');
 
@@ -507,7 +507,7 @@ async function ejecutarSuiteFase9() {
   console.log('\n🔹 Test 8: Aislamiento Multiempresa Estricto');
   {
     // Reglas de Empresa A no son visibles para Empresa B
-    const reglasEmpresaB = conciliadorSireService.listarReglasProveedor(EMPRESA_B);
+    const reglasEmpresaB = await conciliadorSireService.listarReglasProveedor(EMPRESA_B);
     assert(!reglasEmpresaB.some(r => r.empresaId === EMPRESA_A), 'Aislamiento: Empresa B no puede acceder a las reglas de Empresa A');
 
     // Intentar exportar PLAME de una planilla que no pertenece a Empresa B

@@ -9,7 +9,8 @@ const comprobar=(nombre,observado,esperado)=>casos.push({nombre,observado,espera
 app.whenReady().then(async()=>{
  const ventana=new BrowserWindow({show:false,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
  const js=codigo=>ventana.webContents.executeJavaScript(codigo);
- const cuadro=()=>js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+ // La ventana de prueba está oculta; esperar tareas evita depender de cuadros de animación suspendidos.
+ const cuadro=()=>js('new Promise(r=>setTimeout(()=>r(true),30))');
  const foco=()=>js('document.activeElement?.textContent');
  const abierto=()=>js('Boolean(document.querySelector("[role=menu]"))');
  const enfocarBoton=()=>js('document.querySelector("button[aria-haspopup=menu]").focus()');

@@ -66,6 +66,7 @@ export interface CdrSunatInfo {
 }
 
 export interface Comprobante {
+  codigoDestinoIgv?:'1'|'2'|'3'|'4';
   id: string;
   car: string; // Código de Anotación de Registro (SUNAT SIRE)
   subdiario?: CodigoSubdiario; // Ej: 01 Compras, 02 Ventas

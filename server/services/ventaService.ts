@@ -1,3 +1,6 @@
+import {leerComprobantesPeriodo,listarComprobantesCompletos} from '../repositories/comprobantesLecturaRepository';
+import {leerTotalesDiarioRegistro} from './cuadreRegistroService';
+import {importeComprobanteSoles} from '../../src/utils/importesComprobante';
 import { db } from '../config/database';
 import type { PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -800,6 +803,7 @@ export const ventaService = {
   },
 
   async listar(empresaId: string, params: {
+    completo?:boolean;
     page?: number;
     limit?: number;
     periodoId?: string;
@@ -812,6 +816,7 @@ export const ventaService = {
     sortBy?: string;
     sortOrder?: 'ASC' | 'DESC';
   } = {}) {
+    if(params.completo&&db.isPostgresConnected())return listarComprobantesCompletos(empresaId,'VENTAS',params);
     const page = Math.max(1, params.page || 1);
     const limit = Math.min(100, Math.max(1, params.limit || 50));
     const offset = (page - 1) * limit;
@@ -935,9 +940,8 @@ export const ventaService = {
   },
 
   async obtenerRegistroVentas(empresaId: string, periodoId: string) {
-    const listado = await this.listar(empresaId, { periodoId, limit: 1000 });
-    const comprobantes = listado.items.filter(v => v.estado === 'REGISTRADO');
-
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
+    const comprobantes = db.isPostgresConnected() ? (await leerComprobantesPeriodo(empresaId,'VENTAS',periodoId)).filter(c=>c.estado==='REGISTRADO') : VENTAS_MEMORIA.filter(c=>c.empresaId===empresaId&&(c.periodoId===periodoId||c.periodoId===`per-${periodoId}`)&&c.estado==='REGISTRADO');
     let totalBaseGravada = 0;
     let totalIgv = 0;
     let totalExonerado = 0;
@@ -946,40 +950,18 @@ export const ventaService = {
     let totalGeneral = 0;
 
     comprobantes.forEach(v => {
-      totalBaseGravada = Money.toNumber(Money.add(totalBaseGravada, v.baseGravada || 0));
-      totalIgv = Money.toNumber(Money.add(totalIgv, v.igv || 0));
-      totalExonerado = Money.toNumber(Money.add(totalExonerado, v.exonerado || 0));
-      totalInafecto = Money.toNumber(Money.add(totalInafecto, v.baseNoGravada || 0));
-      totalOtros = Money.toNumber(Money.add(totalOtros, (v.isc || 0) + (v.icbper || 0) + (v.otrosTributos || 0)));
-      totalGeneral = Money.toNumber(Money.add(totalGeneral, v.total || 0));
+      totalBaseGravada = Money.toNumber(Money.add(totalBaseGravada, importeComprobanteSoles(v,v.baseGravada)));
+      totalIgv = Money.toNumber(Money.add(totalIgv, importeComprobanteSoles(v,v.igv)));
+      totalExonerado = Money.toNumber(Money.add(totalExonerado, importeComprobanteSoles(v,v.exonerado)));
+      totalInafecto = Money.toNumber(Money.add(totalInafecto, importeComprobanteSoles(v,v.baseNoGravada)));
+      totalOtros = Money.toNumber(Money.add(totalOtros, importeComprobanteSoles(v,(v.isc || 0) + (v.icbper || 0) + (v.otrosTributos || 0))));
+      totalGeneral = Money.toNumber(Money.add(totalGeneral, importeComprobanteSoles(v,v.total)));
     });
 
     let totalDiarioVentas = 0; // Cuenta 70 al Haber
     let totalDiarioIgv = 0; // Cuenta 40111 al Haber
     if (db.isPostgresConnected()) {
-      const res70 = await db.query(`
-        SELECT COALESCE(SUM(ad.haber), 0) as total_haber
-        FROM asiento_detalle ad
-        JOIN asientos a ON a.id = ad.asiento_id
-        JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
-        JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = a.empresa_id
-        JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-        WHERE a.empresa_id = $1 AND (p.id::text = $2 OR p.codigo_periodo = $2) AND s.codigo = '02'
-          AND a.estado = 'CONTABILIZADO' AND pc.codigo LIKE '70%'
-      `, [empresaId, periodoId]);
-      totalDiarioVentas = parseFloat(res70.rows[0]?.total_haber || '0');
-
-      const res40 = await db.query(`
-        SELECT COALESCE(SUM(ad.haber), 0) as total_haber
-        FROM asiento_detalle ad
-        JOIN asientos a ON a.id = ad.asiento_id
-        JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
-        JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = a.empresa_id
-        JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-        WHERE a.empresa_id = $1 AND (p.id::text = $2 OR p.codigo_periodo = $2) AND s.codigo = '02'
-          AND a.estado = 'CONTABILIZADO' AND pc.codigo LIKE '40111%'
-      `, [empresaId, periodoId]);
-      totalDiarioIgv = parseFloat(res40.rows[0]?.total_haber || '0');
+      const diario=await leerTotalesDiarioRegistro(empresaId,periodoId,'VENTAS');totalDiarioVentas=diario.base;totalDiarioIgv=diario.igv;
     } else {
       totalDiarioVentas = totalBaseGravada;
       totalDiarioIgv = totalIgv;

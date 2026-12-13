@@ -16,6 +16,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  {name:'Planilla PDF selectiva y Excel completo; fuente y monocromo',path:'src/services/reports/formato_estandar/planillaReporte.test.ts'},
   { name: 'Cabecera contextual sin franja de acciones repetidas', path: 'src/components/desktop/TopBar.render.test.ts' },
   { name: 'Barra local sin operaciones duplicadas', path: 'src/components/ui/BarraHerramientasLocal.test.tsx' },
   { name: 'Foco y navegación del menú en Chromium real', path: 'src/components/ui/MenuAccionesDropdown.dom.test.ts' },

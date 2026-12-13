@@ -31,9 +31,12 @@ export async function probarPanelesTesoreria(empresaId: string, userId: string, 
   assert.equal((await saldosService.listarCxC(empresaId)).some(d=>d.saldo===0),false);
   await db.query('DELETE FROM cuentas_financieras WHERE empresa_id=$1 AND id=ANY($2::uuid[])',[empresaId,[extraUsd,inactiva]]);
 
-  const caja = await cajaChicaService.abrirFondo(empresaId,{nombre:'FONDO PRUEBA',montoFondo:300,cuentaFinancieraId:cuentaId},userId);
+  const caja = await cajaChicaService.abrirFondo(empresaId,{nombre:'FONDO PRUEBA',montoFondo:300,cuentaFinancieraId:cuentaId,periodoId,fecha:'2026-03-22'},userId);
+  const apertura=(await db.query('SELECT movimiento_apertura_id FROM cajas_chicas WHERE empresa_id=$1 AND id=$2',[empresaId,caja.id])).rows[0].movimiento_apertura_id;
+  assert.ok(apertura,'La apertura queda financiada y vinculada a Tesorería');
+  assert.equal(Number((await db.query('SELECT saldo_actual FROM cuentas_financieras WHERE empresa_id=$1 AND id=$2',[empresaId,cuentaId])).rows[0].saldo_actual),700);
   const resultados = await Promise.allSettled([1,2].map(n=>cajaChicaService.registrarRendicion(empresaId,caja.id,
-    {fecha:'2026-03-22',totalRendido:200,glosa:`Rendición ${n}`},userId)));
+    {fecha:'2026-03-22',totalRendido:200,glosa:`Rendición ${n}`,cuentaGastoCodigo:'6321'},userId)));
   assert.equal(resultados.filter(r=>r.status==='fulfilled').length,1,'Dos usuarios no pueden consumir dos veces el fondo');
   const rendicion = resultados.find(r=>r.status==='fulfilled');
   assert.ok(rendicion && rendicion.status==='fulfilled');
@@ -44,7 +47,7 @@ export async function probarPanelesTesoreria(empresaId: string, userId: string, 
       if(registro.tabla==='rendiciones_caja_chica')throw new Error('FALLO_RENDICION_PRUEBA');
       return originalAudit.call(auditoriaRepository,registro,client);
     };
-    await assert.rejects(cajaChicaService.registrarRendicion(empresaId,caja.id,{fecha:'2026-03-22',totalRendido:50,glosa:'Fallida'},userId),/FALLO_RENDICION_PRUEBA/);
+    await assert.rejects(cajaChicaService.registrarRendicion(empresaId,caja.id,{fecha:'2026-03-22',totalRendido:50,glosa:'Fallida',cuentaGastoCodigo:'6321'},userId),/FALLO_RENDICION_PRUEBA/);
     assert.equal((await cajaChicaService.obtenerCajaPorId(empresaId,caja.id))!.saldoActual,100);
     assert.equal((await cajaChicaService.listarRendiciones(empresaId,caja.id)).length,1);
   } finally { auditoriaRepository.registrar=originalAudit; }
@@ -54,16 +57,22 @@ export async function probarPanelesTesoreria(empresaId: string, userId: string, 
     const r=(await client.query('SELECT estado,asiento_reposicion_id,movimiento_reposicion_id FROM rendiciones_caja_chica WHERE id=$1',[rendicion.value.id])).rows[0];
     assert.equal(r.estado,'REPUERTA'); assert.ok(r.asiento_reposicion_id); assert.ok(r.movimiento_reposicion_id);
     const saldos=(await client.query('SELECT saldo_actual FROM cuentas_financieras WHERE id=$1',[cuentaId])).rows[0];
-    assert.equal(Number(saldos.saldo_actual),800);
+    assert.equal(Number(saldos.saldo_actual),500);
     assert.equal(Number((await client.query('SELECT saldo_actual FROM cajas_chicas WHERE id=$1',[caja.id])).rows[0].saldo_actual),300);
     await assert.rejects(cajaChicaService.reponerFondo(empresaId,rendicion.value.id,periodoId,userId,'2026-03-23',client),/RENDICION_NO_DISPONIBLE/);
     throw new Error('ROLLBACK_REPOSICION_PRUEBA');
   }),/ROLLBACK_REPOSICION_PRUEBA/);
   assert.equal((await cajaChicaService.obtenerRendicionPorId(empresaId,rendicion.value.id))!.estado,'PENDIENTE');
   assert.equal((await cajaChicaService.obtenerCajaPorId(empresaId,caja.id))!.saldoActual,100);
-  assert.equal(Number((await db.query('SELECT saldo_actual FROM cuentas_financieras WHERE id=$1 AND empresa_id=$2',[cuentaId,empresaId])).rows[0].saldo_actual),1000);
+  assert.equal(Number((await db.query('SELECT saldo_actual FROM cuentas_financieras WHERE id=$1 AND empresa_id=$2',[cuentaId,empresaId])).rows[0].saldo_actual),700);
+  const gastoAsiento=(await db.query('SELECT asiento_gasto_id FROM rendiciones_caja_chica WHERE empresa_id=$1 AND id=$2',[empresaId,rendicion.value.id])).rows[0].asiento_gasto_id;
+  assert.ok(gastoAsiento,'La rendición tiene asiento persistente');
+  await assert.rejects(tesoreriaService.anularMovimiento(empresaId,apertura,'Intento fuera de caja chica',userId),/REPOSICION_CAJA_CHICA/);
   await db.query('DELETE FROM rendiciones_caja_chica WHERE empresa_id=$1 AND caja_chica_id=$2',[empresaId,caja.id]);
   await db.query('DELETE FROM cajas_chicas WHERE empresa_id=$1 AND id=$2',[empresaId,caja.id]);
+  await asientoService.anular(gastoAsiento,'Reversión de gasto de la prueba',userId,empresaId);
+  await tesoreriaService.anularMovimiento(empresaId,apertura,'Reversión de apertura de la prueba',userId);
+  assert.equal(Number((await db.query('SELECT saldo_actual FROM cuentas_financieras WHERE id=$1 AND empresa_id=$2',[cuentaId,empresaId])).rows[0].saldo_actual),1000);
   CAJAS_CHICAS_MEMORIA.push(caja);
   try { assert.equal((await cajaChicaService.listarCajas(empresaId)).some(c=>c.id===caja.id),false,'No aparece un fondo de memoria después de borrarlo en PostgreSQL'); }
   finally { CAJAS_CHICAS_MEMORIA.pop(); }

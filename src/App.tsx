@@ -1,3 +1,5 @@
+import {configurarFuentesReporte} from './services/reports/documentoReporte';
+import {apiClient} from './api/client';
 /**
  * Atlob Consultores ERP - Sistema de Gestión Contable y Tributaria
  * Desarrollado por Jimmy Mayta
@@ -151,6 +153,11 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
   const [activeModuleTitle, setActiveModuleTitle] = useState<string>('');
   const [ultimaAccion, setUltimaAccion] = useState<string>('Listo');
   const [perfil, setPerfil] = useState<string>(conectado && usuario?.nombre ? usuario.nombre : 'Administrador');
+  useEffect(()=>{
+    if(!conectado)return;let activo=true;
+    apiClient.get('/reportes/fuentes').then((r:any)=>{if(activo)configurarFuentesReporte(r.data);}).catch(()=>{});
+    return()=>{activo=false;};
+  },[conectado]);
   const [tipoCambioGlobal, setTipoCambioGlobal] = useState<TipoCambioDTO | null>(null);
   const [isModalTcGlobalOpen, setIsModalTcGlobalOpen] = useState(false);
 
@@ -262,14 +269,15 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           const payload = res?.data;
           if (Array.isArray(payload)) return payload;
           if (Array.isArray(payload?.items)) return payload.items;
+          if (Array.isArray(payload?.comprobantes)) return payload.comprobantes;
           if (Array.isArray(payload?.data)) return payload.data;
           return null;
         };
 
         const [resAsientos, resCompras, resVentas] = await Promise.all([
           obtenerJsonSeguro(`/api/empresas/${empId}/asientos?periodo=${periodo}`),
-          obtenerJsonSeguro(`/api/empresas/${empId}/compras`),
-          obtenerJsonSeguro(`/api/empresas/${empId}/ventas`)
+          obtenerJsonSeguro(`/api/empresas/${empId}/registro-compras?periodo=${periodo}`),
+          obtenerJsonSeguro(`/api/empresas/${empId}/registro-ventas?periodo=${periodo}`)
         ]);
 
         if (!activo) return;
@@ -327,6 +335,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           sujetoADetraccion: Boolean(item.sujetoADetraccion),
           clasificacionBienServicio: 'MERCADERIA',
           categoriaGasto: tipo === 'COMPRA' ? '6011' : '7011',
+          codigoDestinoIgv: item.tipoAdquisicion||'1',
           asientoGenerado: Boolean(item.asientoId ?? true),
           asientoId: item.asientoId ? String(item.asientoId) : undefined,
           estadoSunat: 'ACEPTADO',

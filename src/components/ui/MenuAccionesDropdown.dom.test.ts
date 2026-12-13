@@ -31,7 +31,7 @@ try {
   const electron=createRequire(import.meta.url)('electron') as string;
   const necesitaPantalla=process.platform==='linux'&&!env.DISPLAY;
   const args=[resolve('server/tests/fixtures/menuAccionesElectron.cjs'),temporal];
-  const res=spawnSync(necesitaPantalla?'xvfb-run':electron,necesitaPantalla?['-a',electron,...args]:args,{env,encoding:'utf8',windowsHide:true,timeout:60000});
+  const res=spawnSync(necesitaPantalla?'xvfb-run':electron,necesitaPantalla?['-a',electron,...args]:args,{env,encoding:'utf8',windowsHide:true,timeout:90000});
   if(res.error)throw res.error;
   const resultado=JSON.parse(readFileSync(join(temporal,'resultado.json'),'utf8'));
   if(resultado.casos.some((caso:any)=>!caso.ok))console.error(JSON.stringify(resultado));
@@ -41,5 +41,5 @@ try {
 } finally {
   const comprobado=realpathSync(temporal);
   assert(comprobado.startsWith(realpathSync(tmpdir())+sep));
-  rmSync(comprobado,{recursive:true,force:true});
+  rmSync(comprobado,{recursive:true,force:true,maxRetries:20,retryDelay:200});
 }

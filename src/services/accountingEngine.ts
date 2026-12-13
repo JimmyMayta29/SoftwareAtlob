@@ -1,3 +1,4 @@
+import {importeComprobanteSoles} from '../utils/importesComprobante';
 import { Comprobante, AsientoContable, LiquidacionPDT621, BalanceComprobacionFila } from '../types';
 import { buscarCuentaPCGE, PLAN_CONTABLE_PCGE } from '../data/pcgeAccounts';
 
@@ -389,19 +390,19 @@ export function calcularLiquidacionPDT621(
 ): LiquidacionPDT621 {
   const ventasNetasGravadas = ventas
     .filter(v => v.estadoSunat === 'ACEPTADO')
-    .reduce((acc, v) => acc + v.baseImponibleGravada, 0);
+    .reduce((acc, v) => acc + importeComprobanteSoles(v,v.baseImponibleGravada), 0);
 
   const debitoFiscalIgv = ventas
     .filter(v => v.estadoSunat === 'ACEPTADO')
-    .reduce((acc, v) => acc + v.igv, 0);
+    .reduce((acc, v) => acc + importeComprobanteSoles(v,v.igv), 0);
 
   const comprasNetasGravadas = compras
     .filter(c => c.estadoSunat === 'ACEPTADO')
-    .reduce((acc, c) => acc + c.baseImponibleGravada, 0);
+    .reduce((acc, c) => acc + importeComprobanteSoles(c,c.baseImponibleGravada), 0);
 
   const creditoFiscalIgv = compras
     .filter(c => c.estadoSunat === 'ACEPTADO')
-    .reduce((acc, c) => acc + c.igv, 0);
+    .filter(c=>!['3','4'].includes((c as any).codigoDestinoIgv||'1')).reduce((acc, c) => acc + importeComprobanteSoles(c,c.igv), 0);
 
   const igvDeterminadoBruto = debitoFiscalIgv - creditoFiscalIgv;
   const igvDeterminado = igvDeterminadoBruto - saldoAnteriorIgv;

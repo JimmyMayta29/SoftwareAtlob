@@ -54,7 +54,10 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  assert.equal(consultaRh.registros[0].presente,true);
  const proveedorId=randomUUID();
  await contexto(()=>db.query("INSERT INTO anexos(id,empresa_id,tipo_documento,numero_documento,razon_social,tipo_entidad) VALUES($1,$2,'6',$3,'PRUEBA','PROVEEDOR')",[proveedorId,a,rh.nro_doc_emisor]));
- const reciboDatos={periodoId:'per-2026-11',proveedorId,serie:'E001',numero:'17',fechaEmision:'2026-11-15',moneda:'PEN' as const,tipoCambio:1,importeBruto:2000};
+ const ejercicioId=randomUUID(),periodoId=randomUUID();
+ await contexto(()=>db.query('INSERT INTO ejercicios(id,empresa_id,anio) VALUES($1,$2,2026)',[ejercicioId,a]));
+ await contexto(()=>db.query("INSERT INTO periodos(id,empresa_id,ejercicio_id,anio,mes,codigo_periodo,estado) VALUES($1,$2,$3,2026,11,'2026-11','ABIERTO')",[periodoId,a,ejercicioId]));
+ const reciboDatos={periodoId,proveedorId,serie:'E001',numero:'17',fechaEmision:'2026-11-15',moneda:'PEN' as const,tipoCambio:1,importeBruto:2000};
  assert.equal(await contexto(()=>laboralSunatService.validarHonorario(a,consultaRh.registros[0].id,consultaRh.registros[0].hash,reciboDatos)),160);
  await assert.rejects(()=>contexto(()=>laboralSunatService.validarHonorario(a,consultaRh.registros[0].id,consultaRh.registros[0].hash,{...reciboDatos,importeBruto:1})),/RECIBO_INCOMPATIBLE/);
  await assert.rejects(()=>contexto(()=>honorariosService.registrarRecibo(a,{...reciboDatos,retencionEsperada:159},userId)),/RETENCION_DIFIERE/);

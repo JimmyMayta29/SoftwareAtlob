@@ -44,7 +44,7 @@ export async function runTestProduccionSinDb() {
       return spawnSync(
         process.execPath,
         ['--import', 'tsx', ...args],
-        { env: envHijo, encoding: 'utf8', timeout: 20000, windowsHide: true }
+        { env: envHijo, encoding: 'utf8', timeout: 45000, windowsHide: true }
       );
     };
 

@@ -749,13 +749,13 @@ export const carteraConciliacionService = {
             estado: string;
           }>(
             `SELECT cxp.id AS "documentoId",
-                    cxp.comprobante_id AS "comprobanteId",
+                    COALESCE(cxp.comprobante_id,rh.id) AS "comprobanteId",
                     cxp.proveedor_id AS "anexoId",
                     ax.numero_documento AS "anexoRuc",
                     ax.razon_social AS "anexoNombre",
-                    cc.tipo_comprobante AS "tipoComprobante",
-                    cc.serie,
-                    cc.numero,
+                    COALESCE(cc.tipo_comprobante,'02') AS "tipoComprobante",
+                    COALESCE(cc.serie,rh.serie) AS serie,
+                    COALESCE(cc.numero,rh.numero) AS numero,
                     cxp.moneda,
                     cxp.fecha_emision::text AS "fechaEmision",
                     cxp.fecha_vencimiento::text AS "fechaVencimiento",
@@ -763,16 +763,17 @@ export const carteraConciliacionService = {
                     cxp.saldo::text AS "saldoPendiente",
                     cxp.estado
              FROM cuentas_por_pagar cxp
-             JOIN comprobantes_compra cc
+             LEFT JOIN comprobantes_compra cc
                ON cc.id = cxp.comprobante_id
               AND cc.empresa_id = cxp.empresa_id
+             LEFT JOIN recibos_honorarios rh ON rh.cuenta_por_pagar_id=cxp.id AND rh.empresa_id=cxp.empresa_id
              LEFT JOIN anexos ax
                ON ax.id = cxp.proveedor_id
               AND ax.empresa_id = cxp.empresa_id
              WHERE cxp.empresa_id = $1
                AND cxp.estado IN ('PENDIENTE', 'PARCIAL')
                AND cxp.saldo > 0
-               AND cc.estado <> 'ANULADO'
+               AND COALESCE(cc.estado,rh.estado) <> 'ANULADO'
              ORDER BY cxp.fecha_vencimiento ASC, cxp.id ASC`,
             [empresaId]
           );

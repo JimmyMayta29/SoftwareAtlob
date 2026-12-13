@@ -1,3 +1,4 @@
+import {generarPlanillaMensualPdf,generarPlanillaMensualExcel} from '../../services/reports/formato_estandar/planillaReporte';
 import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -429,6 +430,19 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
 
 
 
+  const exportarReportePlanilla=async(tipo:'pdf'|'excel')=>{
+    if(!planillaActual||!empresaActiva||planillaActual.empresaId!==empresaId||planillaActual.mes!==mesSeleccionado||modoEdicion)return;
+    const identidad=contextoRef.current;
+    try{
+      const guardada=await tesoreriaPlanillaApi.obtenerPlanillaPorMes(empresaId,mesSeleccionado);
+      if(identidad!==contextoRef.current||!guardada)return;
+      const nombre='PLANILLA_'+empresaActiva.ruc+'_'+mesSeleccionado;
+      if(tipo==='pdf')generarPlanillaMensualPdf(empresaActiva,guardada).save(nombre+'.pdf');
+      else{const buffer=await generarPlanillaMensualExcel(empresaActiva,guardada);if(identidad!==contextoRef.current)return;
+        const url=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=nombre+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }
+    }catch(e:any){error(e.message||'No se pudo generar el reporte.');}
+  };
   const planillaEnContexto=planillaActual?.empresaId===empresaId && planillaActual?.mes===mesSeleccionado;
   const lineasPlanilla = planillaEnContexto ? (modoEdicion ? lineasBorrador : (planillaActual?.lineas || [])) : [];
 
@@ -476,7 +490,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
           ...(!estaContabilizada&&lineasPlanilla.length ? [{id:'editar-planilla',label:'Editar planilla',icono:Edit3,primario:true,onClick:iniciarEdicion}] : []),
           ...(lineasPlanilla.length ? [{id:'asiento-planilla',label:estaContabilizada?'Ver asiento':'Asiento contable',icono:BookOpen,onClick:abrirEditorAsiento}] : [])
         ] : [{id:'preparar-planilla',label:'Preparar planilla',icono:Calculator,primario:true,disabled:!empresaActiva||cargandoPlanillas||errorPlanillas||calcularPlanillaMutation.isPending,onClick:()=>setModalNovedadesAbierto(true)}]}
-        accionesSecundarias={estaContabilizada&&!modoEdicion?[{id:'reabrir-planilla',label:'Reabrir planilla',icono:RotateCcw,onClick:()=>setModalReabrirAbierto(true)}]:[]}
+        accionesSecundarias={!modoEdicion&&planillaActual&&planillaEnContexto?[
+          {id:'reporte-planilla-pdf',label:'Reporte PDF · columnas con valores',icono:FileText,onClick:()=>{void exportarReportePlanilla('pdf');}},
+          {id:'reporte-planilla-excel',label:'Reporte Excel · detalle completo',icono:FileText,onClick:()=>{void exportarReportePlanilla('excel');}},
+          ...(estaContabilizada?[{id:'reabrir-planilla',label:'Reabrir planilla',icono:RotateCcw,onClick:()=>setModalReabrirAbierto(true)}]:[])
+        ]:[]}
 
       />
 

@@ -95,6 +95,8 @@ async function ejecutar() {
     path.resolve(process.cwd(), 'src/components/modals/VisorReporteModal.tsx'),
     'utf8'
   );
+  assert.ok(!visorSrc.includes('Actual (Color)'),'El visor no ofrece un formato en color redundante');
+  assert.ok(visorSrc.includes('font-size:10pt')&&visorSrc.includes('Arial Narrow'),'El documento se previsualiza con Arial Narrow 10');
   assert.ok(visorSrc.includes('sticky top-0'), 'VisorReporteModal debe usar header sticky top-0');
   assert.ok(visorSrc.includes('aria-label="Cerrar reporte"'), 'VisorReporteModal debe incluir botón accesible de cierre');
   assert.ok(!visorSrc.includes('overflow-hidden">\n        {/* Barra Superior'), 'El contenedor de VisorReporteModal no debe bloquear position: sticky con overflow-hidden');

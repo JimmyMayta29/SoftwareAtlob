@@ -387,7 +387,7 @@ export const sireController = {
   async listarReglasProveedor(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      const reglas = conciliadorSireService.listarReglasProveedor(empresaId);
+      const reglas = await conciliadorSireService.listarReglasProveedor(empresaId);
       return successResponse(res, reglas);
     } catch (err: any) {
       return errorResponse(res, sanitizarMensaje(err));

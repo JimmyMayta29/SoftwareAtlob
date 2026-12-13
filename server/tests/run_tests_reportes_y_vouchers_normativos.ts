@@ -55,16 +55,16 @@ export async function runTestsReportesYVouchersNormativos() {
   console.log(`  Otros Tributos:         S/ ${totales.otrosTrib.toFixed(2)}`);
   console.log(`  TOTAL GENERAL:          S/ ${totales.total.toFixed(2)}`);
 
-  assert.strictEqual(totales.baseA, 18028.00, `Base imponible debe ser 18,028.00, obtuvo ${totales.baseA}`);
-  assert.strictEqual(totales.igvA, 3245.04, `IGV debe ser 3,245.04, obtuvo ${totales.igvA}`);
+  assert.strictEqual(totales.baseA, 33516.26, 'Base PEN 12400 + USD 5628 × 3.752 redondeada al centavo');
+  assert.strictEqual(totales.igvA, 6032.93, 'IGV PEN 2232 + USD 1013.04 × 3.752 redondeado al centavo');
   assert.strictEqual(totales.adqNoGrav, 12.50, `Adquisiciones no gravadas debe ser 12.50, obtuvo ${totales.adqNoGrav}`);
   assert.strictEqual(totales.otrosTrib, 15.00, `Otros tributos debe ser 15.00, obtuvo ${totales.otrosTrib}`);
-  assert.strictEqual(totales.total, 21300.54, `Total general debe ser 21,300.54, obtuvo ${totales.total}`);
+  assert.strictEqual(totales.total, 39576.68, 'Total de documentos en soles, incluyendo conversión USD');
 
   // Comprobación de suma exacta al centavo
   const sumaExacta = Math.round((totales.baseA + totales.igvA + totales.adqNoGrav + totales.otrosTrib) * 100) / 100;
-  assert.strictEqual(sumaExacta, totales.total, 'La suma de componentes debe cuadrar exactamente con el total general');
-  console.log('  ✅ Totales del Registro de Compras cuadran al centavo exacto (18,028.00 + 3,245.04 + 12.50 + 15.00 = 21,300.54).\n');
+  assert.ok(Math.abs(sumaExacta-totales.total)<.011, 'La conversión independiente de base, IGV y total admite como máximo un centavo de redondeo');
+  console.log('  ✅ Totales del Registro de Compras expresados en soles con redondeo de conversión controlado.\n');
 
   // =========================================================================
   // TEST 3: Uniformidad Estructural del Motor de Reportes en Todos los Libros

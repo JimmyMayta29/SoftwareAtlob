@@ -38,4 +38,6 @@ export const MIGRATION_FILES = [
   'schema_almacenamiento_empresas.sql',
   'schema_respaldo_programado.sql',
   'schema_importacion_trabajadores.sql',
+  'schema_integridad_operativa.sql',
+  'schema_integridad_operativa_empresa.sql',
 ] as const;

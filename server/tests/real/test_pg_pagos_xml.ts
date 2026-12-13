@@ -53,7 +53,9 @@ export async function probarPagosXml(empresaId: string, usuarioId: string, perio
   await assert.rejects(tesoreriaService.registrarMovimiento(empresaId,{...entrada,moneda:'USD'},usuarioId),/MONEDA_CUENTA_INCOMPATIBLE/);
   const { probarPanelesTesoreria } = await import('./test_pg_tesoreria_paneles');
   await probarPanelesTesoreria(empresaId,usuarioId,periodoId,cuentaId);
-  await db.query('DELETE FROM cuentas_financieras WHERE id=$1 AND empresa_id=$2', [cuentaId, empresaId]);
+  // Los movimientos extornados conservan su cuenta como evidencia histórica.
+  await db.query('UPDATE cuentas_financieras SET activa=false WHERE id=$1 AND empresa_id=$2', [cuentaId, empresaId]);
+  const antesXml=await foto();
 
   const xml = Buffer.from(`<?xml version="1.0"?><Invoice xmlns:cbc="urn:cbc" xmlns:cac="urn:cac">
     <cbc:ID>F001-001234</cbc:ID><cbc:IssueDate>2026-03-22</cbc:IssueDate><cbc:InvoiceTypeCode>01</cbc:InvoiceTypeCode>
@@ -95,6 +97,6 @@ export async function probarPagosXml(empresaId: string, usuarioId: string, perio
     assert.equal(fallido.fallidos, 1);
     assert.equal((await xmlImportService.listarComprobantes(empresaId)).length, filas.length + 1, 'La inserción XML se revierte si falla su auditoría');
   } finally { auditoriaRepository.registrar = registrarAuditoria; }
-  assert.deepEqual(await foto(), { ...inicial, banco: null }, 'Importar XML no contabiliza');
+  assert.deepEqual(await foto(), antesXml, 'Importar XML no contabiliza ni altera los extornos del ensayo de caja chica');
   console.log('✅ Pagos atómicos y XML persistente: rechazo, rollback, ZIP, duplicados y aislamiento.');
 }

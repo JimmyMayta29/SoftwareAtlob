@@ -1,3 +1,5 @@
+import {cargarFuentesReporte} from '../services/fuentesReporteService';
+if(process.platform==='win32')cargarFuentesReporte();
 import assert from 'assert';
 import ExcelJS from 'exceljs';
 import { 
@@ -111,8 +113,8 @@ export async function runTestsBloqueCReportes() {
   const catalogoA4: Array<{ nombre: string; orientacionEsperada: 'landscape' | 'portrait'; def: EstandarReportDefinition }> = [
     { nombre: 'Registro de Compras', orientacionEsperada: 'landscape', def: defCompras },
     { nombre: 'Registro de Ventas', orientacionEsperada: 'landscape', def: defVentas },
-    { nombre: 'Libro Diario', orientacionEsperada: 'portrait', def: defDiario },
-    { nombre: 'Libro Mayor', orientacionEsperada: 'portrait', def: defMayor },
+    { nombre: 'Libro Diario', orientacionEsperada: 'landscape', def: defDiario },
+    { nombre: 'Libro Mayor', orientacionEsperada: 'landscape', def: defMayor },
     { nombre: 'Hoja de Trabajo 10 Col', orientacionEsperada: 'landscape', def: defHoja10Col },
     { nombre: 'Estado de Situación Financiera', orientacionEsperada: 'portrait', def: construirDefinicionEstadoSituacionFinancieraEstandar(empresa, {}, periodo) },
     { nombre: 'Estado de Resultados', orientacionEsperada: 'portrait', def: construirDefinicionEstadoResultadosEstandar(empresa, {}, periodo) },

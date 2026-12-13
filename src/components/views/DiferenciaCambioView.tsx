@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import {apiClient} from '../../api/client';
+import React, { useState, useEffect, useRef } from 'react';
 import { RefreshCw, Play, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
@@ -23,89 +24,28 @@ interface PartidaMonedaExtranjera {
 export const DiferenciaCambioView: React.FC = () => {
   const { state, notify } = useAppContext();
   const [periodo, setPeriodo] = useState(state.activePeriodo || '2026-03');
-  const [tcCompraCierre, setTcCompraCierre] = useState('3.748');
-  const [tcVentaCierre, setTcVentaCierre] = useState('3.758');
-  const [procesando, setProcesando] = useState(false);
-  const [resultadoAsiento, setResultadoAsiento] = useState<{ numero?: string; mensaje?: string } | null>(null);
-
-  const tcCompra = Number(tcCompraCierre) || 3.748;
-  const tcVenta = Number(tcVentaCierre) || 3.758;
-
-  const partidas: PartidaMonedaExtranjera[] = [
-    {
-      id: 'dc-1',
-      cuenta: '104102',
-      denominacion: 'Cuentas corrientes operativas ME (USD)',
-      naturaleza: 'ACTIVO',
-      saldoUsd: 12500,
-      tcOrigen: 3.720,
-      saldoPenLibros: 46500,
-      tcCierre: tcCompra,
-      saldoPenAjustado: Number((12500 * tcCompra).toFixed(2)),
-      diferenciaPen: Number((12500 * tcCompra - 46500).toFixed(2)),
-      cuentaAjuste: 12500 * tcCompra - 46500 >= 0 ? '776' : '676',
-    },
-    {
-      id: 'dc-2',
-      cuenta: '121202',
-      denominacion: 'Facturas por cobrar emitidas en cartera ME (USD)',
-      naturaleza: 'ACTIVO',
-      saldoUsd: 8400,
-      tcOrigen: 3.760,
-      saldoPenLibros: 31584,
-      tcCierre: tcCompra,
-      saldoPenAjustado: Number((8400 * tcCompra).toFixed(2)),
-      diferenciaPen: Number((8400 * tcCompra - 31584).toFixed(2)),
-      cuentaAjuste: 8400 * tcCompra - 31584 >= 0 ? '776' : '676',
-    },
-    {
-      id: 'dc-3',
-      cuenta: '421202',
-      denominacion: 'Facturas por pagar emitidas ME (USD)',
-      naturaleza: 'PASIVO',
-      saldoUsd: 15200,
-      tcOrigen: 3.730,
-      saldoPenLibros: 56696,
-      tcCierre: tcVenta,
-      saldoPenAjustado: Number((15200 * tcVenta).toFixed(2)),
-      diferenciaPen: Number((56696 - 15200 * tcVenta).toFixed(2)),
-      cuentaAjuste: 56696 - 15200 * tcVenta >= 0 ? '776' : '676',
-    },
-  ];
-
-  const ejecutarAjusteDiferenciaCambio = async () => {
-    setProcesando(true);
-    try {
-      const res = await fetch('/api/operaciones/cierre/diferencia-cambio', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-        },
-        body: JSON.stringify({
-          periodo,
-          empresaId: state.activeEmpresa,
-          tcCompraCierre: tcCompra,
-          tcVentaCierre: tcVenta,
-        }),
-      });
-      const json = await res.json();
-      if (res.ok && json.status === 'success') {
-        setResultadoAsiento({
-          numero: json.data?.asiento?.correlativo || '06-0001',
-          mensaje: json.message || 'Asiento de diferencia de cambio NIC 21 generado.',
-        });
-        notify('Ajuste por diferencia de cambio NIC 21 contabilizado con éxito', 'success');
-      } else {
-        notify(json.message || json.error || 'No se pudo generar el asiento de diferencia de cambio', 'error');
-      }
-    } catch {
-      notify('Error de conexión al ejecutar el ajuste de diferencia de cambio', 'error');
-    } finally {
-      setProcesando(false);
-    }
+  const [tcCompraCierre,setTcCompraCierre]=useState('');
+  const [tcVentaCierre,setTcVentaCierre]=useState('');
+  const [procesando,setProcesando]=useState(false);
+  const [vista,setVista]=useState<any>(null);
+  const [error,setError]=useState('');
+  const solicitud=useRef(0);
+  const empresaId=typeof state.activeEmpresa==='string'?state.activeEmpresa:(state.activeEmpresa as any)?.id;
+  useEffect(()=>{solicitud.current++;setVista(null);setError('');setTcCompraCierre('');setTcVentaCierre('');},[empresaId,periodo]);
+  const cargar=async()=>{
+    const numero=++solicitud.current;setProcesando(true);setError('');setVista(null);
+    try{const respuesta:any=await apiClient.get('/operaciones/cierre/diferencia-cambio',{params:{empresaId,periodo,...(tcCompraCierre?{tcCompraCierre:Number(tcCompraCierre)}:{}),...(tcVentaCierre?{tcVentaCierre:Number(tcVentaCierre)}:{})}});
+      if(numero!==solicitud.current)return;const datos=respuesta.data;setVista(datos);setTcCompraCierre(String(datos.tcCompraCierre));setTcVentaCierre(String(datos.tcVentaCierre));
+    }catch(e:any){if(numero===solicitud.current)setError(e.message);}finally{if(numero===solicitud.current)setProcesando(false);}
   };
-
+  const ejecutarAjusteDiferenciaCambio=async()=>{
+    if(!vista)return;const numero=solicitud.current;setProcesando(true);
+    try{const respuesta:any=await apiClient.post('/operaciones/cierre/diferencia-cambio',{empresaId,periodo,tcCompraCierre:Number(tcCompraCierre),tcVentaCierre:Number(tcVentaCierre),huella:vista.huella});
+      if(numero!==solicitud.current)return;setVista({...vista,asiento:respuesta.data.asiento});notify('Asiento de diferencia de cambio registrado','success');
+    }catch(e:any){if(numero===solicitud.current)setError(e.message);}finally{if(numero===solicitud.current)setProcesando(false);}
+  };
+  const partidas:PartidaMonedaExtranjera[]=vista?.partidas||[];
+  const resultadoAsiento=vista?.asiento?{numero:vista.asiento.numero,mensaje:'Registrado'}:null;
   const columnas: ColumnaTablaDensa<PartidaMonedaExtranjera>[] = [
     { key: 'cuenta', header: 'Cuenta PCGE', width: '95px', render: (r) => <span className="font-mono font-bold text-[#1E3A5F]">{r.cuenta}</span> },
     { key: 'denominacion', header: 'Denominación de Partida Monetaria', render: (r) => r.denominacion },
@@ -113,7 +53,7 @@ export const DiferenciaCambioView: React.FC = () => {
     { key: 'saldoUsd', header: 'Saldo USD', width: '105px', align: 'right', render: (r) => r.saldoUsd.toFixed(2) },
     { key: 'tcOrigen', header: 'TC Libros', width: '85px', align: 'right', render: (r) => r.tcOrigen.toFixed(3) },
     { key: 'saldoPenLibros', header: 'Saldo Libros S/', width: '115px', align: 'right', render: (r) => r.saldoPenLibros.toFixed(2) },
-    { key: 'tcCierre', header: 'TC Cierre SBS', width: '95px', align: 'right', render: (r) => r.tcCierre.toFixed(3) },
+    { key: 'tcCierre', header: 'TC cierre', width: '95px', align: 'right', render: (r) => r.tcCierre.toFixed(3) },
     { key: 'saldoPenAjustado', header: 'Saldo Cierre S/', width: '115px', align: 'right', render: (r) => r.saldoPenAjustado.toFixed(2) },
     {
       key: 'diferenciaPen',
@@ -150,11 +90,11 @@ export const DiferenciaCambioView: React.FC = () => {
         acciones={[
           {
             id: 'ejecutar',
-            label: procesando ? 'Procesando...' : 'Generar asiento NIC 21',
+            label: procesando ? 'Procesando...' : !vista?'Vista previa':vista.asiento?'Actualizar':'Contabilizar ajuste',
             icono: Play,
             primario: true,
             disabled: procesando,
-            onClick: ejecutarAjusteDiferenciaCambio,
+            onClick: !vista||vista.asiento?cargar:ejecutarAjusteDiferenciaCambio,
           },
         ]}
         derecha={<SelectorPeriodo periodo={periodo} onChange={setPeriodo} />}
@@ -164,21 +104,22 @@ export const DiferenciaCambioView: React.FC = () => {
         <div className="flex items-center gap-4">
           <div className="w-36">
             <CampoNumerico
-              label="TC Compra Cierre SBS (Activo)"
+              label="TC compra al cierre (Activo)"
               value={tcCompraCierre}
-              onChange={setTcCompraCierre}
+              onChange={v=>{setTcCompraCierre(v);setVista(null);}}
               decimales={3}
             />
           </div>
           <div className="w-36">
             <CampoNumerico
-              label="TC Venta Cierre SBS (Pasivo)"
+              label="TC venta al cierre (Pasivo)"
               value={tcVentaCierre}
-              onChange={setTcVentaCierre}
+              onChange={v=>{setTcVentaCierre(v);setVista(null);}}
               decimales={3}
             />
           </div>
           <div className="text-[11px] text-[#4B5563]">
+            {vista&&<div>Fuente: {vista.fuente}{vista.fechaCotizacion?' · '+vista.fechaCotizacion:''}</div>}
             <div><strong>Criterio tributario:</strong> Art. 61° inc. d) TUO Ley del Impuesto a la Renta</div>
             <div>Activos monetarios al TC Compra vigente al cierre · Pasivos monetarios al TC Venta vigente al cierre</div>
           </div>

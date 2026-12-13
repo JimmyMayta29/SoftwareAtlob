@@ -1,4 +1,5 @@
 import { db } from '../config/database';
+import {revisarTributacionPersistente} from './revisionTributariaPersistente';
 import { Money } from '../utils/decimal';
 import { COMPRAS_MEMORIA } from './compraService';
 import { VENTAS_MEMORIA } from './ventaService';
@@ -6,7 +7,7 @@ import { MOVIMIENTOS_TESORERIA_MEMORIA } from './tesoreriaService';
 
 export interface AlertaFiscal {
   id: string;
-  tipo: 'BANCARIZACION' | 'DETRACCION_PENDIENTE' | 'PROVEEDOR_RIESGO' | 'CORRELATIVO_SALTADO' | 'COMPROBANTE_DUPLICADO' | 'RATIO_CREDITO_FISCAL';
+  tipo: 'DESCUADRE_REGISTRO' | 'BANCARIZACION' | 'DETRACCION_PENDIENTE' | 'PROVEEDOR_RIESGO' | 'CORRELATIVO_SALTADO' | 'COMPROBANTE_DUPLICADO' | 'RATIO_CREDITO_FISCAL';
   nivelRiesgo: 'CRITICO' | 'MEDIO' | 'INFORMATIVO';
   titulo: string;
   descripcion: string;
@@ -40,6 +41,8 @@ export const auditoriaTributariaService = {
    * Ejecuta el escaneo de auditoría tributaria preventiva para un año y empresa dados.
    */
   async ejecutarDiagnostico(empresaId: string, anio: number = 2026): Promise<DiagnosticoAuditoriaPreventiva> {
+    if(db.isPostgresConnected())return revisarTributacionPersistente(empresaId,anio);
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     let compras = COMPRAS_MEMORIA.filter(c => c.empresaId === empresaId);
     let ventas = VENTAS_MEMORIA.filter(v => v.empresaId === empresaId);
     let movimientos = MOVIMIENTOS_TESORERIA_MEMORIA.filter(m => m.empresaId === empresaId);

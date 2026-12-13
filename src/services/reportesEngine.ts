@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import jsPDF from './reports/documentoReporte';
 import autoTable from 'jspdf-autotable';
 import {
   descargarReporteEstandarExcel

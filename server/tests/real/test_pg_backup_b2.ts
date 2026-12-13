@@ -141,6 +141,9 @@ async function ejecutar() {
           VALUES ($1, $2, '6', $3, $4, 'CLIENTE')
         `, [anexoCliId, empId, `2022222222${sufijo}`, `CLIENTE ${sufijo} SAC`]);
 
+        const centroSire=crypto.randomUUID();
+        await client.query(`INSERT INTO centros_costo(id,empresa_id,codigo,descripcion)VALUES($1,$2,$3,'Centro de prueba')`,[centroSire,empId,'CC-'+sufijo]);
+        await client.query(`INSERT INTO reglas_proveedor_sire(empresa_id,proveedor_ruc,proveedor_razon_social,destino_compra,cuenta_gasto,centro_costo_id)VALUES($1,$2,'Proveedor de prueba','DESTINO_1','60111',$3)`,[empId,'2011111111'+sufijo,centroSire]);
         // Asiento 1: Compra (Se crea en BORRADOR y se contabiliza tras registrar el detalle)
         const ast1Id = crypto.randomUUID();
         await client.query(`

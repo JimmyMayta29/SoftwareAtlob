@@ -47,19 +47,25 @@ try {
     assert.equal((await db.query('SELECT catalogo')).rows[0].id, 1);
     await assert.rejects(async () => conContextoEmpresa('empresa-b', 'usuario-a', () => db.query('SELECT ajeno')), /CONTEXTO_EMPRESA_INCOMPATIBLE/);
     await db.withTenantAndEmpresa('usuario-a', 'empresa-a', async otro => {
-      await otro.query('SELECT transaccion_independiente');
+      await otro.query('SELECT transaccion_compartida');
     });
     assert.equal((await db.query('SELECT finalizar')).rows[0].id, 1);
     consultaDiferida = AsyncResource.bind(() => db.query('SELECT despues_del_commit'));
   }, { reutilizarConsultas: true }));
   await assert.rejects(consultaDiferida(), /TRANSACCION_FINALIZADA/);
-  assert.equal(conexiones, 2);
-  assert.equal(eventos.filter(([, sql]) => sql === 'COMMIT').length, 2);
+  assert.equal(conexiones, 1);
+  assert.equal(eventos.filter(([, sql]) => sql === 'COMMIT').length, 1);
   assert.equal(eventos.some(([, sql]) => sql === 'SELECT ajeno'), false);
   await assert.rejects(db.withTenantAndEmpresa('usuario-a', 'empresa-a', async () => {
     await db.query('SELECT fallido');
     throw new Error('FALLO_PRUEBA');
   }, { reutilizarConsultas: true }), /FALLO_PRUEBA/);
-  assert.deepEqual(eventos.slice(-3), [[3, 'SELECT fallido'], [3, 'ROLLBACK'], [3, 'release']]);
+  assert.deepEqual(eventos.slice(-3), [[2, 'SELECT fallido'], [2, 'ROLLBACK'], [2, 'release']]);
+  await assert.rejects(db.withTenantAndEmpresa('usuario-a','empresa-a',async()=>{
+    try{await db.withTenantAndEmpresa('usuario-a','empresa-a',async()=>{await db.query('SELECT hijo');throw new Error('FALLO_HIJO');});}catch{}
+    await db.query('SELECT padre');
+  },{reutilizarConsultas:true}),/FALLO_HIJO/);
+  assert.equal(eventos.filter(([id,sql])=>id===3&&sql==='COMMIT').length,0);
+  assert.equal(eventos.filter(([id,sql])=>id===3&&sql==='ROLLBACK').length,1);
 } finally { setPostgresPool(null); }
 console.log('Contexto SQL: empresa y actor parametrizados, locales a la transacción y sin cruces.');

@@ -850,6 +850,7 @@ export const tesoreriaService = {
 
     // 3. Procesar Aplicaciones a Cartera (CxC o CxP) con bloqueo FOR UPDATE
     const aplicacionesProcesadas: Array<{ documentoId: string; importeAplicado: number }> = [];
+    const cuentasAplicadas=new Set<string>();
 
     if (datos.tipo === 'INGRESO' && datos.aplicaciones && datos.aplicaciones.length > 0) {
       for (const app of datos.aplicaciones) {
@@ -923,6 +924,10 @@ export const tesoreriaService = {
         }
         const docRow = res.rows[0];
         if (docRow.moneda !== moneda) throw new Error('MONEDA_DOCUMENTO_INCOMPATIBLE: El documento y el movimiento deben tener la misma moneda.');
+        const honorario=(await conexion.query('SELECT id FROM recibos_honorarios WHERE empresa_id=$1 AND cuenta_por_pagar_id=$2 FOR UPDATE',[empresaId,docRow.id])).rows[0];
+        cuentasAplicadas.add(honorario?'424':'4212');
+        if(cuentasAplicadas.size>1)throw new Error('APLICACIONES_CUENTAS_DISTINTAS: Registre honorarios y compras en pagos separados.');
+        datos={...datos,anexoId:datos.anexoId||docRow.proveedor_id,cuentaContrapartidaCodigo:datos.cuentaContrapartidaCodigo||(honorario?'424':'4212')};
         const saldoActualDoc = Money.create(docRow.saldo);
         if (docRow.estado === 'CANCELADO' || saldoActualDoc.lessThanOrEqualTo(0)) {
           throw new Error(`DOCUMENTO_YA_CANCELADO: El comprobante ${docRow.comprobante_id} ya se encuentra totalmente cancelado.`);
@@ -946,6 +951,7 @@ export const tesoreriaService = {
           [Money.toNumber(nuevoSaldo), nuevoEstado, docRow.id, empresaId]
         );
 
+        if(honorario)await conexion.query("UPDATE recibos_honorarios SET estado=$1,fecha_pago=$2,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE empresa_id=$3 AND id=$4",[nuevoSaldo.isZero()?'PAGADO':'REGISTRADO',nuevoSaldo.isZero()?datos.fecha:null,empresaId,honorario.id]);
         totalAplicado = Money.add(totalAplicado, montoApp);
         aplicacionesProcesadas.push({ documentoId: String(docRow.id), importeAplicado: Money.toNumber(montoApp) });
       }
@@ -1329,7 +1335,7 @@ export const tesoreriaService = {
         const { rows: [mov] } = await client.query(`
           SELECT m.fecha::text, m.periodo_id, m.tipo, m.importe, m.estado, m.conciliado, m.asiento_id,
             EXISTS (SELECT 1 FROM rendiciones_caja_chica r
-              WHERE r.empresa_id = m.empresa_id AND r.movimiento_reposicion_id = m.id) AS reposicion_caja_chica
+              WHERE r.empresa_id = m.empresa_id AND r.movimiento_reposicion_id = m.id) OR EXISTS(SELECT 1 FROM cajas_chicas cc WHERE cc.empresa_id=m.empresa_id AND cc.movimiento_apertura_id=m.id) AS reposicion_caja_chica
           FROM movimientos_tesoreria m WHERE m.empresa_id = $1 AND m.id = $2 FOR UPDATE`, [empresaId, movimientoId]);
         if (!mov) throw new Error('MOVIMIENTO_NO_ENCONTRADO: El movimiento de tesorería no existe.');
         if (mov.estado === 'ANULADO') {
@@ -1359,6 +1365,11 @@ export const tesoreriaService = {
             WHERE empresa_id = $1 AND (movimiento_tesoreria_id = $2 OR (movimiento_tesoreria_id IS NULL AND asiento_id = $3))
             GROUP BY ${columnaDocumento} ORDER BY ${columnaDocumento}`, [empresaId, movimientoId, mov.asiento_id]);
           for (const aplicacion of rows) {
+            if(esPago){const rh=(await client.query("SELECT id FROM recibos_honorarios WHERE empresa_id=$1 AND cuenta_por_pagar_id=$2 AND estado<>'ANULADO' FOR UPDATE",[empresaId,aplicacion.documento])).rows[0];if(rh){
+              await client.query("UPDATE cuentas_por_pagar SET saldo=saldo+$3,estado=CASE WHEN saldo+$3>=importe_original THEN 'PENDIENTE' ELSE 'PARCIAL' END,updated_at=CURRENT_TIMESTAMP WHERE empresa_id=$1 AND id=$2",[empresaId,aplicacion.documento,aplicacion.importe]);
+              await client.query("UPDATE recibos_honorarios SET estado='REGISTRADO',fecha_pago=NULL,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE empresa_id=$1 AND id=$2",[empresaId,rh.id]);continue;
+            }}
+
             // Un comprobante anulado debe permanecer fuera de cartera.
             await client.query(`UPDATE ${cartera} d SET saldo = d.saldo + $3,
               estado = CASE WHEN d.saldo + $3 >= d.importe_original THEN 'PENDIENTE' ELSE 'PARCIAL' END,

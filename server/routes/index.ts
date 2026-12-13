@@ -1,3 +1,4 @@
+import {cargarFuentesReporte} from '../services/fuentesReporteService';
 import { consultarContribuyente } from '../services/consultaContribuyente';
 import { successResponse, errorResponse } from '../utils/response';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
@@ -72,6 +73,10 @@ router.get('/e/:empresaId/verificar-acceso', requireAuth, empresaGuard(), (req, 
 router.use('/auth', authRoutes);
 router.use('/setup', setupRoutes);
 router.use(requireAuth);
+router.get('/reportes/fuentes',(_req,res)=>{
+ try{res.setHeader('Cache-Control','private, max-age=86400');return successResponse(res,cargarFuentesReporte());}
+ catch{return errorResponse(res,'La fuente Arial Narrow no está instalada en el servidor.',503);}
+});
 router.use(async (req, res, next) => {
   if (!licenciaFirmadaConfigurada() || permiteOperacionConLicenciaVencida(req.method, req.path)) return next();
   if (req.method === 'PATCH' && /^\/usuarios\/[0-9a-f-]+\/estado\/?$/i.test(req.path) && req.body?.activo === false) return next();

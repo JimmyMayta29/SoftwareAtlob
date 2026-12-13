@@ -131,6 +131,7 @@ async function ejecutar() {
     }
 
     const planCuentas = [
+      { c: '1021', n: 'Fondos fijos', tipo: 'ACTIVO', cl: 'ACTIVO_CORRIENTE' },
       { c: '1041', n: 'Cuentas corrientes operativas', tipo: 'ACTIVO', cl: 'ACTIVO_CORRIENTE' },
       { c: '1212', n: 'Emitidas en cartera', tipo: 'ACTIVO', cl: 'ACTIVO_CORRIENTE' },
       { c: '20111', n: 'Mercaderías manufacturadas', tipo: 'ACTIVO', cl: 'ACTIVO_CORRIENTE' },
@@ -140,10 +141,13 @@ async function ejecutar() {
       { c: '5911', n: 'Utilidades acumuladas', tipo: 'PATRIMONIO', cl: 'PATRIMONIO' },
       { c: '6011', n: 'Mercaderías manufacturadas', tipo: 'GASTO', cl: 'NO_APLICA' },
       { c: '6111', n: 'Variación de mercaderías', tipo: 'GASTO', cl: 'NO_APLICA' },
+      { c: '6321', n: 'Servicios de asesoría', tipo: 'GASTO', cl: 'NO_APLICA' },
       { c: '676', n: 'Diferencia de cambio - Pérdida', tipo: 'GASTO', cl: 'NO_APLICA' },
       { c: '69121', n: 'Mercaderías - Costo de ventas', tipo: 'GASTO', cl: 'NO_APLICA' },
       { c: '70121', n: 'Mercaderías venta local', tipo: 'INGRESO', cl: 'NO_APLICA' },
-      { c: '776', n: 'Diferencia de cambio - Ganancia', tipo: 'INGRESO', cl: 'NO_APLICA' }
+      { c: '776', n: 'Diferencia de cambio - Ganancia', tipo: 'INGRESO', cl: 'NO_APLICA' },
+      { c: '791', n: 'Cargas imputables a costos y gastos', tipo: 'INGRESO', cl: 'NO_APLICA' },
+      { c: '941', n: 'Gastos de administración', tipo: 'FUNCION', cl: 'NO_APLICA' }
     ];
 
     const ctaMap = new Map<string, string>();

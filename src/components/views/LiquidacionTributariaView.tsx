@@ -1,3 +1,4 @@
+import {importeComprobanteSoles} from '../../utils/importesComprobante';
 import React, { useState, useMemo, useEffect } from 'react';
 import { apiClient } from '../../api/client';
 import {
@@ -179,10 +180,10 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
     // Notas de crédito emitidas (ventas)
     const ncVentas = ventas.filter((v) => v.tipoDoc === '07' && v.estadoSunat !== 'ANULADO');
     const cas102 = ncVentas
-      .reduce((acc, v) => acc.plus(new Decimal(Math.abs(Number(v.baseImponibleGravada || 0)))), new Decimal(0))
+      .reduce((acc, v) => acc.plus(new Decimal(Math.abs(importeComprobanteSoles(v,Number(v.baseImponibleGravada || 0))))), new Decimal(0))
       .toDecimalPlaces(2);
     const cas103 = ncVentas
-      .reduce((acc, v) => acc.plus(new Decimal(Math.abs(Number(v.igv || 0)))), new Decimal(0))
+      .reduce((acc, v) => acc.plus(new Decimal(Math.abs(importeComprobanteSoles(v,Number(v.igv || 0))))), new Decimal(0))
       .toDecimalPlaces(2);
 
     // =========================================================================

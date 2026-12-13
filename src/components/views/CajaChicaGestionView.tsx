@@ -1,3 +1,4 @@
+import {SelectorCuentaContable} from '../common/SelectorCuentaContable';
 import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wallet, Plus, RefreshCw, RotateCcw } from 'lucide-react';
@@ -61,6 +62,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
   const [fechaGasto, setFechaGasto] = useState(fechaPeriodo);
   const [montoGasto, setMontoGasto] = useState<number>(0);
   const [glosaGasto, setGlosaGasto] = useState('');
+  const [cuentaGastoCodigo,setCuentaGastoCodigo]=useState('');
 
   const cuentasQuery = useCuentasFinancieras(empresaId);
   const cuentas = (cuentasQuery.data || []).filter(c => c.activa && c.moneda === 'PEN');
@@ -96,6 +98,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
         cuentaFinancieraId: ctaId,
         montoFondo: Number(montoFondo),
         periodoId: periodo,
+        fecha: fechaPeriodo,
       });
       return res?.data ?? res;
     },
@@ -115,6 +118,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
         fecha: fechaGasto,
         totalRendido: Number(montoGasto),
         glosa: glosaGasto.trim(),
+        cuentaGastoCodigo,
       });
       return res?.data ?? res;
     },
@@ -387,6 +391,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
               ))}
             </select>
           </div>
+          <SelectorCuentaContable label="Cuenta de gasto" value={cuentaGastoCodigo} onChange={setCuentaGastoCodigo} filtroPrefijo="6" />
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fecha</label>

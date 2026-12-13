@@ -181,9 +181,6 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
               <span className="px-2 py-0.5 border border-black/[0.08] bg-black/[0.03] text-[#1D1D1F] text-[10.5px] font-medium rounded-md">
                 Formato estándar (5.1)
               </span>
-              <span className="text-[11px] text-[#6E6E73] tabular-nums">
-                SUBDIARIO → N° VOUCHER → CUO → COMPROBANTE
-              </span>
             </div>
             <h1 className="text-[14px] font-medium tracking-[-0.01em] text-[#1D1D1F] mt-1.5 flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.6} />

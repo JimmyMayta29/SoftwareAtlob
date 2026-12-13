@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 
 export interface ParametrosBusqueda {
+  completo?:boolean;
   page?: number;
   limit?: number;
   periodoId?: string;

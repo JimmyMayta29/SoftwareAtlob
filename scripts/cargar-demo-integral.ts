@@ -59,11 +59,20 @@ async function etapa(nombre:string,accion:()=>Promise<any>){
  catch(error){estado.hallazgos.push({etapa:nombre,mensaje:sanitizarMensaje(error)});guardar();throw error;}
 }
 async function fotoReales(){
+ const rutaAntes=path.join(base,'empresas-reales-antes.json');
+ const antes=fs.existsSync(rutaAntes)?JSON.parse(fs.readFileSync(rutaAntes,'utf8')):undefined;
+ const columnasNuevas:Record<string,string[]>={cajas_chicas:['movimiento_apertura_id'],rendiciones_caja_chica:['asiento_gasto_id'],sire_conciliacion_lineas:['datos_linea','compra_sistema_id','venta_sistema_id','asiento_ajuste_id','asiento_extorno_id']};
  const reales=(await db.queryControl('SELECT id,codigo_empresa FROM empresas WHERE is_active AND NOT es_demo ORDER BY id')).rows;
  const resultado:any={};
  for(const e of reales){resultado[e.id]=await db.withTenantAndEmpresa(actor,e.id,async client=>{
   const filas=await leerFilasEmpresa(client,e.id,REGISTRO_DATOS_EMPRESA.filter(t=>t.ambito==='empresa'&&t.exportar));
-  return Object.fromEntries([...filas].map(([tabla,datos])=>[tabla,{filas:datos.length,huella:createHash('sha256').update(datos.map(d=>JSON.stringify(d)).sort().join('\n')).digest('hex')}]));
+  const esquemaAnterior=antes?.[e.id]&&!Object.hasOwn(antes[e.id],'reglas_proveedor_sire');
+  return Object.fromEntries([...filas].filter(([tabla,datos])=>{
+    if(esquemaAnterior&&tabla==='reglas_proveedor_sire'){assert.equal(datos.length,0,'REGLAS_NUEVAS_EN_EMPRESA_REAL');return false;}return true;
+  }).map(([tabla,datos])=>{
+    const comparables=esquemaAnterior?datos.map(d=>{const copia={...d};for(const columna of columnasNuevas[tabla]||[]){assert(copia[columna]===null||copia[columna]===undefined||JSON.stringify(copia[columna])==='{}','DATO_NUEVO_EN_EMPRESA_REAL');delete copia[columna];}return copia;}):datos;
+    return [tabla,{filas:datos.length,huella:createHash('sha256').update(comparables.map(d=>JSON.stringify(d)).sort().join('\n')).digest('hex')}];
+  }));
  });}
  return resultado;
 }

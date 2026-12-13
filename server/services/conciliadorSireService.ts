@@ -1,3 +1,8 @@
+import {anexoService} from './anexoService';
+import {obtenerContextoActual} from '../config/database';
+import type {PoolClient} from 'pg';
+import {leerComprobantesPeriodo} from '../repositories/comprobantesLecturaRepository';
+import {guardarConciliacionSire,cargarConciliacionPorLinea,guardarDecisionSire} from './sireConciliacionPersistencia';
 import crypto from 'crypto';
 import { db } from '../config/database';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
@@ -125,8 +130,32 @@ export const REGLAS_PROVEEDOR_SIRE_MEMORIA: ReglaProveedorSire[] = [
   }
 ];
 
+async function leerReglaProveedorPersistente(empresa:string,ruc:string):Promise<ReglaProveedorSire|null>{
+ const r=(await db.query('SELECT * FROM reglas_proveedor_sire WHERE empresa_id=$1 AND proveedor_ruc=$2',[empresa,ruc])).rows[0];
+ return r?{id:r.id,empresaId:empresa,proveedorRuc:r.proveedor_ruc,proveedorRazonSocial:r.proveedor_razon_social,destinoCompra:r.destino_compra,cuentaGasto:r.cuenta_gasto,centroCostoId:r.centro_costo_id,formaPagoDefault:r.forma_pago_default,aprobacionAutomatica:r.aprobacion_automatica}:null;
+}
+function normalizarFechaConciliacion(v:string){return /^\d{2}\/\d{2}\/\d{4}$/.test(v)?v.split('/').reverse().join('-'):v.slice(0,10);}
+async function cargarConciliacionAccion(empresa:string,linea:string){
+ if(db.isPostgresConnected())return cargarConciliacionPorLinea(empresa,linea);
+ if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
+ return CONCILIACIONES_SIRE_MEMORIA.find(c=>c.empresaId===empresa&&c.lineas.some(l=>l.id===linea));
+}
+
 export const conciliadorSireService = {
-  async guardarReglaProveedor(empresaId: string, regla: Omit<ReglaProveedorSire, 'id'>): Promise<ReglaProveedorSire> {
+  async guardarReglaProveedor(empresaId: string, regla: Omit<ReglaProveedorSire, 'id'>,actor?:string): Promise<ReglaProveedorSire> {
+    if(db.isPostgresConnected()){
+      const usuario=actor||obtenerContextoActual()?.userId;if(!usuario)throw new Error('USUARIO_REQUERIDO');
+      return db.withTenantAndEmpresa(usuario,empresaId,async c=>{
+        if(!(await c.query('SELECT id FROM plan_cuentas WHERE empresa_id=$1 AND codigo=$2 AND permite_movimiento AND is_active',[empresaId,regla.cuentaGasto])).rowCount)throw new Error('CUENTA_NO_DISPONIBLE');
+        if(regla.centroCostoId&&!(await c.query('SELECT id FROM centros_costo WHERE empresa_id=$1 AND id::text=$2',[empresaId,regla.centroCostoId])).rowCount)throw new Error('CENTRO_COSTO_INVALIDO');
+        await c.query(`INSERT INTO reglas_proveedor_sire(empresa_id,proveedor_ruc,proveedor_razon_social,destino_compra,cuenta_gasto,centro_costo_id,forma_pago_default,aprobacion_automatica)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(empresa_id,proveedor_ruc) DO UPDATE SET proveedor_razon_social=EXCLUDED.proveedor_razon_social,destino_compra=EXCLUDED.destino_compra,cuenta_gasto=EXCLUDED.cuenta_gasto,centro_costo_id=EXCLUDED.centro_costo_id,forma_pago_default=EXCLUDED.forma_pago_default,aprobacion_automatica=EXCLUDED.aprobacion_automatica`,
+          [empresaId,regla.proveedorRuc,regla.proveedorRazonSocial||'',regla.destinoCompra,regla.cuentaGasto,regla.centroCostoId||null,regla.formaPagoDefault||'CREDITO',regla.aprobacionAutomatica]);
+        const guardada=await leerReglaProveedorPersistente(empresaId,regla.proveedorRuc);
+        await auditoriaRepository.registrar({empresaId,usuarioId:usuario,tabla:'reglas_proveedor_sire',registroId:guardada!.id,accion:'GUARDAR_REGLA',valoresNuevos:guardada},c);return guardada!;
+      },{reutilizarConsultas:true});
+    }
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     const idx = REGLAS_PROVEEDOR_SIRE_MEMORIA.findIndex(
       r => r.empresaId === empresaId && r.proveedorRuc === regla.proveedorRuc
     );
@@ -157,7 +186,9 @@ export const conciliadorSireService = {
     ) || null;
   },
 
-  listarReglasProveedor(empresaId: string): ReglaProveedorSire[] {
+  async listarReglasProveedor(empresaId: string): Promise<ReglaProveedorSire[]> {
+    if(db.isPostgresConnected()){const filas=(await db.query('SELECT proveedor_ruc FROM reglas_proveedor_sire WHERE empresa_id=$1 ORDER BY proveedor_ruc',[empresaId])).rows;return (await Promise.all(filas.map(r=>leerReglaProveedorPersistente(empresaId,r.proveedor_ruc)))).filter((r):r is ReglaProveedorSire=>r!==null);}
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     return REGLAS_PROVEEDOR_SIRE_MEMORIA.filter(r => r.empresaId === empresaId);
   },
 
@@ -191,9 +222,10 @@ export const conciliadorSireService = {
     }
 
     // 2. Obtener comprobantes ERP
-    const erpComprobantes = tipo === 'COMPRAS'
-      ? COMPRAS_MEMORIA.filter(c => c.empresaId === empresaId && c.estado !== 'ANULADO')
-      : VENTAS_MEMORIA.filter(v => v.empresaId === empresaId && v.estado !== 'ANULADO');
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
+    const ficha=await empresaRepository.obtenerPorId(empresaId);
+    const rucEmpresa=ficha?.ruc||'';
+    const erpComprobantes = db.isPostgresConnected()? (await leerComprobantesPeriodo(empresaId,tipo)).filter(c=>c.estado!=='ANULADO') : tipo==='COMPRAS'?COMPRAS_MEMORIA.filter(c=>c.empresaId===empresaId&&c.estado!=='ANULADO'):VENTAS_MEMORIA.filter(v=>v.empresaId===empresaId&&v.estado!=='ANULADO');
 
     const conciliacionId = `concil-${empresaId}-${tipo}-${periodo}`;
     const lineasConciliadas: SireConciliacionLineaModel[] = [];
@@ -214,7 +246,7 @@ export const conciliadorSireService = {
 
     for (const c of erpComprobantes) {
       const cAny = c as any;
-      const ruc = tipo === 'COMPRAS' ? (cAny.proveedorRuc || '') : (cAny.clienteRuc || '');
+      const ruc = tipo === 'COMPRAS' ? (cAny.proveedorRuc || '') : (rucEmpresa || cAny.clienteRuc || '');
       const key = `${c.tipoComprobante}-${c.serie}-${c.numero}-${ruc}`;
       const car = cAny.car || generarCarOficial(ruc, c.tipoComprobante, c.serie, c.numero);
 
@@ -315,7 +347,7 @@ export const conciliadorSireService = {
         matchedErpIds.add(match.id);
 
         // 3. PERIODO_DISTINTO
-        const periodoMatch = match.periodoId ? match.periodoId.replace('per-', '') : match.fechaEmision.substring(0, 7);
+        const periodoMatch = match.periodoCodigo || (match.periodoId?.startsWith('per-') ? match.periodoId.slice(4) : match.fechaContable?.slice(0,7) || match.fechaEmision.slice(0,7));
         if (periodoMatch !== periodo) {
           countPeriodoDistinto++;
           lineasConciliadas.push({
@@ -393,7 +425,7 @@ export const conciliadorSireService = {
 
         // 4. DIFERENCIA_OTROS_CAMPOS (importe cuadra pero fecha/razon social/moneda difiere)
         const camposDiff: string[] = [];
-        if (match.fechaEmision && p.fechaEmision && match.fechaEmision !== p.fechaEmision) {
+        if (match.fechaEmision && p.fechaEmision && normalizarFechaConciliacion(match.fechaEmision) !== normalizarFechaConciliacion(p.fechaEmision)) {
           camposDiff.push('FECHA_EMISION');
         }
         if (match.moneda && p.moneda && match.moneda !== p.moneda) {
@@ -552,9 +584,9 @@ export const conciliadorSireService = {
     for (const [key, comps] of mapErpByKey.entries()) {
       for (const c of comps) {
         if (!matchedErpIds.has(c.id)) {
-          if (c.periodoId === `per-${periodo}`) {
+          if ((c.periodoCodigo || c.periodoId?.replace('per-','')) === periodo) {
             countSoloSistema++;
-            const ruc = tipo === 'COMPRAS' ? c.proveedorRuc : c.clienteRuc;
+            const ruc = tipo === 'COMPRAS' ? c.proveedorRuc : rucEmpresa || c.clienteRuc;
             const nombre = tipo === 'COMPRAS' ? c.proveedorNombre : c.clienteNombre;
             const car = c.car || generarCarOficial(ruc || '', c.tipoComprobante, c.serie, c.numero);
 
@@ -609,38 +641,9 @@ export const conciliadorSireService = {
       lineas: lineasConciliadas
     };
 
-    const idx = CONCILIACIONES_SIRE_MEMORIA.findIndex(c => c.id === conciliacionId);
-    if (idx >= 0) CONCILIACIONES_SIRE_MEMORIA[idx] = resultado;
-    else CONCILIACIONES_SIRE_MEMORIA.push(resultado);
-
-    if (db.isPostgresConnected()) {
-      try {
-        const propRes = await db.query(
-          `SELECT id FROM sire_propuestas WHERE empresa_id = $1 AND periodo = $2 AND tipo = $3 LIMIT 1`,
-          [empresaId, periodo, tipo]
-        );
-        const propId = propRes.rows[0]?.id;
-        if (propId) {
-          const concUuid = UUID_REGEX.test(conciliacionId) ? conciliacionId : crypto.randomUUID();
-          await db.query(`
-            INSERT INTO sire_conciliaciones (
-              id, empresa_id, propuesta_id, tipo, periodo,
-              total_coinciden, total_solo_sistema, total_solo_sunat, total_diferencias
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-            ON CONFLICT (id) DO UPDATE SET
-              total_coinciden = EXCLUDED.total_coinciden,
-              total_solo_sistema = EXCLUDED.total_solo_sistema,
-              total_solo_sunat = EXCLUDED.total_solo_sunat,
-              total_diferencias = EXCLUDED.total_diferencias
-          `, [
-            concUuid, empresaId, propId, tipo, periodo,
-            countCoinciden, countSoloSistema, countSoloSunat, countDiferencias
-          ]);
-        }
-      } catch {
-        // Fallback a memoria
-      }
-    }
+    if(db.isPostgresConnected())await guardarConciliacionSire(resultado,propuesta.id);
+    const idx=CONCILIACIONES_SIRE_MEMORIA.findIndex(c=>c.empresaId===empresaId&&c.tipo===tipo&&c.periodo===periodo);
+    if(idx>=0)CONCILIACIONES_SIRE_MEMORIA[idx]=resultado;else CONCILIACIONES_SIRE_MEMORIA.push(resultado);
 
     return resultado;
   },
@@ -653,12 +656,18 @@ export const conciliadorSireService = {
     empresaId: string,
     lineaId: string,
     userId: string,
-    cuentaAjustePersonalizada?: string
+    cuentaAjustePersonalizada?: string,
+    conexion?:PoolClient
   ): Promise<{ success: boolean; asientoId: string; mensaje: string; advertencia?: string }> {
-    const conc = CONCILIACIONES_SIRE_MEMORIA.find(c => c.lineas.some(l => l.id === lineaId));
+    if(db.isPostgresConnected()&&!conexion)return db.withTenantAndEmpresa(userId,empresaId,async c=>{
+      await c.query('SELECT id FROM sire_conciliacion_lineas WHERE empresa_id=$1 AND id::text=$2 FOR UPDATE',[empresaId,lineaId]);
+      return this.generarAsientoAjusteDiferencia(empresaId,lineaId,userId,cuentaAjustePersonalizada,c);
+    },{reutilizarConsultas:true});
+    const conc = await cargarConciliacionAccion(empresaId,lineaId);
     if (!conc) throw new Error('LINEA_NO_ENCONTRADA: La línea de conciliación no existe.');
 
     const linea = conc.lineas.find(l => l.id === lineaId)!;
+    if(linea.asientoAjusteId)throw new Error('AJUSTE_YA_GENERADO');
     if (linea.estadoConciliacion !== 'DIFERENCIA_IMPORTE' && linea.diferenciaTotal === 0) {
       throw new Error('LINEA_SIN_DIFERENCIA: La línea no presenta diferencias de importe para generar asiento de ajuste.');
     }
@@ -693,21 +702,23 @@ export const conciliadorSireService = {
         ];
 
     const borrador = await asientoService.crearBorrador(empresaId, {
-      periodoId: `per-${conc.periodo}`,
-      subdiarioId: 'sub-01',
+      periodoId: db.isPostgresConnected()?conc.periodo:`per-${conc.periodo}`,
+      subdiarioId: db.isPostgresConnected()?'05':'sub-01',
+      origen: db.isPostgresConnected()?'AJUSTE':undefined,
       fecha: fechaAsiento,
       glosa: `Ajuste provisional SIRE ${linea.tipo} ${linea.serie}-${linea.numero} (Dif: S/ ${Money.format(difTotal)}) - Requiere revisión del contador`,
       detalles
     }, userId);
 
-    const asientoContab = await asientoService.contabilizar(borrador.id, empresaId, userId);
+    const asientoContab = db.isPostgresConnected()?borrador:await asientoService.contabilizar(borrador.id, empresaId, userId);
 
     linea.asientoAjusteId = asientoContab.id;
-    linea.decision = 'ACEPTADA';
-    linea.motivoDecision = `Resuelto mediante asiento de ajuste ${asientoContab.numero || asientoContab.id} (Requiere revisión del contador; no definitivo tributariamente).`;
+    linea.decision = db.isPostgresConnected()?'PENDIENTE':'ACEPTADA';
+    linea.motivoDecision = `Propuesta de ajuste para revisión ${asientoContab.numero || asientoContab.id} (Requiere revisión del contador; no definitivo tributariamente).`;
     linea.usuarioDecisionId = userId;
     linea.fechaDecision = new Date().toISOString();
 
+    if(db.isPostgresConnected())await guardarDecisionSire(empresaId,linea,conc.tipo);
     await auditoriaRepository.registrar({
       empresaId,
       usuarioId: userId,
@@ -726,7 +737,7 @@ export const conciliadorSireService = {
     return {
       success: true,
       asientoId: asientoContab.id,
-      mensaje: `Asiento de ajuste contable generado exitosamente (${asientoContab.id}). Nota: Requiere revisión del contador; no constituye tratamiento tributario definitivo.`,
+      mensaje: db.isPostgresConnected()?`Propuesta de ajuste guardada (${asientoContab.id}). Revise las cuentas y apruebe el asiento antes de contabilizar.`:`Asiento de ajuste generado (${asientoContab.id}). Requiere revisión.`,
       advertencia: 'Requiere revisión del contador: ajuste preliminar de redondeo/gestión pendiente de validación de deducibilidad tributaria.'
     };
   },
@@ -738,12 +749,17 @@ export const conciliadorSireService = {
     empresaId: string,
     lineaId: string,
     userId: string,
-    opciones?: { forzarSinRegla?: boolean; reglaPersonalizada?: Partial<ReglaProveedorSire> }
-  ) {
-    const conciliacion = CONCILIACIONES_SIRE_MEMORIA.find(c => c.lineas.some(l => l.id === lineaId));
+    opciones?: { forzarSinRegla?: boolean; reglaPersonalizada?: Partial<ReglaProveedorSire> },
+    conexion?:PoolClient
+  ):Promise<{success:boolean;mensaje:string;comprobanteGeneradoId?:string}> {
+    if(db.isPostgresConnected()&&!conexion)return db.withTenantAndEmpresa(userId,empresaId,async c=>{
+      const fila=await c.query('SELECT id FROM sire_conciliacion_lineas WHERE empresa_id=$1 AND id::text=$2 FOR UPDATE',[empresaId,lineaId]);if(!fila.rowCount)throw new Error('LINEA_NO_ENCONTRADA');
+      return this.aceptarPropuestaLinea(empresaId,lineaId,userId,opciones,c);
+    },{reutilizarConsultas:true});
+    const conciliacion = await cargarConciliacionAccion(empresaId,lineaId);
     if (!conciliacion) throw new Error('LINEA_NO_ENCONTRADA: La línea de conciliación no existe.');
 
-    const cerrado = await periodoService.estaCerrado(empresaId, `per-${conciliacion.periodo}`);
+    const cerrado = await periodoService.estaCerrado(empresaId, db.isPostgresConnected()?conciliacion.periodo:`per-${conciliacion.periodo}`);
     if (cerrado) {
       throw new Error('PERIODO_CERRADO: No se puede registrar comprobantes de la propuesta en un período cerrado.');
     }
@@ -759,23 +775,28 @@ export const conciliadorSireService = {
     (linea as any).procesando = true;
 
     try {
+      if(db.isPostgresConnected()&&['07','08'].includes(linea.tipoComprobante))throw new Error('NOTA_REQUIERE_ORIGINAL: Registre la nota vinculada al comprobante original.');
       if (linea.estadoConciliacion === 'SOLO_EN_SUNAT') {
         if (linea.tipo === 'COMPRAS') {
-          const regla = opciones?.reglaPersonalizada || this.obtenerReglaProveedor(empresaId, linea.rucEmisor);
+          const regla = opciones?.reglaPersonalizada || (db.isPostgresConnected()?await leerReglaProveedorPersistente(empresaId,linea.rucEmisor):this.obtenerReglaProveedor(empresaId,linea.rucEmisor));
 
           const destinoCompra = regla?.destinoCompra || 'DESTINO_1';
           const cuentaGasto = regla?.cuentaGasto || '6011';
           const centroCostoId = regla?.centroCostoId || null;
 
-          const proveedorId = `prv-${linea.rucEmisor}`;
-          const nuevo = await compraService.crearBorrador(empresaId, {
-            periodoId: `per-${conciliacion.periodo}`,
-            fechaEmision: linea.fechaEmision,
-            fechaContable: linea.fechaEmision,
+          const proveedorId = db.isPostgresConnected()?(await anexoService.actualizarOInsertar(empresaId,{tipoDocumento:'6',numeroDocumento:linea.rucEmisor,razonSocial:linea.razonSocialEmisor||linea.rucEmisor,tipoEntidad:'PROVEEDOR'})).id:`prv-${linea.rucEmisor}`;
+          const nuevo = await compraService.registrar(empresaId, {
+            periodoId: db.isPostgresConnected()?conciliacion.periodo:`per-${conciliacion.periodo}`,
+            fechaEmision: normalizarFechaConciliacion(linea.fechaEmision),
+            fechaContable: normalizarFechaConciliacion(linea.fechaEmision),
+            tipoCambio:linea.tipoCambio||1,
             tipoComprobante: linea.tipoComprobante,
             serie: linea.serie,
             numero: linea.numero,
             proveedorId,
+            formaPago: regla?.formaPagoDefault||'CREDITO',
+            cuentaCompra:cuentaGasto,
+            centroCostoId:centroCostoId||undefined,
             moneda: linea.moneda as any || 'PEN',
             tipoAdquisicion: destinoCompra === 'DESTINO_3' ? '3' : (destinoCompra === 'DESTINO_2' ? '2' : (destinoCompra === 'DESTINO_4' ? '4' : '1')),
             baseGravada: linea.baseSunat,
@@ -784,9 +805,9 @@ export const conciliadorSireService = {
             tieneDetraccion: linea.tieneDetraccion || false,
             codigoBienDetraccion: linea.codigoDetraccion,
             glosa: `Aceptado SIRE RCE CAR ${linea.car || ''} [${destinoCompra}] [Cta: ${cuentaGasto}]`
-          }, userId);
+          } as any, userId);
 
-          await compraService.registrarBorradorCompra(nuevo.id, userId, empresaId);
+
 
           linea.decision = 'ACEPTADA';
           linea.comprobanteGeneradoId = nuevo.id;
@@ -796,15 +817,19 @@ export const conciliadorSireService = {
           linea.cuentaGasto = cuentaGasto;
           linea.centroCostoId = centroCostoId || undefined;
         } else {
-          const clienteId = `cli-${linea.rucEmisor}`;
-          const nuevo = await ventaService.crearBorrador(empresaId, {
-            periodoId: `per-${conciliacion.periodo}`,
-            fechaEmision: linea.fechaEmision,
-            fechaContable: linea.fechaEmision,
+          const propuesta=await sireService.obtenerPropuesta(empresaId,'VENTAS',conciliacion.periodo);const fuente=propuesta?.lineas.find(p=>p.serie===linea.serie&&p.numero===linea.numero);const documentoCliente=fuente?.rucReceptor;
+          if(db.isPostgresConnected()&&!documentoCliente)throw new Error('CLIENTE_PROPUESTA_NO_IDENTIFICADO');
+          const clienteId = db.isPostgresConnected()?(await anexoService.actualizarOInsertar(empresaId,{tipoDocumento:documentoCliente!.length===8?'1':'6',numeroDocumento:documentoCliente!,razonSocial:fuente?.razonSocialReceptor||documentoCliente!,tipoEntidad:'CLIENTE'})).id:`cli-${linea.rucEmisor}`;
+          const nuevo = await ventaService.registrar(empresaId, {
+            periodoId: db.isPostgresConnected()?conciliacion.periodo:`per-${conciliacion.periodo}`,
+            fechaEmision: normalizarFechaConciliacion(linea.fechaEmision),
+            fechaContable: normalizarFechaConciliacion(linea.fechaEmision),
+            tipoCambio:linea.tipoCambio||1,
             tipoComprobante: linea.tipoComprobante,
             serie: linea.serie,
             numero: linea.numero,
             clienteId,
+            formaPago:'CREDITO',
             moneda: linea.moneda as any || 'PEN',
             baseGravada: linea.baseSunat,
             igv: linea.igvSunat,
@@ -812,7 +837,7 @@ export const conciliadorSireService = {
             glosa: `Aceptado SIRE RVIE CAR ${linea.car || ''}`
           }, userId);
 
-          await ventaService.registrarBorradorVenta(nuevo.id, userId, empresaId);
+
 
           linea.decision = 'ACEPTADA';
           linea.comprobanteGeneradoId = nuevo.id;
@@ -828,6 +853,7 @@ export const conciliadorSireService = {
       delete (linea as any).procesando;
     }
 
+    if(db.isPostgresConnected())await guardarDecisionSire(empresaId,linea,conciliacion.tipo);
     await auditoriaRepository.registrar({
       empresaId,
       usuarioId: userId,
@@ -849,9 +875,7 @@ export const conciliadorSireService = {
   },
 
   async aceptarPropuestasMasivo(empresaId: string, periodo: string, userId: string) {
-    const conc = CONCILIACIONES_SIRE_MEMORIA.find(
-      c => c.empresaId === empresaId && c.periodo === periodo && c.tipo === 'COMPRAS'
-    );
+    const conc = db.isPostgresConnected()?await this.conciliarPeriodo(empresaId,'COMPRAS',periodo):CONCILIACIONES_SIRE_MEMORIA.find(c=>c.empresaId===empresaId&&c.periodo===periodo&&c.tipo==='COMPRAS');
     if (!conc) throw new Error('CONCILIACION_NO_ENCONTRADA: Ejecute primero la conciliación del período.');
 
     const lineasSoloSunat = conc.lineas.filter(
@@ -863,7 +887,7 @@ export const conciliadorSireService = {
     const detalles: Array<{ id: string; ruc: string; comprobante: string; estado: string; motivo?: string }> = [];
 
     for (const l of lineasSoloSunat) {
-      const regla = this.obtenerReglaProveedor(empresaId, l.rucEmisor);
+      const regla = db.isPostgresConnected()?await leerReglaProveedorPersistente(empresaId,l.rucEmisor):this.obtenerReglaProveedor(empresaId, l.rucEmisor);
       if (regla && regla.aprobacionAutomatica) {
         try {
           await this.aceptarPropuestaLinea(empresaId, l.id, userId);
@@ -875,6 +899,7 @@ export const conciliadorSireService = {
         }
       } else {
         l.decision = 'COLA_REVISION';
+        if(db.isPostgresConnected())await guardarDecisionSire(empresaId,l,conc.tipo);
         l.motivoDecision = 'En cola de revisión: Proveedor sin regla de contabilización (Destino 1-4 y cuenta contable).';
         enColaRevision++;
         detalles.push({
@@ -895,8 +920,12 @@ export const conciliadorSireService = {
     };
   },
 
-  async revertirAceptacionPropuesta(empresaId: string, lineaId: string, motivo: string, userId: string) {
-    const conc = CONCILIACIONES_SIRE_MEMORIA.find(c => c.lineas.some(l => l.id === lineaId));
+  async revertirAceptacionPropuesta(empresaId: string, lineaId: string, motivo: string, userId: string,conexion?:PoolClient):Promise<{success:boolean;mensaje:string;extornoId:string}> {
+    if(db.isPostgresConnected()&&!conexion)return db.withTenantAndEmpresa(userId,empresaId,async c=>{
+      await c.query('SELECT id FROM sire_conciliacion_lineas WHERE empresa_id=$1 AND id::text=$2 FOR UPDATE',[empresaId,lineaId]);
+      return this.revertirAceptacionPropuesta(empresaId,lineaId,motivo,userId,c);
+    },{reutilizarConsultas:true});
+    const conc = await cargarConciliacionAccion(empresaId,lineaId);
     if (!conc) throw new Error('LINEA_NO_ENCONTRADA: La línea no existe.');
 
     const linea = conc.lineas.find(l => l.id === lineaId)!;
@@ -904,24 +933,23 @@ export const conciliadorSireService = {
       throw new Error('NO_REVERSIBLE: La línea no se encuentra en estado ACEPTADA o no generó comprobante.');
     }
 
-    const compra = COMPRAS_MEMORIA.find(c => c.id === linea.comprobanteGeneradoId);
-    let extornoId = '';
-
-    if (compra && compra.asientoId) {
-      const ext = await asientoService.anular(
-        compra.asientoId,
-        `Extorno por reversión de propuesta SIRE: ${motivo}`,
-        userId,
-        empresaId
-      );
-      extornoId = (ext as any).extornoId || (ext as any).id || '';
-      compra.estado = 'ANULADO';
+    let extornoId='';
+    if(db.isPostgresConnected()){
+      const servicio=conc.tipo==='COMPRAS'?compraService:ventaService;
+      const documento=await servicio.obtenerPorId(empresaId,linea.comprobanteGeneradoId);
+      if(!documento)throw new Error('COMPROBANTE_NO_ENCONTRADO');
+      await servicio.anular(empresaId,documento.id,'Reversión de propuesta SIRE: '+motivo,userId);
+      if(documento.asientoId)extornoId=(await db.query('SELECT asiento_extorno_id FROM asientos WHERE empresa_id=$1 AND id=$2',[empresaId,documento.asientoId])).rows[0]?.asiento_extorno_id||'';
+    }else{
+      const compra=COMPRAS_MEMORIA.find(c=>c.empresaId===empresaId&&c.id===linea.comprobanteGeneradoId);
+      if(compra?.asientoId){const ext=await asientoService.anular(compra.asientoId,'Reversión SIRE: '+motivo,userId,empresaId);extornoId=(ext as any).extornoId||'';compra.estado='ANULADO';}
     }
 
     linea.decision = 'PENDIENTE';
     linea.asientoExtornoId = extornoId;
     linea.motivoDecision = `Revertido por extorno: ${motivo}`;
 
+    if(db.isPostgresConnected())await guardarDecisionSire(empresaId,linea,conc.tipo);
     await auditoriaRepository.registrar({
       empresaId,
       usuarioId: userId,
@@ -956,14 +984,17 @@ export const conciliadorSireService = {
           procesados++;
           detalles.push({ id, success: true, resultado: res });
         } else {
-          const conc = CONCILIACIONES_SIRE_MEMORIA.find(c => c.lineas.some(l => l.id === id));
+          const conc = await cargarConciliacionAccion(empresaId,id);
           const linea = conc?.lineas.find(l => l.id === id);
           if (linea) {
             linea.decision = accion === 'OBSERVAR' ? 'OBSERVADA' : 'IGNORADA';
             linea.motivoDecision = motivo || `Marcado como ${accion} en lote`;
+            linea.usuarioDecisionId=userId;
+            if(db.isPostgresConnected())await guardarDecisionSire(empresaId,linea,conc!.tipo);
           }
+          if(!linea)throw new Error('LINEA_NO_ENCONTRADA');
           procesados++;
-          detalles.push({ id, success: true, decision: linea?.decision });
+          detalles.push({ id, success: true, decision: linea.decision });
         }
       } catch (err: any) {
         fallidos++;

@@ -79,7 +79,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<'digitacion' | 'lista'>(soloResumen ? 'lista' : 'digitacion');
   const [profesionOcupacion, setProfesionOcupacion] = useState('');
   const [fechaEmision, setFechaEmision] = useState(`${periodo}-15`);
-  const [fechaPago, setFechaPago] = useState(`${periodo}-20`);
+  const [fechaPago, setFechaPago] = useState('');
   const [montoTotal, setMontoTotal] = useState<number>(0);
   const [moneda,setMoneda]=useState<'PEN'|'USD'>('PEN');
   const [tipoCambio,setTipoCambio]=useState(1);
@@ -242,7 +242,6 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
         serie,
         numero,
         fechaEmision,
-        fechaPago:fechaPago || undefined,
         moneda,
         tipoCambio,
         descargaSunatId:revisionSunat?.id,
@@ -403,15 +402,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 />
               </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fecha Contable / Pago Prevista</label>
-                <input
-                  type="date"
-                  value={fechaPago}
-                  onChange={(e) => setFechaPago(e.target.value)}
-                  className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                />
-              </div>
+              <p className="self-center text-[11px] text-gray-600">El pago se registra desde Cuentas por pagar.</p>
             </div>
 
             {/* Cuenta de Gasto PCGE */}
@@ -870,10 +861,10 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-[#6E6E73]">Fecha Pago Prevista</label>
+                  <label className="text-[11px] font-medium text-[#6E6E73]">Fecha de pago (desde Tesorería) Prevista</label>
                   <input
                     type="date"
-                    value={fechaPago}
+                    value={fechaPago} disabled
                     onChange={(e) => setFechaPago(e.target.value)}
                     className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md mt-1 bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                   />

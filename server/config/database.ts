@@ -82,7 +82,7 @@ export async function protegerServidorDuranteMigraciones() {
 }
 
 const transaccionActivaStorage = new AsyncLocalStorage<boolean>();
-const consultasTransaccionales = new AsyncLocalStorage<{ cliente: PoolClient; activa: boolean } | undefined>();
+const consultasTransaccionales = new AsyncLocalStorage<{ cliente: PoolClient; activa: boolean; empresaId?:string; userId?:string; fallo?:unknown } | undefined>();
 export function estaEnTransaccionActiva(): boolean {
   return transaccionActivaStorage.getStore() === true;
 }
@@ -175,13 +175,19 @@ export function setPostgresPool(customPool: Pool | any, connected = true) {
 }
 
 async function transaction<T>(empresaId: string | undefined, userId: string | undefined, action: (client: PoolClient) => Promise<T>, opciones?: OpcionesTransaccion): Promise<T> {
+  const compartida = consultasTransaccionales.getStore();
+  if (empresaId && compartida?.empresaId === empresaId && (!userId || compartida.userId === userId)) {
+    if (!compartida.activa) throw new Error('TRANSACCION_FINALIZADA');
+    try { return await action(compartida.cliente); }
+    catch(error) { compartida.fallo = error; throw error; }
+  }
   if (!pool || !isConnected) {
     if (env.NODE_ENV !== 'production' && process.env.EMPRESA_DATABASE_CONFIG === undefined) return transaccionActivaStorage.run(true, () => action({} as PoolClient));
     throw new Error('DATABASE_NO_DISPONIBLE');
   }
   const destino = (await resolverPool(empresaId))!;
   const client = await destino.connect();
-  const consultas = opciones?.reutilizarConsultas ? { cliente: client, activa: true } : undefined;
+  const consultas = opciones?.reutilizarConsultas ? { cliente: client, activa: true, empresaId, userId: contexto.getStore()?.userId ?? userId, fallo: undefined as unknown } : undefined;
   try {
     await client.query('BEGIN');
     if (empresaId) await establecerContextoEmpresa(client, empresaId, userId, true);
@@ -191,6 +197,7 @@ async function transaction<T>(empresaId: string | undefined, userId: string | un
       await prepararActoresEmpresa(client, [actor]);
     }
     const result = await transaccionActivaStorage.run(true, () => consultasTransaccionales.run(consultas, () => action(client)));
+    if (consultas?.fallo) throw consultas.fallo;
     if (consultas) consultas.activa = false;
     await client.query('COMMIT');
     return result;

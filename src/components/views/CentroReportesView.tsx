@@ -1,3 +1,6 @@
+import {importeComprobanteSoles} from '../../utils/importesComprobante';
+import {useQuery} from '@tanstack/react-query';
+import {asientosApi} from '../../api/asientosApi';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   FileSpreadsheet,
@@ -136,14 +139,14 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
 
   // Consultas reales al backend según la pestaña activa
   const comprasQuery = useComprasList(empresa.id, {
-    limit: 2000,
+    completo:true,
     ...(alcance === 'MENSUAL'
       ? { periodoId: normalizarPeriodoValido(mesSeleccionado) }
       : { fechaDesde: rangoEfectivo.inicio, fechaHasta: rangoEfectivo.fin }),
   });
 
   const ventasQuery = useVentasList(empresa.id, {
-    limit: 2000,
+    completo:true,
     ...(alcance === 'MENSUAL'
       ? { periodoId: normalizarPeriodoValido(mesSeleccionado) }
       : { fechaDesde: rangoEfectivo.inicio, fechaHasta: rangoEfectivo.fin }),
@@ -158,7 +161,11 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
     alcance === 'MENSUAL' ? normalizarPeriodoValido(mesSeleccionado) : ''
   );
 
-  const asientosQuery = useAsientosList(empresa.id, { limit: 2000 });
+  const asientosQuery=useQuery({queryKey:['asientos',empresa.id,'reporte-completo',rangoEfectivo.inicio,rangoEfectivo.fin],queryFn:async()=>{
+    const meses:string[]=[];let mes=rangoEfectivo.inicio.slice(0,7);const fin=rangoEfectivo.fin.slice(0,7);
+    while(mes<=fin){meses.push(mes);if(meses.length>120)throw new Error('Seleccione un rango de hasta diez años.');const [a,m]=mes.split('-').map(Number);mes=m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0');}
+    const libros=await Promise.all(meses.map(periodo=>asientosApi.obtenerLibroDiario(empresa.id,{periodo})));return {items:libros.flatMap(l=>l.asientos)};
+  }});
   const honorariosQuery = useHonorarios(empresa.id);
 
   const anularCompraMutation = useAnularCompra(empresa.id);
@@ -260,10 +267,10 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   const totalesCompras = useMemo(() => {
     return comprasFiltradas.reduce(
       (acc: { base: number; igv: number; total: number }, c: any) => {
-        if (c.estado === 'ANULADO') return acc;
-        acc.base += Number(c.baseGravada || 0);
-        acc.igv += Number(c.igv || 0);
-        acc.total += Number(c.total || 0);
+        if (c.estado !== 'REGISTRADO') return acc;
+        acc.base += importeComprobanteSoles(c,Number(c.baseGravada || 0));
+        acc.igv += importeComprobanteSoles(c,Number(c.igv || 0));
+        acc.total += importeComprobanteSoles(c,Number(c.total || 0));
         return acc;
       },
       { base: 0, igv: 0, total: 0 }
@@ -273,10 +280,10 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   const totalesVentas = useMemo(() => {
     return ventasFiltradas.reduce(
       (acc: { base: number; igv: number; total: number }, v: any) => {
-        if (v.estado === 'ANULADO') return acc;
-        acc.base += Number(v.baseGravada || 0);
-        acc.igv += Number(v.igv || 0);
-        acc.total += Number(v.total || 0);
+        if (v.estado !== 'REGISTRADO') return acc;
+        acc.base += importeComprobanteSoles(v,Number(v.baseGravada || 0));
+        acc.igv += importeComprobanteSoles(v,Number(v.igv || 0));
+        acc.total += importeComprobanteSoles(v,Number(v.total || 0));
         return acc;
       },
       { base: 0, igv: 0, total: 0 }
@@ -322,13 +329,14 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   };
 
   const handleGenerarReporte = () => {
+    if(errorLectura||cargando){error('Espere la carga completa o vuelva a consultar los datos antes de generar el reporte.');return;}
     if (tipoReporte === 'COMPRAS') {
       setDefinicionReporte(
-        construirDefinicionRegistroComprasEstandar(empresa, comprasFiltradas, rangoEfectivo.etiqueta)
+        construirDefinicionRegistroComprasEstandar(empresa, comprasFiltradas.filter((c:any)=>c.estado==='REGISTRADO'), rangoEfectivo.etiqueta)
       );
     } else if (tipoReporte === 'VENTAS') {
       setDefinicionReporte(
-        construirDefinicionRegistroVentasEstandar(empresa, ventasFiltradas, rangoEfectivo.etiqueta)
+        construirDefinicionRegistroVentasEstandar(empresa, ventasFiltradas.filter((v:any)=>v.estado==='REGISTRADO'), rangoEfectivo.etiqueta)
       );
     } else if (tipoReporte === 'ASIENTOS') {
       const normalizados = asientosFiltrados.map((a: any) => ({
@@ -349,7 +357,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
         prestador: h.proveedorNombre || h.razonSocialEmisor || '-',
         bruto: Number(h.montoTotal || h.importeBruto || 0),
         retencion: Number(h.montoRetencion || h.retencion || 0),
-        neto: Number(h.montoNeto || Number(h.montoTotal || 0) - Number(h.montoRetencion || 0)),
+        neto: Number(h.netoPagar ?? h.montoNeto ?? (Number(h.importeBruto||h.montoTotal||0)-Number(h.retencion||h.montoRetencion||0))),
         estado: h.estado || 'REGISTRADO',
       }));
       setDefinicionReporte({
@@ -434,12 +442,14 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
     (tipoReporte === 'ASIENTOS' && asientosQuery.isLoading) ||
     (tipoReporte === 'HONORARIOS' && honorariosQuery.isLoading);
 
+  const errorLectura=tipoReporte==='COMPRAS'?comprasQuery.isError:tipoReporte==='VENTAS'?ventasQuery.isError:tipoReporte==='ASIENTOS'?asientosQuery.isError:honorariosQuery.isError;
   const cuadreCompras = libroComprasCuadre.data?.cuadreLibroDiario;
   const cuadreVentas = libroVentasCuadre.data?.cuadreLibroDiario;
   const diferenciaAsientos = Math.abs(totalesAsientos.debe - totalesAsientos.haber);
 
   return (
     <div className="flex flex-col h-full min-h-0 space-y-3.5 bg-[#FFFFFF] text-[#1D1D1F] font-sans">
+      {errorLectura&&<p role="alert" className="px-3 text-red-700">No se pudo completar la lectura. Actualice la consulta antes de generar el reporte.</p>}
       {/* 1. Cabecera y único botón primario (Generar Reporte) */}
       <div className="shrink-0 space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -464,6 +474,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
             <button
               type="button"
               onClick={handleGenerarReporte}
+              disabled={cargando||errorLectura}
               className="py-2 px-3.5 rounded-md bg-[#1D1D1F] hover:bg-[#323236] text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -766,13 +777,13 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                         {c.proveedorNombre}
                       </td>
                       <td className="py-2.5 px-3 text-right tabular-nums">
-                        {Number(c.baseGravada || 0).toFixed(2)}
+                        {importeComprobanteSoles(c,Number(c.baseGravada || 0)).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-right tabular-nums">
-                        {Number(c.igv || 0).toFixed(2)}
+                        {importeComprobanteSoles(c,Number(c.igv || 0)).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-medium tabular-nums">
-                        {Number(c.total || 0).toFixed(2)}
+                        {importeComprobanteSoles(c,Number(c.total || 0)).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
@@ -855,13 +866,13 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                         {v.clienteNombre}
                       </td>
                       <td className="py-2.5 px-3 text-right tabular-nums">
-                        {Number(v.baseGravada || 0).toFixed(2)}
+                        {importeComprobanteSoles(v,Number(v.baseGravada || 0)).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-right tabular-nums">
-                        {Number(v.igv || 0).toFixed(2)}
+                        {importeComprobanteSoles(v,Number(v.igv || 0)).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-medium tabular-nums">
-                        {Number(v.total || 0).toFixed(2)}
+                        {importeComprobanteSoles(v,Number(v.total || 0)).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span

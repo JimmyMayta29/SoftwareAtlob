@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import {apiClient} from '../../api/client';
+import React, { useState,useEffect,useRef } from 'react';
 import { ShieldAlert, Play, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
@@ -14,62 +15,23 @@ interface ReglaAuditoriaFiscal {
   diagnostico: string;
 }
 
-const REGLAS_INICIALES: ReglaAuditoriaFiscal[] = [
-  {
-    codigo: 'FISC-01',
-    normaLegal: 'Ley N° 28194 (Bancarización S/ 2,000 o USD 500)',
-    criterioCruces: 'Comprobantes de compra ≥ S/ 2,000 o USD 500 sin medio de pago bancario registrado',
-    severidad: 'ALTA',
-    hallazgos: 0,
-    diagnostico: 'CONFORME — Todos los pagos mayores al umbral registran medio de pago Catálogo 01',
-  },
-  {
-    codigo: 'FISC-02',
-    normaLegal: 'D.Leg. N° 940 (SPOT Detracciones)',
-    criterioCruces: 'Facturas de servicios afectos a SPOT mayores a S/ 700 sin constancia de depósito',
-    severidad: 'ALTA',
-    hallazgos: 0,
-    diagnostico: 'CONFORME — Constancias SPOT verificadas antes del vencimiento del PDT 621',
-  },
-  {
-    codigo: 'FISC-03',
-    normaLegal: 'Art. 44° inc. j) TUO LIR (No Habidos / Baja de Oficio)',
-    criterioCruces: 'Proveedores en Registro de Compras con condición NO HABIDO o RUC en BAJA',
-    severidad: 'ALTA',
-    hallazgos: 0,
-    diagnostico: 'CONFORME — 100% de proveedores con RUC ACTIVO y HABIDO',
-  },
-  {
-    codigo: 'FISC-04',
-    normaLegal: 'Cruce RCE/RVIE SIRE vs. Libro Diario (Formato 05.01)',
-    criterioCruces: 'Consistencia entre Base Imponible de Ventas (Cuenta 70) y Casilla 100 PDT 621',
-    severidad: 'MEDIA',
-    hallazgos: 0,
-    diagnostico: 'CONFORME — Diferencia S/ 0.00 entre RVIE y Mayor de Cuenta 70',
-  },
-];
-
 export const SimuladorFiscalizacionView: React.FC = () => {
   const { state, notify } = useAppContext();
   const [periodo, setPeriodo] = useState(state.activePeriodo || '2026-03');
-  const [reglas] = useState<ReglaAuditoriaFiscal[]>(REGLAS_INICIALES);
+  const [reglas,setReglas]=useState<ReglaAuditoriaFiscal[]>([]);
+  const [procesando,setProcesando]=useState(false),[resultado,setResultado]=useState('');
+  const version=useRef(0);
+  useEffect(()=>{version.current++;setReglas([]);setResultado('');},[state.activeEmpresa,periodo]);
 
   const ejecutarSimulacion = async () => {
-    const empresaId = state.activeEmpresa;
-    try {
-      const res = await fetch(`/api/tributario/auditoria-preventiva?periodo=${periodo}${empresaId ? `&empresaId=${empresaId}` : ''}`, {
-        headers: {
-          ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-        },
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.error || data?.message || 'Error en auditoría fiscal');
-      }
-      notify(`Auditoría preventiva de fiscalización ejecutada para ${periodo} con éxito`, 'success');
-    } catch (err: any) {
-      notify(`Error al ejecutar auditoría preventiva: ${err.message || 'Fallo de conexión'}`, 'error');
-    }
+    const empresaId=state.activeEmpresa;const actual=++version.current;setProcesando(true);setReglas([]);setResultado('');
+    try{
+      const respuesta:any=await apiClient.get('/tributario/auditoria-preventiva',{params:{empresaId,periodo}});
+      if(actual!==version.current)return;const datos=respuesta.data;
+      setReglas(datos.alertas.map((a:any)=>({codigo:a.tipo,normaLegal:a.baseLegal,criterioCruces:a.descripcion,severidad:a.nivelRiesgo==='CRITICO'?'ALTA':a.nivelRiesgo==='MEDIO'?'MEDIA':'BAJA',hallazgos:1,diagnostico:a.titulo})));
+      setResultado('Ejercicio '+datos.anio+': '+datos.resumenMetricas.totalComprobantesAnalizados+' comprobantes revisados; '+datos.alertas.length+' observaciones registradas.');
+    }catch(err:any){if(actual===version.current){setResultado('No se pudo completar la revisión.');notify(err.message,'error');}}
+    finally{if(actual===version.current)setProcesando(false);}
   };
 
   const columnas: ColumnaTablaDensa<ReglaAuditoriaFiscal>[] = [
@@ -88,7 +50,7 @@ export const SimuladorFiscalizacionView: React.FC = () => {
       ),
     },
     { key: 'hallazgos', header: 'Obs.', width: '55px', align: 'right', render: (r) => r.hallazgos },
-    { key: 'diagnostico', header: 'Resultado de Cruce', width: '310px', render: (r) => <span className="text-[#1E6F42] font-bold text-[11px]">{r.diagnostico}</span> },
+    { key: 'diagnostico', header: 'Resultado de Cruce', width: '310px', render: (r) => <span className="font-medium text-[11px]">{r.diagnostico}</span> },
   ];
 
   return (
@@ -99,7 +61,8 @@ export const SimuladorFiscalizacionView: React.FC = () => {
         acciones={[
           {
             id: 'ejecutar',
-            label: 'Ejecutar Cruces Preventivos',
+            label: procesando?'Revisando...':'Revisar ejercicio',
+            disabled: procesando,
             icono: Play,
             primario: true,
             onClick: ejecutarSimulacion,

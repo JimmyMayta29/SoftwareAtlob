@@ -312,6 +312,27 @@ export async function probarClavesEmpresa(
     (empresa_id, cuenta_por_pagar_id, movimiento_tesoreria_id, fecha_pago, importe_aplicado)
     VALUES ($1, $2, $3, DATE '2026-11-15', 1.00)`, [a.empresa, cxpA.id, movA.id]);
 
+  // Las referencias operativas nuevas también rechazan vínculos de otra empresa.
+  await contexto(client,b.empresa);
+  const {rows:[centroB]}=await client.query("INSERT INTO centros_costo(empresa_id,codigo,descripcion) VALUES($1,'CC','Centro B') RETURNING id",[b.empresa]);
+  const {rows:[ventaB]}=await client.query(`INSERT INTO comprobantes_venta
+    (empresa_id,periodo_id,cliente_id,fecha_emision,fecha_contable,tipo_comprobante,serie,numero,total)
+    VALUES($1,$2,$3,'2026-11-15','2026-11-15','01','FB01','1',100) RETURNING id`,[b.empresa,b.periodo,b.anexo]);
+  await contexto(client,a.empresa);
+  await rechazar(client,'reglas_proveedor_sire_centro_costo_id_fkey',`INSERT INTO reglas_proveedor_sire
+    (empresa_id,proveedor_ruc,destino_compra,cuenta_gasto,centro_costo_id) VALUES($1,'20000000002','DESTINO_1','6321',$2)`,[a.empresa,centroB.id]);
+  await rechazar(client,'cajas_chicas_movimiento_apertura_id_fkey',
+    'UPDATE cajas_chicas SET movimiento_apertura_id=$2 WHERE empresa_id=$1',[a.empresa,movB.id]);
+  const {rows:[cajaA]}=await client.query('SELECT id FROM cajas_chicas WHERE empresa_id=$1 LIMIT 1',[a.empresa]);
+  await rechazar(client,'rendiciones_caja_chica_asiento_gasto_id_fkey',`INSERT INTO rendiciones_caja_chica
+    (empresa_id,caja_chica_id,fecha,total_rendido,glosa,asiento_gasto_id) VALUES($1,$2,'2026-11-15',1,'Cruce rechazado',$3)`,[a.empresa,cajaA.id,asientoB.id]);
+  const {rows:[cruceA]}=await client.query(`INSERT INTO sire_conciliaciones(empresa_id,propuesta_id,tipo,periodo)
+    VALUES($1,$2,'COMPRAS','2026-11') RETURNING id`,[a.empresa,a.propuesta]);
+  for(const [columna,referencia] of [['compra_sistema_id',compraB.id],['venta_sistema_id',ventaB.id],['asiento_ajuste_id',asientoB.id],['asiento_extorno_id',asientoB.id]]){
+    await rechazar(client,`sire_conciliacion_lineas_${columna}_fkey`,`INSERT INTO sire_conciliacion_lineas
+      (empresa_id,conciliacion_id,clave_comprobante,estado_conciliacion,${columna}) VALUES($1,$2,'CRUCE','SOLO_EN_SUNAT',$3)`,[a.empresa,cruceA.id,referencia]);
+  }
+
   const { rows: vistaCartera } = await client.query<{ tipo_aplicacion: string }>(
     'SELECT tipo_aplicacion FROM public.v_conciliacion_aplicaciones_cartera ORDER BY tipo_aplicacion'
   );

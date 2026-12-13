@@ -2,6 +2,8 @@
 
 Entrega del 12 de diciembre de 2026. **Datos disponibles para revisión; auditoría funcional con hallazgos pendientes.**
 
+Seguimiento de esta auditoría: [correcciones operativas y reportes](CORRECCIONES_OPERATIVAS_Y_REPORTES.md). El contenido siguiente conserva los resultados de la revisión inicial.
+
 ## Acceso y recorrido
 
 Abrir `release/ATLOB-ERP-2.0.3-Portable-x64.exe`, iniciar sesión con el usuario habitual y seleccionar **DEMO1212 — DEMO OPERACIONES INTEGRALES S.A.C.**, RUC ficticio **20991212001**, ejercicio **2026**. Empezar por diciembre; usar enero o noviembre para revisar mercadería. Los doce meses quedan disponibles y abiertos para revisión.

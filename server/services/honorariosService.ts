@@ -7,6 +7,7 @@ import { periodoService } from './periodoService';
 import { parametroRepository } from '../repositories/parametroRepository';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { CXP_MEMORIA } from './compraService';
+import {registrarHonorarioPersistente,anularHonorarioPersistente} from './honorariosPersistenciaService';
 
 export interface CuentaPorPagarModel {
   id: string;
@@ -67,6 +68,7 @@ export const honorariosService = {
     proveedorId?: string;
     estado?: string;
   }): Promise<ReciboHonorarioModel[]> {
+    if(!db.isPostgresConnected()&&process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     if (db.isPostgresConnected()) {
         let sql = `
           SELECT r.*, a.razon_social as prov_nombre, a.numero_documento as prov_ruc
@@ -160,6 +162,8 @@ export const honorariosService = {
     },
     userId: string
   ): Promise<ReciboHonorarioModel> {
+    if(db.isPostgresConnected())return registrarHonorarioPersistente(empresaId,datos,userId);
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     const mes = datos.fechaEmision.substring(0, 7);
     const estadoPeriodo = await periodoService.obtenerEstadoPeriodo(empresaId, mes);
     if (estadoPeriodo === 'CERRADO' || estadoPeriodo === 'BLOQUEADO') {
@@ -357,6 +361,8 @@ export const honorariosService = {
   },
 
   async anularRecibo(empresaId: string, id: string, motivo: string, userId: string) {
+    if(db.isPostgresConnected())return anularHonorarioPersistente(empresaId,id,motivo,userId);
+    if(process.env.NODE_ENV!=='test')throw new Error('DATABASE_NO_DISPONIBLE');
     let recibo = HONORARIOS_MEMORIA.find(r => r.id === id && r.empresaId === empresaId);
     if (!recibo && db.isPostgresConnected()) {
       try {

@@ -1,3 +1,4 @@
+import {contabilizarAperturaCaja,contabilizarGastoCaja} from './cajaChicaContabilidad';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { db } from '../config/database';
@@ -26,6 +27,8 @@ export interface RendicionCajaChicaModel {
   fecha: string;
   totalRendido: number;
   glosa: string;
+      cuentaGastoCodigo?: string;
+      centroCostoId?: string;
   estado: 'PENDIENTE' | 'REPUERTA' | 'ANULADA';
   asientoReposicionId?: string;
 }
@@ -164,6 +167,7 @@ export const cajaChicaService = {
       cuentaFinancieraId: string;
       montoFondo: number;
       periodoId?: string;
+      fecha?: string;
     },
     userId: string
   ): Promise<CajaChicaModel> {
@@ -172,12 +176,18 @@ export const cajaChicaService = {
     if (db.isPostgresConnected()) return db.withTenantAndEmpresa(userId, empresaId, async client => {
       const cuenta = (await client.query('SELECT id, moneda, activa FROM cuentas_financieras WHERE id::text=$1 AND empresa_id=$2 FOR KEY SHARE', [datos.cuentaFinancieraId, empresaId])).rows[0];
       if (!cuenta?.activa || cuenta.moneda !== 'PEN') throw new Error('CUENTA_ORIGEN_INVALIDA: Seleccione una cuenta activa en soles.');
+      if(datos.responsableAnexoId&&!(await client.query('SELECT id FROM anexos WHERE empresa_id=$1 AND id::text=$2',[empresaId,datos.responsableAnexoId])).rowCount)throw new Error('RESPONSABLE_INVALIDO');
       const nuevaCaja: CajaChicaModel = { id: randomUUID(), empresaId, nombre: datos.nombre.trim(),
         responsableAnexoId: datos.responsableAnexoId, cuentaFinancieraId: datos.cuentaFinancieraId,
         montoFondo: Money.toNumber(Money.round(datos.montoFondo)), saldoActual: Money.toNumber(Money.round(datos.montoFondo)), estado: 'ABIERTA' };
       await client.query(`INSERT INTO cajas_chicas
         (id,empresa_id,nombre,responsable_anexo_id,cuenta_financiera_id,monto_fondo,saldo_actual,estado)
         VALUES ($1,$2,$3,$4,$5,$6,$6,'ABIERTA')`, [nuevaCaja.id,empresaId,nuevaCaja.nombre,datos.responsableAnexoId || null,datos.cuentaFinancieraId,nuevaCaja.montoFondo]);
+      const periodo=(await client.query('SELECT codigo_periodo FROM periodos WHERE empresa_id=$1 AND (id::text=$2 OR codigo_periodo=$2)',[empresaId,datos.periodoId||datos.fecha?.slice(0,7)||''])).rows[0];
+      if(!periodo)throw new Error('PERIODO_NO_ENCONTRADO');
+      const fecha=datos.fecha||periodo.codigo_periodo+'-01';
+      if(!fecha.startsWith(periodo.codigo_periodo+'-'))throw new Error('FECHA_FUERA_DEL_PERIODO');
+      await contabilizarAperturaCaja(client,empresaId,{id:nuevaCaja.id,nombre:nuevaCaja.nombre,cuenta_financiera_id:datos.cuentaFinancieraId,monto_fondo:nuevaCaja.montoFondo},fecha,userId);
       await auditoriaRepository.registrar({ empresaId, usuarioId: userId, accion: 'APERTURA_CAJA_CHICA', tabla: 'cajas_chicas', registroId: nuevaCaja.id, valoresNuevos: nuevaCaja }, client);
       return nuevaCaja;
     });
@@ -234,6 +244,8 @@ export const cajaChicaService = {
       fecha: string;
       totalRendido: number;
       glosa: string;
+      cuentaGastoCodigo?: string;
+      centroCostoId?: string;
     },
     userId: string
   ): Promise<RendicionCajaChicaModel> {
@@ -251,6 +263,7 @@ export const cajaChicaService = {
         totalRendido: Money.toNumber(monto), glosa: datos.glosa.trim(), estado: 'PENDIENTE' };
       await client.query(`INSERT INTO rendiciones_caja_chica (id,caja_chica_id,empresa_id,fecha,total_rendido,glosa,estado,created_by)
         VALUES ($1,$2,$3,$4,$5,$6,'PENDIENTE',$7)`, [rendicion.id,cajaChicaId,empresaId,datos.fecha,rendicion.totalRendido,rendicion.glosa,userId]);
+      await contabilizarGastoCaja(client,empresaId,{id:rendicion.id,fecha:datos.fecha,total_rendido:rendicion.totalRendido,glosa:rendicion.glosa},userId,datos.cuentaGastoCodigo,datos.centroCostoId);
       await client.query('UPDATE cajas_chicas SET saldo_actual=saldo_actual-$1 WHERE id=$2 AND empresa_id=$3', [rendicion.totalRendido,cajaChicaId,empresaId]);
       await auditoriaRepository.registrar({ empresaId, usuarioId: userId, accion: 'RENDICION_CAJA_CHICA', tabla: 'rendiciones_caja_chica', registroId: rendicion.id, valoresNuevos: rendicion }, client);
       return rendicion;
@@ -314,6 +327,7 @@ export const cajaChicaService = {
         WHERE r.id::text=$1 AND r.empresa_id=$2 FOR UPDATE OF r,c`, [rendicionId,empresaId])).rows[0];
       if (!rendicion) throw new Error('RENDICION_NO_EXISTE');
       if (rendicion.estado !== 'PENDIENTE' || rendicion.estado_caja !== 'ABIERTA') throw new Error('RENDICION_NO_DISPONIBLE');
+      if(!rendicion.asiento_gasto_id)throw new Error('RENDICION_SIN_CONTABILIZAR: Regularice el gasto antes de reponer el fondo.');
       const fecha = fechaReposicion || toFechaIso(rendicion.fecha);
       const cuenta = (await client.query('SELECT moneda FROM cuentas_financieras WHERE id=$1 AND empresa_id=$2', [rendicion.cuenta_financiera_id,empresaId])).rows[0];
       if (cuenta?.moneda !== 'PEN') throw new Error('CUENTA_ORIGEN_INVALIDA');

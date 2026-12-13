@@ -8,6 +8,17 @@ import { formatearMontoFinanciero } from './estadosFinancierosHelper';
 
 type EstiloReporte = 'estandar' | 'actual';
 
+function aplicarFormatoMonocromo(wb:ExcelJSType.Workbook){
+  wb.eachSheet(ws=>ws.eachRow(fila=>{
+    fila.height=Math.max(15,fila.height||15);
+    fila.eachCell(celda=>{
+      celda.font={...celda.font,name:'Arial Narrow',size:10,color:{argb:'FF000000'}};
+      celda.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFFFF'}};
+      if(celda.border)celda.border=Object.fromEntries(Object.entries(celda.border).map(([lado,borde])=>[lado,{...borde,color:{argb:'FF000000'}}]));
+    });
+  }));
+}
+
 async function cargarExcelJs(): Promise<typeof ExcelJSType> {
   const mod: any = await import('exceljs');
   if (mod?.Workbook) return mod as typeof ExcelJSType;
@@ -259,7 +270,7 @@ async function generarEstadoFinancieroExcel(
     oddFooter: '&C&8Pág. &P de &N'
   };
 
-  const rawBuf = await wb.xlsx.writeBuffer();
+  const rawBuf = await (aplicarFormatoMonocromo(wb),wb.xlsx.writeBuffer());
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
   const view = new Uint8Array(rawBuf as any);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);
@@ -656,7 +667,7 @@ export async function generarReporteEstandarExcelBuffer(
     oddFooter: '&C&8Pág. &P de &N'
   };
 
-  const rawBuf = await wb.xlsx.writeBuffer();
+  const rawBuf = await (aplicarFormatoMonocromo(wb),wb.xlsx.writeBuffer());
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
   const view = new Uint8Array(rawBuf as any);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);
@@ -1225,7 +1236,7 @@ export async function generarPdt621ExcelBuffer(params: Pdt621ResumenPdfParams): 
     margins: { left: 0.3, right: 0.3, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
   };
 
-  const rawBuf = await wb.xlsx.writeBuffer();
+  const rawBuf = await (aplicarFormatoMonocromo(wb),wb.xlsx.writeBuffer());
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
   const view = new Uint8Array(rawBuf as any);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);

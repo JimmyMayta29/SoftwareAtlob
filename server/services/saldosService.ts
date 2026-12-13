@@ -110,13 +110,14 @@ export const saldosService = {
   async listarCxP(empresaId: string, filtros?: { estado?: string; anexoId?: string; search?: string }): Promise<SaldoDocumento[]> {
     if (db.isPostgresConnected()) {
       let sql = `
-        SELECT p.*, c.tipo_comprobante as "tipoComprobante", c.serie, c.numero,
+        SELECT p.*, COALESCE(c.tipo_comprobante,'02') as "tipoComprobante", COALESCE(c.serie,rh.serie) serie, COALESCE(c.numero,rh.numero) numero,
                a.razon_social as "proveedorNombre", a.numero_documento as "proveedorRuc",
                CURRENT_DATE - p.fecha_vencimiento as "diasVencido"
         FROM cuentas_por_pagar p
-        JOIN comprobantes_compra c ON c.id = p.comprobante_id
+        LEFT JOIN comprobantes_compra c ON c.id = p.comprobante_id AND c.empresa_id=p.empresa_id
+        LEFT JOIN recibos_honorarios rh ON rh.cuenta_por_pagar_id=p.id AND rh.empresa_id=p.empresa_id
         JOIN anexos a ON a.id = p.proveedor_id
-        WHERE p.empresa_id = $1
+        WHERE p.empresa_id = $1 AND (c.id IS NOT NULL OR rh.id IS NOT NULL)
       `;
       const params: any[] = [empresaId];
 
@@ -134,7 +135,7 @@ export const saldosService = {
 
       if (filtros?.search) {
         params.push(`%${filtros.search.toLowerCase()}%`);
-        sql += ` AND (LOWER(a.razon_social) LIKE $${params.length} OR a.numero_documento LIKE $${params.length} OR c.serie LIKE $${params.length} OR c.numero LIKE $${params.length})`;
+        sql += ` AND (LOWER(a.razon_social) LIKE $${params.length} OR a.numero_documento LIKE $${params.length} OR COALESCE(c.serie,rh.serie) LIKE ${params.length} OR COALESCE(c.numero,rh.numero) LIKE ${params.length})`;
       }
 
       sql += ` ORDER BY p.fecha_vencimiento ASC`;
