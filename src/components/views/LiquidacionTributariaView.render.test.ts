@@ -10,6 +10,7 @@ const compilado=buildSync({stdin:{contents:`
 const modulo={exports:{} as any};
 new Function('module','exports','require',compilado.outputFiles[0].text)(modulo,modulo.exports,createRequire(import.meta.url));
 const html=modulo.exports.render();
+assert(!html.includes('1212488542')&&!html.includes('21/10/2026'),'La vista previa no inventa la constancia pendiente');
 const barra=html.match(/role="toolbar"[^>]*>([\s\S]*?)<\/div>/)?.[1];
 assert(barra);assert.equal((barra.match(/<button\b/g)||[]).length,2,'PDT621 muestra su paso principal y un único menú');
 assert(barra.includes('Preliquidar y Generar Asiento'));

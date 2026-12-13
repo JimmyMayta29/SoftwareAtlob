@@ -19,10 +19,10 @@ const libro=new ExcelJS.Workbook();await libro.xlsx.load(await generarPlanillaMe
 const hoja=libro.worksheets[0];assert.equal(hoja.columnCount,excel.columnas.length);
 assert(hoja.getRows(1,hoja.rowCount)!.some(r=>r.values&&Object.values(r.values).includes('PERSONA DEMO UNO')));
 const documento=generarPlanillaMensualPdf(empresa,planilla);documento.setTextColor(255,0,0);documento.setFillColor('#123456');documento.setDrawColor('#ff0000');documento.setFontSize(6);
-assert.equal(documento.getFontSize(),10);assert.equal(documento.getTextColor(),'#000000');assert.equal(documento.getFillColor(),'#ffffff');assert.equal(documento.getDrawColor(),'#000000');
+assert.equal(documento.getFontSize(),6,'La planilla horizontal admite ajustar la fuente para compartir el ancho de una hoja');assert.equal(documento.getTextColor(),'#000000');assert.equal(documento.getFillColor(),'#ffffff');assert.equal(documento.getDrawColor(),'#000000');
 if(process.platform==='win32')assert.equal(documento.getFont().fontName,'ArialNarrow');
 const texto=documento.output();assert(texto.includes('10 Tf'));assert(!/\b(?:[2-9]|1[1-9])(?:\.\d+)? Tf\b/.test(texto));
-console.log('Reportes: PDF selectivo sin perder importes compensados; Excel completo; fuente real a 10 puntos y paleta monocroma.');
+console.log('Reportes: PDF selectivo con fuente adaptable, Excel completo y paleta monocroma.');
 
 const financiero=definirEstadoFinancieroVertical({titulo:'Estado',orientacion:'portrait',empresa:{razonSocial:'Demo',ruc:'20991212001',direccion:'',periodo:'2026-12'},moneda:'SOLES',columnas:[],grupos:[
  {grupoId:'A',tituloGrupo:'Activo',filas:[{activoRubro:'Efectivo',importe:100,activoAnterior:90}],totalesGrupo:{importe:100}},

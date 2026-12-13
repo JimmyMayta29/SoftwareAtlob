@@ -76,6 +76,7 @@ async function generarEstadoFinancieroExcel(
   });
   const textArgb = estilo === 'actual' ? 'FF0F172A' : 'FF000000';
   const numCols = def.columnas.length;
+  const encabezadosFinancieros:number[]=[];
 
   // Membrete limpio
   const rEmp = ws.addRow([`${def.empresa.razonSocial.toUpperCase()} · R.U.C.: ${def.empresa.ruc}`]);
@@ -168,6 +169,7 @@ async function generarEstadoFinancieroExcel(
     izq.forEach((l, i) => {
       const r = der[i];
       const row = ws.addRow([l.txt, l.act, l.ant, '', r.txt, r.act, r.ant]);
+      if(i===0)encabezadosFinancieros.push(row.number);
       row.height = 15.5;
 
       const aplicarLado = (cBase: number, lado: LadoXls) => {
@@ -200,6 +202,7 @@ async function generarEstadoFinancieroExcel(
   } else {
     const lineas = ff.er?.lineas || ff.efe?.lineas || [];
     const rHead = ws.addRow(['', ff.anioActual, ff.anioAnterior]);
+    encabezadosFinancieros.push(rHead.number);
     rHead.height = 17;
     [2, 3].forEach((ci) => {
       const c = rHead.getCell(ci);
@@ -271,7 +274,9 @@ async function generarEstadoFinancieroExcel(
     oddFooter: '&C&8Pág. &P de &N'
   };
 
-  const rawBuf = await (aplicarFormatoMonocromo(wb),wb.xlsx.writeBuffer());
+  aplicarFormatoMonocromo(wb,true);
+  for(const numero of encabezadosFinancieros)ws.getRow(numero).eachCell(c=>{c.alignment={...c.alignment,horizontal:'center'};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}};});
+  const rawBuf = await wb.xlsx.writeBuffer();
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
   const view = new Uint8Array(rawBuf as any);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);
@@ -610,7 +615,9 @@ export async function generarReporteEstandarExcelBuffer(
     oddFooter: '&C&8Pág. &P de &N'
   };
 
-  const rawBuf = await (aplicarFormatoMonocromo(wb,true),wb.xlsx.writeBuffer());
+  aplicarFormatoMonocromo(wb,true);
+  for(let numero=filaInicioTabla;numero<=filaFinCabecera;numero++)ws.getRow(numero).eachCell(c=>{c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}};});
+  const rawBuf = await wb.xlsx.writeBuffer();
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
   const view = new Uint8Array(rawBuf as any);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);

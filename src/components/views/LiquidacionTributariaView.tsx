@@ -699,7 +699,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
 
             <div className="col-span-2 font-medium text-[#6E6E73]">N° de Orden</div>
             <div className="col-span-4 font-mono font-medium text-[#1D1D1F]">
-              {numeroOrdenPresentado || '1212488542'}
+              {numeroOrdenPresentado || 'Pendiente'}
             </div>
             <div className="col-span-3 font-medium text-[#6E6E73]">Período</div>
             <div className="col-span-3 font-mono font-medium text-[#1D1D1F]">{periodo.replace('-', '')}</div>
@@ -710,11 +710,13 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             </div>
             <div className="col-span-3 font-medium text-[#6E6E73]">F. Presentación</div>
             <div className="col-span-3 font-mono font-medium text-[#1D1D1F]">
-              {fechaPresentacionManual || '21/10/2026'}
+              {fechaPresentacionManual || 'Pendiente'}
             </div>
 
             <div className="col-span-2 font-medium text-[#6E6E73]">Moneda</div>
-            <div className="col-span-10 font-medium text-[#1D1D1F]">Soles</div>
+            <div className="col-span-4 font-medium text-[#1D1D1F]">Soles</div>
+            <div className="col-span-3 font-medium text-[#6E6E73]">Estado</div>
+            <div className="col-span-3 font-medium text-[#1D1D1F]">{estadoDeclaracion} (v{versionActual})</div>
           </div>
         </div>
 
@@ -725,7 +727,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             (Pag. {paginaNum})
           </div>
           <div className="text-[9px] font-mono text-[#6E6E73] mt-2">
-            ATLOB ERP v2.0
+            ATLOB ERP
           </div>
         </div>
       </div>

@@ -5,9 +5,10 @@ import {db} from '../config/database';
 import {auditoriaRepository} from '../repositories/auditoriaRepository';
 import {ASIENTO_CONTABILIZADO_SQL} from '../utils/asientoContabilizadoSql';
 import type {EntradaNotaEstado,NotaEstadoFinanciero} from '../../src/types/notasEstados';
+import {completarNotasDesdeDiario,idNotaAutomatica} from './notasAutomaticasService';
 
 export const entradaNotaEstadoSchema=z.object({
- id:z.string().uuid().optional(),version:z.number().int().positive().optional(),
+ id:z.string().uuid().optional(),version:z.number().int().min(0).optional(),
  periodo:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),numero:z.number().int().min(1).max(9999),
  titulo:z.string().trim().min(1).max(160),contenido:z.string().trim().min(1).max(30000),
  cuentas:z.array(z.string().regex(/^\d{1,10}$/)).max(50).default([]),naturaleza:z.enum(['DEUDORA','ACREEDORA']).default('DEUDORA')
@@ -28,8 +29,9 @@ async function leer(empresa:string,periodo:string,id?:string,cliente?:PoolClient
   WHERE d.empresa_id=n.empresa_id AND ${ASIENTO_CONTABILIZADO_SQL}
     AND p.anio IN(left(n.periodo,4)::int,left(n.periodo,4)::int-1)
     AND pc.codigo LIKE ANY(SELECT prefijo||'%' FROM unnest(n.cuentas) prefijo)
- ) s ON true WHERE n.empresa_id=$1 AND n.periodo=$2 AND ($3::uuid IS NULL OR n.id=$3) ORDER BY n.numero,n.id`,[empresa,periodo,id||null]);
- return rows.map((r:any)=>({id:r.id,periodo:r.periodo,numero:r.numero,titulo:r.titulo,contenido:r.contenido,cuentas:r.cuentas,naturaleza:r.naturaleza,version:r.version,importeActual:r.importe_actual===null?null:Number(r.importe_actual),importeAnterior:r.importe_anterior===null?null:Number(r.importe_anterior),createdAt:r.created_at,updatedAt:r.updated_at}));
+ ) s ON true WHERE n.empresa_id=$1 AND n.periodo=$2 ORDER BY n.numero,n.id`,[empresa,periodo]);
+ const guardadas=rows.map((r:any)=>({id:r.id,periodo:r.periodo,numero:r.numero,titulo:r.titulo,contenido:r.contenido,cuentas:r.cuentas,naturaleza:r.naturaleza,version:r.version,importeActual:r.importe_actual===null?null:Number(r.importe_actual),importeAnterior:r.importe_anterior===null?null:Number(r.importe_anterior),createdAt:r.created_at,updatedAt:r.updated_at}));
+ return (await completarNotasDesdeDiario(empresa,periodo,guardadas,cliente)).filter(n=>!id||n.id===id);
 }
 export const notasEstadosFinancierosService={
  async listar(empresa:string,periodo:string){periodoValido(periodo);if(!db.isPostgresConnected())throw Error('DATABASE_NO_DISPONIBLE');return leer(empresa,periodo);},
@@ -40,7 +42,10 @@ export const notasEstadosFinancierosService={
    if(!(await c.query('SELECT id FROM periodos WHERE empresa_id=$1 AND codigo_periodo=$2 FOR SHARE',[empresa,d.periodo])).rowCount)throw Error('PERIODO_NO_ENCONTRADO');
    if((await c.query(`SELECT prefijo FROM unnest($2::text[]) prefijo WHERE NOT EXISTS(SELECT 1 FROM plan_cuentas pc WHERE pc.empresa_id=$1 AND pc.codigo LIKE prefijo||'%')`,[empresa,d.cuentas])).rowCount)throw Error('CUENTA_NO_ENCONTRADA');
    const anterior=d.id?(await c.query('SELECT * FROM notas_estados_financieros WHERE empresa_id=$1 AND id=$2 FOR UPDATE',[empresa,d.id])).rows[0]:null;
-   if(d.id&&!anterior)throw Error('NOTA_NO_ENCONTRADA');
+   if(d.id&&!anterior){
+    const grupo=d.cuentas.length===1&&/^\d{2}$/.test(d.cuentas[0])?d.cuentas[0]:'';
+    if(d.version!==0||!grupo||d.id!==idNotaAutomatica(empresa,d.periodo,grupo)||!(await leer(empresa,d.periodo,d.id,c))[0]?.generada)throw Error('NOTA_NO_ENCONTRADA');
+   }
    if(anterior&&(d.version!==anterior.version||d.periodo!==anterior.periodo))throw Error('VERSION_DESACTUALIZADA: Recargue la nota antes de guardar.');
    const id=d.id||randomUUID();
    if(anterior)await c.query(`UPDATE notas_estados_financieros SET numero=$3,titulo=$4,contenido=$5,cuentas=$6,naturaleza=$7,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE empresa_id=$1 AND id=$2`,[empresa,id,d.numero,d.titulo,d.contenido,d.cuentas,d.naturaleza]);

@@ -16,6 +16,8 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  {name:'Encabezados, ancho horizontal y formulario preliminar',path:'server/tests/test_reportes_encabezados.ts'},
+  {name:'Desglose de notas por subcuenta y tercero',path:'src/services/reports/formato_estandar/notasDetalle.test.ts'},
   {name:'Reportes, cartera y notas en Chromium real',path:'src/components/views/ReportesAnalisis.dom.test.ts'},
   {name:'Hoja de trabajo continua y orden de cuentas',path:'server/tests/test_reportes_continuos.ts'},
   {name:'Cartera personalizable: filtros, moneda y totales',path:'server/tests/test_cartera_personalizable.ts'},

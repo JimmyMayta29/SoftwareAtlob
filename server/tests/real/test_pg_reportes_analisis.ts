@@ -52,9 +52,17 @@ try{
   assert((await db.query("SELECT to_regclass('public.notas_estados_financieros') tabla")).rows[0].tabla,'Falta persistencia de notas a los estados financieros');
   const rutaServicio='../../services/notasEstadosFinancierosService';
   const {notasEstadosFinancierosService:notas}=await import(rutaServicio);
+  const automaticas=await notas.listar(e.id,'2026-09');
+  const cuenta12=automaticas.find((n:any)=>n.grupoPrincipal==='12');
+  assert(cuenta12,'Los movimientos deben generar la nota principal sin crearla manualmente');
+  assert.equal(cuenta12.importeActual,1228);assert.equal(cuenta12.version,0);
+  assert.deepEqual((cuenta12 as any).detalle.map((d:any)=>[d.codigoCuenta,d.documento,d.importeActual]),[['1212','01-F001-2',118],['1212','01-F001-3',1110]],'El detalle de documentos pagados no debe duplicar saldos ni separar ceros iniciales');
+  assert.equal(automaticas.find((n:any)=>n.grupoPrincipal==='50')!.importeActual,1346,'Patrimonio se presenta con naturaleza acreedora');
+  assert.equal(automaticas.find((n:any)=>n.grupoPrincipal==='50')!.importeAnterior,0,'No presentar ceros negativos en el comparativo');
   const entrada={periodo:'2026-09',numero:1,titulo:'Cuentas por cobrar',contenido:'Detalle de saldos de prueba.\nTexto editable.',cuentas:['12','1212'],naturaleza:'DEUDORA'};
   const nota=await notas.guardar(e.id,entrada,actor);notaId=nota.id;
   assert.equal(nota.importeActual,1228);assert.equal(nota.importeAnterior,0);assert.equal(nota.version,1);
+  assert.equal((await notas.listar(e.id,'2026-09')).filter((n:any)=>n.grupoPrincipal==='12').length,1,'La nota escrita conserva su contenido y evita una nota automática duplicada');
   await assert.rejects(()=>notas.guardar(e.id,{...entrada,cuentas:['99999999']},actor),/CUENTA_NO_ENCONTRADA/);
   const cambiada=await notas.guardar(e.id,{...entrada,id:nota.id,version:1,contenido:'Texto guardado de nuevo.'},actor);assert.equal(cambiada.version,2);
   await assert.rejects(()=>notas.guardar(e.id,{...entrada,id:nota.id,version:1},actor),/VERSION_DESACTUALIZADA/);
@@ -66,6 +74,12 @@ try{
  });
  const rutaServicio='../../services/notasEstadosFinancierosService';const {notasEstadosFinancierosService:notas}=await import(rutaServicio);
  await conContextoEmpresa(otra.id,actor,async()=>{assert.equal((await notas.listar(otra.id,'2026-09')).length,0);await assert.rejects(()=>notas.eliminar(otra.id,notaId,2,actor),/NOTA_NO_ENCONTRADA/);});
- await conContextoEmpresa(e.id,actor,async()=>{await notas.eliminar(e.id,notaId,2,actor);assert.equal((await notas.listar(e.id,'2026-09')).length,0);});
+ await conContextoEmpresa(e.id,actor,async()=>{
+  await notas.eliminar(e.id,notaId,2,actor);const notasSinTexto=await notas.listar(e.id,'2026-09');assert(!notasSinTexto.some((n:any)=>n.id===notaId));
+  const generada=notasSinTexto.find((n:any)=>n.grupoPrincipal==='10')!;assert(generada);assert.equal(generada.version,0);
+  const editada=await notas.guardar(e.id,{...generada,contenido:'Comentario guardado para la cuenta principal.'},actor);
+  assert.equal(editada.version,1);assert.equal((await notas.listar(e.id,'2026-09')).find((n:any)=>n.id===editada.id)!.contenido,'Comentario guardado para la cuenta principal.');
+  await assert.rejects(()=>notas.guardar(e.id,{...generada,contenido:'Edición antigua.'},actor),/VERSION_DESACTUALIZADA/);
+ });
  console.log('REPORTES_ANALISIS_NOTAS_PG=APROBADO');
 }finally{setPostgresPool(null,false);await pool.end();}

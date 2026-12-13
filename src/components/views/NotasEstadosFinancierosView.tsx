@@ -8,6 +8,7 @@ import {BarraHerramientasLocal} from '../ui/BarraHerramientasLocal';
 import {VentanaModal} from '../ui/VentanaModal';
 import {AvisoBanner} from '../ui/AvisoBanner';
 import {generarNotasEstadosPdf} from '../../services/reports/formato_estandar/notasEstadosPdf';
+import {DetalleNota} from '../analisis/DetalleNota';
 const control='w-full mt-1 border border-black/15 rounded-md px-2.5 py-2 text-[12px] focus:outline-none focus:ring-1 focus:ring-black/40';
 const importe=(n:number|null)=>n===null?'—':n.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
 export function NotasEstadosFinancierosView(){
@@ -34,16 +35,16 @@ export function NotasEstadosFinancierosView(){
   <BarraHerramientasLocal titulo="Notas a los estados financieros" subtitulo={periodo} onNuevo={puedeEditar?()=>abrir():undefined} labelNuevo="Nueva nota" acciones={[{id:'pdf',label:exportando?'Generando…':'Reporte PDF',disabled:consulta.isLoading||consulta.isError||exportando||!consulta.data?.length,onClick:()=>{void exportar();}}]} onRefrescar={()=>{void consulta.refetch();}}/>
   <div className="flex-1 overflow-auto px-4 pb-4">
    {consulta.isLoading?<p className="text-[12px] text-[#6E6E73]">Cargando notas…</p>:consulta.isError?<AvisoBanner variante="error">{consulta.error.message}</AvisoBanner>:!consulta.data?.length?<p className="text-[12px] text-[#6E6E73]">No hay notas guardadas para este período.</p>:consulta.data.map(n=><article key={n.id} className="py-4 border-b border-black/10 text-[12px]">
-    <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">Nota {n.numero}. {n.titulo}</h3>{puedeEditar&&<div className="flex shrink-0 gap-3"><button type="button" className="underline underline-offset-2" onClick={()=>abrir(n)}>Editar</button><button type="button" className="text-[#6E6E73] underline underline-offset-2" onClick={()=>setEliminar(n)}>Eliminar</button></div>}</div>
+    <div className="flex items-start justify-between gap-3"><h3 className="font-semibold">Nota {n.numero}. {n.titulo}</h3>{puedeEditar&&<div className="flex shrink-0 gap-3"><button type="button" className="underline underline-offset-2" onClick={()=>abrir(n)}>Editar</button>{!n.generada&&<button type="button" className="text-[#6E6E73] underline underline-offset-2" onClick={()=>setEliminar(n)}>Eliminar</button>}</div>}</div>
     {n.cuentas.length>0&&<div className="flex flex-wrap gap-x-5 gap-y-1 my-2 text-[#6E6E73]"><span>Cuentas: {n.cuentas.join(', ')}</span><span>{periodo.slice(0,4)}: S/ {importe(n.importeActual)}</span><span>{Number(periodo.slice(0,4))-1}: S/ {importe(n.importeAnterior)}</span></div>}
-    <p className="whitespace-pre-wrap mt-2 leading-relaxed">{n.contenido}</p>
+    <p className="whitespace-pre-wrap mt-2 leading-relaxed">{n.contenido}</p>{n.detalle&&<DetalleNota detalle={n.detalle} periodo={periodo}/>}
    </article>)}
   </div>
   <VentanaModal isOpen={!!borrador} onClose={cerrar} titulo={borrador?.id?'Editar nota':'Nueva nota'} ancho="lg">
    {borrador&&<form onSubmit={guardar} className="space-y-3 text-[12px]">
     <div className="grid grid-cols-[90px_1fr] gap-3"><label>Número<input type="number" required min={1} max={9999} value={borrador.numero} onChange={e=>cambiar('numero',Number(e.target.value))} className={control}/></label><label>Título<input required maxLength={160} value={borrador.titulo} onChange={e=>cambiar('titulo',e.target.value)} className={control}/></label></div>
     <label className="block">Contenido<textarea required rows={9} maxLength={30000} value={borrador.contenido} onChange={e=>cambiar('contenido',e.target.value)} className={control}/></label>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Cuentas o prefijos (opcional)<input value={cuentasTexto} onChange={e=>{setCuentasTexto(e.target.value);setIsFormDirty(true);}} placeholder="Ej.: 10, 12, 4212" className={control}/></label><label>Presentación del saldo<select value={borrador.naturaleza} onChange={e=>cambiar('naturaleza',e.target.value)} className={control}><option value="DEUDORA">Deudor: Debe menos Haber</option><option value="ACREEDORA">Acreedor: Haber menos Debe</option></select></label></div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Cuentas o prefijos (opcional)<input readOnly={borrador.version===0} value={cuentasTexto} onChange={e=>{setCuentasTexto(e.target.value);setIsFormDirty(true);}} placeholder="Ej.: 10, 12, 4212" className={control}/></label><label>Presentación del saldo<select value={borrador.naturaleza} onChange={e=>cambiar('naturaleza',e.target.value)} className={control}><option value="DEUDORA">Deudor: Debe menos Haber</option><option value="ACREEDORA">Acreedor: Haber menos Debe</option></select></label></div>
     {errorFormulario&&<AvisoBanner variante="error">{errorFormulario}</AvisoBanner>}
     <div className="flex justify-end gap-2 pt-2"><button type="button" disabled={guardando} onClick={cerrar} className="px-3 py-2 border border-black/15 rounded-md">Cancelar</button><button type="submit" disabled={guardando||!puedeEditar} className="px-3 py-2 bg-[#1D1D1F] text-white rounded-md disabled:opacity-40">{guardando?'Guardando…':'Guardar nota'}</button></div>
    </form>}

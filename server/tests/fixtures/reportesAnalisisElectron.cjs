@@ -24,9 +24,13 @@ app.whenReady().then(async()=>{
   comprobar('Resumen por tercero conserva el saldo',(await texto()).includes('19.30'));
   await js(`boton('Reporte').click()`);await esperar(`!!document.querySelector('.reporte-documento')`);
   comprobar('Reporte respeta la selección de cartera',await js(`document.querySelector('.reporte-documento').innerText.includes('Cliente A')&&!document.querySelector('.reporte-documento').innerText.includes('Cliente B')`));
-  comprobar('Vista previa sin bordes y con cabecera centrada',await js(`Array.from(document.querySelectorAll('.reporte-documento th')).every(e=>getComputedStyle(e).borderTopWidth==='0px'&&getComputedStyle(e).textAlign==='center')`));await captura('cartera-reporte');
+  comprobar('Vista previa con bordes de encabezado y cabecera centrada',await js(`Array.from(document.querySelectorAll('.reporte-documento th')).every(e=>parseFloat(getComputedStyle(e).borderTopWidth)>0&&getComputedStyle(e).textAlign==='center')`));await captura('cartera-reporte');
   await js(`(Array.from(document.querySelectorAll('button')).find(b=>(b.getAttribute('aria-label')||'').includes('Cerrar')||b.textContent.trim()==='Cerrar')).click()`);await pausa(80);
   await js(`cambiarVista('notas')`);await esperar(`document.body.innerText.includes('Contenido inicial de prueba.')`);
+  await js(`document.querySelector('summary').click()`);await esperar(`document.body.innerText.includes('1212 · Facturas por cobrar')`);
+  await js(`Array.from(document.querySelectorAll('summary')).find(s=>s.textContent.includes('1212 ·')).click()`);await esperar(`document.body.innerText.includes('20991213010 · Cliente A')`);
+  await js(`Array.from(document.querySelectorAll('summary')).find(s=>s.textContent.includes('20991213010 · Cliente A')).click()`);await esperar(`document.body.innerText.includes('01-F001-2')`);
+  comprobar('Una nota mantiene subcuenta, tercero y documentos bajo la cuenta principal',(await texto()).includes('01-F001-1')&&(await texto()).includes('41.30'));
   await js(`boton('Editar').click()`);await esperar(`!!document.querySelector('textarea')`);await js(`cambiarControl(document.querySelector('textarea'),'Contenido actualizado mediante la interfaz.');boton('Guardar nota').click()`);await esperar(`!document.querySelector('textarea')&&document.body.innerText.includes('Contenido actualizado mediante la interfaz.')`);
   comprobar('Guardar nota llama al servicio',await js(`llamadas.some(l=>l.url.includes('notas-estados-financieros')&&l.method==='post')`));
   await js(`cambiarVista('cartera')`);await pausa(100);await js(`cambiarVista('notas')`);await esperar(`document.body.innerText.includes('Contenido actualizado mediante la interfaz.')`);
