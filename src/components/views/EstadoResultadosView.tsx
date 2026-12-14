@@ -5,7 +5,7 @@ import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { EmpresaCliente } from '../../types';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { FiltrosEstadoFinanciero } from '../ui/FiltrosEstadoFinanciero';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { construirDefinicionEstadoResultadosEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import {
@@ -16,6 +16,7 @@ import {
 } from '../../services/reports/formato_estandar/estadosFinancierosHelper';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { reportesApi } from '../../api/reportesApi';
+import { MensajeConsultaReporte, resolverEstadoConsultaReporte } from '../ui/EstadoConsultaReporte';
 
 interface EstadoResultadosViewProps {
   empresa?: EmpresaCliente;
@@ -73,6 +74,10 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
   const funcResumen = erQuery.data?.porFuncion || {};
   const subtituloCorte = formatearCortePeriodoFinanciero(periodo, acumuladoAlMes);
 
+  const estadoConsulta = resolverEstadoConsultaReporte(empresaId, erQuery, erAnteriorQuery);
+  useEffect(() => { if (!estadoConsulta.listo) setModalEstandarOpen(false); }, [estadoConsulta.listo]);
+  useEffect(() => setModalEstandarOpen(false), [empresaId, periodo, acumuladoAlMes, modoPresentacion]);
+
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
@@ -81,7 +86,9 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
         acciones={[
           {
             id: 'actualizar',
-            label: erQuery.isFetching ? 'Actualizando...' : 'Actualizar',
+            label: estadoConsulta.error ? 'Reintentar' : erQuery.isFetching ? 'Actualizando…' : 'Actualizar',
+            secundaria: estadoConsulta.listo,
+            disabled: estadoConsulta.cargando,
             icono: RefreshCw,
             onClick: () => {
               void erQuery.refetch();
@@ -90,68 +97,17 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
           },
           {
             id: 'estandar',
-            label: 'Reporte estándar',
+            label: 'Reporte',
             icono: FileText,
             primario: true,
-            onClick: () => setModalEstandarOpen(true),
+            disabled: !estadoConsulta.listo,
+            onClick: () => { if (estadoConsulta.listo) setModalEstandarOpen(true); },
           },
         ]}
-        derecha={
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="inline-flex items-center gap-4 text-[12px]">
-              <button
-                type="button"
-                onClick={() => setModoPresentacion('funcion')}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  modoPresentacion === 'funcion'
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Por Función (NIC 1)
-              </button>
-              <button
-                type="button"
-                onClick={() => setModoPresentacion('naturaleza')}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  modoPresentacion === 'naturaleza'
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Por Naturaleza
-              </button>
-            </div>
-            <span className="text-black/[0.12]">|</span>
-            <div className="inline-flex items-center gap-4 text-[12px]">
-              <button
-                type="button"
-                onClick={() => setAcumuladoAlMes(true)}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  acumuladoAlMes
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Acumulado Ene–Mes
-              </button>
-              <button
-                type="button"
-                onClick={() => setAcumuladoAlMes(false)}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  !acumuladoAlMes
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Solo el mes
-              </button>
-            </div>
-            <SelectorPeriodo periodo={periodo} onChange={setPeriodo} />
-          </div>
-        }
+        derecha={<FiltrosEstadoFinanciero periodo={periodo} onPeriodo={setPeriodo} acumulado={acumuladoAlMes} onAcumulado={setAcumuladoAlMes} modo={modoPresentacion} onModo={setModoPresentacion} />}
       />
 
+      {!estadoConsulta.listo ? <MensajeConsultaReporte estado={estadoConsulta} /> : <>
       <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between text-[12px] text-[#1D1D1F] gap-2">
         <div className="flex flex-wrap items-center gap-5">
           <span><strong className="font-medium text-[#6E6E73]">VENTAS NETAS:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(funcResumen.ventasNetas || 0), { esTotal: true })}</span></span>
@@ -245,17 +201,18 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
         </div>
       </div>
 
-      {modalEstandarOpen && (
+      {modalEstandarOpen && estadoConsulta.listo && (
         <VisorReporteModal
           isOpen={modalEstandarOpen}
           onClose={() => setModalEstandarOpen(false)}
-          definicion={construirDefinicionEstadoResultadosEstandar(empresa, erQuery.data || {}, periodo, {
+          definicion={construirDefinicionEstadoResultadosEstandar(empresa, erQuery.data, periodo, {
             dataComparativa: erAnteriorQuery.data,
             acumulado: acumuladoAlMes,
             modo: modoPresentacion
           })}
         />
       )}
+      </>}
     </div>
   );
 };

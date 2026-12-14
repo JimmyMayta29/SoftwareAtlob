@@ -210,15 +210,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         return;
       }
 
-      if (!isEditingInput && funcionSinModificadores && e.key === 'F3') {
-        e.preventDefault();
-        closeAllMenus();
-        if (!esAuditor) {
-          onAction('Facturación › Emitir factura o boleta', 'emitir-cp');
-        }
-        return;
-      }
-
       if (!isEditingInput && funcionSinModificadores && e.key === 'F4') {
         e.preventDefault();
         closeAllMenus();

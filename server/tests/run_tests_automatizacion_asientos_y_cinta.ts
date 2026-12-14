@@ -208,7 +208,8 @@ async function testRunner() {
   assert.ok(topBarContent.includes('Buscar o ejecutar un comando') && topBarContent.includes('Ctrl+Shift+P'), 'Se conserva la paleta de comandos');
 
   // 5. Verificar que los atajos de teclado siguen existiendo en el código del componente
-  const atajosEsperados = ['F2', 'F3', 'F4', 'Ctrl+K', 'Ctrl+B', 'Ctrl+Shift+C', 'Ctrl+Shift+P'];
+  const atajosEsperados = ['F2', 'F4', 'Ctrl+K', 'Ctrl+B', 'Ctrl+Shift+C', 'Ctrl+Shift+P'];
+  assert.ok(!topBarContent.includes("key === 'F3'"), 'La distribución contable no conserva el atajo del emisor no disponible');
   for (const atajo of atajosEsperados) {
     if (atajo.includes('Ctrl+Shift+C')) {
       assert.ok(topBarContent.includes("key === 'C' || e.key === 'c'"), 'Atajo Ctrl+Shift+C debe seguir funcionando');
@@ -218,8 +219,6 @@ async function testRunner() {
       assert.ok(topBarContent.includes("key === 'b' || e.key === 'B'"), 'Atajo Ctrl+B debe seguir funcionando');
     } else if (atajo.includes('F2')) {
       assert.ok(topBarContent.includes("key === 'F2'"), 'Atajo F2 debe seguir funcionando');
-    } else if (atajo.includes('F3')) {
-      assert.ok(topBarContent.includes("key === 'F3'"), 'Atajo F3 debe seguir funcionando');
     } else if (atajo.includes('F4')) {
       assert.ok(topBarContent.includes("key === 'F4'"), 'Atajo F4 debe seguir funcionando');
     }

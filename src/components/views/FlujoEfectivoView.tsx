@@ -5,7 +5,7 @@ import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { EmpresaCliente } from '../../types';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { FiltrosEstadoFinanciero } from '../ui/FiltrosEstadoFinanciero';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { construirDefinicionFlujoEfectivoEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import {
@@ -16,6 +16,7 @@ import {
 } from '../../services/reports/formato_estandar/estadosFinancierosHelper';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { reportesApi } from '../../api/reportesApi';
+import { MensajeConsultaReporte, resolverEstadoConsultaReporte } from '../ui/EstadoConsultaReporte';
 
 interface FlujoEfectivoViewProps {
   empresa?: EmpresaCliente;
@@ -70,6 +71,9 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
 
   const flujoResumen = flujoQuery.data;
   const subtituloCorte = formatearCortePeriodoFinanciero(periodo, acumuladoAlMes);
+  const estadoConsulta = resolverEstadoConsultaReporte(empresaId, flujoQuery, flujoAnteriorQuery);
+  useEffect(() => { if (!estadoConsulta.listo) setModalEstandarOpen(false); }, [estadoConsulta.listo]);
+  useEffect(() => setModalEstandarOpen(false), [empresaId, periodo, acumuladoAlMes]);
 
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
@@ -79,7 +83,9 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
         acciones={[
           {
             id: 'actualizar',
-            label: flujoQuery.isFetching ? 'Actualizando...' : 'Actualizar',
+            label: estadoConsulta.error ? 'Reintentar' : flujoQuery.isFetching ? 'Actualizando…' : 'Actualizar',
+            secundaria: estadoConsulta.listo,
+            disabled: estadoConsulta.cargando,
             icono: RefreshCw,
             onClick: () => {
               void flujoQuery.refetch();
@@ -88,43 +94,17 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
           },
           {
             id: 'estandar',
-            label: 'Reporte estándar',
+            label: 'Reporte',
             icono: FileText,
             primario: true,
-            onClick: () => setModalEstandarOpen(true),
+            disabled: !estadoConsulta.listo,
+            onClick: () => { if (estadoConsulta.listo) setModalEstandarOpen(true); },
           },
         ]}
-        derecha={
-          <div className="flex items-center gap-4">
-            <div className="inline-flex items-center gap-4 text-[12px]">
-              <button
-                type="button"
-                onClick={() => setAcumuladoAlMes(true)}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  acumuladoAlMes
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Acumulado Ene–Mes
-              </button>
-              <button
-                type="button"
-                onClick={() => setAcumuladoAlMes(false)}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  !acumuladoAlMes
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Solo el mes
-              </button>
-            </div>
-            <SelectorPeriodo periodo={periodo} onChange={setPeriodo} />
-          </div>
-        }
+        derecha={<FiltrosEstadoFinanciero periodo={periodo} onPeriodo={setPeriodo} acumulado={acumuladoAlMes} onAcumulado={setAcumuladoAlMes} />}
       />
 
+      {!estadoConsulta.listo ? <MensajeConsultaReporte estado={estadoConsulta} /> : <>
       {flujoResumen && (
         <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between text-[12px] text-[#1D1D1F] gap-2">
           <div className="flex flex-wrap items-center gap-5">
@@ -218,16 +198,17 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
         </div>
       </div>
 
-      {modalEstandarOpen && (
+      {modalEstandarOpen && estadoConsulta.listo && (
         <VisorReporteModal
           isOpen={modalEstandarOpen}
           onClose={() => setModalEstandarOpen(false)}
-          definicion={construirDefinicionFlujoEfectivoEstandar(empresa, flujoQuery.data || {}, periodo, {
+          definicion={construirDefinicionFlujoEfectivoEstandar(empresa, flujoQuery.data, periodo, {
             dataComparativa: flujoAnteriorQuery.data,
             acumulado: acumuladoAlMes
           })}
         />
       )}
+      </>}
     </div>
   );
 };

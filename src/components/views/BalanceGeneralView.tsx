@@ -5,7 +5,7 @@ import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { EmpresaCliente } from '../../types';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { SelectorPeriodo } from '../ui/SelectorPeriodo';
+import { FiltrosEstadoFinanciero } from '../ui/FiltrosEstadoFinanciero';
 import { AvisoBanner } from '../ui/AvisoBanner';
 import { construirDefinicionEstadoSituacionFinancieraEstandar } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import {
@@ -17,6 +17,7 @@ import {
 } from '../../services/reports/formato_estandar/estadosFinancierosHelper';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { reportesApi } from '../../api/reportesApi';
+import { MensajeConsultaReporte, resolverEstadoConsultaReporte } from '../ui/EstadoConsultaReporte';
 
 interface BalanceGeneralViewProps {
   empresa?: EmpresaCliente;
@@ -73,6 +74,9 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
 
   const diferenciaCuadre = Math.abs(esf.totalActivoActual - esf.totalPasivoYPatrimonioActual);
   const subtituloCorte = formatearCortePeriodoFinanciero(periodo, acumuladoAlMes);
+  const estadoConsulta = resolverEstadoConsultaReporte(empresaId, balanceQuery, balanceAnteriorQuery);
+  useEffect(() => { if (!estadoConsulta.listo) setModalEstandarOpen(false); }, [estadoConsulta.listo]);
+  useEffect(() => setModalEstandarOpen(false), [empresaId, periodo, acumuladoAlMes]);
 
   const toggleRubro = (id: string) => {
     setRubrosExpandidos((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -123,6 +127,7 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
       );
     });
 
+
   return (
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
@@ -131,7 +136,9 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
         acciones={[
           {
             id: 'actualizar',
-            label: balanceQuery.isFetching ? 'Actualizando...' : 'Actualizar',
+            label: estadoConsulta.error ? 'Reintentar' : balanceQuery.isFetching ? 'Actualizando…' : 'Actualizar',
+            secundaria: estadoConsulta.listo,
+            disabled: estadoConsulta.cargando,
             icono: RefreshCw,
             onClick: () => {
               void balanceQuery.refetch();
@@ -140,43 +147,17 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
           },
           {
             id: 'estandar',
-            label: 'Reporte estándar',
+            label: 'Reporte',
             icono: FileText,
             primario: true,
-            onClick: () => setModalEstandarOpen(true),
+            disabled: !estadoConsulta.listo,
+            onClick: () => { if (estadoConsulta.listo) setModalEstandarOpen(true); },
           },
         ]}
-        derecha={
-          <div className="flex items-center gap-4">
-            <div className="inline-flex items-center gap-4 text-[12px]">
-              <button
-                type="button"
-                onClick={() => setAcumuladoAlMes(true)}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  acumuladoAlMes
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Acumulado Ene–Mes
-              </button>
-              <button
-                type="button"
-                onClick={() => setAcumuladoAlMes(false)}
-                className={`pb-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer ${
-                  !acumuladoAlMes
-                    ? 'border-[#1D1D1F] text-[#1D1D1F] font-medium'
-                    : 'border-transparent text-[#6E6E73] font-normal hover:text-[#1D1D1F]'
-                }`}
-              >
-                Solo el mes
-              </button>
-            </div>
-            <SelectorPeriodo periodo={periodo} onChange={setPeriodo} />
-          </div>
-        }
+        derecha={<FiltrosEstadoFinanciero periodo={periodo} onPeriodo={setPeriodo} acumulado={acumuladoAlMes} onAcumulado={setAcumuladoAlMes} />}
       />
 
+      {!estadoConsulta.listo ? <MensajeConsultaReporte estado={estadoConsulta} /> : <>
       {balanceQuery.isError ? (
         <AvisoBanner
           variante="error"
@@ -397,16 +378,17 @@ export const BalanceGeneralView: React.FC<BalanceGeneralViewProps> = ({
       </div>
 
       {/* Modal de Vista Previa Formato Estándar */}
-      {modalEstandarOpen && (
+      {modalEstandarOpen && estadoConsulta.listo && (
         <VisorReporteModal
           isOpen={modalEstandarOpen}
           onClose={() => setModalEstandarOpen(false)}
-          definicion={construirDefinicionEstadoSituacionFinancieraEstandar(empresa, balanceQuery.data || {}, periodo, {
+          definicion={construirDefinicionEstadoSituacionFinancieraEstandar(empresa, balanceQuery.data, periodo, {
             dataComparativa: balanceAnteriorQuery.data,
             acumulado: acumuladoAlMes
           })}
         />
       )}
+      </>}
     </div>
   );
 };

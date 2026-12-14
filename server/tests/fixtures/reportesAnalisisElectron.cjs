@@ -8,7 +8,7 @@ app.whenReady().then(async()=>{
  ventana.webContents.on('console-message',(_e,_l,m)=>fs.appendFileSync(path.join(evidencia,'interfaz-consola.log'),String(m)+'\n'));ventana.webContents.on('render-process-gone',(_e,d)=>fs.writeFileSync(path.join(evidencia,'interfaz-render.json'),JSON.stringify(d)));const js=s=>ventana.webContents.executeJavaScript(s);const pausa=ms=>new Promise(r=>setTimeout(r,ms));
  const esperar=async(s)=>{fs.writeFileSync(path.join(evidencia,'interfaz-espera.txt'),s);for(let i=0;i<100;i++){if(await js(s))return;await pausa(50);}throw Error('ESPERA: '+s);};
  const texto=()=>js('document.body.innerText');
- const captura=async n=>{await pausa(200);fs.writeFileSync(path.join(evidencia,n+'.png'),(await Promise.race([ventana.webContents.capturePage(),new Promise((_,reject)=>setTimeout(()=>reject(Error('CAPTURA_NO_DISPONIBLE')),5000))])).toPNG());};
+ const captura=async n=>{await pausa(200);await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');fs.writeFileSync(path.join(evidencia,n+'.png'),(await Promise.race([ventana.webContents.capturePage(),new Promise((_,reject)=>setTimeout(()=>reject(Error('CAPTURA_NO_DISPONIBLE')),5000))])).toPNG());};
  try{
   fs.writeFileSync(path.join(evidencia,'interfaz-etapa.txt'),'CARGANDO_HTML');await ventana.loadFile(path.join(base,'index.html'));fs.writeFileSync(path.join(evidencia,'interfaz-etapa.txt'),'HTML_CARGADO');await esperar(`document.body.innerText.includes('DOCUMENTO PENDIENTE')`);
   await js(`globalThis.cambiarControl=(e,v)=>{const p=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));};globalThis.boton=t=>Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===t);undefined;`);
@@ -60,6 +60,31 @@ app.whenReady().then(async()=>{
   await js(`boton('Última').click()`);await esperar(`document.querySelector('.reporte-documento').innerText.includes('Fila masiva 5000')`);comprobar('La última página conserva el total completo',(await texto()).includes('12,502,500.00'));await captura('libro-masivo-paginado');
   await js(`cambiarVista('hoja')`);await esperar(`typeof globalThis.liberarHoja==='function'`);comprobar('Hoja pendiente no permite exportar ceros',await js(`boton('Reporte').disabled&&!document.body.innerText.includes('Sin movimientos en este período')&&!document.querySelector('.reporte-documento')`));
   await js(`globalThis.liberarHoja()`);await esperar(`document.body.innerText.includes('Fallo de lectura de la Hoja.')`);comprobar('Hoja con error no sustituye PostgreSQL por datos locales',await js(`boton('Reporte').disabled&&!document.body.innerText.includes('Sin movimientos en este período')`));
+  for(const vista of ['situacion','resultados','flujo']){
+   await js(`globalThis.modoFinanciero='demora';globalThis.liberaciones=[];montarEstado('${vista}')`);
+   await esperar(`globalThis.liberaciones.length===2`);
+   comprobar(vista+': bloquea reporte durante carga actual y comparativa',await js(`boton('Reporte').disabled&&!document.querySelector('table.hoja-financiera')`));
+   await js(`liberaciones.filter(l=>!l.anterior).forEach(l=>l.resolver())`);await pausa(100);
+   comprobar(vista+': espera el comparativo aunque el actual terminó',await js(`boton('Reporte').disabled`));
+   await js(`globalThis.modoFinanciero='errorComparativo';liberaciones.filter(l=>l.anterior).forEach(l=>l.resolver())`);
+   await esperar(`document.body.innerText.includes('Comparativo no disponible')`);
+   comprobar(vista+': error comparativo no se representa como cero',await js(`boton('Reporte').disabled&&!document.querySelector('table.hoja-financiera')`));
+   await js(`globalThis.modoFinanciero='correcto';boton('Reintentar').click()`);await esperar(`!boton('Reporte').disabled`);
+   comprobar(vista+': recuperar la consulta habilita el reporte',await js(`!!document.querySelector('select[aria-label="Alcance del estado"]')`));
+   await js(`boton('Reporte').click()`);await esperar(`!!document.querySelector('.reporte-documento')`);
+   comprobar(vista+': abre la vista previa con datos listos',await js(`!!document.querySelector('.reporte-documento')`));
+   await js(`globalThis.modoFinanciero='demora';globalThis.liberaciones=[];invalidarEstados()`);
+   await esperar(`globalThis.liberaciones.length===2`);
+   comprobar(vista+': una actualización retira el reporte anterior',await js(`!document.querySelector('.reporte-documento')&&boton('Reporte').disabled`));
+   await js(`globalThis.modoFinanciero='correcto';liberaciones.forEach(l=>l.resolver())`);await esperar(`!boton('Reporte').disabled&&!!document.querySelector('table.hoja-financiera')&&!document.querySelector('.reporte-documento')`);
+   await captura('estado-'+vista+'-listo');
+  }
+  await js(`montarEstado('control')`);await esperar(`document.body.innerText.includes('EVIDENCIA EMPRESA A')`);
+  comprobar('Control de calidad muestra la evidencia consultada',!(await texto()).includes('CARTERA_ESTUDIO'));
+  await js(`montarEstado('control','B')`);await esperar(`document.body.innerText.includes('EVIDENCIA EMPRESA B')`);
+  comprobar('Control de calidad cambia de empresa sin conservar evidencia anterior',!(await texto()).includes('EVIDENCIA EMPRESA A'));
+  await js(`globalThis.fallarControl=true;invalidarControl()`);await esperar(`document.body.innerText.includes('Control no disponible')`);
+  comprobar('Control de calidad no conserva aprobaciones tras un error',!(await texto()).includes('EVIDENCIA EMPRESA B')&&!(await texto()).includes('Conforme'));
   comprobar('Interfaz sin errores de ejecución',await js('globalThis.errores'),[]);
  }catch(e){casos.push({nombre:'Ejecución de la interfaz',ok:false,observado:{mensaje:e.message,texto:await texto(),errores:await js('globalThis.errores')},esperado:'sin errores'});await captura('interfaz-fallo');}
  finally{const resultado={casos};fs.writeFileSync(path.join(base,'resultado.json'),JSON.stringify(resultado,null,2));fs.writeFileSync(path.join(evidencia,'interfaz-resultado.json'),JSON.stringify(resultado,null,2));ventana.destroy();app.exit(casos.every(c=>c.ok)?0:1);}

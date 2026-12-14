@@ -33,7 +33,10 @@ try {
   assert.equal(acciones.length,0,`${modificador}+${key} conserva el atajo del sistema`);
   assert(!prevenido);
  }
- for(const [key,moduloId] of [['F2','asientos'],['F3','emitir-cp'],['F4','sire-conciliador']]){
+ acciones.length=0;let f3Prevenido=false;
+ teclas[0]({key:'F3',target:{tagName:'DIV'},preventDefault:()=>{f3Prevenido=true;}});
+ assert.deepEqual(acciones,[],'F3 no abre el emisor no disponible');assert(!f3Prevenido);
+ for(const [key,moduloId] of [['F2','asientos'],['F4','sire-conciliador']]){
   acciones.length=0;let prevenido=false;
   teclas[0]({key,target:{tagName:'DIV'},preventDefault:()=>{prevenido=true;}});
   assert.deepEqual(acciones,[moduloId]);assert(prevenido);

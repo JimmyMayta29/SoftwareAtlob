@@ -24,6 +24,7 @@ const {sireService}=await import('../../services/sireService');
 const {conciliadorSireService,CONCILIACIONES_SIRE_MEMORIA,REGLAS_PROVEEDOR_SIRE_MEMORIA}=await import('../../services/conciliadorSireService');
 const {cargarConciliacionPorLinea}=await import('../../services/sireConciliacionPersistencia');
 const {previsualizarDiferenciaCambio,aplicarDiferenciaCambio}=await import('../../services/diferenciaCambioPersistente');
+const {consultarControlCalidad}=await import('../../services/controlCalidadService');
 const pool=new Pool({connectionString:url,max:4,connectionTimeoutMillis:5000});
 setPostgresPool(pool);
 try{
@@ -34,6 +35,12 @@ try{
  const empresa=await empresaRepository.crear({tenantId:tenant,usuarioId:actor,codigoEmpresa:randomUUID().slice(0,8),ruc:'20991212001',razonSocial:'Empresa operativa de prueba',regimenTributario:'REGIMEN_GENERAL',domicilioFiscal:'Prueba',monedaPrincipal:'PEN',ejercicio:2026,metodoInventario:'PERIODICO'});
  await conContextoEmpresa(empresa.id,actor,async()=>{
   const e=empresa.id;
+  const controlesVacios=await consultarControlCalidad(e,'2026-09',actor);
+  assert.equal(controlesVacios.empresaId,e);assert.equal(controlesVacios.periodo,'2026-09');
+  assert.equal(controlesVacios.controles.length,5);
+  assert(controlesVacios.controles.every(c=>c.estado==='SIN_DATOS'||c.estado==='PENDIENTE'));
+  await assert.rejects(()=>consultarControlCalidad(e,'2026-99',actor),/PERIODO_INVALIDO/);
+  await assert.rejects(()=>consultarControlCalidad(randomUUID(),'2026-09',actor),/CONTEXTO_EMPRESA_INCOMPATIBLE/);
   const tercero=await anexoService.crear(e,{tipoDocumento:'6',numeroDocumento:'20991212010',razonSocial:'Contraparte de prueba',tipoEntidad:'AMBOS',estadoSunat:'ACTIVO',condicionSunat:'HABIDO'});
   const banco=await tesoreriaService.crearCuenta(e,{tipo:'BANCO',banco:'PRUEBA',numero:randomUUID(),moneda:'PEN',cuentaContableCodigo:'1041',saldoInicial:10000,activa:true});
   const crearCompra=async(e:string,d:any,a:string)=>{const b=await compraService.crearBorrador(e,d,a);await compraService.registrarBorradorCompra(b.id,a,e);return b;};
@@ -99,6 +106,12 @@ try{
   const restaurada=await previsualizarDiferenciaCambio(e,'2026-09',3.8,3.82);
   assert.equal(restaurada.asiento,null);assert.deepEqual(restaurada.partidas,vista.partidas);
   console.log('Revisión persistente y diferencia de cambio real, sin datos fijos ni doble asiento.');
+  const controles=await consultarControlCalidad(e,'2026-09',actor);
+  assert.equal(controles.controles.find(c=>c.id==='diario')!.estado,'CONFORME');
+  assert(controles.controles.find(c=>c.id==='diario')!.detalle.includes('0 descuadrados'));
+  assert(controles.controles.find(c=>c.id==='documentos')!.detalle.includes('0 registrados sin asiento válido'));
+  assert.equal(controles.controles.find(c=>c.id==='pdt621')!.estado,'PENDIENTE');
+  console.log('Control de calidad: lecturas persistentes del período, sin aprobaciones ficticias y con contexto aislado.');
  });
  console.log('CORRECCIONES_OPERATIVAS_PG=APROBADO');
 }finally{setPostgresPool(null,false);await pool.end();}

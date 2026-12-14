@@ -51,6 +51,8 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
   const terceros=useMemo(()=>[...new Map((consulta.data||[]).filter(d=>d.moneda===moneda).map(d=>[d.anexoId,{id:d.anexoId,nombre:d.anexoNombre}])).values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')),[consulta.data,moneda]);
   const grupos=useMemo(()=>agruparCartera(documentos,fechaReferencia,orden),[documentos,fechaReferencia,orden]);
   const rangoInvalido=!!(desde&&hasta&&desde>hasta);
+  const reporteListo=consulta.isSuccess&&!consulta.isFetching&&!consulta.isError&&!rangoInvalido;
+  useEffect(()=>{if(!reporteListo)setReporteAbierto(false);},[reporteListo]);
   const cuentasDisponibles = (cuentas.data || []).filter(c => c.activa && c.tipo !== 'DETRACCIONES_BN' && c.moneda === seleccion?.moneda);
   const simbolo = moneda === 'PEN' ? 'S/' : 'US$';
   const puedeRegistrar = rolEnEmpresa !== 'AUDITOR' && !isPeriodoCerrado;
@@ -76,7 +78,7 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
     } catch (err: any) { setErrorFormulario(err.message || 'No se pudo registrar la operación.'); }
   };
   return <div className="flex flex-col h-full bg-white">
-    <BarraHerramientasLocal titulo={cobrar ? 'Cuentas por cobrar' : 'Cuentas por pagar'} subtitulo="Saldos actuales" acciones={[{id:'reporte',label:'Reporte',disabled:consulta.isLoading||consulta.isError||rangoInvalido,onClick:()=>setReporteAbierto(true)}]} onRefrescar={() => { void consulta.refetch(); }} derecha={!cuentas.isLoading&&!cuentas.data?.length?<BotonCuentasFinancieras />:undefined} />
+    <BarraHerramientasLocal titulo={cobrar ? 'Cuentas por cobrar' : 'Cuentas por pagar'} subtitulo="Saldos actuales · Las fechas filtran emisión; no representan un corte histórico" acciones={[{id:'reporte',label:'Reporte',primario:true,disabled:!reporteListo,onClick:()=>{if(reporteListo)setReporteAbierto(true);}}]} onRefrescar={() => { void consulta.refetch(); }} derecha={!cuentas.isLoading&&!cuentas.data?.length?<BotonCuentasFinancieras />:undefined} />
     <div className="px-3 pb-3 space-y-3 overflow-auto">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex-1 min-w-[180px] text-[11px] text-[#6E6E73]">Buscar
@@ -122,7 +124,7 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
         <span>{documentos.length} documentos</span><span>Pendiente: {simbolo} {importe(saldo)}</span><span>Vencido: {simbolo} {importe(vencido)}</span>
       </div>}
     </div>
-    {reporteAbierto&&empresaActiva&&!consulta.isError&&<VisorReporteModal isOpen={reporteAbierto} onClose={()=>setReporteAbierto(false)} definicion={definirReporteCartera(empresaActiva,tipo,documentos,{fecha:fechaReferencia,moneda,agrupado,columnas:columnasVisibles,orden,filtros:[estado,anexoId?'Tercero: '+(terceros.find(t=>t.id===anexoId)?.nombre||'Selección actual'):'',desde?'Emisión desde '+desde:'',hasta?'hasta '+hasta:'',vencimiento!=='TODOS'?'Vencimiento: '+vencimiento:'',busqueda?'Buscar: '+busqueda:''].filter(Boolean).join(' · ')})}/>}
+    {reporteAbierto&&empresaActiva&&reporteListo&&<VisorReporteModal isOpen={reporteAbierto} onClose={()=>setReporteAbierto(false)} definicion={definirReporteCartera(empresaActiva,tipo,documentos,{fecha:fechaReferencia,moneda,agrupado,columnas:columnasVisibles,orden,filtros:[estado,anexoId?'Tercero: '+(terceros.find(t=>t.id===anexoId)?.nombre||'Selección actual'):'',desde?'Emisión desde '+desde:'',hasta?'hasta '+hasta:'',vencimiento!=='TODOS'?'Vencimiento: '+vencimiento:'',busqueda?'Buscar: '+busqueda:''].filter(Boolean).join(' · ')})}/>}
     <VentanaModal isOpen={!!seleccion} onClose={() => { if (!registrar.isPending) setSeleccion(null); }} titulo={cobrar ? 'Registrar cobranza' : 'Registrar pago'} ancho="sm">
       {seleccion && <form onSubmit={guardar} className="space-y-3 text-[12px]">
         <p className="font-medium">{seleccion.anexoNombre} · {seleccion.serie}-{seleccion.numero}</p>

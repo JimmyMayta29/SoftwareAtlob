@@ -332,6 +332,39 @@ export interface RatiosFinancierosReporte {
 // Almacén en memoria de saldos mensuales (Fase 5 / 8.4)
 export const SALDOS_MENSUALES_MEMORIA: any[] = [];
 
+function validarContextoReporte(empresaId: string) {
+  const actual = obtenerContextoActual()?.empresaId;
+  if (actual && actual.toLowerCase() !== empresaId.toLowerCase()) throw new Error('CONTEXTO_EMPRESA_INCOMPATIBLE');
+  if (!db.isPostgresConnected() && (process.env.NODE_ENV === 'production' || ['1','true'].includes(process.env.ATLOB_BLOQUEAR_MEMORIA || ''))) {
+    throw new Error('DATABASE_NO_DISPONIBLE');
+  }
+}
+
+/** Los resúmenes reciben sumas exactas, sin materializar los movimientos del Diario. */
+async function sumarCuentasPersistentes(empresaId: string, periodo: string, acumulado: boolean, incluirCierreYAjustes = true): Promise<Omit<FilaMayor, 'movimientos'>[]> {
+  validarContextoReporte(empresaId);
+  if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+  const filtroPeriodo = acumulado ? 'p.codigo_periodo >= $3 AND p.codigo_periodo <= $2' : 'p.codigo_periodo = $2';
+  const parametros = acumulado ? [empresaId, periodo, `${periodo.substring(0,4)}-00`] : [empresaId, periodo];
+  const resultado = await db.withEmpresaTransaction(empresaId, client => client.query(`
+    SELECT c.codigo, c.nombre, sum(d.debe)::text debe, sum(d.haber)::text haber
+    FROM asientos a
+    JOIN periodos p ON p.id=a.periodo_id AND p.empresa_id=a.empresa_id
+    JOIN subdiarios s ON s.id=a.subdiario_id AND s.empresa_id=a.empresa_id
+    JOIN asiento_detalle d ON d.asiento_id=a.id AND d.empresa_id=a.empresa_id
+    JOIN plan_cuentas c ON c.id=d.cuenta_id AND c.empresa_id=d.empresa_id
+    WHERE a.empresa_id=$1 AND ${filtroPeriodo} AND ${ASIENTO_CONTABILIZADO_SQL}
+      ${incluirCierreYAjustes ? '' : "AND s.codigo NOT IN ('00','09')"}
+    GROUP BY c.codigo,c.nombre`, parametros));
+  return resultado.rows.map(fila => {
+    const saldo = Money.sub(fila.debe, fila.haber);
+    return { codigoCuenta: fila.codigo, nombreCuenta: fila.nombre, elemento: parseInt(fila.codigo.charAt(0),10) || 1,
+      totalDebe: Money.toNumber(Money.create(fila.debe)), totalHaber: Money.toNumber(Money.create(fila.haber)),
+      saldoDeudor: saldo.isPositive() ? Money.toNumber(saldo) : 0,
+      saldoAcreedor: saldo.isNegative() ? Money.toNumber(saldo.abs()) : 0 };
+  }).sort((a,b) => compararCodigoPcge(a.codigoCuenta,b.codigoCuenta));
+}
+
 export const librosEEFFService = {
   /**
    * Obtiene todos los asientos contabilizados del período para una empresa
@@ -342,6 +375,7 @@ export const librosEEFFService = {
     acumulado: boolean = false, 
     incluirCierreYAjustes: boolean = true
   ): Promise<any[]> {
+    validarContextoReporte(empresaId);
     const anio = periodo ? periodo.substring(0, 4) : '2026';
     const subdiariosExcluidos = incluirCierreYAjustes ? [] : ['00', '09'];
 
@@ -572,7 +606,10 @@ export const librosEEFFService = {
    * Genera el Balance de Comprobación de 10 Columnas (Hoja de Trabajo Oficial SUNAT/NIIF)
    */
   async generarBalanceComprobacion(empresaId: string, periodo: string, acumulado: boolean = true): Promise<BalanceComprobacionReporte> {
-    const mayor = await this.generarLibroMayor(empresaId, periodo, acumulado);
+    validarContextoReporte(empresaId);
+    const cuentas = db.isPostgresConnected()
+      ? await sumarCuentasPersistentes(empresaId, periodo, acumulado)
+      : (await this.generarLibroMayor(empresaId, periodo, acumulado)).cuentas;
 
     const filas: FilaBalanceComprobacion[] = [];
 
@@ -587,7 +624,7 @@ export const librosEEFFService = {
     let totResFunPer = Money.create(0);
     let totResFunGan = Money.create(0);
 
-    for (const m of mayor.cuentas) {
+    for (const m of cuentas) {
       const cta = m.codigoCuenta;
       const elemento = m.elemento;
       const sDeudor = m.saldoDeudor;
@@ -1178,14 +1215,16 @@ export const librosEEFFService = {
     periodo: string, 
     opciones?: OpcionesHojaTrabajo10Col
   ): Promise<HojaTrabajo10ColumnasReporte> {
+    validarContextoReporte(empresaId);
     let empresa: any = null;
     try {
       empresa = await empresaRepository.obtenerPorId(empresaId);
-    } catch {}
+    } catch (error) { if (db.isPostgresConnected()) throw error; }
+    if (db.isPostgresConnected() && !empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
 
-    const razonSocial = empresa?.razonSocial || 'EMPRESA CONTABLE S.A.C.';
-    const ruc = empresa?.ruc || '20100000001';
-    const direccion = empresa?.domicilioFiscal || empresa?.direccionFiscal || 'AV. PRINCIPAL 123 - LIMA';
+    const razonSocial = empresa?.razonSocial || (db.isPostgresConnected() ? '' : 'EMPRESA CONTABLE S.A.C.');
+    const ruc = empresa?.ruc || (db.isPostgresConnected() ? '' : '20100000001');
+    const direccion = empresa?.domicilioFiscal || empresa?.direccionFiscal || '';
 
     const anioStr = periodo ? periodo.substring(0, 4) : '2026';
     const mesStr = periodo && periodo.length >= 7 ? periodo.substring(5, 7) : '09';
@@ -1203,17 +1242,14 @@ export const librosEEFFService = {
     const incluirCierreYAjustes = opciones?.incluirCierreYAjustes ?? true;
     const mapeoPers = opciones?.mapeoFuncionPersonalizado || {};
 
-    const asientos = await this.obtenerAsientosContabilizados(
-      empresaId, 
-      periodo, 
-      acumuladoAlMes, 
-      incluirCierreYAjustes
-    );
-
     // Sumas acumuladas por cuenta contable
     const mapaCuentas = await pcgeService.obtenerMapaCuentasEmpresa(empresaId);
     const cuentasMap = new Map<string, { debe: number; haber: number }>();
-    for (const a of asientos) {
+    if (db.isPostgresConnected()) {
+      for (const cuenta of await sumarCuentasPersistentes(empresaId, periodo, acumuladoAlMes, incluirCierreYAjustes)) {
+        cuentasMap.set(cuenta.codigoCuenta, { debe: cuenta.totalDebe, haber: cuenta.totalHaber });
+      }
+    } else for (const a of await this.obtenerAsientosContabilizados(empresaId, periodo, acumuladoAlMes, incluirCierreYAjustes)) {
       for (const it of a.items) {
         const cta = (it.codigoCuenta || it.cuentaCodigo || it.cuentaId || '').trim();
         if (!cta) continue;

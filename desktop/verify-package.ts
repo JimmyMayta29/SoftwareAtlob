@@ -23,6 +23,8 @@ const required = new Set([
   generated + 'dist/index.html',
 ]);
 const assets = new Set([...extensionesEscaneables, '.woff', '.woff2', '.png', '.jpg', '.jpeg', '.webp', '.ico']);
+const manualPublicado = readFileSync(new URL('../docs/manual/MANUAL_USO.pdf', import.meta.url));
+const rutaManual = /^desktop\/generated\/dist\/assets\/MANUAL_USO-[A-Za-z0-9_-]+\.pdf$/;
 const forbidden = /^(?:\.env(?:\..*)?|pgpass\.conf|\.pgpass|node_modules|tests?|backups?|respaldos?|.*\.(?:pfx|p12|key|pem|backup|bak|zip|7z))$/i;
 const huellas = new Set([...huellasHistoricas, ...HUELLAS_HISTORICAS_SERVIDOR]);
 const locales = new Set<string>();
@@ -45,6 +47,7 @@ for (const value of locales) huellas.add(createHash('sha256').update(value).dige
 const files = new Set<string>();
 let scanned = 0;
 let problems = 0;
+let manuales = 0;
 function fail(name: string, reason: string) {
   problems++;
   // Un nombre inesperado puede contener una credencial. No se muestra.
@@ -60,12 +63,17 @@ for (const name of listPackage(archive, { isPack: false })) {
   if ('files' in info) continue;
   if ('link' in info) { fail(path, 'Enlace no permitido'); continue; }
   const extension = extname(path).toLowerCase();
-  if (!required.has(path) && !(path.startsWith(generated + 'dist/') && assets.has(extension) && extension !== '.sql' && extension !== '.map')) {
+  const esManual = rutaManual.test(path);
+  if (!required.has(path) && !esManual && !(path.startsWith(generated + 'dist/') && assets.has(extension) && extension !== '.sql' && extension !== '.map')) {
     fail(path, 'Archivo fuera de la lista permitida');
     continue;
   }
   files.add(path);
   const buffer = extractFile(archive, path.replaceAll('/', sep), false);
+  if (esManual) {
+    manuales++;
+    if (!buffer.equals(manualPublicado)) fail(path, 'El manual empaquetado difiere de la edición publicada');
+  }
   if ([...locales].some(value => value.length >= 12 && buffer.includes(Buffer.from(value)))) {
     fail(path, 'Coincidencia con una variable privada local');
   }
@@ -78,6 +86,7 @@ for (const name of listPackage(archive, { isPack: false })) {
   if (findings.length) fail(path, findings.join(', '));
 }
 for (const name of required) if (!files.has(name)) fail(name, 'Archivo requerido ausente');
+if (manuales !== 1) fail('', 'El paquete debe incluir exactamente un manual publicado');
 
 const unpacked = archive + '.unpacked';
 if (existsSync(unpacked)) {

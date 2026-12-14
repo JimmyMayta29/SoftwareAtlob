@@ -60,6 +60,7 @@ export const BibliotecaPlantillasView: React.FC = () => {
     <div className="flex flex-col h-full bg-[#FFFFFF]">
       <BarraHerramientasLocal
         titulo="Plantillas contables"
+        subtitulo="Ejemplos orientativos. Las cuentas, subdiarios y porcentajes no representan la configuración de la empresa."
 
       />
 

@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { ResultadoControlCalidad } from '../types/controlCalidad';
 import {
   HojaTrabajo10ColumnasReporte,
   OpcionesHojaTrabajo10Col,
@@ -7,6 +8,10 @@ import {
 } from '../services/reportesEngine';
 
 export const reportesApi = {
+  async getControlCalidad(empresaId: string, periodo: string): Promise<ResultadoControlCalidad> {
+    const res: any = await apiClient.get(`/empresas/${empresaId}/control-calidad`, { params: { periodo } });
+    return res?.data ?? res;
+  },
   async getCambiosPatrimonio(empresaId:string,periodo:string){const res:any=await apiClient.get(`/empresas/${empresaId}/cambios-patrimonio`,{params:{periodo}});return res?.data??res;},
   async getHojaTrabajo10Columnas(
     empresaId: string,

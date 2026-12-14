@@ -16,6 +16,8 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  {name:'Estados financieros bloqueados ante carga y error',path:'src/components/views/EstadosFinancieros.render.test.ts'},
+  {name:'Vigencia de consultas actuales y comparativas',path:'server/tests/test_estado_consulta_reportes.ts'},
   {name:'Bordes de totales y estructura patrimonial fija',path:'server/tests/test_reportes_totales_patrimonio.ts'},
   {name:'Exportación masiva en segundo plano en Chromium real',path:'server/tests/test_exportacion_reportes_nativa.ts'},
   {name:'Encabezados, ancho horizontal y formulario preliminar',path:'server/tests/test_reportes_encabezados.ts'},

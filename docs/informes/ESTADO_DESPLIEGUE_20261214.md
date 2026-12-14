@@ -2,6 +2,8 @@
 
 Fecha: 14 de diciembre de 2026. Versión revisada: 2.0.3, código funcional 07f348e.
 
+Esta es la evaluación inicial, anterior a las correcciones del lanzamiento contable. Consulte su seguimiento en [Correcciones y validación del lanzamiento contable](CIERRE_LANZAMIENTO_CONTABLE_20261214.md).
+
 ## Decisión
 
 **No autorizar todavía un lanzamiento general ni ofrecer el sistema como una solución completa de emisión electrónica.** Está en condiciones de preparar un piloto interno supervisado con datos de prueba y alcance contable definido. El uso productivo requiere cerrar las condiciones de salida indicadas abajo y validarlas en el equipo de destino.

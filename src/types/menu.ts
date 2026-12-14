@@ -31,7 +31,7 @@ export interface MenuLeafResolved {
   rolesPermitidos?: RolSistema[];
 }
 
-export const MENU_DATA: MenuGroup[] = [
+const CATALOGO_MENU: MenuGroup[] = [
   {
     id: 'archivo',
     label: 'Archivo',
@@ -679,6 +679,7 @@ export const MENU_DATA: MenuGroup[] = [
     id: 'ayuda',
     label: 'Ayuda',
     items: [
+      { id: 'manual-uso', label: 'Manual de uso', estado: 'activo', vista: 'ManualUsoView' },
       {
         id: 'guia-rapida',
         label: 'Guía rápida y atajos',
@@ -702,9 +703,30 @@ export const MENU_DATA: MenuGroup[] = [
   }
 ];
 
-/**
- * Devuelve todos los ítems hoja del menú con su ruta jerárquica y metadatos.
- */
+const EXCLUIDAS_CONTABLE = new Set(['emitir-cp', 'consulta-cp', 'consulta-comprobantes', 'restaurar-demo']);
+
+function opcionesPublicadas(items: MenuItem[]): MenuItem[] {
+  const resultado: MenuItem[] = [];
+  for (const item of items) {
+    if (EXCLUIDAS_CONTABLE.has(item.id) || item.estado === 'proximamente') continue;
+    const children = item.children ? opcionesPublicadas(item.children) : undefined;
+    if (item.children && !children?.length) continue;
+    if (item.separator && (!resultado.length || resultado.at(-1)?.separator)) continue;
+    resultado.push({ ...item, ...(children ? { children } : {}) });
+  }
+  if (resultado.at(-1)?.separator) resultado.pop();
+  return resultado;
+}
+
+/** Menú de la distribución contable, sin accesos a operaciones no disponibles. */
+export const MENU_DATA: MenuGroup[] = CATALOGO_MENU.map(grupo => ({ ...grupo, items: opcionesPublicadas(grupo.items) }));
+
+export function esOpcionFueraAlcanceContable(id: string): boolean {
+  return EXCLUIDAS_CONTABLE.has(id)
+    || obtenerItemsHojaMenu(CATALOGO_MENU).some(item => item.id === id && item.estado !== 'activo');
+}
+
+/** Devuelve las opciones publicadas con su ruta jerárquica y metadatos. */
 export function obtenerItemsHojaMenu(grupos: MenuGroup[] = MENU_DATA): MenuLeafResolved[] {
   const resultado: MenuLeafResolved[] = [];
 

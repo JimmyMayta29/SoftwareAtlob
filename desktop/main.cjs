@@ -74,6 +74,7 @@ const MIME_TYPES = new Map([
   ['.woff', 'font/woff'],
   ['.woff2', 'font/woff2'],
   ['.txt', 'text/plain; charset=utf-8'],
+  ['.pdf', 'application/pdf'],
 ]);
 
 const diagnosticos = new Map(Object.entries({

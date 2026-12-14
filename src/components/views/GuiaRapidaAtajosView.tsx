@@ -11,7 +11,6 @@ interface AtajoSistema {
 const ATAJOS: AtajoSistema[] = [
   { tecla: 'Alt', modulo: 'Barra de Menú Superior', accion: 'Enfoca el primer menú ("Archivo") para navegación con flechas ← → ↑ ↓, Enter y Esc' },
   { tecla: 'F2', modulo: 'Contabilidad › Asientos', accion: 'Abre la ventana de Registro de Asientos Contables (Vouchers)' },
-  { tecla: 'F3', modulo: 'Facturación › Emitir factura o boleta', accion: 'Abre el emisor de Comprobantes de Pago Electrónicos UBL 2.1' },
   { tecla: 'F4', modulo: 'Registros Electrónicos › SIRE › Conciliador', accion: 'Abre el Conciliador Inteligente de Compras y Ventas SIRE' },
   { tecla: 'Ctrl+K', modulo: 'Archivo › Abrir empresa…', accion: 'Abre el selector rápido de empresas del estudio contable' },
   { tecla: 'Ctrl+B', modulo: 'Herramientas › Respaldo y restauración', accion: 'Abre el gestor de paquetes de respaldo cifrado (.ZIP) de la empresa activa' },

@@ -1,10 +1,10 @@
 {
   "fecha": "2026-12-14",
   "versionAplicacion": "2.0.3",
-  "opcionesMenu": 89,
-  "opcionesDocumentadas": 89,
-  "proximas": 5,
-  "paginasPdf": 33,
+  "opcionesMenu": 82,
+  "opcionesDocumentadas": 82,
+  "proximas": 0,
+  "paginasPdf": 34,
   "titulosComprobados": 93,
   "fuentes": [
     "/BCDEEE+ArialNarrow-Bold",
@@ -14,21 +14,21 @@
   "coloresMonocromos": [],
   "indiceNativo": true,
   "listasNativas": true,
-  "bloquesNumerados": 50,
+  "bloquesNumerados": 52,
   "reiniciosDeNumeracion": true,
   "vinculosExternosComprobados": 2,
   "archivos": {
     "MANUAL_USO.md": {
-      "sha256": "B93A8DC4B870D06DC2D99BA31AF91C09A6310C62E0287A9ECB43CD9E45D522C8",
-      "bytes": 90286
+      "sha256": "75E4702F42643CF49E4274AC39E6BBD162AFBB38E62056B2E76FD9B7016002D7",
+      "bytes": 91019
     },
     "MANUAL_USO.docx": {
-      "sha256": "EE0AC4761048F0B3264CF41AA93F12967C5A3236577E68DADD745FF5EEBF5B0A",
-      "bytes": 86051
+      "sha256": "43557C0C023678205BA840D86EC2CC9E7749A71E5B987F93CA957BDBC40C97F4",
+      "bytes": 86432
     },
     "MANUAL_USO.pdf": {
-      "sha256": "A1635D6D4E7F92A767BAB81964BE7B2EAB1B88983948AAD9DE4A24EB72DE2892",
-      "bytes": 434292
+      "sha256": "E3D5589DB9C9A7B764F63A936DD1078182C1490EF83BF51B16E87CDB44599DFC",
+      "bytes": 435076
     }
   },
   "alcance": "Verificación documental; la revisión visual se registra por separado. No certifica el despliegue del producto."

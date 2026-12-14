@@ -12,7 +12,7 @@ import type { EstadoConexionDesktop } from './types/desktop';
 import { EmpresaCliente, AsientoContable, Comprobante } from './types';
 import { EMPRESAS_CLIENTES_DEMO, crearDatosInicialesEmpresa } from './data/empresasClientes';
 import { calcularLiquidacionPDT621 } from './services/accountingEngine';
-import { MENU_DATA, obtenerItemsHojaMenu, tienePermisoMenu } from './types/menu';
+import { MENU_DATA, obtenerItemsHojaMenu, tienePermisoMenu, esOpcionFueraAlcanceContable } from './types/menu';
 
 // TopBar & Desktop Navigation
 import { TopBar, obtenerCodigoRolDesdePerfil } from './components/desktop/TopBar';
@@ -109,6 +109,7 @@ import { UsuariosPermisosView } from './components/views/UsuariosPermisosView';
 import { MapaAuditoriaSistemaView } from './components/views/MapaAuditoriaSistemaView';
 import { SunatSyncView } from './components/views/SunatSyncView';
 import { GuiaRapidaAtajosView } from './components/views/GuiaRapidaAtajosView';
+import { ManualUsoView } from './components/views/ManualUsoView';
 
 // Modals
 import { CalculadoraContableModal } from './components/modals/CalculadoraContableModal';
@@ -406,6 +407,10 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
       setUltimaAccion(ruta);
 
       if (!itemId) return;
+      if (esOpcionFueraAlcanceContable(itemId)) {
+        info('Esta operación no forma parte de la distribución contable. Registre los documentos emitidos mediante su facturador externo.', 'Alcance contable');
+        return;
+      }
 
       if (itemId === 'paleta-comandos') {
         setIsCommandPaletteOpen(true);
@@ -480,6 +485,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         'usuarios-permisos',
         'usuarios-roles',
         'guia-rapida',
+        'manual-uso',
         'guia-rapida-atajos'
       ]);
       if (conectado && !empresaActiva && !modulosEstudioSinEmpresa.has(itemId)) {
@@ -875,7 +881,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                   onDownloadSqlDump={() => success('Generando respaldo SQL')}
                 />
               )}
-              {(activeModuleId === 'control-calidad' || activeModuleId === 'control-calidad-estudio') && <ControlCalidadEstudioView />}
+              {(activeModuleId === 'control-calidad' || activeModuleId === 'control-calidad-estudio') && <ControlCalidadEstudioView onNavigate={modulo => handleTopBarAction('Revisión de control', modulo)} />}
               {activeModuleId === 'biblioteca-plantillas' && <BibliotecaPlantillasView />}
 
               {/* Herramientas — Tablas maestras separadas */}
@@ -893,6 +899,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
               {/* Ayuda */}
               {(activeModuleId === 'guia-rapida' || activeModuleId === 'guia-rapida-atajos') && <GuiaRapidaAtajosView />}
+              {activeModuleId === 'manual-uso' && <ManualUsoView />}
               </ModuloErrorBoundary>
             </div>
           </div>

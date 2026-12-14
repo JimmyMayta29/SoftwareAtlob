@@ -2,11 +2,11 @@
 
 ATLOB ERP, versión 2.0.3
 
-Edición del 14 de diciembre de 2026. Referencia funcional: código 07f348e y ejecutable identificado en el informe de auditoría del 13 de diciembre.
+Edición del 14 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
 
 Este manual explica cómo preparar una empresa, registrar operaciones, revisar sus vínculos contables y obtener reportes. Utilice primero una empresa de prácticas. La aplicación contiene funciones operativas, funciones sujetas a conexión externa y opciones todavía no disponibles; cada caso se identifica en su apartado.
 
-El manual cubre las 89 opciones finales del menú: 84 están identificadas como activas en el código y cinco como próximas. Una opción activa no significa que toda su integración externa esté terminada. En particular, esta versión no emite comprobantes electrónicos ni consulta su validez oficial, y la pantalla de Control de calidad muestra ejemplos estáticos.
+El manual cubre las 82 opciones publicadas del menú contable. La emisión y validación oficial de comprobantes se realizan mediante un facturador externo; sus accesos no disponibles se han retirado del menú, la búsqueda y los atajos. Control de calidad consulta información persistente de la empresa seleccionada. Las integraciones externas requieren configuración y comprobación de su respuesta en el entorno autorizado.
 
 Los importes de los ejemplos son didácticos. Los parámetros tributarios y laborales aplicables deben ser revisados por el contador responsable antes de calcular o presentar obligaciones. Generar un archivo o un PDF no acredita su presentación o aceptación ante SUNAT.
 
@@ -51,7 +51,6 @@ Use Tab y Mayús+Tab para recorrer controles; Enter o Espacio para activar el co
 | --- | --- |
 | Ctrl+K | Buscar y abrir una empresa. |
 | F2 | Abrir el registro de asientos. |
-| F3 | Abrir la pantalla de emisión, sujeta a la disponibilidad indicada en esta versión. |
 | F4 | Abrir el conciliador SIRE. |
 | Ctrl+B | Abrir el respaldo de la empresa, según permisos. |
 | Ctrl+Mayús+C | Abrir la calculadora. |
@@ -327,16 +326,11 @@ Los PDF horizontales ajustan la fuente para mantener las columnas en el ancho de
 
 ## 6. Facturación y documentos electrónicos
 
-### 6.1 Emitir factura o boleta
-<!-- opciones: emitir-cp -->
+### 6.1 Emitir desde el facturador externo
 
-**Ruta:** Facturación > Emitir factura o boleta.
+Esta distribución tiene alcance contable. Emita facturas y boletas mediante el facturador externo autorizado por la empresa y conserve sus archivos y respuestas. Registre después el documento en Registro de ventas o mediante el flujo de importación autorizado, verificando que no exista previamente.
 
-**Disponibilidad:** la emisión oficial no está implementada en esta versión. El servidor informa que no está conectada a SUNAT y bloquea el envío. No use esta pantalla para entregar un comprobante fiscal al cliente.
-
-Puede reconocer los campos de tipo, serie, correlativo, fecha, receptor y líneas de cantidad, unidad, valor y afectación. Agregar conceptos y obtener un cálculo visual no significa que el comprobante haya sido emitido, firmado o aceptado. Si necesita operar ventas, emita por el canal autorizado que ya utilice la empresa y registre después el comprobante en Registro de ventas.
-
-Antes de habilitar esta función en una versión futura, el administrador debe entregar evidencia de generación, firma, envío, respuesta oficial, estados de error y recuperación de reintentos. No se debe anunciar como disponible solo porque aparece en el menú.
+La aplicación no ofrece un acceso para emitir ni para certificar la validez oficial del comprobante. El atajo global F3 de emisión se retiró; los atajos propios de búsqueda de cada formulario mantienen el significado indicado en esa pantalla.
 
 ### 6.2 Notas de crédito y débito
 <!-- opciones: notas-cd -->
@@ -351,19 +345,18 @@ Antes de habilitar esta función en una versión futura, el administrador debe e
 
 La denominación de una acción puede incluir Emitir o Registrar; en esta versión no debe interpretarse como prueba de emisión electrónica ante SUNAT. Conserve la nota y la constancia provenientes del canal oficial externo. No reduzca a mano el importe de la factura original para representar una nota.
 
-### 6.3 Consultar comprobantes y leer XML/CDR
-<!-- opciones: consulta-cp,lector-xml-cdr -->
+### 6.3 Leer XML y CDR
+<!-- opciones: lector-xml-cdr -->
 
-**Ruta:** Facturación > Consulta de comprobantes; Facturación > Lector de XML y CDR.
+**Ruta:** Facturación > Lector de XML y CDR.
 
-La consulta de validez oficial del comprobante no está conectada en esta versión. Si utiliza Validar Comprobante, atienda el aviso de indisponibilidad; no lo sustituya por una aprobación manual sin sustento.
+Para verificar el estado oficial de un comprobante, utilice el canal externo autorizado. La aplicación no ofrece una aprobación manual que sustituya esa consulta.
 
 Para leer documentos, seleccione el XML o CDR en el lector, ejecute Analizar nodos UBL 2.1 y revise emisor, receptor, identificación, importes y contenido de respuesta que exista en el archivo. Compare estos datos con su registro contable. El análisis local de un archivo no acredita por sí solo una consulta de estado en línea, la autenticidad de una firma ni una nueva aceptación de SUNAT.
 
-### 6.4 Funciones de facturación próximas
-<!-- opciones: guias-remision,resumen-bajas,series-certificado -->
+### 6.4 Operaciones fuera del alcance contable
 
-Guías de remisión, Resumen diario y bajas, y Series y certificado digital están marcadas como próximas y no forman parte del recorrido operativo de esta versión. No se incluyen como servicios disponibles en una oferta comercial. El administrador debe informar el canal externo que utilizará la empresa para esas obligaciones mientras no estén implementadas y probadas.
+Guías de remisión, Resumen diario y bajas, y Series y certificado digital no se publican en el menú de esta distribución. El administrador debe indicar el procedimiento externo que utilizará la empresa cuando requiera esas operaciones.
 
 ## 7. Tributos y declaraciones
 
@@ -666,13 +659,13 @@ Si la vista previa de una aplicación cambia o aparece una advertencia de integr
 Una reposición devuelve recursos al fondo; no es otro gasto por el mismo comprobante. No cree una nueva rendición para compensar un error de saldo sin revisar la operación original.
 
 ### 10.5 Flujo de caja proyectado y letras
-<!-- opciones: flujo-caja-proyectado,letras-pagares -->
+<!-- opciones: flujo-caja-proyectado -->
 
 **Ruta:** Tesorería > Flujo de caja proyectado.
 
 Seleccione moneda y el alcance disponible. Revise los documentos pendientes que originan los cobros y pagos previstos, junto con los saldos de las cuentas financieras. Utilice la proyección para planificar, y contraste sus vencimientos con los acuerdos reales. Una proyección no registra por sí sola una cobranza o pago ni equivale al Estado de Flujos de Efectivo.
 
-Letras y pagarés está marcada como próxima. No forma parte del control operativo implementado en esta versión; el administrador debe definir el procedimiento externo mientras no esté disponible.
+Letras y pagarés no se publica en el menú de esta distribución. El administrador debe definir el procedimiento externo cuando sea necesario.
 
 ## 11. Inventarios y activos
 
@@ -742,7 +735,7 @@ Las diez columnas de importes se acompañan de cuenta y denominación. El PDF co
 5. Compruebe que los gastos estén distribuidos correctamente y que los comparativos procedan del período esperado.
 6. Use Reporte estándar y contraste el archivo con la vista y con la Hoja de Trabajo.
 
-No interprete como saldo cero una columna comparativa que no terminó de cargar o que presenta error. Si una pantalla permite abrir un reporte durante una actualización, espere su término y vuelva a comprobar los importes antes de usar el archivo. La uniformidad de ese bloqueo sigue siendo un punto de revisión de interfaz.
+En Situación financiera, Resultados y Flujo de efectivo, elija Alcance y, en Resultados, Presentación mediante los selectores. Reporte es la acción principal; Actualizar se encuentra en Más acciones cuando los datos están listos. Durante carga, actualización o error de la consulta actual o comparativa, el sistema retira las cifras anteriores y bloquea el reporte. Si falla, use Reintentar: una consulta fallida no se presenta como saldo cero.
 
 ### 12.4 Cambios en el patrimonio y flujo de efectivo
 <!-- opciones: estado-cambios-patrimonio,flujo-efectivo -->
@@ -803,7 +796,15 @@ Para cierre anual, confirme ejercicio y respaldo previo, revise la simulación y
 
 En Indicadores, confirme empresa y período y contraste los resúmenes con los módulos de origen. Utilice el detalle y la actualización disponibles. Si una consulta falla, no interprete como definitivo un resumen anterior o un valor que todavía se está cargando.
 
-**Límite de esta versión:** Control de calidad muestra una lista de ejemplos definida en el código, no una certificación calculada sobre todas sus empresas. No utilice sus marcas OK para aprobar cierres, declaraciones o entregas a clientes. Realice la revisión en los módulos de origen y conserve una lista de comprobación propia hasta que esa pantalla se conecte a información persistente y se valide.
+En Control de calidad:
+
+1. Confirme la empresa y el mes del encabezado. Pulse Actualizar y espere la consulta.
+2. Lea la fecha de consulta y la evidencia de cada control: partida doble, vínculos de compras y ventas, conciliaciones SIRE guardadas, cierres bancarios y presentación PDT 621 registrada.
+3. Distinga Conforme, Pendiente, Observado y Sin datos. La ausencia de movimientos o de una declaración no se transforma en aprobación.
+4. Pulse Revisar en la fila correspondiente para abrir el módulo de origen. El cruce de importes de los registros se revisa en Verificación de registros y reportes.
+5. Después de corregir o completar una operación, vuelva y actualice la consulta.
+
+El control es de lectura y utiliza exclusivamente la información persistente de la empresa autorizada. Las conciliaciones muestran resultados guardados; se advierte si los documentos cambiaron después de conciliar SIRE. Revise también movimientos posteriores a un cierre bancario. Una presentación registrada exige orden y fecha, pero debe contrastarse con su constancia oficial. Estos controles no constituyen por sí solos una aprobación tributaria o profesional.
 
 ### 13.2 Plantillas y reglas contables
 <!-- opciones: biblioteca-plantillas,reglas-contabilizacion -->
@@ -815,7 +816,7 @@ La biblioteca presenta ejemplos orientativos de asientos. Sus códigos, subdiari
 En Reglas de contabilización, seleccione el tipo de operación, revise distribución y monto de prueba y ejecute la simulación o previsualización disponible. Contraste Debe, Haber, destinos y cuentas. No confunda una simulación con la contabilización de un documento. Cualquier cambio operativo debe ser autorizado, persistido mediante la acción habilitada y comprobado después con una operación de prueba.
 
 ### 13.3 Calculadora, estilo y ayuda
-<!-- opciones: calculadora,formato-estandar,formato-corporativo,guia-rapida,acerca-de -->
+<!-- opciones: calculadora,formato-estandar,formato-corporativo,guia-rapida,acerca-de,manual-uso -->
 
 Use Herramientas > Calculadora tributaria para cálculos auxiliares y copie el resultado cuando lo necesite. Esa operación no crea un asiento ni un registro tributario.
 
@@ -823,8 +824,10 @@ En Estilo de reporte puede seleccionar las opciones disponibles. Para los report
 
 Ayuda > Guía rápida y atajos permite consultar la navegación por teclado. Ayuda > Acerca de muestra los datos del producto. Al pedir soporte, identifique la versión del ejecutable y el módulo; no utilice una certificación de una versión anterior como prueba de la actual.
 
+En Ayuda > Manual de uso, pulse Descargar manual PDF. Puede consultar el archivo sin conexión y buscar procedimientos desde su índice. Descargue la edición incluida después de actualizar el sistema.
+
 ### 13.4 Auditoría del sistema y demostración
-<!-- opciones: auditoria-sistema,restaurar-demo,portal-cliente -->
+<!-- opciones: auditoria-sistema -->
 
 **Ruta:** Herramientas > Auditoría del sistema.
 
@@ -834,7 +837,7 @@ Ayuda > Guía rápida y atajos permite consultar la navegación por teclado. Ayu
 4. Ejecute la comprobación de integridad disponible cuando corresponda y conserve el resultado para soporte.
 5. Utilice el dossier o la exportación que ofrezca la pantalla; no edite ni elimine los eventos para corregir un dato de negocio.
 
-Las secciones explicativas de arquitectura y normativa no sustituyen pruebas sobre la instalación. La acción Restaurar datos de demostración no es el procedimiento de recuperación de una empresa productiva; en el modo conectado no debe utilizarse como una restauración operativa. Portal del cliente está marcado como próximo y no está disponible como servicio en esta versión.
+Las secciones explicativas de arquitectura y normativa no sustituyen pruebas sobre la instalación. Restaurar datos de demostración y Portal del cliente no se publican en esta distribución. Para recuperar una empresa utilice exclusivamente Respaldo de empresa y sus procedimientos autorizados.
 
 ## 14. Respaldos, recuperación y actualización
 
@@ -872,7 +875,17 @@ No borre la empresa original o la copia de origen antes de terminar estas compro
 
 ### 14.4 Recuperar la instalación completa y actualizar
 
-La copia de una empresa no reemplaza la recuperación coordinada de la base de control del estudio, las bases de empresas, los archivos y la configuración necesaria para reconstruir el servicio. El responsable técnico debe ensayar esa recuperación en otro destino y custodiar por separado las claves y cuentas que no contiene el ZIP.
+La recuperación completa requiere el programa aprobado, las copias de todas las empresas y su documentación de instalación. Las credenciales SUNAT, usuarios y roles no se recuperan desde los ZIP de empresa.
+
+1. El responsable técnico prepara PostgreSQL, almacenamiento y una instalación nueva en un destino separado, siguiendo la configuración de conexión autorizada.
+2. Complete la preparación del estudio y cree un administrador nuevo mediante el flujo de configuración inicial. No importe cuentas de usuario desde las copias de empresas.
+3. Restaure cada empresa como nueva, con su contraseña e identidad verificadas. Compruebe documentos, cartera, Diario, balance y archivos; conserve las copias de origen.
+4. Registre nuevamente los usuarios y sus accesos, parámetros de programación, credenciales de integraciones y demás configuración excluida. Compruebe que cada persona solo accede a las empresas asignadas.
+5. Prepare el certificado HTTPS y la conexión de las estaciones cuando se utilice LAN; custodie los medios de recuperación por el canal técnico autorizado.
+6. Reinicie el servicio y vuelva a ingresar. Compare conteos, saldos, permisos y documentos con las comprobaciones anteriores. Abra PDF, XML y otros adjuntos recuperados.
+7. Registre quién realizó el ensayo, su duración, el destino y el resultado. El responsable autoriza la reapertura operativa solo después de resolver las diferencias.
+
+Si se perdió la configuración de control, la preparación de un estudio nuevo y la reasignación explícita de accesos permiten reconstruir el servicio conservando las exclusiones de seguridad. Esta operación debe ensayarse fuera del entorno productivo; no se reemplaza una instalación real para practicar.
 
 Para actualizar, acuerde una ventana de trabajo, confirme respaldos y restauración comprobada, termine las escrituras y cierre las sesiones correspondientes. Instale únicamente el paquete autorizado, conserve el procedimiento de reversión y compruebe acceso, registros, reportes y archivos antes de reabrir la operación. No sobrescriba carpetas de datos con una copia del programa.
 
@@ -951,7 +964,7 @@ Al terminar, compruebe que los documentos registrados están en sus listas; que 
 | Emisión o validación de comprobante no disponible | Es un límite de esta versión. No presuponga emisión ni estado oficial; utilice el canal externo autorizado. |
 | Respaldo rechazado | Revise copia, contraseña e integridad. No modifique el paquete ni fuerce su restauración. |
 | Reporte grande demora | Espere su estado de generación o cancele cuando esté permitido. Evite iniciar solicitudes repetidas; pruebe un rango menor para aislar el problema sin perder el alcance final requerido. |
-| Control de calidad muestra empresas de ejemplo | Esa pantalla contiene ejemplos estáticos. No representa la aprobación de sus empresas. |
+| Control de calidad no obtiene resultados | Compruebe empresa, mes y conexión. Use Actualizar o revise el error; no interprete una consulta fallida como conformidad. |
 
 ### 16.2 Información útil para soporte
 
@@ -961,9 +974,9 @@ No envíe contraseñas, claves SOL, secretos SIRE, códigos de recuperación, ar
 
 ## 17. Alcance y referencias de esta edición
 
-Este manual se contrastó con el menú, las vistas y los flujos del código de la versión indicada. La cobertura completa del menú no equivale a una certificación de todas las operaciones: la emisión y validación oficial CPE no están implementadas; cinco opciones son próximas; Control de calidad contiene ejemplos; y las integraciones externas requieren pruebas en su entorno y credenciales autorizadas.
+Este manual se contrastó con el menú, las vistas y los flujos del código de la distribución contable. La emisión y validación oficial CPE corresponden al facturador externo. Control de calidad consulta información real; las integraciones externas requieren pruebas en su entorno y credenciales autorizadas.
 
-La auditoría del 13 de diciembre registró una ejecución integral final fallida por rendimiento y una repetición aislada aprobada. No se debe presentar esa evidencia como aprobación incondicional del lanzamiento general. El documento Estado de despliegue del 14 de diciembre describe las condiciones de salida y las revisiones prioritarias.
+El informe de cierre del lanzamiento contable del 14 de diciembre registra las pruebas de esta entrega, sus mediciones y la identificación del ejecutable. Debe consultarse junto con esta edición para conocer el alcance verificado. Las mediciones de la demo describen la carga ensayada; no establecen una capacidad ilimitada ni sustituyen las prácticas en las estaciones de destino.
 
 Referencias internas: plan de implementación del proyecto, menú funcional, vistas de cada módulo, rutas de operaciones y auditoría de reportes y rendimiento del 13 de diciembre de 2026. Las guías históricas de instalación contienen referencias a otras versiones: confirme el paquete y la configuración actuales con el responsable técnico.
 
@@ -971,7 +984,7 @@ Para el responsable de infraestructura: la documentación oficial de [PostgreSQL
 
 ## Anexo A. Cobertura de opciones del menú
 
-La matriz de esta edición relaciona cada una de las 89 opciones finales con el apartado que la documenta. Los estados corresponden al menú; los límites adicionales se explican en el texto del apartado.
+La matriz de esta edición relaciona cada una de las 82 opciones publicadas con el apartado que la documenta. Los límites del alcance contable se explican en los apartados correspondientes.
 
 | Opción del menú | Estado en menú | Apartado del manual |
 | --- | --- | --- |
@@ -997,13 +1010,8 @@ La matriz de esta edición relaciona cada una de las 89 opciones finales con el 
 | Reportes › Libro Diario | Activa | 5.1 Libro Diario e importación de movimientos |
 | Reportes › Libro Mayor | Activa | 5.2 Libro Mayor y Caja y Bancos |
 | Reportes › Libro Caja y Bancos | Activa | 5.2 Libro Mayor y Caja y Bancos |
-| Facturación › Emitir factura o boleta | Activa | 6.1 Emitir factura o boleta |
 | Facturación › Notas de crédito y débito | Activa | 6.2 Notas de crédito y débito |
-| Facturación › Guías de remisión | Próxima | 6.4 Funciones de facturación próximas |
-| Facturación › Resumen diario y bajas | Próxima | 6.4 Funciones de facturación próximas |
-| Facturación › Consulta de comprobantes | Activa | 6.3 Consultar comprobantes y leer XML/CDR |
-| Facturación › Lector de XML y CDR | Activa | 6.3 Consultar comprobantes y leer XML/CDR |
-| Facturación › Series y certificado digital | Próxima | 6.4 Funciones de facturación próximas |
+| Facturación › Lector de XML y CDR | Activa | 6.3 Leer XML y CDR |
 | Tributos › Declaración mensual IGV-Renta | Activa | 7.1 Declaración mensual IGV-Renta |
 | Tributos › Prorrata del IGV | Activa | 7.2 Prorrata, detracciones y retenciones |
 | Tributos › Detracciones y retenciones | Activa | 7.2 Prorrata, detracciones y retenciones |
@@ -1031,7 +1039,6 @@ La matriz de esta edición relaciona cada una de las 89 opciones finales con el 
 | Tesorería › Flujo de caja proyectado | Activa | 10.5 Flujo de caja proyectado y letras |
 | Tesorería › Cuentas por cobrar | Activa | 10.2 Cobrar a clientes y pagar a proveedores |
 | Tesorería › Cuentas por pagar | Activa | 10.2 Cobrar a clientes y pagar a proveedores |
-| Tesorería › Letras y pagarés | Próxima | 10.5 Flujo de caja proyectado y letras |
 | Tesorería › Caja chica (Fondo fijo) | Activa | 10.4 Caja chica y reposiciones |
 | Inventarios y Activos › Activos fijos | Activa | 11.2 Alta de activos y depreciación |
 | Inventarios y Activos › Depreciación | Activa | 11.2 Alta de activos y depreciación |
@@ -1047,7 +1054,6 @@ La matriz de esta edición relaciona cada una de las 89 opciones finales con el 
 | Estudio › Indicadores del estudio | Activa | 13.1 Indicadores y Control de calidad |
 | Estudio › Control de calidad | Activa | 13.1 Indicadores y Control de calidad |
 | Estudio › Biblioteca de plantillas | Activa | 13.2 Plantillas y reglas contables |
-| Estudio › Portal del cliente | Próxima | 13.4 Auditoría del sistema y demostración |
 | Herramientas › Calculadora tributaria | Activa | 13.3 Calculadora, estilo y ayuda |
 | Herramientas › Tablas maestras › Clientes y proveedores | Activa | 3.1 Clientes y proveedores |
 | Herramientas › Tablas maestras › Tipos de comprobante | Activa | 3.4 Tipos de comprobante, bancos y unidades |
@@ -1055,16 +1061,15 @@ La matriz de esta edición relaciona cada una de las 89 opciones finales con el 
 | Herramientas › Tablas maestras › Bancos | Activa | 3.4 Tipos de comprobante, bancos y unidades |
 | Herramientas › Tablas maestras › Unidades de medida | Activa | 3.4 Tipos de comprobante, bancos y unidades |
 | Herramientas › Respaldos | Activa | 14.1 Generar, descargar y verificar un respaldo de empresa |
-| Herramientas › Restaurar datos de demostración | Activa | 13.4 Auditoría del sistema y demostración |
 | Herramientas › Reglas de contabilización | Activa | 13.2 Plantillas y reglas contables |
 | Herramientas › Usuarios y permisos | Activa | 2.5 Usuarios, permisos, licencia y segundo factor |
 | Herramientas › Auditoría del sistema | Activa | 13.4 Auditoría del sistema y demostración |
 | Herramientas › Estilo de reporte › Formato estándar Atlob | Activa | 13.3 Calculadora, estilo y ayuda |
 | Herramientas › Estilo de reporte › Formato corporativo | Activa | 13.3 Calculadora, estilo y ayuda |
+| Ayuda › Manual de uso | Activa | 13.3 Calculadora, estilo y ayuda |
 | Ayuda › Guía rápida y atajos | Activa | 13.3 Calculadora, estilo y ayuda |
 | Ayuda › Estado de conexión SUNAT | Activa | 9.1 Configurar la conexión y comprobar su alcance |
 | Ayuda › Acerca de Atlob Consultores ERP | Activa | 13.3 Calculadora, estilo y ayuda |
-
 
 ## Anexo B. Glosario operativo
 
