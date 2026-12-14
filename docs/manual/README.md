@@ -1,0 +1,22 @@
+# Manual de uso
+
+Edición de referencia: 14 de diciembre de 2026, aplicación 2.0.3.
+
+- [PDF para consulta y distribución](MANUAL_USO.pdf).
+- [Word editable](MANUAL_USO.docx).
+- [Fuente de contenido](MANUAL_USO.md).
+- [Evaluación de despliegue y prioridades](../informes/ESTADO_DESPLIEGUE_20261214.md).
+- [Revisión de la edición y aceptación pendiente](REVISION_EDICION.md).
+
+El manual cubre las 89 opciones finales del menú y distingue disponibilidad, procedimientos, comprobaciones y límites. La emisión y validación oficial CPE no están implementadas en esta versión; Control de calidad presenta ejemplos estáticos y cinco opciones están marcadas como próximas. La documentación no convierte esas funciones en operativas ni certifica el lanzamiento general.
+
+## Mantener una edición
+
+1. Actualizar la fuente Markdown a partir de las pantallas y del comportamiento persistente verificado, conservando los comentarios de cobertura de opciones.
+2. Comprobar el menú actual con `verificar_manual.py`. Si se agrega o cambia una opción, actualizar también su apartado y la matriz de cobertura.
+3. Generar el Word mediante `generar_manual.py`, con Python y `python-docx` del entorno documental disponible.
+4. Actualizar el índice y los campos en un procesador Word, guardar y exportar a PDF. Esta edición se exportó con Microsoft Word en una instancia privada y con índice actualizado.
+5. Revisar visualmente todas las páginas y comprobar títulos, listas, tablas, numeración y vínculos. El contenido utiliza A4 y Arial Narrow, con cuerpo de 10 puntos.
+6. Ejecutar de nuevo la verificación, conservar el control de edición y publicar fuente, Word y PDF juntos. El generador no consulta bases de empresas ni modifica el ejecutable.
+
+Los formatos editables pueden cambiar su paginación si se utiliza otra fuente o procesador. El PDF distribuido fija la paginación de esta edición. La aceptación funcional del manual requiere que un usuario nuevo complete sus prácticas en el entorno de pruebas acordado.

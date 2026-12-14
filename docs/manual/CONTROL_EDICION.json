@@ -1,0 +1,35 @@
+{
+  "fecha": "2026-12-14",
+  "versionAplicacion": "2.0.3",
+  "opcionesMenu": 89,
+  "opcionesDocumentadas": 89,
+  "proximas": 5,
+  "paginasPdf": 33,
+  "titulosComprobados": 93,
+  "fuentes": [
+    "/BCDEEE+ArialNarrow-Bold",
+    "/BCDFEE+ArialNarrow",
+    "/BCDIEE+ArialNarrow"
+  ],
+  "coloresMonocromos": [],
+  "indiceNativo": true,
+  "listasNativas": true,
+  "bloquesNumerados": 50,
+  "reiniciosDeNumeracion": true,
+  "vinculosExternosComprobados": 2,
+  "archivos": {
+    "MANUAL_USO.md": {
+      "sha256": "B93A8DC4B870D06DC2D99BA31AF91C09A6310C62E0287A9ECB43CD9E45D522C8",
+      "bytes": 90286
+    },
+    "MANUAL_USO.docx": {
+      "sha256": "EE0AC4761048F0B3264CF41AA93F12967C5A3236577E68DADD745FF5EEBF5B0A",
+      "bytes": 86051
+    },
+    "MANUAL_USO.pdf": {
+      "sha256": "A1635D6D4E7F92A767BAB81964BE7B2EAB1B88983948AAD9DE4A24EB72DE2892",
+      "bytes": 434292
+    }
+  },
+  "alcance": "Verificación documental; la revisión visual se registra por separado. No certifica el despliegue del producto."
+}
