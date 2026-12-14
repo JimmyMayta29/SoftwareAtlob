@@ -18,7 +18,7 @@ assert(encabezado.getCell(1).border.top?.style,'Excel conserva el borde del enca
 assert(!Object.values(s.getRow(encabezado.number+2).getCell(1).border||{}).some(b=>b?.style),'Excel conserva el cuerpo sin bordes');
 const financiero=new ExcelJS.Workbook();await financiero.xlsx.load(await generarReporteEstandarExcelBuffer({...def,columnas:columnas.slice(0,3),formatoFinanciero:{tipo:'ER',anioActual:'2026',anioAnterior:'2025',subtituloPeriodo:'Diciembre 2026',subtituloMoneda:'SOLES',er:{lineas:[{concepto:'RESULTADO DE PRUEBA',tipo:'total',actual:100,anterior:90}]}}}));
 const resultado=financiero.worksheets[0].getRows(1,financiero.worksheets[0].rowCount)!.find(r=>r.getCell(1).value==='RESULTADO DE PRUEBA')!;
-assert(!Object.values(resultado.getCell(2).border||{}).some(b=>b?.style),'El cuerpo de estados financieros también se presenta sin bordes');
+assert.equal(resultado.getCell(2).border.top?.style,'thin','Los totales del estado financiero se delimitan sin bordear el resto del cuerpo');
 const pdt=generarResumenPdt621OficialPdfDoc({empresa:{razonSocial:'EMPRESA DE PRUEBA',ruc:'20991213001'},periodo:'2026-12',estado:'BORRADOR',version:1,filasCasillas:[],totalDeudaIgv:4480.2,nuevoSaldoFavorIgv:0,pagoCuentaRenta:427,totalPagarSunat:4907.2});
 assert.equal(pdt.getNumberOfPages(),2,'El preliminar conserva las dos páginas de la vista previa');
 const paginas=(pdt.internal as any).pages;

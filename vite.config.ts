@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    worker: {format:'es' as const},
     // Las variables privadas de Express se leen exclusivamente en el servidor.
     envDir: false as const,
     resolve: {

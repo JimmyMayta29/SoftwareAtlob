@@ -7,7 +7,7 @@ import type {EntradaNotaEstado,NotaEstadoFinanciero} from '../../types/notasEsta
 import {BarraHerramientasLocal} from '../ui/BarraHerramientasLocal';
 import {VentanaModal} from '../ui/VentanaModal';
 import {AvisoBanner} from '../ui/AvisoBanner';
-import {generarNotasEstadosPdf} from '../../services/reports/formato_estandar/notasEstadosPdf';
+import {useExportacionReporte} from '../../hooks/useExportacionReporte';
 import {DetalleNota} from '../analisis/DetalleNota';
 const control='w-full mt-1 border border-black/15 rounded-md px-2.5 py-2 text-[12px] focus:outline-none focus:ring-1 focus:ring-black/40';
 const importe=(n:number|null)=>n===null?'—':n.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -19,6 +19,7 @@ export function NotasEstadosFinancierosView(){
  const [guardando,setGuardando]=useState(false),[exportando,setExportando]=useState(false),[errorFormulario,setErrorFormulario]=useState('');
  const [eliminar,setEliminar]=useState<NotaEstadoFinanciero|null>(null);
  const consulta=useQuery({queryKey:['notasEstados',empresaId,periodo],queryFn:()=>notasEstadosApi.listar(empresaId!,periodo),enabled:!!empresaId});
+ const exportacion=useExportacionReporte((empresaId||'')+':'+periodo);
  const puedeEditar=rolEnEmpresa!=='AUDITOR';
  useEffect(()=>{setBorrador(null);setEliminar(null);setErrorFormulario('');setIsFormDirty(false);return()=>setIsFormDirty(false);},[empresaId,periodo]);
  const cerrar=()=>{if(guardando)return;setBorrador(null);setErrorFormulario('');setIsFormDirty(false);};
@@ -30,8 +31,10 @@ export function NotasEstadosFinancierosView(){
   catch(e:any){if(contexto.current===identidad)setErrorFormulario(e.message||'No se pudo guardar la nota.');}finally{setGuardando(false);}
  };
  const borrar=async()=>{if(!empresaId||!eliminar||guardando)return;const identidad=contexto.current;setGuardando(true);try{await notasEstadosApi.eliminar(empresaId,eliminar.id,eliminar.version);await cliente.invalidateQueries({queryKey:['notasEstados',empresaId,periodo]});if(contexto.current===identidad){setEliminar(null);success('Nota eliminada.');}}catch(e:any){error(e.message);}finally{setGuardando(false);}};
- const exportar=async()=>{if(!empresaId||!empresaActiva||exportando)return;const identidad=contexto.current;setExportando(true);try{const notas=await notasEstadosApi.listar(empresaId,periodo);if(contexto.current!==identidad)return;generarNotasEstadosPdf(empresaActiva,periodo,notas).save(`NOTAS_EEFF_${empresaActiva.ruc}_${periodo}.pdf`);}catch(e:any){if(contexto.current===identidad)error(e.message);}finally{setExportando(false);}};
+ const exportar=async()=>{if(!empresaId||!empresaActiva||exportando)return;const identidad=contexto.current;setExportando(true);try{const notas=await notasEstadosApi.listar(empresaId,periodo);if(contexto.current!==identidad)return;await exportacion.descargar({tipo:'notas',formato:'pdf',empresa:empresaActiva,periodo,notas},`NOTAS_EEFF_${empresaActiva.ruc}_${periodo}.pdf`);}catch(e:any){if(contexto.current===identidad)error(e.message);}finally{setExportando(false);}};
  return <div className="h-full flex flex-col bg-white">
+  {exportacion.error&&<AvisoBanner variante="error">{exportacion.error}</AvisoBanner>}
+  {exportacion.generando&&<p role="status" className="p-2">Generando el PDF completo… <button onClick={exportacion.cancelar}>Cancelar generación</button></p>}
   <BarraHerramientasLocal titulo="Notas a los estados financieros" subtitulo={periodo} onNuevo={puedeEditar?()=>abrir():undefined} labelNuevo="Nueva nota" acciones={[{id:'pdf',label:exportando?'Generando…':'Reporte PDF',disabled:consulta.isLoading||consulta.isError||exportando||!consulta.data?.length,onClick:()=>{void exportar();}}]} onRefrescar={()=>{void consulta.refetch();}}/>
   <div className="flex-1 overflow-auto px-4 pb-4">
    {consulta.isLoading?<p className="text-[12px] text-[#6E6E73]">Cargando notas…</p>:consulta.isError?<AvisoBanner variante="error">{consulta.error.message}</AvisoBanner>:!consulta.data?.length?<p className="text-[12px] text-[#6E6E73]">No hay notas guardadas para este período.</p>:consulta.data.map(n=><article key={n.id} className="py-4 border-b border-black/10 text-[12px]">

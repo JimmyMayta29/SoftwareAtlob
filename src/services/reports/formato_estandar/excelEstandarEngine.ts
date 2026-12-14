@@ -1,3 +1,4 @@
+import {esFilaTotal} from './filasReporte';
 import type ExcelJSType from 'exceljs';
 import type {
   EstandarReportDefinition,
@@ -77,6 +78,7 @@ async function generarEstadoFinancieroExcel(
   const textArgb = estilo === 'actual' ? 'FF0F172A' : 'FF000000';
   const numCols = def.columnas.length;
   const encabezadosFinancieros:number[]=[];
+  const totalesFinancieros:{fila:number;desde:number;hasta:number}[]=[];
 
   // Membrete limpio
   const rEmp = ws.addRow([`${def.empresa.razonSocial.toUpperCase()} · R.U.C.: ${def.empresa.ruc}`]);
@@ -170,6 +172,8 @@ async function generarEstadoFinancieroExcel(
       const r = der[i];
       const row = ws.addRow([l.txt, l.act, l.ant, '', r.txt, r.act, r.ant]);
       if(i===0)encabezadosFinancieros.push(row.number);
+      if(l.esTotal)totalesFinancieros.push({fila:row.number,desde:1,hasta:3});
+      if(r.esTotal)totalesFinancieros.push({fila:row.number,desde:5,hasta:7});
       row.height = 15.5;
 
       const aplicarLado = (cBase: number, lado: LadoXls) => {
@@ -221,6 +225,7 @@ async function generarEstadoFinancieroExcel(
       };
 
       const row = ws.addRow([l.concepto, fmtVal(l.actual), fmtVal(l.anterior)]);
+      if(esTotalOStd)totalesFinancieros.push({fila:row.number,desde:1,hasta:3});
       row.height = l.concepto.length > 55 ? 24 : 16;
 
       const cTxt = row.getCell(1);
@@ -275,6 +280,7 @@ async function generarEstadoFinancieroExcel(
   };
 
   aplicarFormatoMonocromo(wb,true);
+  for(const t of totalesFinancieros)for(let col=t.desde;col<=t.hasta;col++)ws.getRow(t.fila).getCell(col).border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}}};
   for(const numero of encabezadosFinancieros)ws.getRow(numero).eachCell(c=>{c.alignment={...c.alignment,horizontal:'center'};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}};});
   const rawBuf = await wb.xlsx.writeBuffer();
   if (rawBuf instanceof ArrayBuffer) return rawBuf;
@@ -434,6 +440,7 @@ export async function generarReporteEstandarExcelBuffer(
   // 4. CUERPO POR GRUPOS + SUBTOTALES + TOTAL GENERAL
   // -------------------------------------------------------------------------
   const firstSumIdx = def.columnas.findIndex((c) => c.isNumeric && c.sumar);
+  const filasTotales=new Map<number,boolean>();
 
   for (const grupo of def.grupos) {
     if(grupo.tituloGrupo){
@@ -472,6 +479,7 @@ export async function generarReporteEstandarExcelBuffer(
       });
 
       const r = ws.addRow(valores);
+      if(esFilaTotal(fila))filasTotales.set(r.number,false);
       let maxLineas = 1;
 
       def.columnas.forEach((col, idx) => {
@@ -516,7 +524,7 @@ export async function generarReporteEstandarExcelBuffer(
       return '';
     });
 
-    const rTot = ws.addRow(valsTotal);
+    const rTot = ws.addRow(valsTotal);filasTotales.set(rTot.number,false);
     rTot.height = 17;
     if (firstSumIdx > 1) {
       ws.mergeCells(rTot.number, 1, rTot.number, firstSumIdx);
@@ -561,7 +569,7 @@ export async function generarReporteEstandarExcelBuffer(
     return '';
   });
 
-  const rGrand = ws.addRow(valsGrand);
+  const rGrand = ws.addRow(valsGrand);filasTotales.set(rGrand.number,true);
   rGrand.height = 19;
   if (firstSumIdx > 1) {
     ws.mergeCells(rGrand.number, 1, rGrand.number, firstSumIdx);
@@ -616,6 +624,7 @@ export async function generarReporteEstandarExcelBuffer(
   };
 
   aplicarFormatoMonocromo(wb,true);
+  for(const [fila,final]of filasTotales)ws.getRow(fila).eachCell(c=>{c.font={...c.font,bold:true};c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:final?'double':'thin',color:{argb:'FF000000'}}};});
   for(let numero=filaInicioTabla;numero<=filaFinCabecera;numero++)ws.getRow(numero).eachCell(c=>{c.border={top:{style:'thin',color:{argb:'FF000000'}},bottom:{style:'thin',color:{argb:'FF000000'}},left:{style:'thin',color:{argb:'FF000000'}},right:{style:'thin',color:{argb:'FF000000'}}};});
   const rawBuf = await wb.xlsx.writeBuffer();
   if (rawBuf instanceof ArrayBuffer) return rawBuf;

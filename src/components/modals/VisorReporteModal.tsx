@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -11,14 +11,14 @@ import {
 } from 'lucide-react';
 import { 
   EstandarReportDefinition,
-  exportarReporteEstandarPdf,
-  exportarReporteEstandarHojaCalculo,
   formatearImporteEstandar,
   formatearFechaHoraEmision24h
 } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import { formatearMontoFinanciero } from '../../services/reports/formato_estandar/estadosFinancierosHelper';
 import { useReportStyle } from '../../context/ReportStyleContext';
 
+import {esFilaTotal,paginarReporte} from '../../services/reports/formato_estandar/filasReporte';
+import {useExportacionReporte} from '../../hooks/useExportacionReporte';
 interface VisorReporteModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,6 +39,10 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
   } = useReportStyle();
 
   const [dropdownExportarOpen, setDropdownExportarOpen] = useState(false);
+  const [pagina,setPagina]=useState(1);
+  const paginado=useMemo(()=>paginarReporte(definicion,pagina),[definicion,pagina]);
+  const exportacion=useExportacionReporte(definicion.empresa.ruc+':'+definicion.empresa.periodo+':'+isOpen);
+  useEffect(()=>setPagina(1),[isOpen,definicion]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -54,23 +58,12 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleDescargarPdf = () => {
-    const defActualizada: EstandarReportDefinition = {
-      ...definicion,
-      mostrarFechaHoraImpresion
-    };
-    exportarReporteEstandarPdf(defActualizada, reportStyle);
-    setDropdownExportarOpen(false);
+  const exportar=(formato:'pdf'|'xlsx')=>{
+    const nombre=definicion.titulo.replace(/\*/g,'').trim().replace(/\s+/g,'_')+'_'+definicion.empresa.ruc+'_'+definicion.empresa.periodo.replace(/[^0-9]/g,'')+'.'+formato;
+    setDropdownExportarOpen(false);void exportacion.descargar({tipo:'reporte',formato,definicion:{...definicion,mostrarFechaHoraImpresion}},nombre);
   };
-
-  const handleDescargarHojaCalculo = async () => {
-    const defActualizada: EstandarReportDefinition = {
-      ...definicion,
-      mostrarFechaHoraImpresion
-    };
-    setDropdownExportarOpen(false);
-    await exportarReporteEstandarHojaCalculo(defActualizada, reportStyle);
-  };
+  const handleDescargarPdf=()=>exportar('pdf');
+  const handleDescargarHojaCalculo=()=>exportar('xlsx');
 
   const handlePrint = () => {
     setDropdownExportarOpen(false);
@@ -92,7 +85,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
       className="ui-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
     >
       <style>{`@media print { @page { size: A4 ${definicion.orientacion}; margin: 6mm; } }`}</style>
-      <style>{`.reporte-documento,.reporte-documento *{font-family:"Arial Narrow",Arial,sans-serif!important;font-size:10pt!important;color:#000!important;background-color:#fff!important;border:0!important}.reporte-documento [data-cuo]{white-space:nowrap}.reporte-documento th{text-align:center!important;border:.5pt solid #000!important}.reporte-cabecera{display:block!important;text-align:center!important}.reporte-cabecera>div{text-align:center!important}`}</style>
+      <style>{`.reporte-documento,.reporte-documento *{font-family:"Arial Narrow",Arial,sans-serif!important;font-size:10pt!important;color:#000!important;background-color:#fff!important;border:0!important}.reporte-documento [data-cuo]{white-space:nowrap}.reporte-documento th{text-align:center!important;border:.5pt solid #000!important}.reporte-documento [data-total] td{border-top:.5pt solid #000!important;border-bottom:1pt solid #000!important}.reporte-cabecera{display:block!important;text-align:center!important}.reporte-cabecera>div{text-align:center!important}`}</style>
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[calc(100dvh-1.5rem)] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Barra Superior de Control sticky: siempre visible durante el scroll (No imprimible) */}
         <div className="print:hidden sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-black/[0.08] gap-3">
@@ -125,12 +118,12 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
               <div className="inline-flex rounded-md overflow-hidden">
                 <button
                   type="button"
-                  onClick={handleDescargarPdf}
+                  onClick={handleDescargarPdf} disabled={exportacion.generando}
                   className="px-3.5 py-2 bg-[#1D1D1F] hover:bg-[#323236] text-white text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Exportar a PDF"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Exportar PDF</span>
+                  <span>{exportacion.generando?'Generando…':'Exportar PDF'}</span>
                 </button>
                 <button
                   type="button"
@@ -147,7 +140,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                 <div className="absolute right-0 mt-1.5 w-48 bg-white border border-black/[0.08] rounded-lg shadow-lg z-50 py-1 text-[12px]">
                   <button
                     type="button"
-                    onClick={handleDescargarPdf}
+                    onClick={handleDescargarPdf} disabled={exportacion.generando}
                     className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-black/[0.03] cursor-pointer font-normal text-[#1D1D1F]"
                   >
                     <FileText className="w-4 h-4 text-[#6E6E73]" />
@@ -156,7 +149,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
 
                   <button
                     type="button"
-                    onClick={handlePrint}
+                    onClick={handlePrint} disabled={!ff&&paginado.paginas>1} title={!ff&&paginado.paginas>1?"Descarga el PDF completo para imprimir todas las filas":undefined}
                     className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-black/[0.03] cursor-pointer font-normal text-[#1D1D1F] border-t border-black/[0.06]"
                   >
                     <Printer className="w-4 h-4 text-[#6E6E73]" />
@@ -165,7 +158,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
 
                   <button
                     type="button"
-                    onClick={handleDescargarHojaCalculo}
+                    onClick={handleDescargarHojaCalculo} disabled={exportacion.generando}
                     className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-black/[0.03] cursor-pointer font-normal text-[#1D1D1F] border-t border-black/[0.06]"
                   >
                     <FileSpreadsheet className="w-4 h-4 text-[#6E6E73]" />
@@ -187,6 +180,10 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
             </button>
           </div>
         </div>
+
+        {exportacion.generando&&<div role="status" className="px-4 py-2 flex justify-between items-center text-[12px]">Generando el archivo completo… <button onClick={exportacion.cancelar}>Cancelar generación</button></div>}
+        {exportacion.error&&<p role="alert" className="px-4 py-2 text-red-700">{exportacion.error}</p>}
+        {!ff&&paginado.paginas>1&&<nav aria-label="Páginas de la vista previa" className="px-4 py-2 text-[12px] flex flex-wrap items-center gap-3 print:hidden"><span>Filas {paginado.desde}–{paginado.hasta} de {paginado.cantidad.toLocaleString('es-PE')} · Página {paginado.pagina} de {paginado.paginas}</span><button disabled={paginado.pagina===1} onClick={()=>setPagina(1)}>Primera</button><button disabled={paginado.pagina===1} onClick={()=>setPagina(p=>p-1)}>Anterior</button><button disabled={paginado.pagina===paginado.paginas} onClick={()=>setPagina(p=>p+1)}>Siguiente</button><button disabled={paginado.pagina===paginado.paginas} onClick={()=>setPagina(paginado.paginas)}>Última</button><span className="text-slate-500">Las descargas incluyen todas las filas. Para imprimir todo, descarga el PDF.</span></nav>}
 
         {/* Hoja Imprimible (A4 Horizontal o Vertical Exacto) */}
         <div className="flex-1 p-4 sm:p-8 bg-[#F5F5F7] print:bg-white print:p-0 print:m-0 flex justify-center items-start reporte-imprimible">
@@ -238,7 +235,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                               <td className="py-[1.5px] text-right tabular-nums">{formatearMontoFinanciero(r.anterior)}</td>
                             </tr>
                           ))}
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total activos corrientes</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalActivoCorrienteActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalActivoCorrienteAnterior, { guionEnCero: true })}</td>
@@ -254,7 +251,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                               <td className="py-[1.5px] text-right tabular-nums">{formatearMontoFinanciero(r.anterior)}</td>
                             </tr>
                           ))}
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total activo no corriente</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalActivoNoCorrienteActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalActivoNoCorrienteAnterior, { guionEnCero: true })}</td>
@@ -263,7 +260,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                       </table>
                       <table className="w-full border-collapse text-[9px] mt-2">
                         <tbody>
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total activo</td>
                             <td className={`py-1 text-right tabular-nums w-20 border-t border-b-[3px] border-double ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalActivoActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums w-20 border-t border-b-[3px] border-double ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalActivoAnterior, { guionEnCero: true })}</td>
@@ -293,7 +290,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                               <td className="py-[1.5px] text-right tabular-nums">{formatearMontoFinanciero(r.anterior)}</td>
                             </tr>
                           ))}
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total pasivo corriente</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoCorrienteActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoCorrienteAnterior, { guionEnCero: true })}</td>
@@ -309,12 +306,12 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                               <td className="py-[1.5px] text-right tabular-nums">{formatearMontoFinanciero(r.anterior)}</td>
                             </tr>
                           ))}
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total pasivo no corriente</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoNoCorrienteActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoNoCorrienteAnterior, { guionEnCero: true })}</td>
                           </tr>
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total pasivo</td>
                             <td className={`py-1 text-right tabular-nums border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoAnterior, { guionEnCero: true })}</td>
@@ -330,7 +327,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                               <td className="py-[1.5px] text-right tabular-nums">{formatearMontoFinanciero(r.anterior)}</td>
                             </tr>
                           ))}
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total Patrimonio</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPatrimonioActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums border-t border-b ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPatrimonioAnterior, { guionEnCero: true })}</td>
@@ -339,7 +336,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                       </table>
                       <table className="w-full border-collapse text-[9px] mt-2">
                         <tbody>
-                          <tr className="font-bold">
+                          <tr className="font-bold" data-total>
                             <td className="py-1 pr-2">Total pasivo y patrimonio</td>
                             <td className={`py-1 text-right tabular-nums w-20 border-t border-b-[3px] border-double ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoYPatrimonioActual, { esTotal: true })}</td>
                             <td className={`py-1 text-right tabular-nums w-20 border-t border-b-[3px] border-double ${borderColorFf}`}>{formatearMontoFinanciero(ff.esf.totalPasivoYPatrimonioAnterior, { guionEnCero: true })}</td>
@@ -371,7 +368,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                           ? `border-b ${borderColorFf}`
                           : '';
                         return (
-                          <tr key={l.id} className={esBold ? 'font-bold' : ''}>
+                          <tr key={l.id} data-total={esTotalOStd||undefined} className={esBold ? 'font-bold' : ''}>
                             <td className={`py-1 pr-4 ${l.tipo === 'seccion' ? 'pt-3 pb-1' : ''}`}>{l.concepto}</td>
                             <td className={`py-1 text-right tabular-nums ${borderCell}`}>
                               {l.tipo === 'seccion' ? '' : formatearMontoFinanciero(l.actual, { esTotal: esTotalOStd })}
@@ -466,7 +463,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
 
                 {/* Cuerpo de la tabla */}
                 <tbody>
-                  {definicion.grupos.map((grupo) => (
+                  {paginado.definicion.grupos.map((grupo) => (
                     <React.Fragment key={grupo.grupoId}>
                       {/* Subtítulo de Grupo */}
                       {grupo.tituloGrupo && <tr>
@@ -481,7 +478,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                       {/* Filas de datos del grupo */}
                       {grupo.filas.map((fila, fIdx) => (
                         <tr 
-                          key={fIdx} 
+                          key={fIdx} data-total={esFilaTotal(fila)||undefined}
                           className={reportStyle === 'actual' ? (fIdx % 2 === 1 ? 'bg-slate-50' : 'bg-white') : 'hover:bg-slate-50 print:hover:bg-white transition'}
                         >
                           {definicion.columnas.map((col) => {
@@ -505,7 +502,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                       ))}
 
                       {/* Fila TOTALES del grupo */}
-                      {Object.keys(grupo.totalesGrupo).length>0 && <tr className="font-bold">
+                      {Object.keys(grupo.totalesGrupo).length>0 && <tr className="font-bold" data-total>
                         {firstSumIdx > 0 ? (
                           <>
                             <td colSpan={firstSumIdx} className="px-1 py-1 text-right font-bold">
@@ -529,7 +526,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                   ))}
 
                   {/* Fila TOTAL GENERAL final */}
-                  {Object.keys(definicion.totalesGenerales).length>0&&<tr className={`border-t border-black border-b-4 border-double border-black font-bold text-[9.5px] ${
+                  {Object.keys(paginado.definicion.totalesGenerales).length>0&&<tr data-total className={`border-t border-black border-b-4 border-double border-black font-bold text-[9.5px] ${
                     reportStyle === 'actual' ? 'bg-slate-100' : ''
                   }`}>
                     {firstSumIdx > 0 ? (

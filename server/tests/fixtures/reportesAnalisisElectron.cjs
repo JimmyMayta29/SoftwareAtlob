@@ -1,14 +1,16 @@
 const {app,BrowserWindow}=require('electron');const fs=require('node:fs'),path=require('node:path');
 const base=path.resolve(process.argv[2]),evidencia=path.resolve(process.argv[3]);app.setPath('userData',path.join(base,'perfil'));app.disableHardwareAcceleration();
-const casos=[];const comprobar=(nombre,observado,esperado=true)=>casos.push({nombre,observado,esperado,ok:JSON.stringify(observado)===JSON.stringify(esperado)});
+const casos=[];const comprobar=(nombre,observado,esperado=true)=>{casos.push({nombre,observado,esperado,ok:JSON.stringify(observado)===JSON.stringify(esperado)});fs.writeFileSync(path.join(evidencia,'interfaz-progreso.json'),JSON.stringify({casos},null,2));};
+fs.writeFileSync(path.join(evidencia,'interfaz-etapa.txt'),'INICIADO');
 app.whenReady().then(async()=>{
- const ventana=new BrowserWindow({show:false,width:1280,height:900,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}});
- const js=s=>ventana.webContents.executeJavaScript(s);const pausa=ms=>new Promise(r=>setTimeout(r,ms));
- const esperar=async(s)=>{for(let i=0;i<100;i++){if(await js(s))return;await pausa(50);}throw Error('ESPERA: '+s);};
+ fs.writeFileSync(path.join(evidencia,'interfaz-etapa.txt'),'APP_LISTA');
+ const ventana=new BrowserWindow({show:false,width:1280,height:900,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+ ventana.webContents.on('console-message',(_e,_l,m)=>fs.appendFileSync(path.join(evidencia,'interfaz-consola.log'),String(m)+'\n'));ventana.webContents.on('render-process-gone',(_e,d)=>fs.writeFileSync(path.join(evidencia,'interfaz-render.json'),JSON.stringify(d)));const js=s=>ventana.webContents.executeJavaScript(s);const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+ const esperar=async(s)=>{fs.writeFileSync(path.join(evidencia,'interfaz-espera.txt'),s);for(let i=0;i<100;i++){if(await js(s))return;await pausa(50);}throw Error('ESPERA: '+s);};
  const texto=()=>js('document.body.innerText');
- const captura=async n=>{await pausa(200);fs.writeFileSync(path.join(evidencia,n+'.png'),(await ventana.webContents.capturePage()).toPNG());};
+ const captura=async n=>{await pausa(200);fs.writeFileSync(path.join(evidencia,n+'.png'),(await Promise.race([ventana.webContents.capturePage(),new Promise((_,reject)=>setTimeout(()=>reject(Error('CAPTURA_NO_DISPONIBLE')),5000))])).toPNG());};
  try{
-  await ventana.loadFile(path.join(base,'index.html'));await esperar(`document.body.innerText.includes('DOCUMENTO PENDIENTE')`);
+  fs.writeFileSync(path.join(evidencia,'interfaz-etapa.txt'),'CARGANDO_HTML');await ventana.loadFile(path.join(base,'index.html'));fs.writeFileSync(path.join(evidencia,'interfaz-etapa.txt'),'HTML_CARGADO');await esperar(`document.body.innerText.includes('DOCUMENTO PENDIENTE')`);
   await js(`globalThis.cambiarControl=(e,v)=>{const p=e instanceof HTMLSelectElement?HTMLSelectElement.prototype:e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));};globalThis.boton=t=>Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===t);undefined;`);
   await js(`cambiarControl(Array.from(document.querySelectorAll('select')).find(s=>s.querySelector('option[value="PENDIENTES"]')),'PENDIENTES')`);await pausa(80);
   comprobar('Pendientes usa el saldo del documento',!(await texto()).includes('DOCUMENTO CANCELADO')&&(await texto()).includes('DOCUMENTO PENDIENTE'));
@@ -39,6 +41,10 @@ app.whenReady().then(async()=>{
   await js(`cambiarVista('notas','A','AUDITOR')`);await pausa(100);comprobar('Auditor consulta sin editar notas',await js(`!boton('Nueva nota')&&!boton('Editar')&&!boton('Eliminar')`));
   ventana.setContentSize(1280,900);await js(`cambiarVista('anual')`);await esperar(`document.body.innerText.includes('Situación financiera')`);
   comprobar('Abrir 710 solo consulta',await js(`!llamadas.some(l=>l.url.includes('renta-anual')&&l.method==='post')`));
+  await js(`boton('Reporte').click()`);await esperar(`!!document.querySelector('[data-vista-renta-anual]')`);
+  comprobar('La vista previa 710 muestra datos sin visor PDF integrado',await js(`document.querySelector('[data-vista-renta-anual]').innerText.includes('Estado de Situación Financiera')&&document.querySelector('[data-vista-renta-anual]').innerText.includes('1,000')&&!document.querySelector('iframe')`));await captura('renta-anual-vista-previa');
+  comprobar('Preliminar anual conserva encabezados negros y cuerpo sin cuadrícula',await js(`(()=>{const d=document.querySelector('[data-vista-renta-anual]');return Array.from(d.querySelectorAll('th')).every(e=>getComputedStyle(e).color==='rgb(0, 0, 0)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0)&&Array.from(d.querySelectorAll('tbody tr:not([data-total]) td')).every(e=>parseFloat(getComputedStyle(e).borderBottomWidth)===0);})()`));
+  await js(`document.querySelector('button[aria-label="Cerrar ventana"]').click()`);await pausa(50);
   await js(`boton('Conciliación tributaria').click()`);await esperar(`!!boton('Agregar concepto')`);await js(`boton('Agregar concepto').click()`);await esperar(`!!document.querySelector('input[aria-label="Adiciones descripción 1"]')`);
   await js(`cambiarControl(document.querySelector('input[aria-label="Adiciones descripción 1"]'),'Reparo guardado en prueba');cambiarControl(document.querySelector('input[aria-label="Adiciones monto 1"]'),'12.30');boton('Calcular y guardar').click()`);
   await esperar(`document.body.innerText.includes('Cálculo guardado')`);
@@ -49,6 +55,11 @@ app.whenReady().then(async()=>{
   comprobar('Auditor no puede guardar el 710',await js(`boton('Calcular y guardar').disabled`));
   await js(`globalThis.fallarAnual=true;boton('Actualizar').click()`);await esperar(`document.body.innerText.includes('No se pudo leer el Diario anual.')`);comprobar('Fallo del Diario anual impide exportar datos anteriores',await js(`boton('Reporte').disabled`));
   await js(`cambiarVista('patrimonio')`);await esperar(`document.body.innerText.includes('Patrimonio final:')`);comprobar('Estado de cambios muestra saldo conciliado',(await texto()).includes('1,000.00'));await captura('cambios-patrimonio');
+  await js(`cambiarVista('masivo')`);await esperar(`document.body.innerText.includes('LIBRO MASIVO')`);
+  comprobar('La vista masiva limita las filas visibles',await js(`document.querySelectorAll('.reporte-documento tbody tr').length<=103&&!document.querySelector('.reporte-documento').innerText.includes('Fila masiva 5000')`));
+  await js(`boton('Última').click()`);await esperar(`document.querySelector('.reporte-documento').innerText.includes('Fila masiva 5000')`);comprobar('La última página conserva el total completo',(await texto()).includes('12,502,500.00'));await captura('libro-masivo-paginado');
+  await js(`cambiarVista('hoja')`);await esperar(`typeof globalThis.liberarHoja==='function'`);comprobar('Hoja pendiente no permite exportar ceros',await js(`boton('Reporte').disabled&&!document.body.innerText.includes('Sin movimientos en este período')&&!document.querySelector('.reporte-documento')`));
+  await js(`globalThis.liberarHoja()`);await esperar(`document.body.innerText.includes('Fallo de lectura de la Hoja.')`);comprobar('Hoja con error no sustituye PostgreSQL por datos locales',await js(`boton('Reporte').disabled&&!document.body.innerText.includes('Sin movimientos en este período')`));
   comprobar('Interfaz sin errores de ejecución',await js('globalThis.errores'),[]);
  }catch(e){casos.push({nombre:'Ejecución de la interfaz',ok:false,observado:{mensaje:e.message,texto:await texto(),errores:await js('globalThis.errores')},esperado:'sin errores'});await captura('interfaz-fallo');}
  finally{const resultado={casos};fs.writeFileSync(path.join(base,'resultado.json'),JSON.stringify(resultado,null,2));fs.writeFileSync(path.join(evidencia,'interfaz-resultado.json'),JSON.stringify(resultado,null,2));ventana.destroy();app.exit(casos.every(c=>c.ok)?0:1);}

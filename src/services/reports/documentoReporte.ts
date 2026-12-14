@@ -2,6 +2,7 @@ import {jsPDF as DocumentoPdf} from 'jspdf';
 
 export interface FuentesReporte {regular:string;negrita:string}
 let fuentes:FuentesReporte|undefined;
+export function obtenerFuentesReporte(){return fuentes;}
 export function configurarFuentesReporte(datos:FuentesReporte){
  if(!datos.regular||!datos.negrita)throw new Error('FUENTE_REPORTE_INVALIDA');
  fuentes=datos;

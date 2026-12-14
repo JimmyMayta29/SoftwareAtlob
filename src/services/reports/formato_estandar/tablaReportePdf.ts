@@ -2,6 +2,7 @@ import {jsPDF} from '../documentoReporte';
 import autoTable from 'jspdf-autotable';
 import type {EstandarReportDefinition,ColumnaReporteEstandar} from './formatoEstandarEngine';
 import Decimal from 'decimal.js';
+import {esFilaTotal} from './filasReporte';
 
 export function definirEstadoFinancieroVertical(def:EstandarReportDefinition):EstandarReportDefinition{
  if(def.formatoFinanciero?.tipo!=='ESF')return def;
@@ -17,18 +18,20 @@ export function definirEstadoFinancieroVertical(def:EstandarReportDefinition):Es
  return {...def,columnas:[{id:'rubro',label:'Concepto',cellWidthPdf:90},{id:'actual',label:s.anioActual,isNumeric:true,sumar:true,align:'right'},{id:'anterior',label:s.anioAnterior,isNumeric:true,sumar:true,align:'right'}],grupos,totalesGenerales:{}};
 }
 
-/** Ajusta los reportes horizontales al ancho útil y delimita solamente sus encabezados. */
+/** Ajusta los reportes horizontales al ancho útil y delimita encabezados y filas de totales. */
 export function generarTablaReportePdf(def:EstandarReportDefinition):jsPDF{
  const horizontal=def.orientacion==='landscape';
  const doc=new jsPDF({orientation:def.orientacion,unit:'mm',format:'a4',fuenteFlexible:horizontal});
  const ancho=doc.internal.pageSize.getWidth(),alto=doc.internal.pageSize.getHeight(),util=ancho-20;
- const filas=def.grupos.flatMap(g=>g.filas);
- const valor=(c:ColumnaReporteEstandar,v:any)=>v===null||v===undefined?'':c.isNumeric?Number(v).toLocaleString('en-US',{minimumFractionDigits:c.id==='tipoCambio'?4:2,maximumFractionDigits:c.id==='tipoCambio'?4:2}):String(v);
+ const formatos=new Map([2,4].map(dec=>[dec,new Intl.NumberFormat('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})]));
+ const valoresCache=new Map<string,string>();
+ const valor=(c:ColumnaReporteEstandar,v:any)=>{if(v===null||v===undefined)return '';if(!c.isNumeric)return String(v);const dec=c.id==='tipoCambio'?4:2,k=dec+':'+Number(v);let t=valoresCache.get(k);if(t===undefined){t=formatos.get(dec)!.format(Number(v));if(valoresCache.size>=4096)valoresCache.clear();valoresCache.set(k,t);}return t;};
  const anchos=new Map(def.columnas.map(c=>{
-  const valores=[...filas.map(f=>f[c.id]),def.totalesGenerales[c.id],...def.grupos.map(g=>g.totalesGrupo[c.id])];
-  const largo=Math.max(0,...valores.map(v=>doc.getTextWidth(valor(c,v))))*1.08;
+  let largo=0;const medidos=new Set<string>();
+  const medir=(v:any)=>{const t=valor(c,v);if(medidos.has(t))return;const ancho=doc.getTextWidth(t);if(ancho>largo)largo=ancho;if(medidos.size<4096)medidos.add(t);};
+  for(const g of def.grupos){for(const fila of g.filas)medir(fila[c.id]);medir(g.totalesGrupo[c.id]);}medir(def.totalesGenerales[c.id]);largo*=1.08;
   const identificador=/cuo|voucher|numero|fecha|documento/i.test(c.id);
-  doc.setFont('ArialNarrow','bold');const minimo=Math.max(c.id==='orden'?6:10,...c.label.split(/\s+/).map(p=>doc.getTextWidth(p)+4));doc.setFont('ArialNarrow','normal');
+  doc.setFont('ArialNarrow','bold');let minimo=c.id==='orden'?6:10;for(const palabra of c.label.split(/\s+/))minimo=Math.max(minimo,doc.getTextWidth(palabra)+4);doc.setFont('ArialNarrow','normal');
   return [c.id,Math.min(util,Math.max(minimo,c.isNumeric?largo+4:identificador?largo+4:Math.min(largo+4,c.cellWidthPdf?c.cellWidthPdf*1.5:55)))];
  }));
  const repetidas=def.columnas.filter(c=>/^(cuo|orden|documento|nombre)$/.test(c.id));
@@ -46,8 +49,8 @@ export function generarTablaReportePdf(def:EstandarReportDefinition):jsPDF{
   const cuerpo:any[]=[];
   for(const grupo of def.grupos){
    if(grupo.tituloGrupo)cuerpo.push([{content:grupo.tituloGrupo,colSpan:cols.length,styles:{fontStyle:'bold',halign:'left'}}]);
-   for(const f of grupo.filas)cuerpo.push(cols.map(c=>valor(c,f[c.id])));
-   if(Object.keys(grupo.totalesGrupo).length)cuerpo.push(cols.map((c,i)=>({content:c.isNumeric&&c.sumar?valor(c,grupo.totalesGrupo[c.id]||0):i===0?'Subtotal':'',styles:{fontStyle:'bold'}})));
+   for(const f of grupo.filas)cuerpo.push(cols.map(c=>esFilaTotal(f)?{content:valor(c,f[c.id]),styles:{fontStyle:'bold',lineWidth:{top:.15,bottom:.15},lineColor:0}}:valor(c,f[c.id])));
+   if(Object.keys(grupo.totalesGrupo).length)cuerpo.push(cols.map((c,i)=>({content:c.isNumeric&&c.sumar?valor(c,grupo.totalesGrupo[c.id]||0):i===0?'Subtotal':'',styles:{fontStyle:'bold',lineWidth:{top:.15,bottom:.15},lineColor:0}})));
   }
   const pie=cols.map((c,i)=>c.isNumeric&&c.sumar?valor(c,def.totalesGenerales[c.id]||0):i===0?'TOTAL':'');
   const cabeceras:any[]=[];
@@ -61,7 +64,7 @@ export function generarTablaReportePdf(def:EstandarReportDefinition):jsPDF{
   doc.setFont('ArialNarrow','bold');const nombreCabecera=doc.splitTextToSize(def.empresa.razonSocial,util);
   doc.setFont('ArialNarrow','normal');const tituloCabecera=doc.splitTextToSize(`${def.titulo.replace(/\*/g,'')} · ${def.moneda}${partes.length>1?` · Bloque ${parte+1}/${partes.length}`:''}`,util);
   const yDatos=12+nombreCabecera.length*4.5+2,yTitulo=yDatos+7,inicioTabla=Math.max(34,yTitulo+tituloCabecera.length*4.5+4);
-  autoTable(doc,{tableWidth:util,head:cabeceras,body:cuerpo,foot:Object.keys(def.totalesGenerales).length?[pie]:[],showFoot:'lastPage',startY:inicioTabla,margin:{top:inicioTabla,bottom:15,left:10,right:10},theme:'plain',rowPageBreak:'avoid',styles:{font:'ArialNarrow',fontSize:fuente,cellPadding:1.1*escala,textColor:0,fillColor:false,lineWidth:0},headStyles:{fontStyle:'bold',textColor:0,fillColor:false,halign:'center',lineWidth:.15,lineColor:0},footStyles:{fontStyle:'bold',textColor:0,fillColor:false},columnStyles,
+  autoTable(doc,{tableWidth:util,head:cabeceras,body:cuerpo,foot:Object.keys(def.totalesGenerales).length?[pie]:[],showFoot:'lastPage',startY:inicioTabla,margin:{top:inicioTabla,bottom:15,left:10,right:10},theme:'plain',rowPageBreak:'avoid',styles:{font:'ArialNarrow',fontSize:fuente,cellPadding:1.1*escala,textColor:0,fillColor:false,lineWidth:0},headStyles:{fontStyle:'bold',textColor:0,fillColor:false,halign:'center',lineWidth:.15,lineColor:0},footStyles:{fontStyle:'bold',textColor:0,fillColor:false,lineWidth:{top:.15,bottom:.3},lineColor:0},columnStyles,
    didParseCell:celda=>{if(celda.section==='head')celda.cell.styles.halign='center';},
    didDrawPage:()=>{
     doc.setFontSize(10);doc.setFont('ArialNarrow','bold');doc.text(nombreCabecera,ancho/2,12,{align:'center'});

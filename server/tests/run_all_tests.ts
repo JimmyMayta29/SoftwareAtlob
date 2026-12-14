@@ -16,6 +16,8 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  {name:'Bordes de totales y estructura patrimonial fija',path:'server/tests/test_reportes_totales_patrimonio.ts'},
+  {name:'Exportación masiva en segundo plano en Chromium real',path:'server/tests/test_exportacion_reportes_nativa.ts'},
   {name:'Encabezados, ancho horizontal y formulario preliminar',path:'server/tests/test_reportes_encabezados.ts'},
   {name:'Desglose de notas por subcuenta y tercero',path:'src/services/reports/formato_estandar/notasDetalle.test.ts'},
   {name:'Reportes, cartera y notas en Chromium real',path:'src/components/views/ReportesAnalisis.dom.test.ts'},

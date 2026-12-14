@@ -80,18 +80,29 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
     staleTime: 0
   });
 
-  const reporteLocal: HojaTrabajo10ColumnasReporte = useMemo(() => {
+  const reporteLocal: HojaTrabajo10ColumnasReporte | null = useMemo(() => {
+    if (usarServidor) return null;
     return calcularHojaTrabajo10Columnas(asientos, empresa, periodo, {
       acumuladoAlMes,
       correctorasActivoEnNegativo: correctorasEnNegativo,
       incluirCierreYAjustes: incluirCierre,
       mapeoFuncionPersonalizado: mapeosFuncion
     });
-  }, [asientos, empresa, periodo, acumuladoAlMes, correctorasEnNegativo, incluirCierre, mapeosFuncion]);
+  }, [usarServidor, asientos, empresa, periodo, acumuladoAlMes, correctorasEnNegativo, incluirCierre, mapeosFuncion]);
 
-  const reporte: HojaTrabajo10ColumnasReporte = usarServidor && hojaQuery.data
-    ? hojaQuery.data
-    : reporteLocal;
+  const reporte: HojaTrabajo10ColumnasReporte | null | undefined = usarServidor ? hojaQuery.data : reporteLocal;
+
+  if (!reporte || (usarServidor && (hojaQuery.isFetching || hojaQuery.isError))) {
+    return <div className="flex flex-col h-full bg-white text-[12px]">
+      <BarraHerramientasLocal titulo="Hoja de Trabajo 10 Columnas" subtitulo={`${empresa.razonSocial} · ${periodo}`} acciones={[
+        {id:'actualizar',label:hojaQuery.isFetching?'Actualizando…':'Actualizar',disabled:hojaQuery.isFetching,onClick:()=>{void hojaQuery.refetch();}},
+        {id:'reporte',label:'Reporte',primario:true,disabled:true,onClick:()=>{}}
+      ]}/>
+      <div className="p-4"><AvisoBanner variante={hojaQuery.isError?'error':'info'} role={hojaQuery.isError?'alert':'status'}>
+        {hojaQuery.isError?`No se pudo cargar la Hoja de Trabajo desde el servidor: ${(hojaQuery.error as Error)?.message || 'Error de conexión'}`:'Calculando Hoja de Trabajo de 10 Columnas desde los asientos contabilizados…'}
+      </AvisoBanner></div>
+    </div>;
+  }
 
   const { totales, filaResultado, sumasIguales, controlesCuadre } = reporte;
 
@@ -221,31 +232,6 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
           </label>
         </div>
       </div>
-
-      {/* Estado de carga o error */}
-      {usarServidor && hojaQuery.isPending && (
-        <AvisoBanner variante="info" role="status" className="rounded-lg">
-          Calculando Hoja de Trabajo de 10 Columnas desde los asientos contabilizados…
-        </AvisoBanner>
-      )}
-      {usarServidor && hojaQuery.isError && (
-        <AvisoBanner
-          variante="error"
-          role="alert"
-          className="rounded-lg"
-          accion={
-            <button
-              type="button"
-              onClick={() => void hojaQuery.refetch()}
-              className="bg-transparent border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] font-normal py-1.5 px-3 rounded-md text-[12px] cursor-pointer transition-colors"
-            >
-              Reintentar
-            </button>
-          }
-        >
-          No se pudo cargar la Hoja de Trabajo desde el servidor: {(hojaQuery.error as any)?.message || 'Error de conexión'}
-        </AvisoBanner>
-      )}
 
       {/* 3. Panel de Controles de Validación & Alerta de Descuadre */}
       {reporte.filas.length === 0 || (totales.montosDebe === 0 && totales.montosHaber === 0) ? (

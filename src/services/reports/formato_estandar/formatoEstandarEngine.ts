@@ -1279,6 +1279,7 @@ export function construirDefinicionEstadoResultadosEstandar(
         .filter((l) => l.tipo !== 'seccion')
         .map((l) => ({
           rubro: l.concepto,
+          __tipoFila:l.tipo,
           porFuncion: l.actual,
           comparativo: l.anterior
         })),

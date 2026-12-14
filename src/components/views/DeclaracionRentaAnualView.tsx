@@ -6,30 +6,32 @@ import {useEmpresaPeriodo} from '../../context/EmpresaPeriodoContext';
 import {useToast} from '../../context/ToastContext';
 import {BarraHerramientasLocal} from '../ui/BarraHerramientasLocal';
 import {AvisoBanner} from '../ui/AvisoBanner';
+import {useExportacionReporte} from '../../hooks/useExportacionReporte';
+import {VistaRentaAnual} from '../reports/VistaRentaAnual';
 import {VentanaModal} from '../ui/VentanaModal';
 import type {EstadosRentaAnual,CasillaEstadoAnual} from '../../types/rentaAnual';
 import type {CalculoDjAnualRenta,ParametrosCalculoDjAnual} from '../../types/djRentaAnual';
-import {generarRentaAnualPdf,generarRentaAnualExcelBuffer,casillasDeterminacionAnual} from '../../services/reports/formato_estandar/rentaAnualReporte';
+import {casillasDeterminacionAnual} from '../../services/reports/formato_estandar/rentaAnualReporte';
 const moneda=(n:number,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const control='border border-black/15 rounded px-2 py-1.5 text-[12px] bg-white';
 type Consulta={estados:EstadosRentaAnual;declaracion:CalculoDjAnualRenta|null};
 export function DeclaracionRentaAnualView(){const c=useEmpresaPeriodo();return <RentaAnual key={c.empresaId+':'+c.periodo.slice(0,4)}/>;}
 function RentaAnual(){
  const {empresaId,empresaActiva,periodo,rolEnEmpresa,setIsFormDirty}=useEmpresaPeriodo(),toast=useToast(),cliente=useQueryClient();
- const [anio,setAnio]=useState(Number(periodo.slice(0,4))),[tab,setTab]=useState('situacion'),[cambios,setCambios]=useState(false),[guardando,setGuardando]=useState(false),[urlPdf,setUrlPdf]=useState<string|null>(null),[exportando,setExportando]=useState(false);
+ const [anio,setAnio]=useState(Number(periodo.slice(0,4))),[tab,setTab]=useState('situacion'),[cambios,setCambios]=useState(false),[guardando,setGuardando]=useState(false),[vistaAbierta,setVistaAbierta]=useState(false);
  const inicial=():ParametrosCalculoDjAnual=>({regimen:empresaActiva?.regimenTributario==='MYPE_TRIBUTARIO'?'MYPE_TRIBUTARIO':'REGIMEN_GENERAL',sistemaCompensacionPerdidas:'SISTEMA_A',perdidaArrastrableDeclarada:0,saldoAFavorAnterior:0,itanPagado:0,adicionesManuales:[],deduccionesManuales:[]});
  const [params,setParams]=useState<ParametrosCalculoDjAnual>(inicial);
  const vigente=useRef(true);useEffect(()=>{vigente.current=true;return()=>{vigente.current=false;setIsFormDirty(false);};},[]);
  useEffect(()=>{setIsFormDirty(cambios);},[cambios]);
- useEffect(()=>()=>{if(urlPdf)URL.revokeObjectURL(urlPdf);},[urlPdf]);
  const q=useQuery<Consulta>({queryKey:['rentaAnualReporte',empresaId,anio],queryFn:async()=>{const r:any=await apiClient.get('/tributos/renta-anual/reporte',{params:{anio}});return r.data;},enabled:!!empresaId&&Number.isInteger(anio)&&anio>=2000&&anio<=2100});
  const dj=q.data?.declaracion,estados=q.data?.estados;
  useEffect(()=>{if(cambios)return;if(dj)setParams({regimen:dj.regimenTributario,sistemaCompensacionPerdidas:dj.sistemaCompensacionPerdidas,perdidaArrastrableDeclarada:dj.perdidaArrastrableDeclarada,saldoAFavorAnterior:dj.creditosDetalle.saldoAFavorAnterior,itanPagado:dj.creditosDetalle.itanPagado,pagosACuentaMensualesOverride:dj.creditosDetalle.pagosACuentaMensuales,adicionesManuales:dj.adicionesDetalle,deduccionesManuales:dj.deduccionesDetalle});},[dj,cambios]);
  const puedeEditar=rolEnEmpresa!=='AUDITOR'&&['MYPE_TRIBUTARIO','REGIMEN_GENERAL'].includes(empresaActiva?.regimenTributario||'');
  const cambiar=(p:Partial<ParametrosCalculoDjAnual>)=>{setParams(s=>({...s,...p}));setCambios(true);};
  const calcular=async()=>{if(guardando||!puedeEditar||!estados)return;setGuardando(true);try{await apiClient.post('/tributos/renta-anual/calcular',{anio,...params,reemplazarAdicionesBase:true,reemplazarDeduccionesBase:true});if(!vigente.current)return;setCambios(false);await cliente.invalidateQueries({queryKey:['rentaAnualReporte',empresaId,anio]});toast.success('Cálculo anual guardado.');}catch(e:any){if(vigente.current)toast.error(e.message);}finally{if(vigente.current)setGuardando(false);}};
- const abrirReporte=()=>{if(!empresaActiva||!estados)return;try{setUrlPdf(URL.createObjectURL(generarRentaAnualPdf(empresaActiva,estados,dj||null).output('blob')));}catch(e:any){toast.error(e.message);}};
- const excel=async()=>{if(!empresaActiva||!estados)return;setExportando(true);try{const buffer=await generarRentaAnualExcelBuffer(empresaActiva,estados,dj||null);if(!vigente.current)return;const url=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=`RENTA_ANUAL_${empresaActiva.ruc}_${anio}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e:any){toast.error(e.message);}finally{if(vigente.current)setExportando(false);}};
+ const exportacion=useExportacionReporte((empresaId||'')+':'+anio+':'+vistaAbierta);
+ const abrirReporte=()=>{if(empresaActiva&&estados)setVistaAbierta(true);};
+ const exportar=(formato:'pdf'|'xlsx')=>{if(empresaActiva&&estados)void exportacion.descargar({tipo:'anual',formato,empresa:empresaActiva,estados,declaracion:dj||null},`RENTA_ANUAL_${empresaActiva.ruc}_${anio}.${formato}`);};
  const tabla=(filas:CasillaEstadoAnual[])=> <table className="w-full text-[12px] border-collapse"><thead><tr>{['Concepto','Casilla','S/ enteros'].map(t=><th key={t} className="border border-black/25 text-center px-2 py-2">{t}</th>)}</tr></thead><tbody>{filas.map(f=><tr key={f.casilla} className={f.total?'font-semibold bg-black/[.02]':''}><td className="px-2 py-1.5">{f.concepto}</td><td className="px-2 text-center text-slate-500">{f.casilla}</td><td title={'Contable S/ '+moneda(f.importeContable)} className="px-2 text-right tabular-nums font-mono">{moneda(f.importeDeclaracion,0)}</td></tr>)}</tbody></table>;
  const reparos=(tipo:'adicionesManuales'|'deduccionesManuales',titulo:string)=> <div className="space-y-2"><div className="flex justify-between items-center"><h3 className="font-semibold">{titulo}</h3>{puedeEditar&&<button disabled={guardando} className={control} onClick={()=>cambiar({[tipo]:[...(params[tipo]||[]),{id:crypto.randomUUID(),codigo:tipo==='adicionesManuales'?'AD':'DD',descripcion:'',baseLegal:'',monto:0}]})}>Agregar concepto</button>}</div>{(params[tipo]||[]).length===0?<p className="text-slate-500">Sin conceptos registrados.</p>:(params[tipo]||[]).map((r,i)=><div key={r.id} className="grid grid-cols-[1fr_160px_120px_30px] gap-2"><input aria-label={`${titulo} descripción ${i+1}`} disabled={!puedeEditar||guardando} className={control} value={r.descripcion} placeholder="Concepto" onChange={e=>cambiar({[tipo]:(params[tipo]||[]).map((v,j)=>i===j?{...v,descripcion:e.target.value}:v)})}/><input aria-label={`${titulo} sustento ${i+1}`} disabled={!puedeEditar||guardando} className={control} placeholder="Sustento / base legal" value={r.baseLegal} onChange={e=>cambiar({[tipo]:(params[tipo]||[]).map((v,j)=>i===j?{...v,baseLegal:e.target.value}:v)})}/><input aria-label={`${titulo} monto ${i+1}`} disabled={!puedeEditar||guardando} type="number" min="0" step="0.01" className={control+' text-right'} value={r.monto} onChange={e=>cambiar({[tipo]:(params[tipo]||[]).map((v,j)=>i===j?{...v,monto:Number(e.target.value)}:v)})}/>{puedeEditar&&<button disabled={guardando} aria-label={`Quitar ${titulo.toLowerCase()} ${i+1}`} onClick={()=>cambiar({[tipo]:(params[tipo]||[]).filter((_,j)=>i!==j)})}>×</button>}</div>)}</div>;
  return <div className="h-full flex flex-col bg-white text-[12px]">
@@ -53,6 +55,6 @@ function RentaAnual(){
     </div>}
    </>}
   </div>
-  {urlPdf&&<VentanaModal abierto titulo={`Renta anual ${anio} · Preliminar`} ancho="2xl" onCerrar={()=>setUrlPdf(null)} footer={<div className="flex gap-2"><a className={control} href={urlPdf} download={`RENTA_ANUAL_${empresaActiva?.ruc}_${anio}.pdf`}>Descargar PDF</a><button disabled={exportando} className={control} onClick={()=>{void excel();}}>{exportando?'Generando…':'Descargar Excel completo'}</button></div>}><iframe title="Vista previa Renta anual 710" src={urlPdf} className="w-full h-[65vh] border-0"/></VentanaModal>}
+  {vistaAbierta&&estados&&empresaActiva&&<VentanaModal abierto titulo={`Renta anual ${anio} · Preliminar`} ancho="2xl" onCerrar={()=>setVistaAbierta(false)} footer={<div className="flex gap-2"><button className={control} disabled={exportacion.generando} onClick={()=>exportar('pdf')}>Descargar PDF</button><button disabled={exportacion.generando} className={control} onClick={()=>exportar('xlsx')}>Descargar Excel completo</button></div>}>{exportacion.generando&&<p role="status" className="mb-2 flex justify-between">Generando el archivo completo… <button onClick={exportacion.cancelar}>Cancelar generación</button></p>}{exportacion.error&&<p role="alert" className="text-red-700 mb-2">{exportacion.error}</p>}<VistaRentaAnual empresa={empresaActiva} estados={estados} declaracion={dj||null}/></VentanaModal>}
  </div>;
 }
