@@ -8,6 +8,7 @@ import { version as versionAplicacion } from '../../../package.json';
 
 export interface LoginViewProps {
   onAutenticado: (sesion: Sesion) => Promise<void>;
+  puestosNumerados?: boolean;
   nombreEstudio?: string;
   version?: string;
 }
@@ -24,8 +25,9 @@ function limpiarMensajeError(raw: string): string {
   return limpio || 'No se pudo iniciar sesión. Verifique sus datos.';
 }
 
-export function LoginView({ onAutenticado, nombreEstudio, version = versionAplicacion }: LoginViewProps) {
+export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, version = versionAplicacion }: LoginViewProps) {
   const [identificador, setIdentificador] = useState('');
+  const [numero, setNumero] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [bloqMayus, setBloqMayus] = useState(false);
@@ -119,7 +121,7 @@ export function LoginView({ onAutenticado, nombreEstudio, version = versionAplic
         localStorage.removeItem(STORAGE_USUARIO_KEY);
       }
 
-      const sesion = await authApi.login(identificador.trim(), password, totpCode.trim());
+      const sesion = await authApi.login(identificador.trim(), password, totpCode.trim(), Number(numero));
       setPassword('');
       setTotpCode('');
       await onAutenticado(sesion);
@@ -318,6 +320,16 @@ export function LoginView({ onAutenticado, nombreEstudio, version = versionAplic
                 </button>
               </div>
             </div>
+
+            {puestosNumerados && <label className="block text-xs font-bold text-[#01172C]">
+              Número de usuario
+              <input type="number" min="1" step="1" required value={numero}
+                onChange={event => setNumero(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <span className="mt-1 block font-normal text-slate-600">
+                Al usar un número ocupado se cerrará la sesión anterior.
+              </span>
+            </label>}
 
             {/* Campo 2FA / TOTP: Aparece dinámicamente en la misma tarjeta solo si es requerido */}
             {requiereMfa && (

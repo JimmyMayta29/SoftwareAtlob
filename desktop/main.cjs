@@ -10,6 +10,7 @@ const { Readable, pipeline } = require('node:stream');
 const { fileURLToPath } = require('node:url');
 const { setTimeout: esperar } = require('node:timers/promises');
 const {
+  servidorAdministrado,
   construirUrl,
   entornoServidor,
   esCargaRespaldo,
@@ -44,6 +45,8 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+const origenAdministrado = require('../package.json').servidor;
+const central = origenAdministrado ? servidorAdministrado(origenAdministrado) : null;
 const APP_ORIGIN = 'atlob://app';
 const DIST_ROOT = resolve(join(__dirname, 'generated', 'dist'));
 const CSP_APLICACION = [
@@ -794,6 +797,11 @@ async function ejecutarE2eConfiguracion(ventana) {
 }
 
 async function abrirConfiguracion() {
+  if (central) {
+    dialog.showErrorBox('ATLOB ERP', 'No se pudo abrir el servicio. Compruebe su conexión y vuelva a iniciar la aplicación.');
+    app.quit();
+    return;
+  }
   if (cerrando) return;
   if (ventanaConfig && !ventanaConfig.isDestroyed()) {
     if (ventanaConfig.isMinimized()) ventanaConfig.restore();
@@ -1062,7 +1070,7 @@ async function conectar(configuracion, { migrar = false, persistir = false, perm
   try {
     if (configuracion.modo === 'cliente') {
       await detenerServidor();
-      const remoto = validarServidorRemoto(configuracion.remoto);
+      const remoto = central || validarServidorRemoto(configuracion.remoto);
       activoModo = 'cliente';
       destinoCliente = remoto;
 
@@ -1227,10 +1235,16 @@ async function iniciarAplicacion() {
   ipcMain.handle('desktop:estado-conexion', desdePrincipal(estadoPublicoConexion));
   ipcMain.handle('desktop:verificar-ahora', desdePrincipal(comprobarSaludActiva));
   ipcMain.handle('desktop:reconfigurar-servidor', desdePrincipal(async () => {
+    if (central) return comprobarSaludActiva();
     await abrirConfiguracion();
     return { ok: true };
   }));
 
+  if (central) {
+    const resultado = await conectar({ modo: 'cliente', remoto: central }, { permitirOfflineInicial: true });
+    if (!resultado.ok) await abrirConfiguracion();
+    return;
+  }
   try {
     if (process.platform !== 'win32') throw new Error('DPAPI_NO_DISPONIBLE');
     guardada = await leerConfiguracion(archivoConfiguracion(), safeStorage);

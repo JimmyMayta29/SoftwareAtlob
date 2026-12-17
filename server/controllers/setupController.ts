@@ -1,3 +1,4 @@
+import { licenciaFirmadaConfigurada } from '../services/licenciaFirmada';
 import { Request, Response } from 'express';
 import { setupService } from '../services/setupService';
 import { successResponse, errorResponse } from '../utils/response';
@@ -5,7 +6,8 @@ import { successResponse, errorResponse } from '../utils/response';
 export const setupController = {
   async obtenerEstado(req: Request, res: Response) {
     try {
-      return successResponse(res, await setupService.obtenerEstadoSetup());
+      const estado = await setupService.obtenerEstadoSetup();
+      return successResponse(res, licenciaFirmadaConfigurada() ? { ...estado, puestosNumerados: true } : estado);
     } catch {
       return errorResponse(res, 'No se pudo consultar la configuración del estudio.', 500);
     }

@@ -24,7 +24,7 @@ router.post('/login', async (req: Request, res: Response) => {
   const datosAcceso = { identificador: String(identificador), direccionIp: ip, userAgent: req.get('user-agent') };
 
   try {
-    const resultado = await authJwtService.login(identificador, password, totpCode, empresaPreferencia, ip);
+    const resultado = await authJwtService.login(identificador, password, totpCode, empresaPreferencia, ip, req.body.numero);
     await auditoriaRepository.registrarAcceso({ ...datosAcceso, usuario: resultado.usuario })
       .catch(error => console.error('Error al registrar el ingreso:', sanitizarMensaje(error)));
     return successResponse(res, resultado, 'Autenticación exitosa.');
@@ -82,7 +82,7 @@ router.post('/seleccionar-empresa', requireAuth, async (req: Request, res: Respo
       return errorResponse(res, 'Debe especificar el identificador de la empresa.', 400);
     }
 
-    const resultado = await authJwtService.cambiarEmpresaActiva(req.user!.id, empresaId, req.user!.mfaVerificado === true);
+    const resultado = await authJwtService.cambiarEmpresaActiva(req.user!.id, empresaId, req.user!.mfaVerificado === true, req.user!.puesto);
     return successResponse(res, resultado, `Empresa activa actualizada a '${empresaId}'.`);
   } catch (err: any) {
     return errorResponse(res, err.message, 403);
@@ -93,6 +93,8 @@ router.post('/seleccionar-empresa', requireAuth, async (req: Request, res: Respo
  * GET /api/auth/perfil
  * Retorna los datos del usuario y sus permisos asignados
  */
+router.get('/sesion', requireAuth, (_req, res) => res.sendStatus(204));
+
 router.get('/perfil', requireAuth, async (req: Request, res: Response) => {
   try {
     const usuario = await authJwtService.obtenerUsuarioPorId(req.user!.id);

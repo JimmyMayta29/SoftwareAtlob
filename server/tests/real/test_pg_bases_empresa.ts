@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { generateKeyPairSync, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +69,40 @@ async function iniciarEstudio(api: Api, nombre: string, usuario: string) {
   }, 201);
   const sesion = await api('/auth/login', undefined, { usuario, password });
   assert(sesion.usuario?.id && sesion.accessToken);
+  if (usuario === 'responsable-origen') {
+    const { licenciaService } = await import('../../services/licenciaService');
+    const { emitirLicencia } = await import('../../services/licenciaFirmada');
+    const licencia = await licenciaService.obtenerLicencia();
+    assert(licencia);
+    const claves = generateKeyPairSync('ed25519');
+    const directorio = await mkdtemp(join(tmpdir(), 'atlob-puestos-'));
+    try {
+      process.env.LICENCIA_ARCHIVO = join(directorio, 'prueba.lic');
+      process.env.LICENCIA_CLAVE_PUBLICA = join(directorio, 'publica.pem');
+      await writeFile(process.env.LICENCIA_ARCHIVO, emitirLicencia({
+        instalacion: licencia.id, plan: 'ANUAL', modalidad: 'CENTRAL', maxUsuarios: 5,
+      }, claves.privateKey));
+      await writeFile(process.env.LICENCIA_CLAVE_PUBLICA, claves.publicKey.export({ type: 'spki', format: 'pem' }));
+      const entrar = (numero: number, estado = 200) => api('/auth/login', undefined, { usuario, password, numero }, estado);
+      const primera = await entrar(5);
+      await entrar(6, 400);
+      await api('/auth/perfil', primera.accessToken);
+      const segunda = await entrar(5);
+      await api('/auth/perfil', primera.accessToken, undefined, 401);
+      await api('/auth/refresh', undefined, { refreshToken: primera.refreshToken }, 401);
+      const renovada = await api('/auth/refresh', undefined, { refreshToken: segunda.refreshToken });
+      await api('/auth/perfil', renovada.accessToken);
+      const tercera = await entrar(1);
+      await api('/auth/perfil', renovada.accessToken, undefined, 401);
+      await api('/auth/logout', tercera.accessToken, { refreshToken: tercera.refreshToken });
+      await api('/auth/perfil', tercera.accessToken, undefined, 401);
+      console.log('Licencia firmada: límite, reemplazo, renovación y cierre verificados.');
+    } finally {
+      delete process.env.LICENCIA_ARCHIVO;
+      delete process.env.LICENCIA_CLAVE_PUBLICA;
+      await rm(directorio, { recursive: true });
+    }
+  }
   return { actor: sesion.usuario.id as string, token: sesion.accessToken as string };
 }
 
@@ -416,10 +450,10 @@ async function ejecutar() {
     const controlActualizacion = new Pool({ connectionString: url(origen) });
     const bloqueoActualizacion = await controlActualizacion.connect();
     try {
-      // Simular la versión anterior sin notas: retirar solamente la última migración.
+      // Reproducir el esquema anterior a las notas y a los puestos numerados.
       await baseAnterior.query("SELECT set_config('app.empresa_id',$1,false)",[empresaB.id]);
       assert.equal(Number((await baseAnterior.query("SELECT count(*) total FROM notas_estados_financieros")).rows[0].total),0);
-      await baseAnterior.query("DROP TABLE notas_estados_financieros; DELETE FROM schema_migrations WHERE nombre='schema_notas_estados_financieros.sql'");
+      await baseAnterior.query("DROP TABLE notas_estados_financieros; ALTER TABLE licencia DROP COLUMN sesiones; DELETE FROM schema_migrations WHERE nombre IN ('schema_notas_estados_financieros.sql','schema_sesiones_licencia.sql')");
       await assert.rejects(initializeDatabase(), { code: 'MIGRATIONS_PENDING' });
       await bloqueoActualizacion.query('SELECT pg_advisory_lock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
       await assert.rejects(actualizarEsquemasInstalacion(), /MIGRACION_REQUIERE_SERVIDOR_DETENIDO/);

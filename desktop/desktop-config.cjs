@@ -129,6 +129,14 @@ function validarCertificadoCaPem(pemOpcional) {
   }
 }
 
+function servidorAdministrado(origen) {
+  const url = new URL(origen);
+  if (url.protocol !== 'https:' || url.origin !== origen || !url.hostname.includes('.') || url.port) {
+    throw new Error('SERVIDOR_ADMINISTRADO_INVALIDO');
+  }
+  return { servidorUrl: url.origin, host: url.hostname, puerto: '443', caPem: '', huellaSha256: null };
+}
+
 function validarServidorRemoto(datos) {
   if (!datos || typeof datos !== 'object') throw new Error('SERVIDOR_URL_INVALIDA');
   const { servidorUrl, host, puerto } = normalizarUrlServidorHttps(datos.servidorUrl);
@@ -257,6 +265,7 @@ async function importarConsultasCifradas(archivo, datos, proveedor) {
 }
 
 module.exports = {
+  servidorAdministrado,
   importarConsultasCifradas,
   leerConsultasCifradas,
   guardarConsultasCifradas,

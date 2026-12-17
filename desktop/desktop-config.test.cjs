@@ -1,3 +1,4 @@
+const { servidorAdministrado } = require('./desktop-config.cjs');
 const assert = require('node:assert/strict');
 const { createCipheriv, createDecipheriv, randomBytes } = require('node:crypto');
 const { existsSync, readFileSync } = require('node:fs');
@@ -199,4 +200,11 @@ test('conserva las credenciales de consulta cifradas y separadas de la conexión
     assert.deepEqual(await readFile(archivo), recuperado);
 
   } finally { await rm(carpeta, { recursive:true,force:true }); }
+});
+
+test('El destino administrado acepta solo un origen HTTPS sin credenciales ni rutas', () => {
+  assert.equal(servidorAdministrado('https://estudio.example.org').puerto, '443');
+  for (const url of ['http://estudio.example.org', 'https://a:b@estudio.example.org', 'https://estudio.example.org/api']) {
+    assert.throws(() => servidorAdministrado(url));
+  }
 });

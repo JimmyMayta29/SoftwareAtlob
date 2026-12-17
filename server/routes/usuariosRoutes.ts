@@ -111,7 +111,7 @@ usuariosRoutes.post('/usuarios/mfa/activar', requireAuth, requireRol(['ADMINISTR
     const resultado = await usuarioEstudioService.activarMfaEstudio(
       req.user!.id,
       req.body?.codigo,
-      metadatosRequest(req)
+      metadatosRequest(req), req.user!.puesto
     );
     return successResponse(res, resultado, 'Autenticación en dos pasos (2FA) activada correctamente.');
   } catch (err: any) {

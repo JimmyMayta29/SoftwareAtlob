@@ -1,5 +1,15 @@
 # Modelo de licencias y evolución comercial
 
+## Distribución administrada por estudio
+
+Preparar una instancia de servidor y una base de control por estudio. Inicializar el titular por un canal privado, emitir la licencia CENTRAL y configurar el aprovisionamiento automático de empresas antes de habilitar el servicio web. La activación comercial se realiza en el servidor. Cada cuenta activa conserva su identidad y sus permisos. El límite comercial corresponde a usuarios, sin cupo de empresas.
+
+Para compilar el servicio Linux x64 ejecutar `node --import tsx desktop/prepare.ts --servidor-linux`. Desplegar el contenido de `build/servidor-linux` con Node.js, permisos de ejecución para los dos conectores y sus rutas en `SIRE_CONNECTOR_BIN` y `LABORAL_SUNAT_BIN`. Mantener el puerto del servicio en la interfaz local del servidor. Verificar la salud de PostgreSQL, el rechazo del alta inicial pública y el acceso numerado antes de distribuir.
+
+Para generar el instalador Windows del estudio, definir `ATLOB_SERVIDOR_HTTPS` durante `npm run dist:win` con el origen del servicio, por ejemplo `https://estudio.example.org`, sin barra final. El instalador queda en `build/entrega-administrada`. El ejecutable utiliza ese destino HTTPS en el puerto 443 y omite el asistente local. Distribuir cada compilación solo al estudio correspondiente. El servidor debe exponer la API, incluido el estado de salud, con un certificado de confianza.
+
+Con licencia firmada, tanto el navegador como el escritorio requieren un número entero desde 1 hasta el máximo contratado. El último ingreso válido sustituye la sesión anterior del número y la de la misma cuenta en cualquier otro número. La siguiente solicitud comprueba el reemplazo. La interfaz activa consulta cada 15 segundos. La sesión sobrevive al cambio de empresa y la renovación. Las tareas en ejecución pueden terminar. Los clientes antiguos deben actualizarse para enviar el número.
+
 ## Licencias firmadas disponibles
 
 El emisor de ATLOB genera licencias Ed25519 de 14 días para demo, un mes calendario o un año calendario. La licencia fija la instalación, la modalidad, el máximo de usuarios activos y el intervalo de vigencia. `LOCAL` corresponde al servidor propio del portable. `CENTRAL` corresponde al servidor que comparte la información con el navegador y el cliente de escritorio conectado. Los dos clientes consumen los mismos cupos del estudio central.
@@ -29,7 +39,7 @@ Durante el primer arranque, `setupService.inicializarEstudio()` registra en la m
 3. **Exclusión de respaldos:** La tabla `licencia` pertenece al ámbito `control` en `registroDatosEmpresa.ts` (`exportar: false`), por lo que nunca se exporta ni sobrescribe al respaldar o restaurar una empresa.
 4. **Visibilidad:** El tipo de licencia, los usuarios activos en uso y el máximo permitido se consultan en **Herramientas › Usuarios y permisos** y en **Ayuda › Acerca de**.
 
----
+## Antecedentes del diseño previo a las licencias firmadas
 
 ## 2. Limitación explícita de seguridad del esquema actual
 

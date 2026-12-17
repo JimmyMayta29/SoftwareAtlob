@@ -507,7 +507,8 @@ export const usuarioEstudioService = {
   async activarMfaEstudio(
     actorId: string,
     codigoVerificacion: string,
-    metadatos?: { ip?: string; userAgent?: string }
+    metadatos?: { ip?: string; userAgent?: string },
+    puesto?: import('./sesionLicencia').Puesto
   ) {
     exigirAlmacenDisponible();
     limpiarEnrolamientosExpirados();
@@ -571,7 +572,7 @@ export const usuarioEstudioService = {
           mfaSecret: secretoCandidato,
           mfaActivado: true
         };
-        const sesion = await authJwtService.emitirSesion(usuarioActualizado, true, undefined, client);
+        const sesion = await authJwtService.emitirSesion(usuarioActualizado, true, undefined, client, puesto);
         await client.query('COMMIT');
         return {
           mfaRequerido: true,

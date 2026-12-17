@@ -51,7 +51,7 @@ async function startServer() {
   const pilotoWeb = process.env.ATLOB_PILOTO_WEB === '1';
   if (pilotoWeb && (escritorio || env.NODE_ENV !== 'production' || process.env.ALLOW_WEB_UI !== '1' ||
       process.env.ATLOB_BLOQUEAR_MEMORIA !== '1' || !process.env.EMPRESA_STORAGE_ROOT ||
-      !process.env.LICENCIA_ARCHIVO || !process.env.LICENCIA_CLAVE_PUBLICA)) {
+      !process.env.EMPRESA_DATABASE_PROVISION_URL?.trim() || !process.env.LICENCIA_ARCHIVO || !process.env.LICENCIA_CLAVE_PUBLICA)) {
     throw new Error('PILOTO_WEB_CONFIGURACION_INCOMPLETA');
   }
   if (escritorio && process.env.ATLOB_DESKTOP_MIGRATE === '1') await actualizarEsquemasInstalacion();

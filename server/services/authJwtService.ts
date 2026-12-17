@@ -1,3 +1,5 @@
+import { ocuparPuesto, verificarPuesto, type Puesto } from './sesionLicencia';
+import { licenciaFirmadaConfigurada } from './licenciaFirmada';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
@@ -30,6 +32,7 @@ export interface UsuarioEmpresaModel {
 }
 
 export interface AccessTokenClaims {
+  puesto?: Puesto;
   tokenType: 'access';
   sub: string; // userId
   email: string;
@@ -233,9 +236,9 @@ export const authJwtService = {
     return membresias;
   },
 
-  async emitirSesion(usuario: UsuarioEstudioModel, mfaVerificado: boolean, empresaPreferencia?: string, client?: PoolClient): Promise<SesionUsuario> {
+  async emitirSesion(usuario: UsuarioEstudioModel, mfaVerificado: boolean, empresaPreferencia?: string, client?: PoolClient, puesto?: Puesto): Promise<SesionUsuario> {
     if (db.isPostgresConnected() && !client) {
-      return db.withUsuarioTransaction(usuario.id, conexion => this.emitirSesion(usuario, mfaVerificado, empresaPreferencia, conexion));
+      return db.withUsuarioTransaction(usuario.id, conexion => this.emitirSesion(usuario, mfaVerificado, empresaPreferencia, conexion, puesto));
     }
     const membresias = await this.obtenerMembresias(usuario.id, client);
     if (!membresias.length && usuario.rolGlobal !== 'ADMINISTRADOR') {
@@ -246,6 +249,7 @@ export const authJwtService = {
       ? empresaPreferencia : empresasPermitidas[0] || '';
     const rolEnEmpresa = membresias.find(m => m.empresaId === empresaActivaId)?.rolEnEmpresa || usuario.rolGlobal;
     const claims: AccessTokenClaims = {
+      puesto,
       tokenType: 'access', sub: usuario.id, email: usuario.email, nombre: usuario.nombre,
       rolGlobal: usuario.rolGlobal, empresaId: empresaActivaId, rolEnEmpresa, mfaVerificado, empresasPermitidas
     };
@@ -253,7 +257,7 @@ export const authJwtService = {
     const tokenId = crypto.randomUUID();
     const expiresAt = Date.now() + this.REFRESH_EXPIRATION_DAYS * 24 * 3600 * 1000;
     const refreshToken = jwt.sign(
-      { tokenType: 'refresh', sub: usuario.id, jti: tokenId, empresaId: empresaActivaId },
+      { puesto, tokenType: 'refresh', sub: usuario.id, jti: tokenId, empresaId: empresaActivaId },
       REFRESH_SECRET, { algorithm: 'HS256', expiresIn: `${this.REFRESH_EXPIRATION_DAYS}d` }
     );
     if (db.isPostgresConnected()) {
@@ -285,7 +289,7 @@ export const authJwtService = {
     return USUARIOS_ESTUDIO_MEMORIA.some(u => u.rolGlobal === 'ADMINISTRADOR' && u.isActive && u.mfaActivado);
   },
 
-  async login(email: string, passwordPlano: string, totpCode?: string, empresaPreferencia?: string, origenIp?: string): Promise<SesionUsuario> {
+  async login(email: string, passwordPlano: string, totpCode?: string, empresaPreferencia?: string, origenIp?: string, numero?: number): Promise<SesionUsuario> {
     exigirAlmacenDisponible();
     if (typeof email !== 'string' || typeof passwordPlano !== 'string') {
       throw new Error('CREDENCIALES_INVALIDAS: Usuario o contraseña incorrectos.');
@@ -352,16 +356,22 @@ export const authJwtService = {
       if (!totpService.validarToken(usuario.mfaSecret, totpCode)) throw new Error('MFA_CODIGO_INVALIDO: Código de autenticación TOTP incorrecto o expirado.');
       mfaVerificado = true;
     }
+    if (licenciaFirmadaConfigurada()) {
+      return db.withUsuarioTransaction(usuario.id, async client => {
+        const puesto = await ocuparPuesto(client, numero ?? 0, usuario.id);
+        return this.emitirSesion(usuario, mfaVerificado, empresaPreferencia, client, puesto);
+      });
+    }
     return this.emitirSesion(usuario, mfaVerificado, empresaPreferencia);
   },
 
-  async cambiarEmpresaActiva(userId: string, nuevaEmpresaId: string, mfaVerificado = false): Promise<SesionUsuario> {
+  async cambiarEmpresaActiva(userId: string, nuevaEmpresaId: string, mfaVerificado = false, puesto?: Puesto): Promise<SesionUsuario> {
     const usuario = await this.obtenerUsuarioPorId(userId);
     if (!usuario) throw new Error('USUARIO_NO_ENCONTRADO: Usuario no existe o está inactivo.');
     if (!(await this.obtenerMembresias(userId)).some(m => m.empresaId === nuevaEmpresaId)) {
       throw new Error(`ACCESO_DENEGADO_EMPRESA: El usuario no tiene permisos asignados para la empresa '${nuevaEmpresaId}'.`);
     }
-    return this.emitirSesion(usuario, mfaVerificado, nuevaEmpresaId);
+    return this.emitirSesion(usuario, mfaVerificado, nuevaEmpresaId, undefined, puesto);
   },
 
   async refreshAccessToken(refreshToken: string): Promise<{ accessToken: string; expiresIn: number }> {
@@ -371,6 +381,7 @@ export const authJwtService = {
       if (typeof decoded === 'string' || decoded.tokenType !== 'refresh' || !decoded.sub || !decoded.jti) throw new Error('REFRESH_TOKEN_INVALIDO: Estructura de sesión inválida.');
       const usuarioId = decoded.sub;
       const renovar = async (client?: PoolClient) => {
+        await verificarPuesto(decoded.puesto, usuarioId, client);
         let tokenStored: RefreshTokenModel | undefined;
         if (client) {
           const resultado = await client.query(`
@@ -391,7 +402,7 @@ export const authJwtService = {
         if (!tokenStored.empresaId && usuario.rolGlobal !== 'ADMINISTRADOR') throw new Error('SIN_EMPRESAS_ASIGNADAS: El usuario no tiene empresa activa.');
         const rolEnEmpresa = membresias.find(m => m.empresaId === tokenStored.empresaId)?.rolEnEmpresa || usuario.rolGlobal;
         const claims: AccessTokenClaims = {
-          tokenType: 'access', sub: usuario.id, email: usuario.email, nombre: usuario.nombre, rolGlobal: usuario.rolGlobal,
+          puesto: decoded.puesto, tokenType: 'access', sub: usuario.id, email: usuario.email, nombre: usuario.nombre, rolGlobal: usuario.rolGlobal,
           empresaId: tokenStored.empresaId, rolEnEmpresa, mfaVerificado: tokenStored.mfaVerificado, empresasPermitidas
         };
         return {
@@ -410,8 +421,13 @@ export const authJwtService = {
     const decoded = jwt.verify(refreshToken, REFRESH_SECRET, { algorithms: ['HS256'] });
     if (typeof decoded === 'string' || decoded.tokenType !== 'refresh' || decoded.sub !== usuarioId || !decoded.jti) throw new Error('REFRESH_TOKEN_INVALIDO: La sesión no pertenece al usuario autenticado.');
     if (db.isPostgresConnected()) {
-      await db.withUsuarioTransaction(usuarioId, client =>
-        client.query('UPDATE refresh_tokens SET revoked = TRUE WHERE token_id = $1 AND usuario_id = $2', [decoded.jti, usuarioId]));
+      await db.withUsuarioTransaction(usuarioId, async client => {
+        if (decoded.puesto) {
+          await client.query(`UPDATE licencia SET sesiones = sesiones - $1::text
+            WHERE sesiones -> $1::text ->> 'id' = $2`, [String(decoded.puesto.numero), decoded.puesto.id]);
+        }
+        await client.query('UPDATE refresh_tokens SET revoked = TRUE WHERE token_id = $1 AND usuario_id = $2', [decoded.jti, usuarioId]);
+      });
     } else {
       const registro = REFRESH_TOKENS_MEMORIA.find(r => r.tokenId === decoded.jti && r.usuarioId === usuarioId);
       if (registro) registro.revoked = true;

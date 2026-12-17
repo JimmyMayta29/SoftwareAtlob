@@ -26,14 +26,18 @@ export interface PerfilSesion {
 }
 
 export const authApi = {
-  async estadoSetup(): Promise<{ configurado: boolean; estudio: { nombreEstudio: string } | null }> {
+  async estadoSetup(): Promise<{ configurado: boolean; puestosNumerados?: boolean; estudio: { nombreEstudio: string } | null }> {
     const res: any = await apiClient.get('/setup/status');
     if (typeof res.data?.configurado !== 'boolean') throw new Error('Respuesta de configuración inválida.');
     return res.data;
   },
 
-  async login(email: string, password: string, totpCode: string): Promise<Sesion> {
-    const res: any = await apiClient.post('/auth/login', { email, password, totpCode: totpCode || undefined });
+  async verificarSesion() {
+    await apiClient.get('/auth/sesion');
+  },
+
+  async login(email: string, password: string, totpCode: string, numero = 1): Promise<Sesion> {
+    const res: any = await apiClient.post('/auth/login', { email, password, numero, totpCode: totpCode || undefined });
     return res.data;
   },
 

@@ -1100,6 +1100,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 function AplicacionConSesion() {
   const queryClient = useQueryClient();
   const [estado, setEstado] = useState<'cargando' | 'setup' | 'login' | 'error'>('cargando');
+  const [puestosNumerados, setPuestosNumerados] = useState(false);
   const [intento, setIntento] = useState(0);
   const [estudio, setEstudio] = useState('ATLOB ERP');
   const [sesion, setSesion] = useState<{ usuario: UsuarioEstudio; empresas: EmpresaCliente[] } | null>(null);
@@ -1134,6 +1135,7 @@ function AplicacionConSesion() {
       try {
         const setup = await authApi.estadoSetup();
         if (!vigente) return;
+        setPuestosNumerados(setup.puestosNumerados === true);
         const nombre = setup.estudio?.nombreEstudio || 'ATLOB ERP';
         setEstudio(nombre);
         if (!setup.configurado) { setEstado('setup'); return; }
@@ -1149,6 +1151,14 @@ function AplicacionConSesion() {
     })();
     return () => { vigente = false; window.removeEventListener('atlob_session_expired', expirar); };
   }, [intento, queryClient]);
+
+  useEffect(() => {
+    if (!sesion || !puestosNumerados) return;
+    const timer = window.setInterval(() => {
+      void authApi.verificarSesion().catch(() => { /* El cliente procesa la expiración. */ });
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [sesion, puestosNumerados]);
 
   // Cierre de sesión automático tras 30 minutos de inactividad (Fase 4.3)
   useEffect(() => {
@@ -1195,7 +1205,7 @@ function AplicacionConSesion() {
     </EmpresaPeriodoProvider>
   );
   if (estado === 'setup') return <AsistenteSetupInicial onSetupCompletado={abrirSesion} />;
-  if (estado === 'login') return <LoginView onAutenticado={abrirSesion} nombreEstudio={estudio} />;
+  if (estado === 'login') return <LoginView puestosNumerados={puestosNumerados} onAutenticado={abrirSesion} nombreEstudio={estudio} />;
   const esClienteLan = estadoDesktop?.modo === 'cliente';
   const detalleErrorConexion = estadoDesktop?.ultimoError === 'CERT_TLS_ERROR'
     ? 'No se pudo validar el certificado HTTPS del servidor principal. Revise el certificado atlob-lan-ca.crt.'

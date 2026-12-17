@@ -1,3 +1,4 @@
+import { verificarPuesto, type Puesto } from '../services/sesionLicencia';
 import { Request, Response, NextFunction } from 'express';
 import { conContextoEmpresa, conContextoUsuario } from '../config/database';
 import { errorResponse } from '../utils/response';
@@ -5,6 +6,7 @@ import { authJwtService, RolEstudio } from '../services/authJwtService';
 import { totpService } from '../services/totpService';
 
 export interface AuthUser {
+  puesto?: Puesto;
   id: string;
   email: string;
   tenantId?: string;
@@ -35,9 +37,11 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   if (!header?.startsWith('Bearer ')) return errorResponse(res, 'AUTENTICACION_REQUERIDA', 401);
   try {
     const claims = authJwtService.verificarAccessToken(header.slice(7));
+    await verificarPuesto(claims.puesto, claims.sub);
     const usuario = await authJwtService.obtenerUsuarioPorId(claims.sub);
     if (!usuario?.isActive) return errorResponse(res, 'SESION_INVALIDA', 401);
     req.user = {
+      puesto: claims.puesto,
       id: usuario.id, email: usuario.email, nombre: usuario.nombre,
       rolGlobal: usuario.rolGlobal, mfaVerificado: claims.mfaVerificado,
       empresasPermitidas: claims.empresasPermitidas
