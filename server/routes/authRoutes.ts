@@ -1,3 +1,4 @@
+import { esWeb } from '../services/accesoWeb';
 import { Router, Request, Response } from 'express';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { authJwtService } from '../services/authJwtService';
@@ -39,6 +40,8 @@ router.post('/login', async (req: Request, res: Response) => {
         : err.message.includes('CREDENCIALES_')
           ? 401
           : 400;
+    if (esWeb() && !['MFA_REQUERIDO','MFA_CODIGO_INVALIDO','CUENTA_BLOQUEADA_TEMPORALMENTE'].includes(codigoError))
+      return errorResponse(res, 'Acceso denegado. Revise sus datos o consulte al administrador.', 401);
     return errorResponse(res, err.message, status);
   }
 });

@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import type { PoolClient } from 'pg';
 import { db, establecerContextoUsuario } from '../config/database';
 import { env } from '../config/env';
+import { consumirSegundoFactor, comprobarEquipo, equipoWeb, esWeb } from './accesoWeb';
 import { totpService } from './totpService';
 
 export type RolEstudio = 'ADMINISTRADOR' | 'CONTADOR_SENIOR' | 'ASISTENTE_CONTABLE' | 'AUDITOR_REVISOR';
@@ -295,7 +296,7 @@ export const authJwtService = {
       throw new Error('CREDENCIALES_INVALIDAS: Usuario o contraseña incorrectos.');
     }
     const emailNormalizado = email.toLowerCase().trim();
-    const claveIp = origenIp ? `ip:${origenIp.trim()}` : '';
+    const claveIp = esWeb() ? equipoWeb.getStore()?.huella : origenIp ? `ip:${origenIp.trim()}` : '';
     const ahora = Date.now();
 
     const regUsuario = INTENTOS_FALLIDOS_LOGIN.get(emailNormalizado);
@@ -348,14 +349,16 @@ export const authJwtService = {
     if (claveIp) INTENTOS_FALLIDOS_LOGIN.delete(claveIp);
 
     const mfaRequeridoEstudio = await this.obtenerMfaRequeridoEstudio();
-    const exigeMfa = usuario.mfaActivado || (mfaRequeridoEstudio && usuario.rolGlobal === 'ADMINISTRADOR');
+    const exigeMfa = esWeb() || usuario.mfaActivado || (mfaRequeridoEstudio && usuario.rolGlobal === 'ADMINISTRADOR');
     let mfaVerificado = false;
     if (exigeMfa) {
-      if (!usuario.mfaSecret) throw new Error('MFA_NO_CONFIGURADO: El usuario requiere configuración inicial de MFA.');
+      if ((esWeb() && !usuario.mfaActivado) || !usuario.mfaSecret) throw new Error('MFA_NO_CONFIGURADO: El usuario requiere configuración inicial de MFA.');
       if (!totpCode) throw new Error('MFA_REQUERIDO: Ingrese código TOTP de 6 dígitos para completar la autenticación.');
       if (!totpService.validarToken(usuario.mfaSecret, totpCode)) throw new Error('MFA_CODIGO_INVALIDO: Código de autenticación TOTP incorrecto o expirado.');
       mfaVerificado = true;
     }
+    comprobarEquipo(usuario.id, mfaVerificado, equipoWeb.getStore()?.huella);
+    if (esWeb() && !consumirSegundoFactor(usuario.id, totpCode!)) throw Error('MFA_CODIGO_INVALIDO: Espere un nuevo código.');
     if (licenciaFirmadaConfigurada()) {
       return db.withUsuarioTransaction(usuario.id, async client => {
         const puesto = await ocuparPuesto(client, numero ?? 0, usuario.id);
@@ -396,6 +399,7 @@ export const authJwtService = {
         if (!tokenStored || tokenStored.expiresAt <= Date.now() || tokenStored.empresaId !== decoded.empresaId) throw new Error('REFRESH_TOKEN_INVALIDO: Sesión expirada o revocada.');
         const usuario = await this.obtenerUsuarioPorId(usuarioId, client);
         if (!usuario) throw new Error('USUARIO_INACTIVO: El usuario ha sido dado de baja.');
+        comprobarEquipo(usuario.id, tokenStored.mfaVerificado && usuario.mfaActivado, decoded.puesto?.huella);
         const membresias = await this.obtenerMembresias(usuario.id, client);
         const empresasPermitidas = membresias.map(m => m.empresaId);
         if (tokenStored.empresaId && !empresasPermitidas.includes(tokenStored.empresaId)) throw new Error('REFRESH_TOKEN_INVALIDO: Se ha revocado el acceso a la empresa de esta sesión.');

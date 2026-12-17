@@ -19,6 +19,7 @@ import { prorrataIgvRoutes } from './prorrataIgvRoutes';
 import { djRentaAnualRoutes } from './djRentaAnualRoutes';
 import { daotRoutes } from './daotRoutes';
 import { cronogramaVencimientosRoutes } from './cronogramaVencimientosRoutes';
+import { descargaPrivada } from '../services/descargaPrivada';
 import { authRoutes } from './authRoutes';
 import { setupRoutes } from './setupRoutes';
 import { usuariosRoutes } from './usuariosRoutes';
@@ -112,6 +113,7 @@ router.use((req, res, next) => {
     error: `El módulo '${modulo.nombreVisible}' opera temporalmente en memoria y las escrituras están bloqueadas en producción (ATLOB_BLOQUEAR_MEMORIA=1).`
   });
 });
+router.use('/descargas', descargaPrivada);
 router.use('/', usuariosRoutes);
 router.post('/empresas/demo/restablecer', requireRol(['ADMINISTRADOR']), empresaController.restablecerDemo);
 router.get('/consultas/ruc/:ruc', requireRol(['ADMINISTRADOR']), async (req, res) => {

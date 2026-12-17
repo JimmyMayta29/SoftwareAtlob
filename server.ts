@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'path';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
-import { isIP } from 'node:net';
+import { alertar, opcionesTLS, protegerWeb } from './server/services/accesoWeb';
 import { apiRoutes } from './server/routes';
 import { runMigrations } from './server/db/migrate';
 import { actualizarEsquemasInstalacion } from './server/db/actualizarEsquemas';
@@ -49,6 +49,10 @@ async function verificarBaseEscritorio() {
 
 async function startServer() {
   const pilotoWeb = process.env.ATLOB_PILOTO_WEB === '1';
+  if (!pilotoWeb && !escritorio && env.NODE_ENV === 'production' &&
+      process.env.ALLOW_WEB_UI === '1' && process.env.LAN_ONLY !== '1')
+    throw Error('PORTAL_REQUIERE_TLS_MUTUO');
+  const tlsWeb = pilotoWeb ? opcionesTLS() : undefined;
   if (pilotoWeb && (escritorio || env.NODE_ENV !== 'production' || process.env.ALLOW_WEB_UI !== '1' ||
       process.env.ATLOB_BLOQUEAR_MEMORIA !== '1' || !process.env.EMPRESA_STORAGE_ROOT ||
       !process.env.EMPRESA_DATABASE_PROVISION_URL?.trim() || !process.env.LICENCIA_ARCHIVO || !process.env.LICENCIA_CLAVE_PUBLICA)) {
@@ -72,18 +76,22 @@ async function startServer() {
 
   if (pilotoWeb) {
     app.disable('x-powered-by');
+    app.use(protegerWeb(async () => {
+      const licencia = await licenciaService.obtenerLicencia();
+      if (licencia && licenciaService.estaVigente(licencia) &&
+          await licenciaService.usuariosActivos() <= licencia.maxUsuarios) return licencia.id;
+    }));
     app.use((_req, res, next) => {
       res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'same-origin', 'Content-Security-Policy': "frame-ancestors 'none'" });
+        'Referrer-Policy': 'same-origin' });
       next();
     });
     app.use('/api', (req, res, next) => {
       res.set('Cache-Control', 'no-store');
-      const ipCliente = req.headers['cf-connecting-ip'];
-      delete req.headers['x-forwarded-for'];
-      if (typeof ipCliente === 'string' && isIP(ipCliente)) req.headers['x-forwarded-for'] = ipCliente;
+      req.headers['x-forwarded-for'] = req.socket.remoteAddress;
       next();
     });
+    app.use('/api/usuarios/mfa', (_req, res) => res.sendStatus(403));
     app.use('/api/setup', (req, res, next) => {
       if (req.method === 'GET' && req.path === '/status') return next();
       return res.sendStatus(403);
@@ -151,14 +159,15 @@ async function startServer() {
   const port = escritorio ? 0 : env.PORT || 3000;
   const host = escritorio ? '127.0.0.1' : process.env.HOST || '0.0.0.0';
   const httpHost = pilotoWeb ? '127.0.0.1' : escritorio || httpsEnabled ? (process.env.HTTP_HOST || '127.0.0.1') : host;
-  const server = createServer(app);
+  const server = tlsWeb ? createHttpsServer(tlsWeb, app) : createServer(app);
+  if (tlsWeb) server.on('tlsClientError', () => alertar('fallo_tls'));
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, httpHost, resolve);
   });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('DIRECCION_SERVIDOR_INVALIDA');
-  origenLocal = `http://${httpHost}:${address.port}`;
+  origenLocal = pilotoWeb ? process.env.WEB_ORIGEN! : `http://${httpHost}:${address.port}`;
 
   let httpsServer: HttpsServer | null = null;
   if (!escritorio && httpsEnabled) {

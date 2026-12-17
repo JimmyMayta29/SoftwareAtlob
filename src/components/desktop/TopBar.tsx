@@ -1,3 +1,4 @@
+import { DescargaWindows } from './DescargaWindows';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ShoppingBag, TrendingUp, FilePlus, Layers, ArrowLeftRight, Search, ChevronDown, ChevronRight, LogOut, Check, Calendar, Server, Coins } from 'lucide-react';
 import { MENU_DATA, MenuGroup, MenuItem, tienePermisoMenu } from '../../types/menu';
@@ -572,6 +573,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
                 <div className="my-1 border-t border-[#E3E8EF]" />
 
+                <DescargaWindows />
                 <button
                   type="button"
                   onClick={() => {

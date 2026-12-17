@@ -1,3 +1,5 @@
+// En el portal las credenciales desaparecen al cerrar la pestaña.
+const almacen = () => typeof window !== 'undefined' && window.location?.protocol === 'https:' ? sessionStorage : localStorage;
 const ACCESS_TOKEN_KEY = 'atlob_auth_token';
 const REFRESH_TOKEN_KEY = 'atlob_refresh_token';
 
@@ -8,11 +10,11 @@ export interface SessionTokens {
 }
 
 export function obtenerAccessToken() {
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
+  return almacen().getItem(ACCESS_TOKEN_KEY);
 }
 
 export function obtenerRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return almacen().getItem(REFRESH_TOKEN_KEY);
 }
 
 export function guardarSesion(sesion: SessionTokens) {
@@ -22,8 +24,8 @@ export function guardarSesion(sesion: SessionTokens) {
   if (sesion.refreshToken !== undefined && (typeof sesion.refreshToken !== 'string' || !sesion.refreshToken.trim())) {
     throw new Error('Respuesta de renovación inválida.');
   }
-  localStorage.setItem(ACCESS_TOKEN_KEY, sesion.accessToken);
-  if (sesion.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, sesion.refreshToken);
+  almacen().setItem(ACCESS_TOKEN_KEY, sesion.accessToken);
+  if (sesion.refreshToken) almacen().setItem(REFRESH_TOKEN_KEY, sesion.refreshToken);
   if (sesion.empresaActivaId !== undefined) {
     if (sesion.empresaActivaId) localStorage.setItem('atlob_empresa_activa_id', sesion.empresaActivaId);
     else localStorage.removeItem('atlob_empresa_activa_id');
@@ -32,6 +34,8 @@ export function guardarSesion(sesion: SessionTokens) {
 }
 
 export function limpiarSesion() {
+  almacen().removeItem(ACCESS_TOKEN_KEY);
+  almacen().removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem('atlob_jwt_token');

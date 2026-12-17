@@ -1,3 +1,4 @@
+import { equipoWeb } from './accesoWeb';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { db } from '../config/database';
@@ -5,6 +6,7 @@ import { licenciaFirmadaConfigurada } from './licenciaFirmada';
 import { licenciaService } from './licenciaService';
 
 export interface Puesto {
+  huella?: string;
   numero: number;
   id: string;
 }
@@ -26,7 +28,7 @@ export async function ocuparPuesto(client: PoolClient, numero: number, usuario: 
     WHERE value->>'usuario' <> $1 AND key::bigint <= $2
   ), '{}'::jsonb) || jsonb_build_object($3::text, jsonb_build_object('usuario', $1::text, 'id', $4::text))`,
     [usuario, licencia.maxUsuarios, numero, id]);
-  return { numero, id };
+  return { numero, id, huella: equipoWeb.getStore()?.huella };
 }
 
 export async function verificarPuesto(puesto: Puesto | undefined, usuario: string, client?: PoolClient) {

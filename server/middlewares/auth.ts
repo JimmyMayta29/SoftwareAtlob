@@ -1,3 +1,4 @@
+import { comprobarEquipo } from '../services/accesoWeb';
 import { verificarPuesto, type Puesto } from '../services/sesionLicencia';
 import { Request, Response, NextFunction } from 'express';
 import { conContextoEmpresa, conContextoUsuario } from '../config/database';
@@ -40,6 +41,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     await verificarPuesto(claims.puesto, claims.sub);
     const usuario = await authJwtService.obtenerUsuarioPorId(claims.sub);
     if (!usuario?.isActive) return errorResponse(res, 'SESION_INVALIDA', 401);
+    comprobarEquipo(usuario.id, claims.mfaVerificado && usuario.mfaActivado, claims.puesto?.huella);
     req.user = {
       puesto: claims.puesto,
       id: usuario.id, email: usuario.email, nombre: usuario.nombre,
