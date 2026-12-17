@@ -11,7 +11,7 @@ import type { EstadoConexionDesktop } from './types/desktop';
 import { EmpresaCliente, AsientoContable, Comprobante } from './types';
 import { EMPRESAS_CLIENTES_DEMO, crearDatosInicialesEmpresa } from './data/empresasClientes';
 import { calcularLiquidacionPDT621 } from './services/accountingEngine';
-import { MENU_DATA, obtenerItemsHojaMenu, tienePermisoMenu, esOpcionFueraAlcanceContable } from './types/menu';
+import { MENU_DATA, obtenerItemsHojaMenu, tienePermisoMenu, facturacionEnDesarrollo, esOpcionFueraAlcanceContable } from './types/menu';
 
 // TopBar & Desktop Navigation
 import { TopBar, obtenerCodigoRolDesdePerfil } from './components/desktop/TopBar';
@@ -52,10 +52,6 @@ import { RegistroComprasView } from './components/views/RegistroComprasView';
 import { RegistroVentasView } from './components/views/RegistroVentasView';
 import { CentroReportesView } from './components/views/CentroReportesView';
 import { DetraccionesRetencionesView } from './components/views/DetraccionesRetencionesView';
-import { EmitirComprobanteView } from './components/views/EmitirComprobanteView';
-import { NotasCreditoDebitoView } from './components/views/NotasCreditoDebitoView';
-import { ConsultaComprobantesView } from './components/views/ConsultaComprobantesView';
-import { LectorXmlCdrView } from './components/views/LectorXmlCdrView';
 import { LiquidacionTributariaView } from './components/views/LiquidacionTributariaView';
 import { ProrrataIgvView } from './components/views/ProrrataIgvView';
 import { DaotView } from './components/views/DaotView';
@@ -406,6 +402,10 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
       setUltimaAccion(ruta);
 
       if (!itemId) return;
+      if (facturacionEnDesarrollo(itemId)) {
+        info('Facturación está en desarrollo. Registre los comprobantes emitidos externamente en Contabilidad.', 'Facturación');
+        return;
+      }
       if (esOpcionFueraAlcanceContable(itemId)) {
         info('Esta operación no forma parte de la distribución contable. Registre los documentos emitidos mediante su facturador externo.', 'Alcance contable');
         return;
@@ -727,10 +727,12 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'detracciones-retenciones' && <DetraccionesRetencionesView />}
 
               {/* Facturación */}
-              {activeModuleId === 'emitir-cp' && <EmitirComprobanteView />}
-              {(activeModuleId === 'notas-cd' || activeModuleId === 'notas-credito-debito') && <NotasCreditoDebitoView />}
-              {(activeModuleId === 'consulta-cp' || activeModuleId === 'consulta-comprobantes') && <ConsultaComprobantesView />}
-              {activeModuleId === 'lector-xml-cdr' && <LectorXmlCdrView />}
+              {activeModuleId && facturacionEnDesarrollo(activeModuleId) && (
+                <section role="status" className="p-6">
+                  <h2 className="font-semibold">Facturación · En desarrollo</h2>
+                  <p>Registre los comprobantes emitidos externamente en Contabilidad.</p>
+                </section>
+              )}
 
               {/* Tributos */}
               {(activeModuleId === 'declaracion-igv-renta' || activeModuleId === 'declaracion-mensual-igv-renta') && (

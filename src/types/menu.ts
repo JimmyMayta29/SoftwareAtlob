@@ -210,15 +210,14 @@ const CATALOGO_MENU: MenuGroup[] = [
       {
         id: 'emitir-cp',
         label: 'Emitir factura o boleta',
-        shortcut: 'F3',
-        estado: 'activo',
+        estado: 'proximamente',
         vista: 'EmitirComprobanteView',
         rolesPermitidos: ['ADMIN_ESTUDIO', 'ADMINISTRADOR', 'CONTADOR', 'ASISTENTE']
       },
       {
         id: 'notas-cd',
         label: 'Notas de crédito y débito',
-        estado: 'activo',
+        estado: 'proximamente',
         vista: 'NotasCreditoDebitoView',
         rolesPermitidos: ['ADMIN_ESTUDIO', 'ADMINISTRADOR', 'CONTADOR', 'ASISTENTE']
       },
@@ -238,13 +237,13 @@ const CATALOGO_MENU: MenuGroup[] = [
       {
         id: 'consulta-cp',
         label: 'Consulta de comprobantes',
-        estado: 'activo',
+        estado: 'proximamente',
         vista: 'ConsultaComprobantesView'
       },
       {
         id: 'lector-xml-cdr',
         label: 'Lector de XML y CDR',
-        estado: 'activo',
+        estado: 'proximamente',
         vista: 'LectorXmlCdrView'
       },
       { id: 'sep-fact-2', label: '—', separator: true },
@@ -703,6 +702,11 @@ const CATALOGO_MENU: MenuGroup[] = [
   }
 ];
 
+export function facturacionEnDesarrollo(id: string) {
+  return ['facturacion','notas-credito-debito','consulta-comprobantes'].includes(id)
+    || CATALOGO_MENU.find(g => g.id === 'facturacion')?.items.some(item => item.id === id);
+}
+
 const EXCLUIDAS_CONTABLE = new Set(['emitir-cp', 'consulta-cp', 'consulta-comprobantes', 'restaurar-demo']);
 
 function opcionesPublicadas(items: MenuItem[]): MenuItem[] {
@@ -722,7 +726,7 @@ function opcionesPublicadas(items: MenuItem[]): MenuItem[] {
 export const MENU_DATA: MenuGroup[] = CATALOGO_MENU.map(grupo => ({ ...grupo, items: opcionesPublicadas(grupo.items) }));
 
 export function esOpcionFueraAlcanceContable(id: string): boolean {
-  return EXCLUIDAS_CONTABLE.has(id)
+  return facturacionEnDesarrollo(id) || EXCLUIDAS_CONTABLE.has(id)
     || obtenerItemsHojaMenu(CATALOGO_MENU).some(item => item.id === id && item.estado !== 'activo');
 }
 

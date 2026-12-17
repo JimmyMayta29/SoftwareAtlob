@@ -624,6 +624,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }`}
               >
                 {group.label}
+                {group.id === 'facturacion' && <span className="ml-1 text-[10px] text-amber-800">En desarrollo</span>}
 
                 {/* Subrayado fino cuando el módulo está activo */}
                 {isActiveGroup && (
@@ -643,6 +644,12 @@ export const TopBar: React.FC<TopBarProps> = ({
                     group.id === 'ayuda' || group.id === 'herramientas' ? 'right-0' : 'left-0'
                   } min-w-[260px] bg-white border border-[#E3E8EF] rounded-[10px] py-1 shadow-xl z-50 animate-in fade-in-50 duration-100`}
                 >
+                  {group.id === 'facturacion' && (
+                    <div role="menuitem" aria-disabled="true" className="p-3 text-xs text-slate-600">
+                      <strong>Facturación en desarrollo</strong>
+                      <p className="mt-1">Registre los comprobantes emitidos externamente en Contabilidad.</p>
+                    </div>
+                  )}
                   {group.items.map((item: MenuItem) => {
                     if (item.separator) {
                       return (

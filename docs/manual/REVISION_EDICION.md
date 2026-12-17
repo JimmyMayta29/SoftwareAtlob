@@ -1,6 +1,10 @@
 # Revisión de la edición del manual
 
-Fecha: 14 de diciembre de 2026. Aplicación documentada: 2.0.3.
+## Actualización del 17 de diciembre de 2026
+
+La edición actual cubre las 80 opciones activas. Facturación figura en desarrollo y el alta de trabajadores desde T-Registro usa la constancia PDF. Se verificaron la cobertura del menú, los 89 títulos y la estructura del PDF de 34 páginas. La inspección visual descrita abajo corresponde a la edición anterior.
+
+## Edición anterior del 14 de diciembre de 2026
 
 ## Comprobaciones documentales
 

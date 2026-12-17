@@ -6,7 +6,7 @@ import { demoraSincronizacionLaboral } from './estadoSincronizacionLaboral';
 import type { RegistroLaboralSunat } from './registrosLaborales';
 export type { RegistroLaboralSunat } from './registrosLaborales';
 
-export function useSincronizacionLaboralSunat(empresaId: string,tipo:'TREGISTRO'|'HONORARIOS',periodo='') {
+export function useSincronizacionLaboralSunat(empresaId: string,tipo:'HONORARIOS',periodo='') {
  const qc=useQueryClient();
  const [ultimoIntento,setUltimoIntento]=useState(0);
  const key=['laboralSunat',empresaId,tipo,periodo];
@@ -32,9 +32,6 @@ export function useSincronizacionLaboralSunat(empresaId: string,tipo:'TREGISTRO'
  const mensaje=(sync.error || consulta.error) as Error | null;
  const estado=consulta.data?.consulta;
  const estados:Record<string,string>={
-  REPORTE_TREGISTRO_NO_DISPONIBLE:'SUNAT prepara el reporte.',
-  TREGISTRO_OPCION_NO_DISPONIBLE:'No se encontró la opción de descarga en el menú SOL. Revise los permisos de T-Registro del usuario configurado.',
-  TREGISTRO_CONTROLES_NO_DISPONIBLES:'No se encontró el formulario de reportes de T-Registro.',
   CAPTCHA_REQUERIDO:'SUNAT solicita CAPTCHA. Ingrese al portal SOL manualmente y vuelva a intentar después de la pausa de seguridad.',
   CREDENCIALES_RECHAZADAS:'SUNAT rechazó las credenciales SOL. Revise la conexión de esta empresa.',
   NAVEGADOR_NO_ENCONTRADO:'La última consulta no encontró Chrome o Edge. Se reintentará automáticamente con la configuración actualizada.'

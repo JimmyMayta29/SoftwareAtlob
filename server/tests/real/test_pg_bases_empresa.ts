@@ -93,9 +93,15 @@ async function iniciarEstudio(api: Api, nombre: string, usuario: string) {
       const renovada = await api('/auth/refresh', undefined, { refreshToken: segunda.refreshToken });
       await api('/auth/perfil', renovada.accessToken);
       const tercera = await entrar(1);
-      await api('/auth/perfil', renovada.accessToken, undefined, 401);
+      await api('/auth/perfil', renovada.accessToken);
+      const paralelas = await Promise.all([2,3,4].map(numero => entrar(numero)));
+      await Promise.all([tercera, ...paralelas, renovada].map(sesion => api('/auth/perfil', sesion.accessToken)));
       await api('/auth/logout', tercera.accessToken, { refreshToken: tercera.refreshToken });
       await api('/auth/perfil', tercera.accessToken, undefined, 401);
+      await Promise.all([...paralelas, renovada].map(async sesion => {
+        await api('/auth/perfil', sesion.accessToken);
+        await api('/auth/logout', sesion.accessToken, {refreshToken: sesion.refreshToken});
+      }));
       console.log('Licencia firmada: límite, reemplazo, renovación y cierre verificados.');
     } finally {
       delete process.env.LICENCIA_ARCHIVO;

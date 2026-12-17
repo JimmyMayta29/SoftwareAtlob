@@ -25,7 +25,7 @@ export async function ocuparPuesto(client: PoolClient, numero: number, usuario: 
   const id = randomUUID();
   await client.query(`UPDATE licencia SET sesiones = COALESCE((
     SELECT jsonb_object_agg(key, value) FROM jsonb_each(sesiones)
-    WHERE value->>'usuario' <> $1 AND key::bigint <= $2
+    WHERE key::bigint <= $2 AND key <> $3::text
   ), '{}'::jsonb) || jsonb_build_object($3::text, jsonb_build_object('usuario', $1::text, 'id', $4::text))`,
     [usuario, licencia.maxUsuarios, numero, id]);
   return { numero, id, huella: equipoWeb.getStore()?.huella };

@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
-import { useSincronizacionLaboralSunat, PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
-import { Upload, Edit3, UserX, Settings, RefreshCw } from 'lucide-react';
+import { PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
+import { Upload, Edit3, UserX, Settings } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import {
@@ -47,8 +47,15 @@ export const TrabajadoresView: React.FC = () => {
   const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
 
   const { data: trabajadores = [], isLoading, isError } = useTrabajadores(empresaId);
-  const sincronizacion=useSincronizacionLaboralSunat(empresaId,'TREGISTRO');
-  const filas=unirTrabajadores(trabajadores,sincronizacion.registros);
+  const constancias=useQuery({
+    queryKey:['laboralSunat',empresaId,'TREGISTRO',''],
+    enabled:Boolean(empresaActiva?.id),
+    queryFn:async()=>{
+      const r:any=await apiClient.get(`/empresas/${empresaId}/laboral-sunat/TREGISTRO`);
+      return r.data.registros as RegistroLaboralSunat[];
+    }
+  });
+  const filas=unirTrabajadores(trabajadores,constancias.data ?? []);
   const actualizarMutation = useActualizarTrabajador(empresaId);
   const queryClient=useQueryClient();
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
@@ -69,7 +76,7 @@ export const TrabajadoresView: React.FC = () => {
     notify('Constancia leída. Revise los datos antes de aplicar la ficha al padrón.','success');
   },onError:(e:Error)=>notify(e.message,'error')});
   const aplicarSunat=useMutation({mutationFn:async(datos:any)=>{
-    if(!revisionSunat) throw new Error('Seleccione la ficha descargada.');
+    if(!revisionSunat) throw new Error('Seleccione la constancia importada.');
     return apiClient.post(`/empresas/${empresaId}/laboral-sunat/registros/${revisionSunat.id}/aplicar`,{hash:revisionSunat.hash,datos});
   },onSuccess:()=>{
     queryClient.invalidateQueries({queryKey:['trabajadores',empresaId]});
@@ -279,7 +286,7 @@ export const TrabajadoresView: React.FC = () => {
         await actualizarMutation.mutateAsync({ trabajadorId: modoEdicionId, datos: payload });
         notify(`Ficha de ${payload.apellidos}, ${payload.nombres} actualizada en el padrón local`, 'success');
       } else {
-        notify('Sincronice T-Registro o importe la constancia de alta PDF para incorporar al trabajador.','warning');
+        notify('Importe la constancia de alta PDF para incorporar al trabajador.','warning');
         return;
       }
       setModalAbierto(false);
@@ -486,14 +493,6 @@ export const TrabajadoresView: React.FC = () => {
         titulo="Trabajadores"
         acciones={[
           {
-            id: 'sincronizar-trabajadores',
-            label: sincronizacion.enCurso?'Consultando SUNAT…':'Sincronizar desde SUNAT',
-            icono: RefreshCw,
-            secundaria: true,
-            disabled: sincronizacion.enCurso,
-            onClick: sincronizacion.sincronizar,
-          },
-          {
             id: 'parametros-laborales',
             label: 'Parámetros Laborales',
             secundaria: true,
@@ -510,7 +509,7 @@ export const TrabajadoresView: React.FC = () => {
         ]}
       />
 
-      {sincronizacion.mensaje && <p role="alert" className="px-4 py-2 text-[12px] text-amber-800">{sincronizacion.mensaje}</p>}
+      {constancias.isError && <p role="alert" className="px-4 py-2 text-[12px] text-amber-800">No se pudieron cargar las constancias de alta.</p>}
       {isError && <p role="alert" className="px-4 py-2 text-[12px] text-red-700">No se pudo consultar el padrón local.</p>}
 
       <div className="px-4 py-2 flex flex-wrap gap-3 text-[12px]">
@@ -553,10 +552,10 @@ export const TrabajadoresView: React.FC = () => {
         }
       >
         {revisionSunat && <div className="mb-4 p-3 bg-black/[0.03] text-[12px] rounded-md">
-          Fuente SUNAT: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
+          Estado en la constancia de alta: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
           Confirme remuneración, régimen y pensión.
           Pensión informada: {revisionSunat.datos.regimen_pensionario || 'Sin dato'} · CUSPP: {revisionSunat.datos.cuspp || 'Sin dato'}.
-          {revisionSunat.datos.fuente==='CONSTANCIA_PDF' && <p className="mt-2">Fuente de respaldo: constancia de alta PDF. Remuneración inicial informada: S/ {Number(revisionSunat.datos.sueldo_basico).toFixed(2)}; si la ficha ya existe se conserva la remuneración local para su revisión.</p>}
+          {revisionSunat.datos.fuente==='CONSTANCIA_PDF' && <p className="mt-2">Constancia de alta PDF. Remuneración inicial informada: S/ {Number(revisionSunat.datos.sueldo_basico).toFixed(2)}; si la ficha ya existe se conserva la remuneración local para su revisión.</p>}
           {revisionSunat.datos.advertencias?.map((a:string)=><p key={a} className="mt-1">{a}</p>)}
         </div>}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-3 text-[12px] text-[#1D1D1F]">

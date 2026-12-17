@@ -2,11 +2,11 @@
 
 ATLOB ERP, versión 2.0.3
 
-Edición del 14 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
+Edición del 17 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
 
 Este manual explica cómo preparar una empresa, registrar operaciones, revisar sus vínculos contables y obtener reportes. Utilice primero una empresa de prácticas. La aplicación contiene funciones operativas, funciones sujetas a conexión externa y opciones todavía no disponibles; cada caso se identifica en su apartado.
 
-El manual cubre las 82 opciones publicadas del menú contable. La emisión y validación oficial de comprobantes se realizan mediante un facturador externo; sus accesos no disponibles se han retirado del menú, la búsqueda y los atajos. Control de calidad consulta información persistente de la empresa seleccionada. Las integraciones externas requieren configuración y comprobación de su respuesta en el entorno autorizado.
+El manual cubre las 80 opciones publicadas del menú contable. La emisión y validación oficial de comprobantes se realizan mediante un facturador externo; sus accesos no disponibles se han retirado del menú, la búsqueda y los atajos. Control de calidad consulta información persistente de la empresa seleccionada. Las integraciones externas requieren configuración y comprobación de su respuesta en el entorno autorizado.
 
 Los importes de los ejemplos son didácticos. Los parámetros tributarios y laborales aplicables deben ser revisados por el contador responsable antes de calcular o presentar obligaciones. Generar un archivo o un PDF no acredita su presentación o aceptación ante SUNAT.
 
@@ -324,39 +324,9 @@ Las descargas del visor incluyen todas las filas de la definición del reporte, 
 
 Los PDF horizontales ajustan la fuente para mantener las columnas en el ancho de la hoja. Excel conserva el detalle para análisis. Un reporte guardado es una fotografía de sus datos y filtros en ese momento; actualícelo después de registrar correcciones.
 
-## 6. Facturación y documentos electrónicos
+## 6. Facturación en desarrollo
 
-### 6.1 Emitir desde el facturador externo
-
-Esta distribución tiene alcance contable. Emita facturas y boletas mediante el facturador externo autorizado por la empresa y conserve sus archivos y respuestas. Registre después el documento en Registro de ventas o mediante el flujo de importación autorizado, verificando que no exista previamente.
-
-La aplicación no ofrece un acceso para emitir ni para certificar la validez oficial del comprobante. El atajo global F3 de emisión se retiró; los atajos propios de búsqueda de cada formulario mantienen el significado indicado en esa pantalla.
-
-### 6.2 Notas de crédito y débito
-<!-- opciones: notas-cd -->
-
-**Ruta:** Facturación > Notas de crédito y débito.
-
-1. Identifique el documento de origen y confirme si la nota corresponde a una compra o venta.
-2. Seleccione el tipo de nota y complete serie, número, fecha, motivo y referencia al comprobante afectado.
-3. Revise bases, impuesto y total, así como la moneda y las cuentas afectadas.
-4. Registre la nota según las opciones habilitadas y consulte nuevamente su estado.
-5. Verifique la variación en el registro, el Diario y la cartera relacionada.
-
-La denominación de una acción puede incluir Emitir o Registrar; en esta versión no debe interpretarse como prueba de emisión electrónica ante SUNAT. Conserve la nota y la constancia provenientes del canal oficial externo. No reduzca a mano el importe de la factura original para representar una nota.
-
-### 6.3 Leer XML y CDR
-<!-- opciones: lector-xml-cdr -->
-
-**Ruta:** Facturación > Lector de XML y CDR.
-
-Para verificar el estado oficial de un comprobante, utilice el canal externo autorizado. La aplicación no ofrece una aprobación manual que sustituya esa consulta.
-
-Para leer documentos, seleccione el XML o CDR en el lector, ejecute Analizar nodos UBL 2.1 y revise emisor, receptor, identificación, importes y contenido de respuesta que exista en el archivo. Compare estos datos con su registro contable. El análisis local de un archivo no acredita por sí solo una consulta de estado en línea, la autenticidad de una firma ni una nueva aceptación de SUNAT.
-
-### 6.4 Operaciones fuera del alcance contable
-
-Guías de remisión, Resumen diario y bajas, y Series y certificado digital no se publican en el menú de esta distribución. El administrador debe indicar el procedimiento externo que utilizará la empresa cuando requiera esas operaciones.
+Toda la sección está en desarrollo. Para llevar la contabilidad, emita los comprobantes mediante su facturador externo y regístrelos en Contabilidad. Conserve los XML y las constancias de recepción correspondientes. Registrar una venta en el ERP no emite un documento electrónico.
 
 ## 7. Tributos y declaraciones
 
@@ -423,7 +393,7 @@ En la revisión tributaria, consulte los hallazgos y el detalle de los documento
 2. Registre identificación, apellidos y nombres, nacimiento y datos personales requeridos.
 3. Complete el vínculo laboral: fecha de ingreso, contrato, régimen, ocupación, remuneración, jornada y centro de costo.
 4. Revise sistema pensionario, CUSPP cuando corresponda, datos de salud, cuenta de pago y las condiciones de asignación familiar o coberturas que solicite el régimen.
-5. Guarde y consulte nuevamente la ficha. Si importa una constancia de alta T-Registro en PDF, contraste lo importado con el documento.
+5. Guarde y consulte nuevamente la ficha. Para importar desde T-Registro use únicamente «Importar constancia de alta (PDF)». Revise los datos del documento antes de aplicar la ficha.
 6. Para un cese, registre fecha y motivo mediante la acción de baja y revise los efectos en el mes y los beneficios pendientes.
 
 Una baja en la ficha del ERP no acredita que se haya comunicado la baja en el sistema oficial. Revise los parámetros laborales y las particularidades del trabajador antes de calcular la planilla.
@@ -502,7 +472,7 @@ La generación utiliza la planilla guardada y su versión; no la recalcula. En e
 4. Abra su contenido y compruebe documentos, nombres, régimen, fechas y códigos.
 5. Descargue el paquete y valide su importación en el sistema receptor autorizado.
 
-Este módulo de exportación no debe confundirse con la importación de una constancia ni con la sincronización laboral asistida desde SUNAT. Ninguna de esas acciones acredita por sí sola que un alta o baja oficial haya sido presentada.
+Las constancias de alta se importan en Planillas > Trabajadores. La exportación de archivos y la importación de constancias no presentan altas ni bajas ante SUNAT.
 
 ### 8.8 Recibos por honorarios
 <!-- opciones: recibos-honorarios -->
@@ -984,7 +954,7 @@ Para el responsable de infraestructura: la documentación oficial de [PostgreSQL
 
 ## Anexo A. Cobertura de opciones del menú
 
-La matriz de esta edición relaciona cada una de las 82 opciones publicadas con el apartado que la documenta. Los límites del alcance contable se explican en los apartados correspondientes.
+La matriz de esta edición relaciona cada una de las 80 opciones publicadas con el apartado que la documenta. Los límites del alcance contable se explican en los apartados correspondientes.
 
 | Opción del menú | Estado en menú | Apartado del manual |
 | --- | --- | --- |
@@ -1010,8 +980,6 @@ La matriz de esta edición relaciona cada una de las 82 opciones publicadas con 
 | Reportes › Libro Diario | Activa | 5.1 Libro Diario e importación de movimientos |
 | Reportes › Libro Mayor | Activa | 5.2 Libro Mayor y Caja y Bancos |
 | Reportes › Libro Caja y Bancos | Activa | 5.2 Libro Mayor y Caja y Bancos |
-| Facturación › Notas de crédito y débito | Activa | 6.2 Notas de crédito y débito |
-| Facturación › Lector de XML y CDR | Activa | 6.3 Leer XML y CDR |
 | Tributos › Declaración mensual IGV-Renta | Activa | 7.1 Declaración mensual IGV-Renta |
 | Tributos › Prorrata del IGV | Activa | 7.2 Prorrata, detracciones y retenciones |
 | Tributos › Detracciones y retenciones | Activa | 7.2 Prorrata, detracciones y retenciones |

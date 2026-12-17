@@ -46,7 +46,7 @@ for (const g of MENU_DATA) {
 
 // 3. Verificar hojas: cada opción activa tiene vista exclusiva (1 opción = 1 vista) y existe en disco o acción registrada
 const hojas = obtenerItemsHojaMenu(MENU_DATA);
-for (const id of ['emitir-cp', 'consulta-cp', 'restaurar-demo', 'guias-remision', 'resumen-bajas', 'series-certificado', 'letras-pagares', 'portal-cliente']) {
+for (const id of ['emitir-cp', 'notas-cd', 'lector-xml-cdr', 'consulta-cp', 'restaurar-demo', 'guias-remision', 'resumen-bajas', 'series-certificado', 'letras-pagares', 'portal-cliente']) {
   assert(!hojas.some(h => h.id === id), `La distribución contable no ofrece ${id}`);
 }
 assert(hojas.every(h => h.estado === 'activo'), 'El menú publicado solo ofrece funciones disponibles');
