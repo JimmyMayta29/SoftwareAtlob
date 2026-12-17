@@ -2,6 +2,10 @@
 
 ## Configuración del servidor
 
+En Linux, construir la imagen con `docker build -t atlob-erp-runtime:1 - < desktop/Dockerfile.servidor`. Incluye el almacén de certificados que usa el conector SIRE y Chromium para las consultas SOL. Configurar `APISPERU_TOKEN` mediante el entorno privado del servicio web y recrear ese servicio al cambiarlo. La consulta de RUC al registrar una empresa utiliza esta configuración del estudio.
+
+Para PDF en el servidor Linux, configurar `REPORT_FONT_DIR=/app/fuentes`. En esa carpeta se pueden enlazar `ARIALN.TTF` y `ARIALNB.TTF` a `/usr/share/fonts/truetype/liberation/LiberationSansNarrow-Regular.ttf` y `/usr/share/fonts/truetype/liberation/LiberationSansNarrow-Bold.ttf` respectivamente. Conservar los enlaces al cambiar de versión y comprobar la descarga autenticada de las dos fuentes.
+
 Las consultas RUC usan el contrato existente del facturador local. Configure APISPERU_TOKEN en el .env privado del ERP; nunca use un prefijo VITE_. En esta instalación se reutilizó únicamente esa variable y se comprobó por HTTPS el RUC público 20131312955 con documento coincidente, razón social, dirección, estado y condición. No se copiaron otras configuraciones del facturador.
 
 Desde 2.0.1, la opción SBS consulta sin token las series oficiales de compra PD04639PD y venta PD04640PD publicadas por el BCRP. Se comprueban serie, moneda USD, fecha exacta e importes antes de completar el formulario. Una fecha sin publicación se informa y no se sustituye por otra. La opción SUNAT conserva el servicio configurado con TIPO_CAMBIO_API_TOKEN, independiente del token RUC. El ingreso manual sigue disponible y consultar no guarda una cotización.

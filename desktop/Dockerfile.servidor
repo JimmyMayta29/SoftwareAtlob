@@ -1,0 +1,6 @@
+FROM node:26-bookworm-slim
+
+RUN apt-get update -qq && apt-get install -y --no-install-recommends ca-certificates chromium fonts-liberation >/dev/null && rm -rf /var/lib/apt/lists/*
+
+ENV CHROME_PATH=/usr/bin/chromium
+USER node
