@@ -581,6 +581,19 @@ async function ejecutar() {
     assert.equal((await client.query(consultaAuditoria, [empresaId])).rows[0].total, auditoriaAntes,
       'La auditoría de las operaciones revertidas debe deshacerse en la misma transacción');
 
+    // Carrera después de validar el documento: PostgreSQL resuelve el conflicto.
+    for (const tabla of ['comprobantes_compra', 'comprobantes_venta']) {
+      await assert.rejects(conContextoEmpresa(empresaId, usuario1Id, () =>
+        db.withTenantAndEmpresa(usuario1Id, empresaId, async conexion => {
+          const {rows} = await conexion.query(
+            `SELECT id, serie, numero FROM ${tabla} WHERE empresa_id=$1 ORDER BY id LIMIT 2`, [empresaId]);
+          assert.equal(rows.length, 2);
+          await conexion.query(`UPDATE ${tabla} SET serie=$1, numero=$2 WHERE id=$3 AND empresa_id=$4`,
+            [rows[0].serie, rows[0].numero, rows[1].id, empresaId]);
+        })
+      ), /^Error: COMPROBANTE_DUPLICADO:/);
+    }
+
     const { rows: comprasDb } = await client.query(
       `SELECT id FROM comprobantes_compra WHERE empresa_id = $1`,
       [empresaId]

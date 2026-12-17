@@ -204,6 +204,16 @@ async function transaction<T>(empresaId: string | undefined, userId: string | un
   } catch (error) {
     if (consultas) consultas.activa = false;
     await client.query('ROLLBACK');
+    // Dos puestos pueden superar la validación previa antes del primer COMMIT.
+    const conflicto = error as { code?: string; constraint?: string } | null;
+    if (conflicto?.code === '23505') {
+      if (conflicto.constraint === 'uq_compra_documento') {
+        throw new Error('COMPROBANTE_DUPLICADO: Ya existe una compra con ese proveedor, tipo, serie y número. Actualice el registro de compras.');
+      }
+      if (conflicto.constraint === 'uq_venta_documento') {
+        throw new Error('COMPROBANTE_DUPLICADO: Ya existe una venta con ese tipo, serie y número. Actualice el registro de ventas.');
+      }
+    }
     throw error;
   } finally {
     client.release();
