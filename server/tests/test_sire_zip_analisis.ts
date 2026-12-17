@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { propuestaDesdeAnalisis } from '../services/sireService';
 
 process.env.NODE_ENV = 'test';
 
@@ -67,6 +68,23 @@ async function main() {
   // 3. Análisis de Ventas (RVIE Exp2)
   console.log('\n--- 3. Analizando RVIE Ventas Exp2 ---');
   const resVentas = await sireImportacionService.analizarArchivoZip('00000000-0000-0000-0000-000000000001', 'VENTAS', '2026-10', bufVentas, 'ventas.zip');
+  for (const analisis of [resCompras, resVentas]) {
+    const compra = analisis.tipo === 'COMPRAS';
+    const propuesta = propuestaDesdeAnalisis(analisis);
+    assert.equal(propuesta.comprobantes.length, analisis.totalRegistros);
+    propuesta.comprobantes.forEach((c, indice) => {
+      const fila = analisis.filas[indice];
+      assert.equal(c.rucEmisor, compra ? fila.numDocIdentidad : analisis.rucEmisor);
+      assert.equal(c.rucReceptor, compra ? analisis.rucEmisor : fila.numDocIdentidad);
+      assert.equal(c.total, fila.total);
+      assert.equal(c.fechaEmision, fila.fechaEmisionIso);
+      assert.equal(c.car, fila.car);
+    });
+    const anulados = propuestaDesdeAnalisis({ ...analisis, filas: ['0','2'].map(estadoComprobanteSunat =>
+      ({...analisis.filas[0], estadoComprobanteSunat})) });
+    assert.ok(anulados.comprobantes.every(c => c.estadoComprobante === 'ANULADO'));
+  }
+
   console.log('  RUC Emisor detectado:', resVentas.rucEmisor);
   console.log('  Razón Social Emisor:', resVentas.razonSocialEmisor);
   console.log('  Periodo detectado:', resVentas.periodo);

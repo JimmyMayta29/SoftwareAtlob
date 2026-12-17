@@ -294,7 +294,7 @@ export const sireController = {
       const periodo = (req.query.periodo as string) || '2026-09';
       const tolerancia = req.query.tolerancia ? parseFloat(req.query.tolerancia as string) : undefined;
 
-      const resultado = await conciliadorSireService.conciliarPeriodo(empresaId, tipo, periodo, { toleranciaImporte: tolerancia });
+      const resultado = await conciliadorSireService.conciliarPeriodo(empresaId, tipo, periodo, { toleranciaImporte: tolerancia, usuarioId: (req as any).user?.id });
       return successResponse(res, resultado);
     } catch (err: any) {
       return errorResponse(res, sanitizarMensaje(err));

@@ -204,7 +204,7 @@ export const conciliadorSireService = {
     empresaId: string,
     tipo: 'COMPRAS' | 'VENTAS',
     periodo: string,
-    opciones: { toleranciaImporte?: number; toleranciaFechaDias?: number } = {}
+    opciones: { toleranciaImporte?: number; toleranciaFechaDias?: number; usuarioId?: string } = {}
   ): Promise<SireConciliacionResumenModel> {
     const fechaRef = `${periodo}-15`;
 
@@ -218,7 +218,7 @@ export const conciliadorSireService = {
     // 1. Obtener o descargar propuesta
     let propuesta = await sireService.obtenerPropuesta(empresaId, tipo, periodo);
     if (!propuesta) {
-      propuesta = await sireService.descargarPropuesta(empresaId, tipo, periodo, 'SISTEMA');
+      propuesta = await sireService.descargarPropuesta(empresaId, tipo, periodo, opciones.usuarioId || 'SISTEMA');
     }
 
     // 2. Obtener comprobantes ERP

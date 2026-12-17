@@ -1,3 +1,4 @@
+import { sireImportacionService, type ResultadoAnalisisSire } from './sireImportacionService';
 import crypto from 'crypto';
 import AdmZip from 'adm-zip';
 import { db } from '../config/database';
@@ -72,6 +73,25 @@ async function tokenDescarga(empresaId: string, gateway: ISunatGateway, conexion
   });
   if (!token.accessToken) throw new Error('SUNAT_TOKEN_NO_CONFIRMADO');
   return token.accessToken;
+}
+
+export function propuestaDesdeAnalisis(analisis: ResultadoAnalisisSire) {
+  const compra = analisis.tipo === 'COMPRAS';
+  const comprobantes: ComprobantePropuestaSire[] = analisis.filas.map(f => ({
+    car: f.car, tipoComprobante: f.tipoComprobante, serie: f.serie, numero: f.numero,
+    fechaEmision: f.fechaEmisionIso, fechaVencimiento: f.fechaVencimientoIso || undefined,
+    rucEmisor: compra ? f.numDocIdentidad : analisis.rucEmisor,
+    razonSocialEmisor: compra ? f.razonSocial : analisis.razonSocialEmisor,
+    rucReceptor: compra ? analisis.rucEmisor : f.numDocIdentidad,
+    razonSocialReceptor: compra ? analisis.razonSocialEmisor : f.razonSocial,
+    moneda: f.moneda, tipoCambio: f.tipoCambio, baseGravada: f.baseImponible,
+    igv: f.igv, total: f.total, tieneDetraccion: Boolean(f.detraccion),
+    clasificacion: f.clasificacionBssSss, tipoDocModificado: f.docModificadoTipo,
+    serieDocModificado: f.docModificadoSerie, numeroDocModificado: f.docModificadoNumero,
+    fechaDocModificado: f.docModificadoFecha,
+    estadoComprobante: ['0', '2'].includes(f.estadoComprobanteSunat || '') ? 'ANULADO' : f.estadoComprobanteSunat
+  }));
+  return { esSimulado: false, comprobantes };
 }
 
 async function guardarPropuesta(propuesta: SirePropuestaModel, origen: OrigenPropuesta) {
@@ -460,10 +480,9 @@ export const sireService = {
     const gateway = obtenerSunatGateway(conexion.modoSimulado);
     const ruc = conexion.ruc || '20601234567';
 
-    const token = conexion.modoSimulado ? undefined : await tokenDescarga(empresaId, gateway, conexion as SunatConexionModel);
-    const propuestaData = tipo === 'COMPRAS'
-      ? await gateway.descargarPropuestaCompras(ruc, periodo, token)
-      : await gateway.descargarPropuestaVentas(ruc, periodo, token);
+    const propuestaData = conexion.modoSimulado
+      ? await (tipo === 'COMPRAS' ? gateway.descargarPropuestaCompras(ruc, periodo) : gateway.descargarPropuestaVentas(ruc, periodo))
+      : propuestaDesdeAnalisis(await sireImportacionService.sincronizarDesdeSunat(empresaId, tipo, periodo));
     if (Boolean(propuestaData.esSimulado) !== conexion.modoSimulado) throw new Error('SIRE_PROCEDENCIA_INCOMPATIBLE');
 
     const hash = crypto.createHash('sha256').update(JSON.stringify(propuestaData.comprobantes)).digest('hex');
