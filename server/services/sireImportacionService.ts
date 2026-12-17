@@ -171,6 +171,11 @@ function obtenerNombreTipoComprobante(tipo: string): string {
   }
 }
 
+function diferenciaImportes(fila: Pick<FilaSireAnalizada, 'baseImponible' | 'baseNoGravada' | 'igv' | 'otrosTributos' | 'total'>) {
+  const suma = Money.create(fila.baseImponible).plus(fila.baseNoGravada).plus(fila.igv).plus(fila.otrosTributos);
+  return Money.create(fila.total).minus(suma).abs();
+}
+
 export const sireImportacionService = {
   async sincronizarDesdeSunat(
     empresaId: string,
@@ -558,16 +563,7 @@ export const sireImportacionService = {
         clasifBssSss = cols[idxClasifBssSss]?.trim() || '';
         tieneDetraccion = cols[idxDetraccion]?.trim() === '1' || cols[idxDetraccion]?.trim().toUpperCase() === 'S';
 
-        // Cuadre aritmético con tolerancia de 0.05
-        const sumaCalculada = Money.create(baseImponible)
-          .plus(baseNoGravada)
-          .plus(igv)
-          .plus(otrosTributos);
-        const difAritmetica = Money.create(total).minus(sumaCalculada).abs();
-        if (difAritmetica.greaterThan(0.05)) {
-          advertencias.push(`Diferencia aritmética de S/ ${difAritmetica.toFixed(2)} entre componentes (S/ ${sumaCalculada.toFixed(2)}) y total (S/ ${total.toFixed(2)}).`);
-          estadoValidacion = 'CON_ADVERTENCIA';
-        }
+
       } else {
         // Ventas
         const exp = parseFloat(cols[idxExp]?.trim() || '0') || 0;
@@ -590,16 +586,13 @@ export const sireImportacionService = {
 
         tipoOperacion = cols[idxTipoOperacion]?.trim() || '0101';
 
-        // Cuadre aritmético con tolerancia de 0.05
-        const sumaCalculada = Money.create(baseImponible)
-          .plus(baseNoGravada)
-          .plus(igv)
-          .plus(otrosTributos);
-        const difAritmetica = Money.create(total).minus(sumaCalculada).abs();
-        if (difAritmetica.greaterThan(0.05)) {
-          advertencias.push(`Diferencia aritmética de S/ ${difAritmetica.toFixed(2)} entre componentes (S/ ${sumaCalculada.toFixed(2)}) y total (S/ ${total.toFixed(2)}).`);
-          estadoValidacion = 'CON_ADVERTENCIA';
-        }
+
+      }
+
+      const diferencia = diferenciaImportes({baseImponible, baseNoGravada, igv, otrosTributos, total});
+      if (diferencia.greaterThan(0)) {
+        advertencias.push(`Diferencia aritmética de ${diferencia.toFixed(2)} entre componentes y total. Revise el documento de origen.`);
+        estadoValidacion = 'CON_ADVERTENCIA';
       }
 
       // Equivalente en Soles si es moneda extranjera
@@ -700,6 +693,11 @@ export const sireImportacionService = {
         }
       }
 
+      if (total === 0 && estadoValidacion !== 'ANULADO' && estadoValidacion !== 'YA_IMPORTADO') {
+        advertencias.push('Total en cero. Revise el documento antes de contabilizar.');
+        estadoValidacion = 'REQUIERE_REVISION';
+      }
+
       // Cuentas de IGV y Tercero
       const ctaIgvCandidata = tipo === 'COMPRAS' ? reglasMapeo.compras.igvCreditoFiscal : reglasMapeo.ventas.igvDebitoFiscal;
       const ctaIgv = verificarCuentaEnPlan(ctaIgvCandidata);
@@ -770,7 +768,7 @@ export const sireImportacionService = {
         glosaPropuesta,
         estadoValidacion,
         advertencias,
-        incluir: estadoValidacion !== 'YA_IMPORTADO' && estadoValidacion !== 'ANULADO'
+        incluir: estadoValidacion === 'PENDIENTE'
       });
     }
 
@@ -845,6 +843,14 @@ export const sireImportacionService = {
 
     for (const fila of filasParaContabilizar) {
       try {
+        if (fila.estadoValidacion === 'ANULADO' || fila.estadoValidacion === 'YA_IMPORTADO' || !fila.total) {
+          throw new Error('Documento anulado, ya importado o sin importe.');
+        }
+        if (diferenciaImportes(fila).greaterThan(0)) {
+          throw new Error('El total del comprobante no coincide con sus componentes.');
+        }
+        // El asiento de nota de crédito ya invierte las cuentas.
+        const importe = (valor: number) => fila.tipoComprobante === '07' ? Math.abs(valor) : valor;
         if (!fila.cuentaPropuestaCodigo) {
           throw new Error('Debe asignar una cuenta contable válida del Plan de Cuentas.');
         }
@@ -881,11 +887,11 @@ export const sireImportacionService = {
             proveedorId: anexoId,
             moneda: fila.moneda,
             tipoCambio: fila.tipoCambio,
-            baseGravada: fila.baseImponible,
-            baseNoGravada: fila.baseNoGravada,
-            igv: fila.igv,
-            otrosTributos: fila.otrosTributos,
-            total: fila.total,
+            baseGravada: importe(fila.baseImponible),
+            baseNoGravada: importe(fila.baseNoGravada),
+            igv: importe(fila.igv),
+            otrosTributos: importe(fila.otrosTributos),
+            total: importe(fila.total),
             tieneDetraccion: fila.detraccion,
             glosa: fila.glosaPropuesta,
             cuentaCompra: fila.cuentaPropuestaCodigo,
@@ -907,11 +913,11 @@ export const sireImportacionService = {
             clienteId: anexoId,
             moneda: fila.moneda,
             tipoCambio: fila.tipoCambio,
-            baseGravada: fila.baseImponible,
-            baseNoGravada: fila.baseNoGravada,
-            igv: fila.igv,
-            otrosTributos: fila.otrosTributos,
-            total: fila.total,
+            baseGravada: importe(fila.baseImponible),
+            baseNoGravada: importe(fila.baseNoGravada),
+            igv: importe(fila.igv),
+            otrosTributos: importe(fila.otrosTributos),
+            total: importe(fila.total),
             tipoOperacion: fila.tipoOperacion || 'VENTA_INTERNA',
             glosa: fila.glosaPropuesta,
             cuentaVenta: fila.cuentaPropuestaCodigo,

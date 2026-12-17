@@ -36,6 +36,8 @@ const documento=(filas:any[]=[],controles:any[]=[registrar],selects:any[]=[selec
 const ejecutar=(renovar:boolean,reporte:string,doc:any)=>vm.runInNewContext(solicitarReportesTRegistro.replace('__RENOVAR__',String(renovar)).replace('__REPORTE__',reporte),{document:doc,Event:class{}});
 for(const t of ['TR3','TR5','TR6'])assert.equal(ejecutar(true,t,documento()),'SOLICITADO');
 assert.equal(pedidos,3);assert.equal(selector.value,'6');
+assert.equal(ejecutar(false,'TR5',documento([fila('TR03 Registrado')])),'ESPERANDO');
+assert.equal(pedidos,3);
 assert.equal(ejecutar(true,'TR5',documento([fila('TR5 En proceso')])),'EXISTENTE');
 assert.equal(pedidos,3,'Tampoco duplica un pedido pendiente al iniciar un ciclo nuevo');
 assert.equal(ejecutar(false,'TR5',documento([fila('Datos laborales del trabajador En proceso')])),'EXISTENTE');

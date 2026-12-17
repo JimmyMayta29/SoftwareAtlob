@@ -40,7 +40,15 @@ try {
   await assert.rejects(consultarTipoCambio('2026-12-10', 'MANUAL' as any), /FUENTE_INVALIDA/);
   delete process.env.TIPO_CAMBIO_API_TOKEN;
   process.env.APISPERU_TOKEN = 'no-reutilizar-token-ruc';
-  await assert.rejects(consultarTipoCambio('2026-12-10', 'SUNAT'), /NO_CONFIGURADA/);
+  const publica = {fecha:'2026-12-10', origen:'SUNAT', moneda:'USD', compra:3.4, venta:3.41};
+  globalThis.fetch = async (url, opciones) => {
+    assert.equal(String(url), 'https://api.apis.net.pe/v1/tipo-cambio-sunat?fecha=2026-12-10');
+    assert.equal(new Headers(opciones?.headers).has('Authorization'), false);
+    return Response.json(publica);
+  };
+  assert.equal((await consultarTipoCambio('2026-12-10', 'SUNAT')).venta, 3.41);
+  publica.fecha = '2026-12-09';
+  await assert.rejects(consultarTipoCambio('2026-12-10', 'SUNAT'), /RESPUESTA_INVALIDA/);
   process.env.TIPO_CAMBIO_API_TOKEN = 'credencial-tc-prueba';
   globalThis.fetch = async () => new Response('{}', { status: 401 });
   await assert.rejects(consultarTipoCambio('2026-12-10', 'SUNAT'), /CREDENCIAL/);

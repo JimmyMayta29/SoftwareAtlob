@@ -656,6 +656,7 @@ export const compraService = {
         fechaVencimiento: input.fechaVencimiento || undefined,
         cuotas: (input as any).cuotas,
         baseImponible: input.baseGravada,
+        igv: input.igv,
         baseNoGravada: input.baseNoGravada,
         exonerado: input.exonerado,
         isc: input.isc,

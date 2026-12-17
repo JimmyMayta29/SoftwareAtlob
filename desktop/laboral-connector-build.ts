@@ -23,20 +23,23 @@ export const seleccionarDescargaTRegistro = `(() => {
 })()`;
 
 const buscarReportesListos = `const norm=s=>(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
- const tipo=s=>{s=norm(s);if(/tr3\\b|\\bide\\b|datos de identificacion/.test(s))return 'TR3';if(/tr5\\b|\\btra\\b|datos laborales del trabajador/.test(s))return 'TR5';if(/tr6\\b|\\bssa\\b|datos de seguridad social/.test(s))return 'TR6';return '';};
+ const tipo=s=>{s=norm(s);if(/tr0?3\\b|\\bide\\b|datos de identificacion/.test(s))return 'TR3';if(/tr0?5\\b|\\btra\\b|datos laborales del trabajador/.test(s))return 'TR5';if(/tr0?6\\b|\\bssa\\b|datos de seguridad social/.test(s))return 'TR6';return '';};
  const controles=Array.from(doc.querySelectorAll('a,button,input[type="button"],input[type="submit"]'));
  const ticket=f=>{const n=(f.querySelector('td')?.textContent || '').trim();return /^\\d+$/.test(n)?Number(n):0;};
  const ultimos=new Map();
  for(const fila of Array.from(doc.querySelectorAll('tr')).sort((a,b)=>ticket(b)-ticket(a))){const t=tipo(fila.textContent);if(ticket(fila)>0&&t&&!ultimos.has(t))ultimos.set(t,fila);}
+ const pendiente=f=>/pendiente|en proceso|procesando|registrado/.test(norm(f?.cells?.[2]?.textContent || f?.textContent));
  const terminado=f=>/terminado|atendido|generado|disponible|procesado|concluido/.test(norm(f?.textContent));
- const enlace=f=>controles.find(el=>el.closest('tr')===f && /descarg|\\.zip|\\.txt|\\.ide|\\.tra|\\.ssa/.test(norm((el.getAttribute('href') || '')+' '+(el.getAttribute('onclick') || '')+' '+el.textContent+' '+(el.value || ''))));
+ const enlace=f=>controles.find(el=>el.closest('tr')===f && !/cancelar/.test(norm(el.textContent)) && (el.closest('td')?.cellIndex===3 || /descarg|\\.zip|\\.txt|\\.ide|\\.tra|\\.ssa/.test(norm((el.getAttribute('href') || '')+' '+(el.getAttribute('onclick') || '')+' '+el.textContent+' '+(el.value || '')))));
  const listos=['TR3','TR5','TR6'].map(t=>{const fila=ultimos.get(t);return fila&&terminado(fila)?enlace(fila):null;});`;
 
 export const solicitarReportesTRegistro = `(() => {
  const doc=document, renovar=__RENOVAR__, reporte='__REPORTE__';
  ${buscarReportesListos}
  const existente=ultimos.get(reporte);
- if(existente && (/pendiente|en proceso|procesando|registrado/.test(norm(existente.textContent)) || (!renovar && terminado(existente))))return 'EXISTENTE';
+ if(existente && (pendiente(existente) || (!renovar && terminado(existente))))return 'EXISTENTE';
+ // El portal puede mantener un único pedido registrado en la tabla.
+ if(Array.from(ultimos.values()).some(pendiente))return 'ESPERANDO';
  const registrar=controles.find(el=>el.getClientRects().length && /^registrar pedido$/.test(norm(el.textContent || el.value).trim()));
  if(!registrar)return 'SIN_CONTROLES';
  const selector=Array.from(doc.querySelectorAll('select')).find(el=>el.getClientRects().length && Array.from(el.options).some(o=>tipo(o.textContent)===reporte));
@@ -128,6 +131,7 @@ export function adaptarClienteTRegistro(fuente: string): string {
   accion, err := evaluarReporte(script)
   if err != nil { return nil,err }
   if accion == "SIN_CONTROLES" { return nil,errors.New("TREGISTRO_CONTROLES_NO_DISPONIBLES") }
+  if accion == "ESPERANDO" { break }
   if accion == "SOLICITADO" { time.Sleep(1200*time.Millisecond) }
  }
 

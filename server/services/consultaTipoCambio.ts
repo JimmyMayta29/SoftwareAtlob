@@ -61,11 +61,13 @@ export async function consultarTipoCambio(fecha: string, fuente: 'SUNAT' | 'SBS'
   if (fuente !== 'SUNAT' && fuente !== 'SBS') throw new Error('FUENTE_INVALIDA: Elija SUNAT o SBS.');
   if (fuente === 'SBS') return consultarFuenteOficial(fecha);
   const token = process.env.TIPO_CAMBIO_API_TOKEN?.trim();
-  if (!token) throw new Error('CONSULTA_TC_NO_CONFIGURADA: La consulta SUNAT requiere su credencial. Puede elegir SBS para consultar la fuente oficial sin token.');
+  const url = token
+    ? `https://tipocambio.apisperu.com/api/v1/sunat?date=${fecha}`
+    : `https://api.apis.net.pe/v1/tipo-cambio-sunat?fecha=${fecha}`;
   let respuesta: Response;
   try {
-    respuesta = await fetch(`https://tipocambio.apisperu.com/api/v1/${fuente.toLowerCase()}?date=${fecha}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    respuesta = await fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}`, Accept: 'application/json' } : { Accept: 'application/json' },
       redirect: 'error', signal: AbortSignal.timeout(6000),
     });
   } catch { throw new Error('CONSULTA_TC_NO_DISPONIBLE: No se pudo conectar con el servicio de tipo de cambio.'); }
@@ -75,6 +77,13 @@ export async function consultarTipoCambio(fecha: string, fuente: 'SUNAT' | 'SBS'
   if (!respuesta.ok) throw new Error('CONSULTA_TC_NO_DISPONIBLE: El servicio de tipo de cambio no está disponible.');
   let datos: any;
   try { datos = await respuesta.json(); } catch { throw new Error('CONSULTA_TC_RESPUESTA_INVALIDA: El servicio no devolvió datos válidos.'); }
+  if (!token) {
+    if (datos?.origen !== 'SUNAT' || datos.moneda !== 'USD' || datos.fecha !== fecha ||
+        !importeValido(datos.compra) || !importeValido(datos.venta)) {
+      throw new Error('CONSULTA_TC_RESPUESTA_INVALIDA: Verifique la fecha, fuente y moneda de la cotización.');
+    }
+    return { fecha, fuente, compra: Number(datos.compra), venta: Number(datos.venta) };
+  }
   const tasas = datos?.rates?.USD;
   if (datos?.success !== true || datos.date !== fecha || datos.source !== fuente || !importeValido(tasas?.buy) || !importeValido(tasas?.sell)) {
     throw new Error('CONSULTA_TC_RESPUESTA_INVALIDA: La cotización no corresponde a la fecha, fuente o moneda solicitadas.');

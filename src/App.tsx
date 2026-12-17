@@ -1,5 +1,4 @@
-import {configurarFuentesReporte} from './services/reports/documentoReporte';
-import {apiClient} from './api/client';
+import {cargarFuentesPdf} from './services/reports/exportacionAsincrona';
 /**
  * Atlob Consultores ERP - Sistema de Gestión Contable y Tributaria
  * Desarrollado por Jimmy Mayta
@@ -157,9 +156,9 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
   const [ultimaAccion, setUltimaAccion] = useState<string>('Listo');
   const [perfil, setPerfil] = useState<string>(conectado && usuario?.nombre ? usuario.nombre : 'Administrador');
   useEffect(()=>{
-    if(!conectado)return;let activo=true;
-    apiClient.get('/reportes/fuentes').then((r:any)=>{if(activo)configurarFuentesReporte(r.data);}).catch(()=>{});
-    return()=>{activo=false;};
+    if (conectado) void cargarFuentesPdf().catch(() => {
+      // La exportación volverá a solicitar las fuentes si falló la precarga.
+    });
   },[conectado]);
   const [tipoCambioGlobal, setTipoCambioGlobal] = useState<TipoCambioDTO | null>(null);
   const [isModalTcGlobalOpen, setIsModalTcGlobalOpen] = useState(false);

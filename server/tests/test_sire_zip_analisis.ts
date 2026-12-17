@@ -132,6 +132,20 @@ async function main() {
   // 6. Prueba de Contabilización de Filas Seleccionadas
   console.log('\n--- 6. Probando Contabilización de Filas Seleccionadas ---');
   // Tomar 2 filas de compras para contabilizar
+  const origen = resCompras.filas[0];
+  const rechazadas = await sireImportacionService.contabilizarFilasSeleccionadas(
+    '00000000-0000-0000-0000-000000000001', 'COMPRAS', '2026-10',
+    [
+      { ...origen, total: origen.total + 0.01 },
+      { ...origen, total: 0 },
+      { ...origen, estadoValidacion: 'ANULADO' },
+      { ...origen, estadoValidacion: 'YA_IMPORTADO' }
+    ], 'usr-test-01'
+  );
+  assert.equal(rechazadas.fallidos, 4);
+  assert.equal(rechazadas.asientosIds.length, 0);
+  assert.match(rechazadas.errores[0].error, /componentes/);
+
   const filasParaContabCompras = [resCompras.filas[0], resCompras.filas[1]];
   const resultadoContab = await sireImportacionService.contabilizarFilasSeleccionadas(
     '00000000-0000-0000-0000-000000000001',

@@ -193,12 +193,12 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
   // Toggle seleccionar todos los aptos
   const toggleSeleccionarTodos = () => {
     const todosAptosSeleccionados = filas
-      .filter((f) => f.estadoValidacion !== 'YA_IMPORTADO' && !f.cuentaRequiereRevision)
+      .filter((f) => f.estadoValidacion === 'PENDIENTE' && !f.cuentaRequiereRevision)
       .every((f) => f.incluir);
 
     setFilas((prev) =>
       prev.map((f) => {
-        if (f.estadoValidacion === 'YA_IMPORTADO') return f;
+        if (f.estadoValidacion !== 'PENDIENTE' || f.cuentaRequiereRevision) return f;
         return {
           ...f,
           incluir: !todosAptosSeleccionados
@@ -221,12 +221,11 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
     setFilas((prev) =>
       prev.map((f) => {
         if (f.indice === filaEdicionCuenta.indice) {
+          if (f.estadoValidacion === 'YA_IMPORTADO' || f.estadoValidacion === 'ANULADO') return f;
           const nuevasAdvertencias = f.advertencias.filter((a) => !a.includes('No se encontró cuenta'));
           const nuevoEstado =
             nuevasAdvertencias.length > 0
               ? 'CON_ADVERTENCIA'
-              : f.estadoValidacion === 'YA_IMPORTADO'
-              ? 'YA_IMPORTADO'
               : 'PENDIENTE';
 
           return {
@@ -236,7 +235,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             cuentaRequiereRevision: false,
             advertencias: nuevasAdvertencias,
             estadoValidacion: nuevoEstado,
-            incluir: f.estadoValidacion !== 'YA_IMPORTADO' ? true : f.incluir
+            incluir: nuevoEstado === 'PENDIENTE'
           };
         }
         return f;
@@ -250,13 +249,13 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
   const filasFiltradas = useMemo(() => {
     return filas.filter((f) => {
       // Filtro de estado
-      if (filtroEstado === 'APTOS' && (f.cuentaRequiereRevision || f.estadoValidacion === 'YA_IMPORTADO')) {
+      if (filtroEstado === 'APTOS' && (f.cuentaRequiereRevision || f.estadoValidacion !== 'PENDIENTE')) {
         return false;
       }
       if (filtroEstado === 'CON_ADVERTENCIA' && f.estadoValidacion !== 'CON_ADVERTENCIA') {
         return false;
       }
-      if (filtroEstado === 'REQUIERE_REVISION' && !f.cuentaRequiereRevision) {
+      if (filtroEstado === 'REQUIERE_REVISION' && f.estadoValidacion !== 'REQUIERE_REVISION') {
         return false;
       }
       if (filtroEstado === 'YA_IMPORTADO' && f.estadoValidacion !== 'YA_IMPORTADO') {
@@ -850,7 +849,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                         type="checkbox"
                         checked={
                           filas.length > 0 &&
-                          filas.filter((f) => f.estadoValidacion !== 'YA_IMPORTADO' && !f.cuentaRequiereRevision)
+                          filas.filter((f) => f.estadoValidacion === 'PENDIENTE' && !f.cuentaRequiereRevision)
                             .every((f) => f.incluir)
                         }
                         onChange={toggleSeleccionarTodos}
@@ -893,7 +892,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                             <input
                               type="checkbox"
                               checked={fila.incluir}
-                              disabled={esYaImportado || tieneError}
+                              disabled={esYaImportado || tieneError || fila.estadoValidacion !== 'PENDIENTE'}
                               onChange={() => toggleFilaInclusion(fila.indice)}
                               className="rounded-md border-black/[0.10] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             />
