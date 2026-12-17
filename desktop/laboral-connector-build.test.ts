@@ -36,7 +36,7 @@ const documento=(filas:any[]=[],controles:any[]=[registrar],selects:any[]=[selec
 const ejecutar=(renovar:boolean,reporte:string,doc:any)=>vm.runInNewContext(solicitarReportesTRegistro.replace('__RENOVAR__',String(renovar)).replace('__REPORTE__',reporte),{document:doc,Event:class{}});
 for(const t of ['TR3','TR5','TR6'])assert.equal(ejecutar(true,t,documento()),'SOLICITADO');
 assert.equal(pedidos,3);assert.equal(selector.value,'6');
-assert.equal(ejecutar(false,'TR5',documento([fila('TR03 Registrado')])),'ESPERANDO');
+assert.equal(ejecutar(false,'TR5',documento([fila('TR03 Registrado')],[{...registrar,disabled:true}])),'ESPERANDO');
 assert.equal(pedidos,3);
 assert.equal(ejecutar(true,'TR5',documento([fila('TR5 En proceso')])),'EXISTENTE');
 assert.equal(pedidos,3,'Tampoco duplica un pedido pendiente al iniciar un ciclo nuevo');
@@ -44,6 +44,15 @@ assert.equal(ejecutar(false,'TR5',documento([fila('Datos laborales del trabajado
 assert.equal(ejecutar(false,'TR3',documento([fila('TR3 Terminado')])),'EXISTENTE');assert.equal(pedidos,3,'No duplica el pedido en preparación');
 assert.equal(ejecutar(true,'TR3',documento([fila('TR3 Terminado')])),'SOLICITADO');assert.equal(pedidos,4,'Una nueva sincronización renueva el reporte anterior');
 assert.equal(ejecutar(true,'TR3',documento([],[],[])),'SIN_CONTROLES');
+const otrosPedidos:string[]=[];
+const disponible={...registrar,click:()=>otrosPedidos.push(selector.value)};
+assert.equal(ejecutar(false,'TR5',documento([fila('TR03 Registrado')],[disponible])),'ESPERANDO');
+assert.equal(ejecutar(false,'TR6',documento([fila('TR05 Registrado')],[disponible])),'ESPERANDO');
+assert.equal(ejecutar(false,'TR5',documento([fila('Otro reporte Registrado')],[disponible])),'ESPERANDO');
+assert.deepEqual(otrosPedidos,[]);
+assert.equal(ejecutar(false,'TR5',documento([fila('TR03 Terminado')],[disponible])),'SOLICITADO');
+assert.equal(ejecutar(false,'TR6',documento([fila('TR05 Terminado')],[disponible])),'SOLICITADO');
+assert.deepEqual(otrosPedidos,['5','6']);
 const listos=['TR3','TR5','TR6'].map(t=>fila(t+' Terminado',10));
 const enlaces=listos.map(f=>({textContent:'Descargar',getAttribute:()=>'',getClientRects:()=>[{}],closest:()=>f,click:()=>descargas++}));
 const consultar=(filas:any[],controles:any[])=>vm.runInNewContext(consultarReportesTRegistro,{document:documento(filas,controles)});

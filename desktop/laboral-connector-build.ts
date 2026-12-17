@@ -38,14 +38,20 @@ export const solicitarReportesTRegistro = `(() => {
  ${buscarReportesListos}
  const existente=ultimos.get(reporte);
  if(existente && (pendiente(existente) || (!renovar && terminado(existente))))return 'EXISTENTE';
- // El portal puede mantener un único pedido registrado en la tabla.
- if(Array.from(ultimos.values()).some(pendiente))return 'ESPERANDO';
+ // SOL solo admite un pedido activo, incluso cuando el botón sigue habilitado.
+ if(Array.from(doc.querySelectorAll('tr')).some(f=>ticket(f)>0 && pendiente(f)))return 'ESPERANDO';
  const registrar=controles.find(el=>el.getClientRects().length && /^registrar pedido$/.test(norm(el.textContent || el.value).trim()));
  if(!registrar)return 'SIN_CONTROLES';
+ if(registrar.disabled)return 'ESPERANDO';
  const selector=Array.from(doc.querySelectorAll('select')).find(el=>el.getClientRects().length && Array.from(el.options).some(o=>tipo(o.textContent)===reporte));
  if(!selector)return 'SIN_CONTROLES';
  const opcion=Array.from(selector.options).find(o=>tipo(o.textContent)===reporte);
- selector.value=opcion.value;selector.dispatchEvent(new Event('change',{bubbles:true}));registrar.click();return 'SOLICITADO';
+ if(selector.disabled || opcion.disabled)return 'ESPERANDO';
+ selector.value=opcion.value;
+ selector.dispatchEvent(new Event('input',{bubbles:true}));
+ selector.dispatchEvent(new Event('change',{bubbles:true}));
+ if(selector.value!==opcion.value || registrar.disabled)return 'ESPERANDO';
+ registrar.click();return 'SOLICITADO';
 })()`;
 
 export const abrirPanelReportesTRegistro = `(() => {
@@ -132,7 +138,7 @@ export function adaptarClienteTRegistro(fuente: string): string {
   if err != nil { return nil,err }
   if accion == "SIN_CONTROLES" { return nil,errors.New("TREGISTRO_CONTROLES_NO_DISPONIBLES") }
   if accion == "ESPERANDO" { break }
-  if accion == "SOLICITADO" { time.Sleep(1200*time.Millisecond) }
+  if accion == "SOLICITADO" { time.Sleep(1200*time.Millisecond); break }
  }
 
 `;
