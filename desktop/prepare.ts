@@ -73,6 +73,7 @@ const bundled = await build({
   bundle: true,
   metafile: true,
   minifySyntax: true,
+  minifyWhitespace: true,
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   external: ['vite', 'pg-native'],
   banner: { js: [

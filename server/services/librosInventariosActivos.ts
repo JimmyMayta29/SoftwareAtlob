@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import Decimal from 'decimal.js';
 import { db } from '../config/database';
 import { finMes } from './periodoInventario';
@@ -145,7 +145,8 @@ async function registroInventario(libro: ExcelJS.Workbook, empresa: Identidad, p
 
 export async function generarLibroInventariosActivos(empresa: Identidad, codigo: Libro, periodo: string) {
   if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
-  const libro = new ExcelJS.Workbook();
+  const { Workbook } = (await import('exceljs')).default;
+  const libro = new Workbook();
   libro.creator = 'ATLOB ERP';
   if (codigo === '7.1') await registroAnual(libro,empresa,periodo);
   else await registroInventario(libro,empresa,periodo,codigo);

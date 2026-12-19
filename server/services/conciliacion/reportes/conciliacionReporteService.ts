@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import type ExcelJSType from 'exceljs';
-import * as ExcelJSNamespace from 'exceljs';
 import { db } from '../../../config/database';
 import {
   ChequeBancarioV2,
@@ -22,7 +21,8 @@ import {
 const FECHA_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const PREFIJOS_FORMULA_EXCEL = new Set(['=', '+', '-', '@', '\t', '\r']);
 
-function obtenerExcelJs(): typeof ExcelJSType {
+async function obtenerExcelJs(): Promise<typeof ExcelJSType> {
+  const ExcelJSNamespace = await import('exceljs');
   const ns = ExcelJSNamespace as unknown as {
     Workbook?: typeof ExcelJSType.Workbook;
     default?: typeof ExcelJSType;
@@ -417,7 +417,7 @@ function aplicarCabeceraTabla(
 export async function generarReporteConciliacionExcel(
   reporte: ReporteConciliacionOficialV2
 ): Promise<Buffer> {
-  const ExcelJS = obtenerExcelJs();
+  const ExcelJS = await obtenerExcelJs();
   const wb = new ExcelJS.Workbook();
   wb.creator = 'ATLOB ERP';
   wb.created = new Date();
