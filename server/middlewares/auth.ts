@@ -64,7 +64,7 @@ export function requireRol(roles: Array<RolEstudio | string>) {
   };
 }
 
-const permisosSolicitud = new WeakMap<Request, { usuario: string, datos: ReturnType<typeof authJwtService.obtenerMembresias> }>();
+const permisosSolicitud = new WeakMap<Request, { empresa: string, usuario: string, datos: ReturnType<typeof authJwtService.obtenerMembresias> }>();
 
 export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | string>) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -74,8 +74,8 @@ export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | st
     if (!empresaId) return errorResponse(res, 'EMPRESA_REQUERIDA', 400);
     try {
       let permisos = permisosSolicitud.get(req);
-      if (permisos?.usuario !== req.user.id) {
-        permisos = { usuario: req.user.id, datos: authJwtService.obtenerMembresias(req.user.id) };
+      if (permisos?.usuario !== req.user.id || permisos.empresa !== empresaId) {
+        permisos = { empresa: String(empresaId), usuario: req.user.id, datos: authJwtService.obtenerMembresias(req.user.id, undefined, String(empresaId)) };
         permisosSolicitud.set(req, permisos);
       }
       const membresias = await permisos.datos;

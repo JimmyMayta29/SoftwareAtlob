@@ -205,10 +205,10 @@ export const authJwtService = {
     return USUARIOS_ESTUDIO_MEMORIA.find(u => u.id === id && u.isActive) || null;
   },
 
-  async obtenerMembresias(usuarioId: string, client?: PoolClient): Promise<UsuarioEmpresaModel[]> {
+  async obtenerMembresias(usuarioId: string, client?: PoolClient, empresaId?: string): Promise<UsuarioEmpresaModel[]> {
     exigirAlmacenDisponible();
     if (db.isPostgresConnected()) {
-      if (!client) return db.withUsuarioTransaction(usuarioId, conexion => this.obtenerMembresias(usuarioId, conexion));
+      if (!client) return db.withUsuarioTransaction(usuarioId, conexion => this.obtenerMembresias(usuarioId, conexion, empresaId));
       await establecerContextoUsuario(client, usuarioId);
       const resultado = await consultarControl(`
         SELECT COALESCE(ue.id, e.id) AS id, u.id AS "usuarioId", e.id AS "empresaId",
@@ -216,11 +216,11 @@ export const authJwtService = {
                'ACTIVO' AS estado, COALESCE(ue.created_at, e.created_at) AS "createdAt"
         FROM empresas e JOIN usuarios_estudio u ON u.id = $1 AND u.is_active = TRUE
         LEFT JOIN usuario_empresa ue ON ue.empresa_id = e.id AND ue.usuario_id = u.id
-        WHERE e.is_active = TRUE AND (ue.estado = 'ACTIVO' OR (
+        WHERE e.is_active = TRUE ${empresaId ? 'AND e.id = $2' : ''} AND (ue.estado = 'ACTIVO' OR (
           u.rol_global = 'ADMINISTRADOR' AND e.tenant_id = (SELECT tenant_id FROM estudio_configuracion WHERE id = TRUE)
         ))
         ORDER BY COALESCE(ue.created_at, e.created_at), e.id
-      `, [usuarioId], client);
+      `, empresaId ? [usuarioId, empresaId] : [usuarioId], client);
       return resultado.rows.map(m => ({ ...m, rolEnEmpresa: normalizarRol(m.rolEnEmpresa) }));
     }
     const membresias = USUARIOS_EMPRESA_MEMORIA.filter(m => m.usuarioId === usuarioId && m.estado === 'ACTIVO');

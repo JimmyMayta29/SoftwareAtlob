@@ -396,12 +396,13 @@ export const librosEEFFService = {
         SELECT a.id, a.empresa_id as "empresaId", a.numero as "asientoNumero",
                a.fecha, a.glosa, a.moneda, a.tipo_cambio as "tipoCambio", a.cuo, a.origen, a.estado,
                p.codigo_periodo as "periodo", s.codigo as "subdiario",
-               COALESCE(s.nombre,s.descripcion) as "subdiarioNombre", detalle.items
+               COALESCE(s.nombre,s.descripcion) as "subdiarioNombre", detalle.items, detalle."totalDebe", detalle."totalHaber"
         FROM asientos a
         JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = $1
         JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = $1
         JOIN LATERAL (
-          SELECT json_agg(json_build_object(
+          SELECT SUM(d.debe) AS "totalDebe", SUM(d.haber) AS "totalHaber",
+            json_agg(json_build_object(
             'id', d.id,
             'linea', d.linea,
             'codigoCuenta', c.codigo,
@@ -430,8 +431,8 @@ export const librosEEFFService = {
           fecha: r.fecha instanceof Date ? r.fecha.toISOString().slice(0, 10) : String(r.fecha || '').slice(0, 10),
           tipoCambio: Number(r.tipoCambio || 1),
           items,
-          totalDebe: items.reduce((s: number, it: any) => Money.toNumber(Money.add(s, it.debe)), 0),
-          totalHaber: items.reduce((s: number, it: any) => Money.toNumber(Money.add(s, it.haber)), 0),
+          totalDebe: Number(r.totalDebe),
+          totalHaber: Number(r.totalHaber),
           cuadrado: true
         };
       });

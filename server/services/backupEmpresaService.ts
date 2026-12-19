@@ -231,6 +231,17 @@ export const backupEmpresaService = {
    * Genera el archivo ZIP por empresa, cifra con AES-256-GCM y almacena con rotación
    */
   async generarBackupZip(
+    empresaId: string, origen: OrigenBackup = 'MANUAL', userId: string = 'usr-admin-01',
+    passwordCifrado?: string,
+    opciones: { incluirBuffer?: boolean; conexionExclusiva?: PoolClient; empresaActual?: EmpresaModel; periodoProgramado?: string } = {}
+  ): Promise<MetadatosBackupItem> {
+    const { conTurno } = await import('./turnosEstudio');
+    const ejecutar = () => this.crearRespaldoEnTurno(empresaId, origen, userId, passwordCifrado, opciones);
+    // Una restauracion ya posee el bloqueo exclusivo. Nunca esperar en la cola con ese bloqueo.
+    return opciones.conexionExclusiva ? ejecutar() : conTurno('respaldo', ejecutar);
+  },
+
+  async crearRespaldoEnTurno(
     empresaId: string,
     origen: OrigenBackup = 'MANUAL',
     userId: string = 'usr-admin-01',

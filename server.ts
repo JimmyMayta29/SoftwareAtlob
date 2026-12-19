@@ -7,6 +7,7 @@ import path from 'path';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import { alertar, opcionesTLS, protegerWeb } from './server/services/accesoWeb';
+import { priorizarEscrituras } from './server/services/turnosEstudio';
 import { comprimirLecturas } from './server/middlewares/comprimirLecturas';
 import { apiRoutes } from './server/routes';
 import { runMigrations } from './server/db/migrate';
@@ -139,7 +140,7 @@ async function startServer() {
   app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
   // Rutas de API Backend
-  app.use('/api', comprimirLecturas, apiRoutes);
+  app.use('/api', priorizarEscrituras, comprimirLecturas, apiRoutes);
 
   // Integración con Vite en desarrollo vs modo escritorio exclusivo en producción
   if (process.env.NODE_ENV !== 'production') {

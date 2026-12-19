@@ -59,3 +59,23 @@ En las rondas 3, 13, 23 y 33 cada estudio lanzó un respaldo, una exportación, 
 Se observaron hasta 32 conexiones de prueba por muestreo de procesos y un mínimo de 596 MiB disponibles en el servidor. El grupo de aplicación llegó a 464 MiB y PostgreSQL alcanzó su límite con caché incluida. El servidor intercambió 67 páginas. Las comprobaciones de Sync indicaron estado saludable y la portada local de Planillas respondió HTTP 200. No se detectaron reinicios. No se midieron transacciones internas de estos servicios ni el saldo de AWS. Los contenedores y volúmenes temporales se eliminaron.
 
 Para el piloto conviene escalonar los respaldos entre estudios y separar las exportaciones pesadas de las horas de registro. El resultado no acredita tiempos comerciales para 16 usuarios sostenidos ni demuestra que producción sin topes de CPU tenga la misma latencia.
+
+## Repetición con turnos de trabajo y conexiones reutilizables
+
+**La mediana cumple el objetivo de 2,5 segundos para lecturas y escrituras. El p95 sigue fuera del objetivo.** Se repitió el escenario anterior con las mismas cuotas preventivas y la misma cadencia. Un primer intento se detuvo por intercambio de memoria antes de completar la preparación. La repetición comenzó después de verificar 35 segundos sin nuevas páginas enviadas al disco y mantuvo todos los cortes de protección.
+
+| Operación | Cantidad | Mediana | p95 anterior | p95 actual | Máximo |
+|---|---:|---:|---:|---:|---:|
+| Compras y ventas | 280 | 2,395 s | 9,530 s | 6,633 s | 8,792 s |
+| Lectura del Diario | 280 | 1,241 s | 7,491 s | 4,844 s | 8,244 s |
+| Exportación PLE 5.1 | 16 | 7,333 s | 22,098 s | 14,336 s | 14,336 s |
+| Respaldo completo | 16 | 20,024 s | 33,374 s | 31,145 s | 31,145 s |
+| Verificación | 16 | 0,893 s | 3,405 s | 1,886 s | 1,886 s |
+
+Se ejecutaron 37 rondas en 611,196 segundos después de preparar los cuatro estudios. Las 148 compras y 132 ventas dejaron 70 asientos por empresa, con balance, pertenencia y numeración comprobados. No se registraron errores. Las cuatro rondas pesadas verificaron 32.000 líneas en total y la integridad y el RUC de los 16 respaldos. No se restauraron estas copias ni se generaron PDF o XLSX en AWS. La restauración se probó por separado en PostgreSQL local.
+
+La aplicación central conserva un proceso por estudio para aislar los mapas de conexiones, contexto de licencias y configuración. En Linux con Node 26 y un mismo espacio de red, los nombres abstractos de sockets coordinan un respaldo y una exportación PLE a la vez. No hay intercambio de datos contables. Las 49 muestras con turnos activos mostraron como máximo uno de cada clase, con ambos activos en 19 muestras. La espera tiene un límite de 75 segundos y no garantiza orden de llegada. Las copias previas a restauraciones con bloqueo exclusivo quedan fuera para evitar interbloqueos. El programador procesa una empresa vencida por revisión y distribuye inicios por base de control con un desfase de hasta 239 segundos además de la espera entre revisiones. Una acumulación de empresas puede retrasar las copias.
+
+Se da prioridad local a escrituras durante un máximo de ocho segundos antes de iniciar trabajo pesado. La lectura PLE 5.1 oficial recorre lotes de 256 detalles en una sola instantánea y conserva el texto final para validación, registro y descarga. Se evita cargar todos los detalles a la vez. El historial de exportaciones en memoria y el texto final aún pueden crecer con el tamaño y la cantidad de archivos. Las conexiones ociosas del piloto se conservan 25 segundos, con seis conexiones de control y tres por empresa. Se filtran permisos por empresa y PostgreSQL suma los importes de cada asiento.
+
+Se muestrearon hasta 32 conexiones de prueba y un mínimo de 593 MiB disponibles. El servidor intercambió 78 páginas durante la repetición. La aplicación con el generador alcanzó aproximadamente 458 MiB en el muestreo. Los contadores de Linux confirmaron limitación de CPU en ambos contenedores. Sync y Planillas no se reiniciaron y las sondas de salud y portada respondieron. No se midió la latencia de sus transacciones internas ni se verificó la facturación. Se retiraron las bases de prueba y se publicó únicamente el servidor del ERP. Se recomienda mantener un piloto supervisado, sin prometer tiempos de respuesta de 2,5 segundos para 16 usuarios.

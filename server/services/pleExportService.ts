@@ -397,8 +397,8 @@ export async function exportarLibro010200DesdePostgres(
 
 export const PLE_EXPORTACIONES_MEMORIA: PleExportacionModel[] = [];
 
-async function obtenerAsientosDiarioPostgres(empresaId: string, periodo: string) {
-  const { rows, command } = await db.query(`
+function sqlDiario() {
+  return `
     SELECT a.id, a.numero, a.cuo, a.fecha::text as fecha, a.glosa, a.moneda,
            a.fecha_documento::text as "fechaDocumento", a.estado_operacion as "estadoOperacion",
            pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea",
@@ -415,7 +415,25 @@ async function obtenerAsientosDiarioPostgres(empresaId: string, periodo: string)
     LEFT JOIN anexos an ON an.id = ad.anexo_id AND an.empresa_id = a.empresa_id
     WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
     ORDER BY a.fecha ASC, a.numero ASC, a.id ASC, ad.linea ASC
-  `, [empresaId, periodo]);
+  `;
+}
+
+// El cursor conserva una sola instantanea y evita materializar todos los detalles a la vez.
+async function recorrerDiario(empresaId: string, periodo: string, consumir: (fila: any) => void) {
+  await db.withEmpresaTransaction(empresaId, async client => {
+    await client.query(`DECLARE detalle_ple NO SCROLL CURSOR FOR ${sqlDiario()}`, [empresaId, periodo]);
+    for (;;) {
+      const { rows } = await client.query('FETCH FORWARD 256 FROM detalle_ple');
+      for (const fila of rows) consumir(fila);
+      if (rows.length < 256) break;
+      await new Promise<void>(continuar => setImmediate(continuar));
+    }
+    await client.query('CLOSE detalle_ple');
+  });
+}
+
+async function obtenerAsientosDiarioPostgres(empresaId: string, periodo: string) {
+  const { rows, command } = await db.query(sqlDiario(), [empresaId, periodo]);
   if (command !== 'SELECT') throw new Error('DATABASE_NO_DISPONIBLE');
   const asientos = new Map<string, any>();
   for (const fila of rows) {
@@ -493,6 +511,19 @@ export const pleExportService = {
    * Formato: Pipes (|), CRLF (\r\n), UTF-8 sin BOM, indicador de operación y totales de control.
    */
   async exportarLibro(
+    empresaId: string,
+    periodo: string,
+    codigoLibro: string,
+    ruc = '20601234567',
+    userId: string,
+    opciones: { sinMovimiento?: boolean; esOficial?: boolean; moneda?: 'PEN' | 'USD'; cuentaFinancieraId?: string } = {}
+  ): Promise<PleExportacionModel> {
+    const { conTurno } = await import('./turnosEstudio');
+    return conTurno('exportacion', () =>
+      this.exportarEnTurno(empresaId, periodo, codigoLibro, ruc, userId, opciones));
+  },
+
+  async exportarEnTurno(
     empresaId: string,
     periodo: string,
     codigoLibro: string,
@@ -760,61 +791,67 @@ export const pleExportService = {
       }
     } else if (codigoLibro === '050100' || codigoLibro === '050200') {
       // Libro Diario 5.1 y Libro Diario Simplificado 5.2 (21 campos oficiales)
-      let asientos = esLibroDiario ? await obtenerAsientosDiarioPostgres(empresaId, periodo) : ASIENTOS_MEMORIA.filter(
-        a => a.empresaId === empresaId && (a.periodoId === `per-${periodo}` || a.periodoId === periodo || String(a.fecha || '').startsWith(periodo)) && a.estado === 'CONTABILIZADO'
-      );
-      if (!esLibroDiario && asientos.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        asientos = await obtenerAsientosDiarioPostgres(empresaId, periodo);
-      }
-
-      let correlativoAsiento = 1;
-      for (const a of asientos) {
-        const cuo = a.cuo || a.numero || `D${String(correlativoAsiento).padStart(6, '0')}`;
-        let correlativoLinea = 1;
-
-        for (const d of a.detalles || []) {
-          const debeVal = Money.round(d.debe || 0);
-          const haberVal = Money.round(d.haber || 0);
-          sumaDebe = Money.add(sumaDebe, debeVal);
-          sumaHaber = Money.add(sumaHaber, haberVal);
-
-          const cuentaCodigo = sanitizarCampoPlano(d.cuentaCodigo || d.cuentaId || '10111').replace(/^cta-/, '');
-          const tipoDocTercero = sanitizarCampoPlano(d.anexoTipoDoc || (d.anexoId ? '6' : ''));
-          const numDocTercero = sanitizarCampoPlano(d.anexoNumero || d.anexoNumDoc || (d.anexoId ? '20000000001' : ''));
-          const tipoComp = sanitizarCampoPlano(d.docTipo || (d.docNumero ? '01' : ''));
-          const serieComp = sanitizarCampoPlano(d.docSerie || '');
-          const numComp = sanitizarCampoPlano(d.docNumero || '');
-          const fechaCont = (a.fecha || '').split('-').reverse().join('/');
-          const fechaVenc = (d.fechaVencimiento || a.fecha || '').split('-').reverse().join('/');
-          const fechaOper = (d.fechaEmision || a.fechaDocumento || a.fecha || '').split('-').reverse().join('/');
-
-          const campos = [
-            `${anio}${mes}00`, // 1. Periodo
-            cuo, // 2. CUO
-            d.correlativoPle || `M${correlativoLinea}`, // 3. Correlativo asiento
-            cuentaCodigo, // 4. Cuenta contable
-            sanitizarCampoPlano(d.unidadOperacion || ''), // 5. Unidad de operacion
-            sanitizarCampoPlano(d.centroCostoCodigo || d.centroCostoId || ''), // 6. Centro costos
-            a.moneda || 'PEN', // 7. Moneda
-            tipoDocTercero || (d.docNumero ? '6' : ''), // 8. Tipo doc tercero
-            numDocTercero || (d.docNumero ? '20000000001' : ''), // 9. Num doc tercero
-            tipoComp || '01', // 10. Tipo comprobante
-            serieComp || 'F001', // 11. Serie comprobante
-            numComp || '00000001', // 12. Numero comprobante
-            fechaCont, // 13. Fecha contable
-            fechaVenc, // 14. Fecha vencimiento
-            fechaOper, // 15. Fecha operacion
-            sanitizarCampoPlano(a.glosa || 'Asiento de diario'), // 16. Glosa (sanitizada de pipes)
-            sanitizarCampoPlano(d.glosaLinea || d.glosaDetalle || ''), // 17. Glosa referencial
-            Money.format(debeVal), // 18. Debe
-            Money.format(haberVal), // 19. Haber
-            sanitizarCampoPlano(d.libroReferencial || ''), // 20. Libro referencial
-            a.estadoOperacion || '1' // 21. Estado operacion
-          ];
-          lineas.push(campos.join('|') + '|');
-          correlativoLinea++;
+      let correlativoAsiento = 0;
+      let correlativoLinea = 1;
+      let anterior: string | undefined;
+      const agregar = (a: any, d: any) => {
+        if (!correlativoAsiento || a.id !== anterior) {
+          anterior = a.id;
+          correlativoAsiento++;
+          correlativoLinea = 1;
         }
-        correlativoAsiento++;
+        const cuo = a.cuo || a.numero || `D${String(correlativoAsiento).padStart(6, '0')}`;
+        const debeVal = Money.round(d.debe || 0);
+        const haberVal = Money.round(d.haber || 0);
+        sumaDebe = Money.add(sumaDebe, debeVal);
+        sumaHaber = Money.add(sumaHaber, haberVal);
+
+        const cuentaCodigo = sanitizarCampoPlano(d.cuentaCodigo || d.cuentaId || '10111').replace(/^cta-/, '');
+        const tipoDocTercero = sanitizarCampoPlano(d.anexoTipoDoc || (d.anexoId ? '6' : ''));
+        const numDocTercero = sanitizarCampoPlano(d.anexoNumero || d.anexoNumDoc || (d.anexoId ? '20000000001' : ''));
+        const tipoComp = sanitizarCampoPlano(d.docTipo || (d.docNumero ? '01' : ''));
+        const serieComp = sanitizarCampoPlano(d.docSerie || '');
+        const numComp = sanitizarCampoPlano(d.docNumero || '');
+        const fechaCont = (a.fecha || '').split('-').reverse().join('/');
+        const fechaVenc = (d.fechaVencimiento || a.fecha || '').split('-').reverse().join('/');
+        const fechaOper = (d.fechaEmision || a.fechaDocumento || a.fecha || '').split('-').reverse().join('/');
+
+        const campos = [
+          `${anio}${mes}00`, // 1. Periodo
+          cuo, // 2. CUO
+          d.correlativoPle || `M${correlativoLinea}`, // 3. Correlativo asiento
+          cuentaCodigo, // 4. Cuenta contable
+          sanitizarCampoPlano(d.unidadOperacion || ''), // 5. Unidad de operacion
+          sanitizarCampoPlano(d.centroCostoCodigo || d.centroCostoId || ''), // 6. Centro costos
+          a.moneda || 'PEN', // 7. Moneda
+          tipoDocTercero || (d.docNumero ? '6' : ''), // 8. Tipo doc tercero
+          numDocTercero || (d.docNumero ? '20000000001' : ''), // 9. Num doc tercero
+          tipoComp || '01', // 10. Tipo comprobante
+          serieComp || 'F001', // 11. Serie comprobante
+          numComp || '00000001', // 12. Numero comprobante
+          fechaCont, // 13. Fecha contable
+          fechaVenc, // 14. Fecha vencimiento
+          fechaOper, // 15. Fecha operacion
+          sanitizarCampoPlano(a.glosa || 'Asiento de diario'), // 16. Glosa (sanitizada de pipes)
+          sanitizarCampoPlano(d.glosaLinea || d.glosaDetalle || ''), // 17. Glosa referencial
+          Money.format(debeVal), // 18. Debe
+          Money.format(haberVal), // 19. Haber
+          sanitizarCampoPlano(d.libroReferencial || ''), // 20. Libro referencial
+          a.estadoOperacion || '1' // 21. Estado operacion
+        ];
+        lineas.push(campos.join('|') + '|');
+        correlativoLinea++;
+      };
+      if (esLibroDiario) {
+        await recorrerDiario(empresaId, periodo, fila => agregar(fila, fila));
+      } else {
+        let asientos: any[] = ASIENTOS_MEMORIA.filter(
+          a => a.empresaId === empresaId && (a.periodoId === `per-${periodo}` || a.periodoId === periodo || String(a.fecha || '').startsWith(periodo)) && a.estado === 'CONTABILIZADO'
+        );
+        if (!asientos.length && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
+          asientos = await obtenerAsientosDiarioPostgres(empresaId, periodo);
+        }
+        for (const a of asientos) for (const d of a.detalles || []) agregar(a, d);
       }
     } else if (codigoLibro === '060100') {
       // Libro Mayor 6.1 (16 campos oficiales)

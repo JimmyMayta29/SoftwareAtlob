@@ -92,8 +92,10 @@ export async function ejecutarRespaldosProgramados() {
   try {
     const { rows: [bloqueo] } = await client.query<{ libre: boolean }>('SELECT pg_try_advisory_lock($1) AS libre', [BLOQUEO_PROGRAMACION]);
     if (!bloqueo.libre) return;
-    const { rows } = await client.query<Programacion>(`SELECT * FROM respaldo_programacion WHERE proxima <= now()
-      AND (reintentar_desde IS NULL OR reintentar_desde <= now()) ORDER BY proxima LIMIT 10`);
+    const { rows } = await client.query<Programacion>(`SELECT * FROM respaldo_programacion WHERE proxima + CASE WHEN $1::boolean
+        THEN (abs(hashtext(current_database())::bigint) % 240) * interval '1 second'
+        ELSE interval '0 seconds' END <= now()
+      AND (reintentar_desde IS NULL OR reintentar_desde <= now()) ORDER BY proxima, empresa_id LIMIT 1`, [process.env.ATLOB_PILOTO_WEB === '1']);
     for (const programa of rows) await ejecutarProgramacion(client, programa);
   } finally {
     client.release(true);
