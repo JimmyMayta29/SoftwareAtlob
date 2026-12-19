@@ -75,7 +75,7 @@ export async function abrirBasesEmpresas(control: Pool | PoolClient, configuraci
         if (!rowCount) throw new Error('EMPRESA_NO_REGISTRADA');
       }
 
-      const pool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 10000 });
+      const pool = new Pool({ connectionString, max: 3, connectionTimeoutMillis: 5000, idleTimeoutMillis: 5000 });
       pool.on('error', () => {});
       pools.set(id, pool);
       const actual = await identidad(pool);

@@ -135,7 +135,7 @@ export const asientoController = {
     try {
       const empresaId = req.params.id || req.empresaId!;
       const filtros = {
-        periodoId: req.query.periodoId as string,
+        periodoId: (req.query.periodoId || req.query.periodo) as string,
         subdiarioId: req.query.subdiarioId as string,
         estado: req.query.estado as any,
         fechaDesde: req.query.fechaDesde as string,

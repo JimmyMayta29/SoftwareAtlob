@@ -23,6 +23,8 @@ import { successResponse, errorResponse } from '../utils/response';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { asientoController, reabrirPeriodoSchema, ROLES_CIERRE_PERIODO, ROLES_REAPERTURA_PERIODO } from '../controllers/asientoController';
 
+import { leerComprobantesPeriodo } from '../repositories/comprobantesLecturaRepository';
+
 const router = Router();
 
 router.use(requireAuth);
@@ -34,6 +36,46 @@ router.use(['/compras/:id', '/ventas/:id', '/comprobantes/:id', '/notas/:id', '/
 router.get('/empresas/:id/compras', requireEmpresaMembership(), operacionesController.listarCompras);
 router.post('/empresas/:id/compras', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR', 'ASISTENTE_CONTABLE']), validateBody(compraSchema), operacionesController.crearCompra);
 router.post('/empresas/:id/compras/importar-lote', requireEmpresaMembership(['ADMINISTRADOR', 'CONTADOR_SENIOR']), validateBody(importarLoteSchema), operacionesController.importarLoteCompras);
+// Cada cliente conserva solo las paginas del periodo visible.
+router.get('/empresas/:id/panel-contable', requireEmpresaMembership(), async (req, res) => {
+  const { tipo, periodo, versiones = '' } = req.query;
+  if ((tipo !== 'COMPRAS' && tipo !== 'VENTAS') || typeof periodo !== 'string' ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) || typeof versiones !== 'string') {
+    return errorResponse(res, 'FILTRO_INVALIDO', 400);
+  }
+  const empresa = req.empresaId!;
+  const [tabla, tercero] = tipo === 'COMPRAS'
+    ? ['comprobantes_compra', 'proveedor_id'] : ['comprobantes_venta', 'cliente_id'];
+  try {
+    const previas = versiones.split(',');
+    const { rows } = await db.query(`
+      WITH orden AS (
+        SELECT c.id, c.xmin::text AS v, a.xmin::text AS av,
+          row_number() OVER (ORDER BY c.fecha_contable,c.serie,c.numero,c.id) AS fila
+        FROM ${tabla} c JOIN periodos p ON p.empresa_id=c.empresa_id AND p.id=c.periodo_id
+        JOIN anexos a ON a.empresa_id=c.empresa_id AND a.id=c.${tercero}
+        WHERE c.empresa_id=$1 AND p.codigo_periodo=$2 AND c.estado='REGISTRADO'
+      ), bloques AS (
+        SELECT (fila-1)/250 AS pagina, array_agg(id ORDER BY fila) AS ids,
+          md5(string_agg(id::text||':'||v||':'||av,',' ORDER BY fila)) AS version
+        FROM orden GROUP BY 1
+      )
+      SELECT version, CASE WHEN version IS DISTINCT FROM ($3::text[])[pagina::int+1] THEN ids END AS ids
+      FROM bloques ORDER BY pagina`, [empresa, periodo, previas]);
+    const ids = rows.flatMap(r => r.ids || []);
+    const cambios = ids.length ? await leerComprobantesPeriodo(empresa, tipo, periodo, ids) : [];
+    const porId = new Map(cambios.map(c => [c.id, c]));
+    if (cambios.length !== ids.length || cambios.some(c => c.estado !== 'REGISTRADO')) {
+      return errorResponse(res, 'PERIODO_EN_ACTUALIZACION', 409);
+    }
+    return successResponse(res, rows.map(r => ({
+      version: r.version, items: r.ids?.map((id: string) => porId.get(id))
+    })));
+  } catch {
+    return errorResponse(res, 'PANEL_NO_DISPONIBLE', 503);
+  }
+});
+
 router.get('/empresas/:id/registro-compras', requireEmpresaMembership(), operacionesController.obtenerRegistroCompras);
 
 router.get('/compras/:id', operacionesController.obtenerCompra);

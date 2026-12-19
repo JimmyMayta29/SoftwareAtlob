@@ -134,7 +134,7 @@ export async function initializeDatabase(): Promise<void> {
     console.warn('⚠️ [Database] ADVERTENCIA: DATABASE_URL no configurada. Operando en modo DESARROLLO/TEST con almacén transaccional en memoria.');
     return;
   }
-  const candidate = new Pool({ connectionString: currentDbUrl, max: 20, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000 });
+  const candidate = new Pool({ connectionString: currentDbUrl, max: 8, idleTimeoutMillis: 10000, connectionTimeoutMillis: 5000 });
   candidate.on('error', () => { isConnected = false; });
   try {
     await candidate.query('SELECT 1');

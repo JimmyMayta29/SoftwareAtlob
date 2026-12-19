@@ -1,7 +1,7 @@
 import {db} from '../config/database';
 
 /** Lectura completa para libros y conciliaciones; independiente de la paginación de pantalla. */
-export async function leerComprobantesPeriodo(empresaId:string,tipo:'COMPRAS'|'VENTAS',periodo?:string):Promise<any[]> {
+export async function leerComprobantesPeriodo(empresaId:string,tipo:'COMPRAS'|'VENTAS',periodo?:string, ids?:string[]):Promise<any[]> {
  if(!db.isPostgresConnected())throw new Error('DATABASE_NO_DISPONIBLE');
  const compra=tipo==='COMPRAS',tabla=compra?'comprobantes_compra':'comprobantes_venta',anexo=compra?'proveedor_id':'cliente_id';
  const {rows}=await db.query(`SELECT c.*,p.codigo_periodo AS periodo_codigo,
@@ -11,7 +11,8 @@ export async function leerComprobantesPeriodo(empresaId:string,tipo:'COMPRAS'|'V
    JOIN anexos a ON a.id=c.${anexo} AND a.empresa_id=c.empresa_id
    LEFT JOIN asientos ast ON ast.id=c.asiento_id AND ast.empresa_id=c.empresa_id
    WHERE c.empresa_id=$1 AND ($2::text IS NULL OR p.codigo_periodo=$2 OR p.id::text=$2)
-   ORDER BY c.fecha_contable,c.serie,c.numero,c.id`,[empresaId,periodo||null]);
+   ${ids ? 'AND c.id=ANY($3::uuid[])' : ''}
+   ORDER BY c.fecha_contable,c.serie,c.numero,c.id`,ids?[empresaId,periodo||null,ids]:[empresaId,periodo||null]);
  const fecha=(v:any)=>v instanceof Date?v.toISOString().slice(0,10):v?String(v).slice(0,10):null;
  return rows.map(r=>({...r,id:r.id,empresaId:r.empresa_id,periodoId:r.periodo_id,periodoCodigo:r.periodo_codigo,
   fechaEmision:fecha(r.fecha_emision),fechaContable:fecha(r.fecha_contable),fechaVencimiento:fecha(r.fecha_vencimiento),

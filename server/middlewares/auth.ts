@@ -64,6 +64,8 @@ export function requireRol(roles: Array<RolEstudio | string>) {
   };
 }
 
+const permisosSolicitud = new WeakMap<Request, { usuario: string, datos: ReturnType<typeof authJwtService.obtenerMembresias> }>();
+
 export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | string>) {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) return errorResponse(res, 'AUTENTICACION_REQUERIDA', 401);
@@ -71,7 +73,12 @@ export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | st
     const empresaId = req.params?.empresaId || (rutaEmpresa ? req.params?.id : undefined) || req.empresaId;
     if (!empresaId) return errorResponse(res, 'EMPRESA_REQUERIDA', 400);
     try {
-      const membresias = await authJwtService.obtenerMembresias(req.user.id);
+      let permisos = permisosSolicitud.get(req);
+      if (permisos?.usuario !== req.user.id) {
+        permisos = { usuario: req.user.id, datos: authJwtService.obtenerMembresias(req.user.id) };
+        permisosSolicitud.set(req, permisos);
+      }
+      const membresias = await permisos.datos;
       const rol = membresias.find(m => m.empresaId === empresaId && m.estado === 'ACTIVO')?.rolEnEmpresa;
       const esLectura = ['GET', 'HEAD', 'OPTIONS'].includes(req.method);
       const permitidos = rolesPermitidos ?? (esLectura ? ROLES_LECTURA : ROLES_ESCRITURA);

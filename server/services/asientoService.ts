@@ -1093,7 +1093,9 @@ export const asientoService = {
         values.push(filtros.estado);
       }
       if (filtros.periodoId) {
-        conditions.push(`a.periodo_id = $${pIdx++}`);
+        conditions.push(/^\d{4}-\d{2}$/.test(filtros.periodoId)
+          ? `a.periodo_id IN (SELECT id FROM periodos WHERE empresa_id=a.empresa_id AND codigo_periodo=$${pIdx++})`
+          : `a.periodo_id = $${pIdx++}`);
         values.push(filtros.periodoId);
       }
       if (filtros.subdiarioId) {
@@ -1133,7 +1135,7 @@ export const asientoService = {
         LEFT JOIN periodos p ON p.id = a.periodo_id
         LEFT JOIN subdiarios s ON s.id = a.subdiario_id
         WHERE ${whereClause}
-        ORDER BY a.fecha DESC, a.created_at DESC
+        ORDER BY a.fecha DESC, a.created_at DESC, a.id DESC
         LIMIT $${pIdx++} OFFSET $${pIdx++}
       `, [...values, limit, offset]);
 

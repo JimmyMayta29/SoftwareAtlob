@@ -1,3 +1,4 @@
+import { turnoSunat } from './turnoSunat';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
@@ -224,14 +225,14 @@ export const sireImportacionService = {
     let salida: string;
     descargasSunatActivas.add(empresaId);
     try {
-      salida = await new Promise<string>((resolve, reject) => {
+      salida = await turnoSunat(() => new Promise<string>((resolve, reject) => {
         const fallo = () => reject(new Error('SUNAT_DESCARGA_FALLIDA: No se pudo ejecutar la descarga. Verifique el conector local y vuelva a intentar.'));
         const proceso = execFile(ejecutable, [], {
           windowsHide: true, timeout: 15 * 60 * 1000, maxBuffer: 72 * 1024 * 1024, signal
         }, (err, stdout) => err ? fallo() : resolve(stdout));
         proceso.stdin!.on('error', fallo);
         proceso.stdin!.end(JSON.stringify({ tipo, periodo: periodoSunat, credenciales }));
-      });
+      }), signal);
     } finally {
       descargasSunatActivas.delete(empresaId);
     }

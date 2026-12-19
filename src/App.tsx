@@ -244,69 +244,58 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
     void window.atlobDesktop?.reconfigurarServidor();
   };
 
-  // Sincronización automática de datos reales de PostgreSQL cuando está conectado (incluye actualización cada 4s para operación multiusuario)
+  const [cantidadAsientos, setCantidadAsientos] = useState(0);
+  const [estadoPanel, setEstadoPanel] = useState('');
+  const tablero = ['indicadores-estudio', 'tablero-vencimientos-estudio'].includes(activeModuleId || '');
+  const requiereVentas = tablero || isPdfExportOpen ||
+    ['declaracion-igv-renta', 'declaracion-mensual-igv-renta'].includes(activeModuleId || '');
+  const requiereCompras = requiereVentas || activeModuleId === 'sire-conciliador';
+  const contextoPanel = conectado && requiereCompras && empresaActiva?.id
+    ? `${empresaActiva.id}/${periodo}/${requiereVentas}/${tablero}/${isPdfExportOpen}` : '';
+
   useEffect(() => {
-    if (!conectado || !empresaActiva?.id) return;
-    let activo = true;
+    if (!contextoPanel || !empresaActiva?.id) return;
+    const abort = new AbortController();
+    let ocupado = false;
+    type Pagina = { version: string, items: any[] };
+    let inicial = true;
+    let comprasPrevias: Pagina[] = [], ventasPrevias: Pagina[] = [];
     const cargarDatosEmpresa = async () => {
+      if (ocupado || document.hidden || abort.signal.aborted) return;
+      ocupado = true;
       try {
-        const empId = empresaActiva.id;
         const token = obtenerAccessToken();
-        const authHeader: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-        const obtenerJsonSeguro = async (url: string) => {
-          try {
-            const resp = await fetch(url, { headers: authHeader });
-            if (!resp.ok) return { success: false, data: null };
-            return await resp.json();
-          } catch {
-            return { success: false, data: null };
-          }
+        const obtener = async (ruta: string) => {
+          const resp = await fetch(`/api/empresas/${empresaActiva.id}/${ruta}`, {
+            signal: abort.signal, headers: { Authorization: `Bearer ${token}` }
+          });
+          if (!resp.ok) throw new Error('PANEL_NO_DISPONIBLE');
+          return (await resp.json()).data;
         };
-
-        const extraerLista = (res: any): any[] | null => {
-          const payload = res?.data;
-          if (Array.isArray(payload)) return payload;
-          if (Array.isArray(payload?.items)) return payload.items;
-          if (Array.isArray(payload?.comprobantes)) return payload.comprobantes;
-          if (Array.isArray(payload?.data)) return payload.data;
-          return null;
+        const paginas = async (tipo: string, anteriores: Pagina[]) => {
+          const versiones = anteriores.slice(0, 150).map(p => p.version).join(',');
+          const nuevas: Pagina[] = await obtener(`panel-contable?periodo=${periodo}&tipo=${tipo}&versiones=${versiones}`);
+          return nuevas.map((p, i) => p.items ? p : anteriores[i]);
         };
-
-        const [resAsientos, resCompras, resVentas] = await Promise.all([
-          obtenerJsonSeguro(`/api/empresas/${empId}/asientos?periodo=${periodo}`),
-          obtenerJsonSeguro(`/api/empresas/${empId}/registro-compras?periodo=${periodo}`),
-          obtenerJsonSeguro(`/api/empresas/${empId}/registro-ventas?periodo=${periodo}`)
+        const ruta = isPdfExportOpen ? `libro-diario?periodo=${periodo}` : `asientos?periodo=${periodo}&limit=1`;
+        const [resAsientos, pc, pv] = await Promise.all([
+          tablero || isPdfExportOpen ? obtener(ruta) : null,
+          paginas('COMPRAS', comprasPrevias),
+          requiereVentas ? paginas('VENTAS', ventasPrevias) : []
         ]);
-
-        if (!activo) return;
-
-        const listaAsientos = extraerLista(resAsientos);
-        if (listaAsientos) {
-          const mapeados: AsientoContable[] = listaAsientos.map((a: any) => ({
-            id: a.id,
-            subdiario: a.subdiarioCodigo || a.subdiario || '01',
-            numeroAsiento: a.numero || a.numeroAsiento || a.cuo || '010001',
-            periodo: a.periodoCodigo || a.periodo || periodo,
-            fecha: String(a.fecha).slice(0, 10),
-            moneda: a.moneda || 'PEN',
-            tipoCambio: Number(a.tipoCambio) || 1.0,
-            tipoOperacion: (a.origen || 'COMPRA') as any,
-            glosaGeneral: a.glosa || 'Asiento contable',
-            comprobanteReferencia: a.cuo || undefined,
-            items: (a.detalles || []).map((d: any, idx: number) => ({
-              id: d.id || `it-${idx}`,
-              codigoCuenta: d.cuentaCodigo || d.codigoCuenta || '101',
-              denominacionCuenta: d.cuentaNombre || d.denominacionCuenta || 'Cuenta contable',
-              debe: Number(d.debe) || 0,
-              haber: Number(d.haber) || 0,
-              glosa: d.glosaLinea || a.glosa || ''
-            })),
-            totalDebe: Number(a.totalDebe) || 0,
-            totalHaber: Number(a.totalHaber) || 0,
-            cuadrado: true,
-            origenAutomatico: true
-          }));
-          setAsientos(mapeados);
+        if (abort.signal.aborted) return;
+        if (resAsientos) setCantidadAsientos(isPdfExportOpen ? resAsientos.totalAsientos : resAsientos.total);
+        if (isPdfExportOpen) {
+          setAsientos(resAsientos.asientos.map((asiento: any) => ({
+            ...asiento,
+            estado: 'CONTABILIZADO',
+            numeroAsiento: asiento.asientoNumero,
+            glosaGeneral: asiento.glosa,
+            fecha: asiento.fecha.slice(0, 10),
+            tipoCambio: Number(asiento.tipoCambio),
+            tipoOperacion: asiento.origen,
+            origenAutomatico: asiento.origen !== 'MANUAL'
+          })));
         }
 
         const mapearComprobanteDesdeApi = (item: any, tipo: 'COMPRA' | 'VENTA'): Comprobante => ({
@@ -325,12 +314,12 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           tipoCambio: Number(item.tipoCambio) || 1.0,
           baseImponibleGravada: Number(item.baseGravada ?? item.baseImponibleGravada) || 0,
           igv: Number(item.igv) || 0,
-          adquisicionesNoGravadas: Number(item.noGravadas ?? item.adquisicionesNoGravadas) || 0,
+          adquisicionesNoGravadas: Number(item.baseNoGravada ?? item.noGravadas ?? item.adquisicionesNoGravadas) || 0,
           isc: Number(item.isc) || 0,
           icbper: Number(item.icbper) || 0,
           otrosTributos: Number(item.otrosTributos) || 0,
           total: Number(item.total ?? item.importeTotal) || 0,
-          sujetoADetraccion: Boolean(item.sujetoADetraccion),
+          sujetoADetraccion: Boolean(item.tieneDetraccion ?? item.sujetoADetraccion),
           clasificacionBienServicio: 'MERCADERIA',
           categoriaGasto: tipo === 'COMPRA' ? '6011' : '7011',
           codigoDestinoIgv: item.tipoAdquisicion||'1',
@@ -341,30 +330,32 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           items: [],
         });
 
-        const listaCompras = extraerLista(resCompras);
-        if (listaCompras) {
-          setCompras(listaCompras.map((c: any) => mapearComprobanteDesdeApi(c, 'COMPRA')));
-        }
-
-        const listaVentas = extraerLista(resVentas);
-        if (listaVentas) {
-          setVentas(listaVentas.map((v: any) => mapearComprobanteDesdeApi(v, 'VENTA')));
-        }
-      } catch (e) {
-        console.warn('[App] Error al sincronizar registros de empresa:', e);
+        const cambio = (n: Pagina[], p: Pagina[]) =>
+          inicial || n.length !== p.length || n.some((v, i) => v !== p[i]);
+        if (cambio(pc, comprasPrevias)) setCompras(pc.flatMap(p => p.items.map(c => mapearComprobanteDesdeApi(c, 'COMPRA'))));
+        if (requiereVentas && cambio(pv, ventasPrevias)) setVentas(pv.flatMap(p => p.items.map(c => mapearComprobanteDesdeApi(c, 'VENTA'))));
+        inicial = false;
+        comprasPrevias = pc;
+        ventasPrevias = pv;
+        setEstadoPanel(contextoPanel);
+      } catch {
+        if (!abort.signal.aborted) setEstadoPanel('error');
+      } finally {
+        ocupado = false;
       }
     };
+    setEstadoPanel('');
     cargarDatosRef.current = cargarDatosEmpresa;
     void cargarDatosEmpresa();
-    const interval = setInterval(cargarDatosEmpresa, 4000);
+    document.addEventListener('visibilitychange', cargarDatosEmpresa);
+    const interval = isPdfExportOpen ? undefined : setInterval(cargarDatosEmpresa, 12000);
     return () => {
-      activo = false;
-      if (cargarDatosRef.current === cargarDatosEmpresa) {
-        cargarDatosRef.current = null;
-      }
+      abort.abort();
+      document.removeEventListener('visibilitychange', cargarDatosEmpresa);
+      cargarDatosRef.current = null;
       clearInterval(interval);
     };
-  }, [conectado, empresaActiva?.id, periodo]);
+  }, [contextoPanel]);
 
   const liquidacion = useMemo(() => {
     return calcularLiquidacionPDT621(
@@ -628,6 +619,8 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
             {/* Contenido del módulo (separación estricta 1 a 1) */}
             <div className="flex-1 min-h-0 min-w-0 overflow-auto p-3 sm:p-4">
+              {contextoPanel && estadoPanel !== contextoPanel && !isPdfExportOpen ?
+                <div role="status">{estadoPanel === 'error' ? 'No se pudo actualizar el periodo. Reintentando...' : 'Cargando periodo...'}</div> :
               <ModuloErrorBoundary key={activeModuleId} moduloTitulo={activeModuleTitle}>
               <BannerPersistenciaTemporal vistaMenuId={activeModuleId} />
               {/* Archivo */}
@@ -869,7 +862,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                 />
               )}
               {(activeModuleId === 'indicadores-estudio' || activeModuleId === 'tablero-vencimientos-estudio') && (
-                <DashboardView
+                <DashboardView cantidadAsientos={conectado ? cantidadAsientos : undefined}
                   compras={compras}
                   ventas={ventas}
                   asientos={asientos}
@@ -901,7 +894,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {/* Ayuda */}
               {(activeModuleId === 'guia-rapida' || activeModuleId === 'guia-rapida-atajos') && <GuiaRapidaAtajosView />}
               {activeModuleId === 'manual-uso' && <ManualUsoView />}
-              </ModuloErrorBoundary>
+              </ModuloErrorBoundary>}
             </div>
           </div>
         ) : (
@@ -1081,7 +1074,13 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         />
       )}
 
-      {isPdfExportOpen && (
+      {isPdfExportOpen && contextoPanel && estadoPanel !== contextoPanel && (
+        <div role="status" className="fixed top-12 right-4 z-50 bg-white p-4 shadow">
+          {estadoPanel === 'error' ? 'No se pudo cargar el libro.' : 'Cargando libro...'}
+          <button className="ml-4" onClick={() => setIsPdfExportOpen(false)}>Cerrar</button>
+        </div>
+      )}
+      {isPdfExportOpen && (!contextoPanel || contextoPanel === estadoPanel) && (
         <PdfExportModal
           isOpen={isPdfExportOpen}
           onClose={() => setIsPdfExportOpen(false)}

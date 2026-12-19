@@ -1,3 +1,4 @@
+import { turnoSunat } from './turnoSunat';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
@@ -110,7 +111,7 @@ export const laboralSunatService = {
   });
   if (!disponible) return this.listar(empresaId,tipo,periodo);
   try {
-   const respuesta = await ejecutar({tipo,periodo:periodo.replace('-',''),ruc:c.ruc,usuario,clave});
+   const respuesta = await turnoSunat(() => ejecutar({tipo,periodo:periodo.replace('-',''),ruc:c.ruc,usuario,clave}));
    if (respuesta.codigoError) throw new Error(['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
    if (respuesta.ruc!==c.ruc || respuesta.tipo!==tipo || respuesta.periodo!==periodo.replace('-','')) throw new Error('RESPUESTA_INVALIDA');
    const filas=normalizarLaboral(tipo,respuesta.registros,c.ruc,periodo);

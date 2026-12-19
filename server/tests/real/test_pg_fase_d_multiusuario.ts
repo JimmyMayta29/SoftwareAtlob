@@ -100,7 +100,8 @@ async function ejecutar() {
 
   const pool = new Pool({
     connectionString,
-    max: 25,
+    // Conservar el perfil de estres original y permitir reproducir el limite por empresa.
+    max: process.env.TEST_PERFIL_EMPRESA === '1' ? 3 : 25,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
   });

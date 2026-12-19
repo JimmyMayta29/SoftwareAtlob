@@ -30,6 +30,7 @@ import { useCuentasFinancieras } from '../../hooks/useTesoreriaPlanilla';
 interface DashboardViewProps {
   compras: Comprobante[];
   ventas: Comprobante[];
+  cantidadAsientos?: number;
   asientos: AsientoContable[];
   liquidacion: LiquidacionPDT621;
   empresa: EmpresaCliente;
@@ -43,6 +44,7 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   compras,
   ventas,
+  cantidadAsientos,
   asientos,
   liquidacion: legacyLiquidacion,
   empresa,
@@ -229,7 +231,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <Receipt className="w-4 h-4 text-[#1D1D1F]" strokeWidth={1.5} />
           </div>
           <div className="text-[16px] font-bold text-[#1D1D1F] font-mono tabular-nums">
-            {asientos.length} <span className="text-[11px] font-normal text-[#6E6E73]">Asientos Diario</span>
+            {cantidadAsientos ?? asientos.length} <span className="text-[11px] font-normal text-[#6E6E73]">Asientos Diario</span>
           </div>
           <div className="mt-2 text-[10.5px] text-[#6E6E73] flex items-center justify-between border-t border-[#E5E7EB] pt-1.5">
             <span className="text-[#1D1D1F] font-bold flex items-center gap-1">

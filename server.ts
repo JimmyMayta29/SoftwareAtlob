@@ -7,6 +7,7 @@ import path from 'path';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import { alertar, opcionesTLS, protegerWeb } from './server/services/accesoWeb';
+import { comprimirLecturas } from './server/middlewares/comprimirLecturas';
 import { apiRoutes } from './server/routes';
 import { runMigrations } from './server/db/migrate';
 import { actualizarEsquemasInstalacion } from './server/db/actualizarEsquemas';
@@ -66,9 +67,18 @@ async function startServer() {
   const trasladosPendientes = await recuperarTrasladosEmpresas();
   await backupEmpresaService.recuperarRestauracionesPendientes(trasladosPendientes);
   if (db.isPostgresConnected() && env.NODE_ENV !== 'test') {
-    setInterval(() => void ejecutarRespaldosProgramados().catch(() => {
-      console.warn('[Respaldo] No se pudo revisar la programación de respaldos.');
-    }), 60_000).unref();
+    let revisando = false;
+    const revisar = async () => {
+      if (revisando) return;
+      revisando = true;
+      try { await ejecutarRespaldosProgramados(); } catch {
+        console.warn('[Respaldo] No se pudo revisar la programación de respaldos.');
+      } finally { revisando = false; }
+    };
+    setTimeout(() => {
+      void revisar();
+      setInterval(revisar, 60_000).unref();
+    }, 1000 + Math.floor(Math.random() * 59000)).unref();
   }
 
   const app = express();
@@ -129,7 +139,7 @@ async function startServer() {
   app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
   // Rutas de API Backend
-  app.use('/api', apiRoutes);
+  app.use('/api', comprimirLecturas, apiRoutes);
 
   // Integración con Vite en desarrollo vs modo escritorio exclusivo en producción
   if (process.env.NODE_ENV !== 'production') {
