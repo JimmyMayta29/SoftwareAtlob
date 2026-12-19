@@ -42,15 +42,13 @@ export async function runMigrations({ verifyOnly = false, verificarPrevias = fal
     for (const file of MIGRATION_FILES) {
       const raw = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
       const normalizedLF = raw.replaceAll('\r', '');
-      const normalizedCRLF = normalizedLF.replaceAll('\n', '\r\n');
-      const hashLF = createHash('sha256').update(normalizedLF).digest('hex');
-      const hashCRLF = createHash('sha256').update(normalizedCRLF).digest('hex');
-      const hashRaw = createHash('sha256').update(raw).digest('hex');
+      const huella = (texto: string) => createHash('sha256').update(texto).digest('hex');
+      const hashLF = huella(normalizedLF);
 
       const registrado = applied.get(file);
       if (registrado !== undefined) {
         // Acepta hash histórico registrado en la base de datos (sea variante LF, CRLF o raw original)
-        if (registrado !== hashLF && registrado !== hashCRLF && registrado !== hashRaw) {
+        if (registrado !== hashLF && registrado !== huella(normalizedLF.replaceAll('\n', '\r\n')) && registrado !== huella(raw)) {
           throw Object.assign(new Error(`MIGRACION_MODIFICADA: ${file}. Agregue una migración nueva.`), { code: 'MIGRATIONS_INVALID' });
         }
         resultados.push({ file, ms: null });

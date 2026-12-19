@@ -77,18 +77,24 @@ export async function runSeeds(client: Pick<DatabaseService, 'query'> = db) {
     }
 
     // 6. Plantilla PCGE Base
-    for (const cta of PLAN_CONTABLE_PCGE) {
+    const plantilla = PLAN_CONTABLE_PCGE.map(cta => {
       const nivel = cta.codigo.length <= 2 ? 1 : cta.codigo.length <= 3 ? 2 : cta.codigo.length <= 4 ? 3 : 4;
       const permiteMovimiento = cta.codigo.length >= 3;
       const tipoCuenta = cta.tipo === 'BALANCE' 
         ? (cta.elemento <= 3 ? 'ACTIVO' : cta.elemento === 4 ? 'PASIVO' : 'PATRIMONIO')
         : (cta.elemento === 6 ? 'GASTO' : cta.elemento === 7 ? 'INGRESO' : 'FUNCION');
 
+      return [cta.codigo, cta.nombre, nivel, tipoCuenta, permiteMovimiento];
+    });
+    for (let i = 0; i < plantilla.length; i += 250) {
+      const lote = plantilla.slice(i, i + 250);
+      const filas = lote.map((fila, n) =>
+        '(' + fila.map((_, j) => '$' + (n * 5 + j + 1)).join(',') + ')');
       await client.query(`
         INSERT INTO plantilla_pcge (codigo, nombre, nivel, tipo_cuenta, permite_movimiento)
-        VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (codigo) DO NOTHING;
-      `, [cta.codigo, cta.nombre, nivel, tipoCuenta, permiteMovimiento]);
+        VALUES ${filas.join(',')}
+        ON CONFLICT (codigo) DO NOTHING
+      `, lote.flat());
     }
 
     console.log('✅ [Seeds] Semillas completadas exitosamente.');

@@ -101,8 +101,8 @@ export const pleApi = {
     return res.data;
   },
 
-  async listarExportaciones(empresaId: string): Promise<PleExportacion[]> {
-    const res = await apiClient.get<PleExportacion[]>(`/empresas/${empresaId}/ple/exportaciones`);
+  async listarExportaciones(empresaId: string): Promise<Omit<PleExportacion, 'contenidoTxt'>[]> {
+    const res = await apiClient.get<Omit<PleExportacion, 'contenidoTxt'>[]>(`/empresas/${empresaId}/ple/exportaciones`);
     return res.data || [];
   },
 

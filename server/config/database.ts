@@ -135,7 +135,7 @@ export async function initializeDatabase(): Promise<void> {
     return;
   }
   const candidate = new Pool({ connectionString: currentDbUrl, max: process.env.ATLOB_PILOTO_WEB === '1' ? 6 : 8,
-    idleTimeoutMillis: process.env.ATLOB_PILOTO_WEB === '1' ? 65000 : 10000, connectionTimeoutMillis: 5000 });
+    idleTimeoutMillis: process.env.ATLOB_PILOTO_WEB === '1' ? 210000 : 10000, connectionTimeoutMillis: 5000 });
   candidate.on('error', () => { isConnected = false; });
   try {
     await candidate.query('SELECT 1');
@@ -175,6 +175,22 @@ export function setPostgresPool(customPool: Pool | any, connected = true) {
   rutasPersistentes = false;
 }
 
+// Preparar solo la primera empresa activa por ventana. No abrir conexiones
+// adicionales para todas las empresas del estudio al iniciar el proceso.
+let proximaPreparacion = 0;
+function prepararConexiones(destino: Pool) {
+  if (process.env.ATLOB_PILOTO_WEB !== '1' || destino === pool ||
+      Date.now() < proximaPreparacion || destino.waitingCount || destino.totalCount >= 3) return;
+  proximaPreparacion = Date.now() + 210000;
+  const faltan = 3 - destino.totalCount;
+  for (let i = 0; i < faltan; i++) {
+    // Sin contexto de usuario ni consultas de negocio. El pool impone el limite.
+    void destino.connect().then(client => client.release(), () => {
+      proximaPreparacion = Date.now() + 65000;
+    });
+  }
+}
+
 async function transaction<T>(empresaId: string | undefined, userId: string | undefined, action: (client: PoolClient) => Promise<T>, opciones?: OpcionesTransaccion): Promise<T> {
   const compartida = consultasTransaccionales.getStore();
   if (empresaId && compartida?.empresaId === empresaId && (!userId || compartida.userId === userId)) {
@@ -188,6 +204,7 @@ async function transaction<T>(empresaId: string | undefined, userId: string | un
   }
   const destino = (await resolverPool(empresaId))!;
   const client = await destino.connect();
+  if (empresaId) prepararConexiones(destino);
   const consultas = opciones?.reutilizarConsultas ? { cliente: client, activa: true, empresaId, userId: contexto.getStore()?.userId ?? userId, fallo: undefined as unknown } : undefined;
   try {
     await client.query('BEGIN');

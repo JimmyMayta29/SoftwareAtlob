@@ -97,3 +97,23 @@ El primer intento se detuvo durante la preparación por intercambio de memoria. 
 En la repetición final se ejecutaron 37 rondas en 608,642 segundos. Cada serie de 280 solicitudes usa el dato en posición 266 al ordenar de menor a mayor. Siete escrituras y seis consultas excedieron 2,5 segundos, todas en la primera ronda. Hubo 148 compras, 132 ventas, 280 consultas y cero errores. Los cuatro diarios quedaron balanceados con 70 asientos cada uno, sin correlativos repetidos ni filas de otro estudio. Se verificaron 16 respaldos completos y 16 archivos PLE de 2.000 líneas. El p95 de exportaciones empeoró frente al ensayo previo y requiere seguimiento.
 
 El pico muestreado fue de 24 conexiones de prueba sobre 45. La memoria disponible mínima muestreada fue de unos 612 MiB. Se registraron 86 páginas enviadas al intercambio. Las sondas de Sync y Planillas se mantuvieron saludables sin reinicios. No se midieron transacciones internas de esos servicios ni se tuvo acceso a facturación. No se crearon recursos de pago. Se retiraron los contenedores temporales y se publicó el servidor ensayado conservando la versión anterior.
+
+## Arranque y Libro Diario con 4.000 líneas por archivo
+
+En la instancia compartida se ejecutaron cuatro estudios aislados con una empresa de prueba y cuatro sesiones por estudio. Se conservaron los límites del ensayo anterior de 0,21 CPU y 520 MiB para aplicación y controlador, 0,14 CPU y 230 MiB para PostgreSQL. Dos intentos se detuvieron por actividad de intercambio de memoria. Tras estabilizarse el servidor se completaron 44 rondas en 732,467 s sin errores, con exportaciones y respaldos en las rondas 3, 13, 23 y 33.
+
+La preparación con creación de datos y acceso tomó 176 s frente a 189 s anteriormente. El tiempo hasta responder al control de salud fue de 12,928 a 15,423 s con bases nuevas y de 4,565 a 6,766 s al reiniciar con bases existentes.
+
+| Operación | Muestras | Mediana (s) | p95 (s) | Máximo (s) |
+|---|---:|---:|---:|---:|
+| Contabilización | 336 | 1,482 | 2,781 | 6,502 |
+| Consulta | 336 | 0,889 | 2,306 | 5,202 |
+| Libro Diario PLE | 16 | 6,794 | 11,290 | 11,290 |
+| Respaldo cifrado | 16 | 23,752 | 32,880 | 32,880 |
+| Verificación | 16 | 1,263 | 1,887 | 1,887 |
+
+Superaron 2,5 s 29 contabilizaciones y 10 consultas. Se verificaron 176 compras y 160 ventas, 84 asientos por estudio, sin duplicados y con saldos cuadrados. Cada archivo de octubre incluyó 4.000 referencias y S/ 20.000 por lado. Se verificaron integridad y RUC de los respaldos. Quedaron fuera la restauración y los formatos PDF y XLSX.
+
+Frente a 39fab91 con 2.000 líneas por archivo, el p95 de exportación pasó de 16,080 a 11,290 s y la mediana de 6,431 a 6,794 s. Los volúmenes difieren. En PostgreSQL local con 4.040 líneas idénticas, cinco ejecuciones por versión tras calentamiento dieron medianas de 245 y 161 ms con archivos y totales idénticos. El historial entrega metadatos y la descarga individual recupera el contenido por empresa e identificador.
+
+Se observaron hasta 24 de 45 conexiones, un mínimo de 528 MiB disponibles y 13 páginas de intercambio en la ejecución completa. Se comprobó disponibilidad de Sync y Planillas sin medir sus operaciones internas. No se aprovisionaron recursos nuevos. No se verificaron cargos ni créditos.

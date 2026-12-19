@@ -75,7 +75,7 @@ export async function abrirBasesEmpresas(control: Pool | PoolClient, configuraci
         if (!rowCount) throw new Error('EMPRESA_NO_REGISTRADA');
       }
 
-      const pool = new Pool({ connectionString, max: 3, connectionTimeoutMillis: 5000, idleTimeoutMillis: process.env.ATLOB_PILOTO_WEB === '1' ? 65000 : 5000 });
+      const pool = new Pool({ connectionString, max: 3, connectionTimeoutMillis: 5000, idleTimeoutMillis: process.env.ATLOB_PILOTO_WEB === '1' ? 210000 : 5000 });
       pool.on('error', () => {});
       pools.set(id, pool);
       const actual = await identidad(pool);

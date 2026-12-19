@@ -449,6 +449,46 @@ async function ejecutar() {
       assert.ok(asientoDc.id, 'Asiento de diferencia de cambio debe crearse');
       console.log(`- Asiento de diferencia de cambio creado: ${asientoDc.numero || asientoDc.id}`);
 
+      if (process.env.TEST_PLE_VOLUMEN === '1') {
+        const exportar = () => pleExportService.exportarLibro(
+          empresaId, periodo, '050100', ruc, usuarioEfectivoId, { esOficial: true });
+        const antes = await exportar();
+        for (let lote = 0; lote < 4; lote++) {
+          await asientoService.crearYContabilizar(empresaId, {
+            periodoId: periodo, subdiarioId: '10', fecha: '2026-03-21',
+            glosa: 'Volumen ' + lote, moneda: 'PEN', tipoCambio: 1, origen: 'MANUAL',
+            detalles: Array.from({ length: 1000 }, (_, i) => ({
+              linea: i + 1, cuentaId: i % 2 ? '1021' : '1041',
+              debe: i % 2 ? 0 : 10.27, haber: i % 2 ? 10.27 : 0,
+              glosaLinea: 'Referencia ' + (lote * 1000 + i)
+            }))
+          }, usuarioEfectivoId, { esAdmin: true });
+        }
+        const despues = await exportar();
+        assert.equal(despues.totalFilas, antes.totalFilas + 4000);
+        for (const campo of ['sumaDebe', 'sumaHaber'] as const) {
+          assert.equal(Math.round(despues.totalesControl[campo] * 100) -
+            Math.round(antes.totalesControl[campo] * 100), 2054000);
+        }
+        const listado = await pleExportService.listarExportaciones(empresaId);
+        assert(listado.some(item => item.id === despues.id));
+        assert(listado.every(item => !('contenidoTxt' in item)));
+        const recuperado = await pleExportService.obtenerExportacion(empresaId, despues.id);
+        assert.equal(recuperado?.contenidoTxt, despues.contenidoTxt);
+        assert.deepEqual(recuperado?.totalesControl, despues.totalesControl);
+        assert.equal(await pleExportService.obtenerExportacion(crypto.randomUUID(), despues.id), null);
+        const filas = despues.contenidoTxt.split('\r\n').map(l => l.split('|'))
+          .filter(c => c[15].startsWith('Volumen '));
+        assert.equal(filas.length, 4000);
+        assert.equal(new Set(filas.map(c => c[16])).size, 4000);
+        for (const c of filas) {
+          const indice = Number(c[16].split(' ')[1]);
+          assert.equal(c[15], 'Volumen ' + Math.floor(indice / 1000));
+          assert.equal(c[17], indice % 2 ? '0.00' : '10.27');
+          assert.equal(c[18], indice % 2 ? '10.27' : '0.00');
+        }
+      }
+
       // 4.3 Cierre Anual PCGE (Elemento 8)
       const cierreAnual = await cierreAnualService.ejecutarCierreAnual(empresaId, 2026, usuarioEfectivoId);
       console.log(`- Cierre anual 2026 ejecutado: ${cierreAnual.asientosCreados} asientos generados.`);

@@ -297,6 +297,14 @@ export const archivoValidadorService = {
     let sumaIgv = 0;
     let sumaTotal = 0;
 
+    const tipos = spec.campos.map(campo => {
+      const nombre = campo.toLowerCase();
+      return {
+        fecha: nombre.includes('fecha'),
+        monto: ['debe', 'haber', 'base', 'igv', 'total', 'importe', 'adquisicion', 'retencion', 'isc', 'icbper']
+          .some(k => nombre.includes(k))
+      };
+    });
     for (let i = 0; i < lineas.length; i++) {
       const numLinea = i + 1;
       const linea = lineas[i];
@@ -341,7 +349,7 @@ export const archivoValidadorService = {
         const nombreCampo = spec.campos[c];
 
         // Fechas
-        if (nombreCampo.toLowerCase().includes('fecha') && val.trim().length > 0) {
+        if (tipos[c].fecha && val.trim().length > 0) {
           const esFechaOk = /^\d{2}\/\d{2}\/\d{4}$/.test(val) || /^\d{4}-\d{2}-\d{2}$/.test(val);
           if (!esFechaOk) {
             errores.push({
@@ -355,10 +363,7 @@ export const archivoValidadorService = {
         }
 
         // Montos numéricos cuantitativos
-        const esMonto = ['debe', 'haber', 'base', 'igv', 'total', 'importe', 'adquisicion', 'retencion', 'isc', 'icbper']
-          .some(k => nombreCampo.toLowerCase().includes(k));
-
-        if (esMonto && val.trim().length > 0) {
+        if (tipos[c].monto && val.trim().length > 0) {
           const num = Number(val);
           if (isNaN(num)) {
             errores.push({

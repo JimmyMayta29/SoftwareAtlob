@@ -115,7 +115,7 @@ export const pleController = {
   async obtenerExportacion(req: Request, res: Response) {
     try {
       const id = req.params.id;
-      const exportacion = pleExportService.obtenerExportacion(id);
+      const exportacion = await pleExportService.obtenerExportacion(req.empresaId!, id);
       if (!exportacion) return errorResponse(res, 'EXPORTACION_NO_ENCONTRADA', 404);
       if (req.empresaId && exportacion.empresaId && exportacion.empresaId !== req.empresaId) {
         return errorResponse(res, 'ACCESO_DENEGADO_EMPRESA', 403);
@@ -129,7 +129,7 @@ export const pleController = {
   async listarExportaciones(req: Request, res: Response) {
     try {
       const empresaId = req.params.id;
-      const exportaciones = pleExportService.listarExportaciones(empresaId);
+      const exportaciones = await pleExportService.listarExportaciones(empresaId);
       return successResponse(res, exportaciones);
     } catch (err: any) {
       return errorResponse(res, sanitizarMensaje(err));

@@ -108,7 +108,16 @@ export async function runCatalogosSeeds(client: Pick<DatabaseService, 'query'> =
           signo_eeff = EXCLUDED.signo_eeff,
           es_correctora = EXCLUDED.es_correctora,
           columna_hoja_trabajo = EXCLUDED.columna_hoja_trabajo,
-          cuenta_cierre_relacionada = EXCLUDED.cuenta_cierre_relacionada;
+          cuenta_cierre_relacionada = EXCLUDED.cuenta_cierre_relacionada
+        WHERE (pcge_base.denominacion, pcge_base.elemento, pcge_base.nivel,
+               pcge_base.codigo_padre, pcge_base.tipo_cuenta, pcge_base.es_registro,
+               pcge_base.clasificacion_eeff, pcge_base.naturaleza_saldo, pcge_base.signo_eeff,
+               pcge_base.es_correctora, pcge_base.columna_hoja_trabajo, pcge_base.cuenta_cierre_relacionada)
+          IS DISTINCT FROM
+              (EXCLUDED.denominacion, EXCLUDED.elemento, EXCLUDED.nivel,
+               EXCLUDED.codigo_padre, EXCLUDED.tipo_cuenta, EXCLUDED.es_registro,
+               EXCLUDED.clasificacion_eeff, EXCLUDED.naturaleza_saldo, EXCLUDED.signo_eeff,
+               EXCLUDED.es_correctora, EXCLUDED.columna_hoja_trabajo, EXCLUDED.cuenta_cierre_relacionada);
       `, values);
     }
     console.log(`✅ [Seeds] Catálogo PCGE Base cargado (${cuentas.length} cuentas oficiales).`);

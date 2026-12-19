@@ -794,17 +794,27 @@ export const pleExportService = {
       let correlativoAsiento = 0;
       let correlativoLinea = 1;
       let anterior: string | undefined;
+      let glosa = '', fechaCont = '', fechaDocumento = '';
+      const fechaPle = (fecha: string) => fecha.split('-').reverse().join('/');
+      // Contabilizar los importes ya redondeados en centimos exactos.
+      const importe = (valor: unknown) =>
+        typeof valor === 'string' && /^-?(0|[1-9]\d*)\.\d{2}$/.test(valor) && valor !== '-0.00'
+          ? valor : Money.format(String(valor || 0));
+      let centimosDebe = BigInt(0), centimosHaber = BigInt(0);
       const agregar = (a: any, d: any) => {
-        if (!correlativoAsiento || a.id !== anterior) {
+        if (!correlativoAsiento || !a.id || a.id !== anterior) {
           anterior = a.id;
+          glosa = sanitizarCampoPlano(a.glosa || 'Asiento de diario');
+          fechaCont = fechaPle(a.fecha || '');
+          fechaDocumento = a.fechaDocumento ? fechaPle(a.fechaDocumento) : fechaCont;
           correlativoAsiento++;
           correlativoLinea = 1;
         }
         const cuo = a.cuo || a.numero || `D${String(correlativoAsiento).padStart(6, '0')}`;
-        const debeVal = Money.round(d.debe || 0);
-        const haberVal = Money.round(d.haber || 0);
-        sumaDebe = Money.add(sumaDebe, debeVal);
-        sumaHaber = Money.add(sumaHaber, haberVal);
+        const debeVal = importe(d.debe);
+        const haberVal = importe(d.haber);
+        centimosDebe += BigInt(debeVal.replace('.', ''));
+        centimosHaber += BigInt(haberVal.replace('.', ''));
 
         const cuentaCodigo = sanitizarCampoPlano(d.cuentaCodigo || d.cuentaId || '10111').replace(/^cta-/, '');
         const tipoDocTercero = sanitizarCampoPlano(d.anexoTipoDoc || (d.anexoId ? '6' : ''));
@@ -812,9 +822,8 @@ export const pleExportService = {
         const tipoComp = sanitizarCampoPlano(d.docTipo || (d.docNumero ? '01' : ''));
         const serieComp = sanitizarCampoPlano(d.docSerie || '');
         const numComp = sanitizarCampoPlano(d.docNumero || '');
-        const fechaCont = (a.fecha || '').split('-').reverse().join('/');
-        const fechaVenc = (d.fechaVencimiento || a.fecha || '').split('-').reverse().join('/');
-        const fechaOper = (d.fechaEmision || a.fechaDocumento || a.fecha || '').split('-').reverse().join('/');
+        const fechaVenc = d.fechaVencimiento ? fechaPle(d.fechaVencimiento) : fechaCont;
+        const fechaOper = d.fechaEmision ? fechaPle(d.fechaEmision) : fechaDocumento;
 
         const campos = [
           `${anio}${mes}00`, // 1. Periodo
@@ -832,10 +841,10 @@ export const pleExportService = {
           fechaCont, // 13. Fecha contable
           fechaVenc, // 14. Fecha vencimiento
           fechaOper, // 15. Fecha operacion
-          sanitizarCampoPlano(a.glosa || 'Asiento de diario'), // 16. Glosa (sanitizada de pipes)
+          glosa, // 16. Glosa (sanitizada de pipes)
           sanitizarCampoPlano(d.glosaLinea || d.glosaDetalle || ''), // 17. Glosa referencial
-          Money.format(debeVal), // 18. Debe
-          Money.format(haberVal), // 19. Haber
+          debeVal, // 18. Debe
+          haberVal, // 19. Haber
           sanitizarCampoPlano(d.libroReferencial || ''), // 20. Libro referencial
           a.estadoOperacion || '1' // 21. Estado operacion
         ];
@@ -853,6 +862,8 @@ export const pleExportService = {
         }
         for (const a of asientos) for (const d of a.detalles || []) agregar(a, d);
       }
+      sumaDebe = Money.create(centimosDebe.toString()).div(100);
+      sumaHaber = Money.create(centimosHaber.toString()).div(100);
     } else if (codigoLibro === '060100') {
       // Libro Mayor 6.1 (16 campos oficiales)
       let asientos: any[] = ASIENTOS_MEMORIA.filter(
@@ -1062,24 +1073,23 @@ export const pleExportService = {
       createdAt: new Date().toISOString()
     };
 
-    PLE_EXPORTACIONES_MEMORIA.push(exportacion);
-
     if (db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-      try {
-        await db.query(`
-          INSERT INTO ple_exportaciones (
-            id, empresa_id, periodo, codigo_libro, nombre_archivo, contenido_txt,
-            hash_sha256, total_filas, es_oficial, validaciones_superadas, detalle_validaciones, usuario_id
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-        `, [
-          expId, empresaId, periodo, codigoLibro, nombreArchivoFinal, contenidoTxt,
-          hashSha256, lineas.length, esModoOficial, prevalidacion.validacionesSuperadas,
-          JSON.stringify(exportacion.detalleValidaciones),
-          UUID_REGEX.test(userId) ? userId : null
-        ]);
-      } catch (err) {
-        console.warn('⚠️ [pleExportService] Error persistiendo exportacion PLE en PostgreSQL:', err);
-      }
+      await db.query(`
+        INSERT INTO ple_exportaciones (
+          id, empresa_id, periodo, codigo_libro, nombre_archivo, contenido_txt,
+          hash_sha256, total_filas, es_oficial, validaciones_superadas, detalle_validaciones, usuario_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `, [
+        expId, empresaId, periodo, codigoLibro, nombreArchivoFinal, contenidoTxt,
+        hashSha256, lineas.length, esModoOficial, prevalidacion.validacionesSuperadas,
+        JSON.stringify({ ...exportacion.detalleValidaciones, totalesControl: exportacion.totalesControl,
+          indicadorOperacion: indOperacionStr, indicadorContenido: tieneContenido }),
+        UUID_REGEX.test(userId) ? userId : null
+      ]);
+    } else if (!db.isPostgresConnected() && process.env.NODE_ENV !== 'production') {
+      PLE_EXPORTACIONES_MEMORIA.push(exportacion);
+    } else {
+      throw new Error('DATABASE_NO_DISPONIBLE');
     }
 
     await auditoriaRepository.registrar({
@@ -1100,11 +1110,37 @@ export const pleExportService = {
     return exportacion;
   },
 
-  obtenerExportacion(id: string): PleExportacionModel | null {
-    return PLE_EXPORTACIONES_MEMORIA.find(p => p.id === id) || null;
+  async obtenerExportacion(empresaId: string, id: string) {
+    if (!empresaId || !id) throw new Error('EMPRESA_O_EXPORTACION_REQUERIDA');
+    if (!db.isPostgresConnected() && process.env.NODE_ENV !== 'production') {
+      return PLE_EXPORTACIONES_MEMORIA.find(p => p.empresaId === empresaId && p.id === id) ?? null;
+    }
+    const [archivo] = await leerExportaciones(empresaId, id);
+    return archivo ?? null;
   },
 
-  listarExportaciones(empresaId: string): PleExportacionModel[] {
-    return PLE_EXPORTACIONES_MEMORIA.filter(p => p.empresaId === empresaId);
+  async listarExportaciones(empresaId: string) {
+    if (!db.isPostgresConnected() && process.env.NODE_ENV !== 'production') {
+      return PLE_EXPORTACIONES_MEMORIA.filter(p => p.empresaId === empresaId)
+        .map(({ contenidoTxt, ...resumen }) => resumen);
+    }
+    return leerExportaciones(empresaId);
   }
 };
+
+// El listado solo requiere metadatos. El texto se consulta para una descarga autorizada.
+async function leerExportaciones(empresaId: string, id?: string) {
+  if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+  const { rows } = await db.query(`
+    SELECT id, empresa_id AS "empresaId", periodo, codigo_libro AS "codigoLibro",
+           nombre_archivo AS "nombreArchivo", hash_sha256 AS "hashSha256", total_filas AS "totalFilas",
+           es_oficial AS "esOficial", validaciones_superadas AS "validacionesSuperadas",
+           detalle_validaciones AS "detalleValidaciones", created_at AS "createdAt"
+           ${id ? ', contenido_txt AS "contenidoTxt"' : ''}
+    FROM ple_exportaciones WHERE empresa_id=$1 ${id ? 'AND id=$2' : ''}
+    ORDER BY created_at DESC, id DESC`, id ? [empresaId, id] : [empresaId]);
+  return rows.map(row => {
+    const { totalesControl, indicadorOperacion, indicadorContenido, ...detalleValidaciones } = row.detalleValidaciones || {};
+    return { ...row, detalleValidaciones, totalesControl, indicadorOperacion, indicadorContenido };
+  });
+}
