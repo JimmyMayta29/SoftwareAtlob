@@ -575,7 +575,7 @@ export const compraService = {
     // 1. Validaciones
     this.validarCoherencia(input);
 
-    const periodo = await resolverPeriodoCompra(empresaId, input.periodoId);
+    const periodo = await resolverPeriodoCompra(empresaId, input.periodoId, conexion);
     if (periodo && periodo.estado === 'CERRADO') {
       throw new Error('PERIODO_CERRADO: No se pueden registrar compras en un período contable cerrado.');
     }
@@ -729,7 +729,7 @@ export const compraService = {
             throw new Error('VERSION_DESACTUALIZADA: El comprobante ha sido modificado.');
           }
         }
-        const periodoActual = await resolverPeriodoCompra(empresaId, periodoId, client);
+        const periodoActual = periodo; // FOR SHARE se mantiene hasta confirmar el comprobante.
         if (periodoActual?.estado !== 'ABIERTO') throw new Error('PERIODO_CERRADO: No se pueden registrar compras en este período.');
         periodoId = periodoActual.id;
         const { rows: [subdiario] } = await client.query(`

@@ -33,7 +33,7 @@ import { analisisCuentaRoutes } from './analisisCuentaRoutes';
 import {notasEstadosFinancierosRoutes} from './notasEstadosFinancierosRoutes';
 import { conciliacionV2Routes } from './conciliacionV2Routes';
 import { centrosCostoRoutes } from './centrosCostoRoutes';
-import { requireAuth, requireEmpresaMembership, requireRol } from '../middlewares/auth';
+import { accesoVerificado, requireAuth, requireEmpresaMembership, requireRol } from '../middlewares/auth';
 import { empresaGuard } from '../middlewares/empresaGuard';
 import { empresaController } from '../controllers/empresaController';
 import { xmlImportController } from '../controllers/xmlImportController';
@@ -83,11 +83,12 @@ router.use(async (req, res, next) => {
   if (!licenciaFirmadaConfigurada() || permiteOperacionConLicenciaVencida(req.method, req.path)) return next();
   if (req.method === 'PATCH' && /^\/usuarios\/[0-9a-f-]+\/estado\/?$/i.test(req.path) && req.body?.activo === false) return next();
   try {
-    const licencia = await licenciaService.obtenerLicencia();
+    const acceso = accesoVerificado(req);
+    const licencia = acceso?.licencia ?? await licenciaService.obtenerLicencia();
     if (!licencia || !licenciaService.estaVigente(licencia)) {
       return res.status(403).json({ success: false, error: 'LICENCIA_VENCIDA: Contacta a soporte para renovar.' });
     }
-    if (await licenciaService.usuariosActivos() > licencia.maxUsuarios) {
+    if ((acceso?.activos ?? await licenciaService.usuariosActivos()) > licencia.maxUsuarios) {
       return res.status(403).json({ success: false, error: 'LIMITE_LICENCIA_ALCANZADO: Desactiva usuarios o amplía el cupo.' });
     }
     return next();

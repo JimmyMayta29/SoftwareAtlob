@@ -7,6 +7,7 @@ import { db } from '../config/database';
 import { contabilizacionService, TipoOperacionContable } from '../services/contabilizacionService';
 import { periodoService } from '../services/periodoService';
 import { activosFijosService } from '../services/activosFijosService';
+import { agruparLecturas } from '../services/lecturasSimultaneas';
 import { librosEEFFService } from '../services/librosEEFFService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { successResponse, errorResponse } from '../utils/response';
@@ -129,6 +130,8 @@ export const reabrirPeriodoSchema = z.object({
 
 export const ROLES_CIERRE_PERIODO = ['ADMINISTRADOR', 'CONTADOR_SENIOR'];
 export const ROLES_REAPERTURA_PERIODO = ['ADMINISTRADOR'];
+
+const agruparDiario = agruparLecturas<Awaited<ReturnType<typeof librosEEFFService.generarLibroDiario>>>(10);
 
 export const asientoController = {
   async listar(req: Request, res: Response) {
@@ -388,7 +391,10 @@ export const asientoController = {
     try {
       const empresaId = req.params.id || req.empresaId!;
       const periodo = (req.query.periodo as string) || (req.query.periodoId as string) || '2026-09';
-      const libro = await librosEEFFService.generarLibroDiario(empresaId, periodo);
+      const leer = () => librosEEFFService.generarLibroDiario(empresaId, periodo);
+      const libro = req.user?.id && typeof periodo === 'string'
+        ? await agruparDiario(JSON.stringify([req.user.id, empresaId, periodo]), leer)
+        : await leer();
       return successResponse(res, libro);
     } catch (err: any) {
       return errorResponse(res, err.message);

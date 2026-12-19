@@ -59,6 +59,23 @@ export function obtenerLicenciaMemoria(): LicenciaModel | null {
   return LICENCIA_MEMORIA;
 }
 
+export function interpretarLicencia(fila: Record<string, any>): LicenciaModel {
+  const licencia: LicenciaModel = {
+    id: String(fila.id),
+    tipo: fila.tipo === 'COMERCIAL' ? 'COMERCIAL' : 'EVALUACION',
+    maxUsuarios: Number(fila.maxUsuarios),
+    vigenteHasta: fila.vigenteHasta ? new Date(fila.vigenteHasta).toISOString() : null,
+    creadaEn: new Date(fila.creadaEn).toISOString(),
+  };
+  if (!licenciaFirmadaConfigurada()) return licencia;
+  const { token, clave } = leerArchivosLicencia();
+  const firmada = verificarLicencia(token, crypto.createPublicKey(clave), licencia.id, process.env.ATLOB_DESKTOP === '1' ? 'LOCAL' : 'CENTRAL');
+  return {
+    ...licencia, plan: firmada.plan, tipo: firmada.plan === 'DEMO' ? 'EVALUACION' : 'COMERCIAL',
+    maxUsuarios: firmada.maxUsuarios, vigenteDesde: firmada.vigenteDesde, vigenteHasta: firmada.vigenteHasta,
+  };
+}
+
 export const licenciaService = {
   async obtenerLicencia(client?: PoolClient, opciones?: { bloquear?: boolean }): Promise<LicenciaModel | null> {
     exigirAlmacen();
@@ -74,20 +91,7 @@ export const licenciaService = {
       );
       if (!res.rows[0]) return null;
       const fila = res.rows[0];
-      const licencia: LicenciaModel = {
-        id: String(fila.id),
-        tipo: fila.tipo === 'COMERCIAL' ? 'COMERCIAL' : 'EVALUACION',
-        maxUsuarios: Number(fila.maxUsuarios),
-        vigenteHasta: fila.vigenteHasta ? new Date(fila.vigenteHasta).toISOString() : null,
-        creadaEn: new Date(fila.creadaEn).toISOString(),
-      };
-      if (!licenciaFirmadaConfigurada()) return licencia;
-      const { token, clave } = leerArchivosLicencia();
-      const firmada = verificarLicencia(token, crypto.createPublicKey(clave), licencia.id, process.env.ATLOB_DESKTOP === '1' ? 'LOCAL' : 'CENTRAL');
-      return {
-        ...licencia, plan: firmada.plan, tipo: firmada.plan === 'DEMO' ? 'EVALUACION' : 'COMERCIAL',
-        maxUsuarios: firmada.maxUsuarios, vigenteDesde: firmada.vigenteDesde, vigenteHasta: firmada.vigenteHasta,
-      };
+      return interpretarLicencia(fila);
     }
     return LICENCIA_MEMORIA;
   },

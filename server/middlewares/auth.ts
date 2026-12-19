@@ -1,9 +1,9 @@
 import { comprobarEquipo } from '../services/accesoWeb';
-import { verificarPuesto, type Puesto } from '../services/sesionLicencia';
+import { leerAccesoCentral, verificarPuesto, type Puesto } from '../services/sesionLicencia';
 import { Request, Response, NextFunction } from 'express';
 import { conContextoEmpresa, conContextoUsuario } from '../config/database';
 import { errorResponse } from '../utils/response';
-import { authJwtService, RolEstudio } from '../services/authJwtService';
+import { authJwtService, normalizarRol, RolEstudio } from '../services/authJwtService';
 import { totpService } from '../services/totpService';
 
 export interface AuthUser {
@@ -32,14 +32,22 @@ declare global {
 export const ROLES_ESCRITURA: RolEstudio[] = ['ADMINISTRADOR', 'CONTADOR_SENIOR', 'ASISTENTE_CONTABLE'];
 export const ROLES_LECTURA: RolEstudio[] = [...ROLES_ESCRITURA, 'AUDITOR_REVISOR'];
 
+const accesos = new WeakMap<Request, Pick<NonNullable<Awaited<ReturnType<typeof leerAccesoCentral>>>, 'licencia' | 'activos'>>();
+export const accesoVerificado = (req: Request) => accesos.get(req);
+
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (req.user) return conContextoUsuario(req.user.id, next);
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) return errorResponse(res, 'AUTENTICACION_REQUERIDA', 401);
   try {
     const claims = authJwtService.verificarAccessToken(header.slice(7));
-    await verificarPuesto(claims.puesto, claims.sub);
-    const usuario = await authJwtService.obtenerUsuarioPorId(claims.sub);
+    const acceso = process.env.ATLOB_PILOTO_WEB === '1'
+      ? await leerAccesoCentral(claims.puesto, claims.sub) : undefined;
+    if (!acceso) await verificarPuesto(claims.puesto, claims.sub);
+    const usuario = acceso
+      ? { ...acceso.usuario, rolGlobal: normalizarRol(acceso.usuario.rol) }
+      : await authJwtService.obtenerUsuarioPorId(claims.sub);
+    if (acceso) accesos.set(req, { licencia: acceso.licencia, activos: acceso.activos });
     if (!usuario?.isActive) return errorResponse(res, 'SESION_INVALIDA', 401);
     comprobarEquipo(usuario.id, claims.mfaVerificado && usuario.mfaActivado, claims.puesto?.huella);
     req.user = {
@@ -64,6 +72,8 @@ export function requireRol(roles: Array<RolEstudio | string>) {
   };
 }
 
+import { agruparLecturas } from '../services/lecturasSimultaneas';
+const agruparPermisos = agruparLecturas<Awaited<ReturnType<typeof authJwtService.obtenerMembresias>>>(10);
 const permisosSolicitud = new WeakMap<Request, { empresa: string, usuario: string, datos: ReturnType<typeof authJwtService.obtenerMembresias> }>();
 
 export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | string>) {
@@ -75,7 +85,10 @@ export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | st
     try {
       let permisos = permisosSolicitud.get(req);
       if (permisos?.usuario !== req.user.id || permisos.empresa !== empresaId) {
-        permisos = { empresa: String(empresaId), usuario: req.user.id, datos: authJwtService.obtenerMembresias(req.user.id, undefined, String(empresaId)) };
+        const empresa = String(empresaId), usuario = req.user.id;
+        const datos = agruparPermisos(JSON.stringify([usuario, empresa]),
+          () => authJwtService.obtenerMembresias(usuario, undefined, empresa));
+        permisos = { empresa, usuario, datos };
         permisosSolicitud.set(req, permisos);
       }
       const membresias = await permisos.datos;

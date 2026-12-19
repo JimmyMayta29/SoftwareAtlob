@@ -45,3 +45,31 @@ test('La compresion conserva los datos y excluye respuestas privadas de autentic
     server.close();
   }
 });
+
+test('Las lecturas solo se agrupan antes de ejecutar SQL y se separan por contexto', async () => {
+  const { agruparLecturas } = await import('../services/lecturasSimultaneas');
+  const anterior = process.env.ATLOB_PILOTO_WEB;
+  process.env.ATLOB_PILOTO_WEB = '1';
+  try {
+    const leer = agruparLecturas<number>(5);
+    let liberar!: (valor: number) => void;
+    let iniciado!: () => void;
+    const comienzo = new Promise<void>(resolver => { iniciado = resolver; });
+    const primera = leer('u1/a', () => new Promise<number>(resolver => {
+      liberar = resolver;
+      iniciado();
+    }));
+    const simultanea = leer('u1/a', async () => 2);
+    assert.equal(primera, simultanea);
+    await comienzo;
+    const nueva = leer('u1/a', async () => 3);
+    const otra = leer('u1/b', async () => 4);
+    liberar(1);
+    assert.deepEqual(await Promise.all([primera, simultanea, nueva, otra]), [1, 1, 3, 4]);
+    await assert.rejects(leer('u1/a', async () => { throw new Error('fallo'); }), /fallo/);
+    assert.equal(await leer('u1/a', async () => 5), 5);
+  } finally {
+    if (anterior === undefined) delete process.env.ATLOB_PILOTO_WEB;
+    else process.env.ATLOB_PILOTO_WEB = anterior;
+  }
+});

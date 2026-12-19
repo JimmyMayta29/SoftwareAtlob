@@ -135,7 +135,7 @@ export async function initializeDatabase(): Promise<void> {
     return;
   }
   const candidate = new Pool({ connectionString: currentDbUrl, max: process.env.ATLOB_PILOTO_WEB === '1' ? 6 : 8,
-    idleTimeoutMillis: process.env.ATLOB_PILOTO_WEB === '1' ? 25000 : 10000, connectionTimeoutMillis: 5000 });
+    idleTimeoutMillis: process.env.ATLOB_PILOTO_WEB === '1' ? 65000 : 10000, connectionTimeoutMillis: 5000 });
   candidate.on('error', () => { isConnected = false; });
   try {
     await candidate.query('SELECT 1');

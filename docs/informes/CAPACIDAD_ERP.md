@@ -79,3 +79,21 @@ La aplicación central conserva un proceso por estudio para aislar los mapas de 
 Se da prioridad local a escrituras durante un máximo de ocho segundos antes de iniciar trabajo pesado. La lectura PLE 5.1 oficial recorre lotes de 256 detalles en una sola instantánea y conserva el texto final para validación, registro y descarga. Se evita cargar todos los detalles a la vez. El historial de exportaciones en memoria y el texto final aún pueden crecer con el tamaño y la cantidad de archivos. Las conexiones ociosas del piloto se conservan 25 segundos, con seis conexiones de control y tres por empresa. Se filtran permisos por empresa y PostgreSQL suma los importes de cada asiento.
 
 Se muestrearon hasta 32 conexiones de prueba y un mínimo de 593 MiB disponibles. El servidor intercambió 78 páginas durante la repetición. La aplicación con el generador alcanzó aproximadamente 458 MiB en el muestreo. Los contadores de Linux confirmaron limitación de CPU en ambos contenedores. Sync y Planillas no se reiniciaron y las sondas de salud y portada respondieron. No se midió la latencia de sus transacciones internas ni se verificó la facturación. Se retiraron las bases de prueba y se publicó únicamente el servidor del ERP. Se recomienda mantener un piloto supervisado, sin prometer tiempos de respuesta de 2,5 segundos para 16 usuarios.
+
+## Optimización del p95 en el piloto central
+
+**Objetivo de 2,5 segundos cumplido para contabilización y lectura del Libro Diario en el ensayo final.** El escenario conserva los cuatro estudios, cuatro sesiones numeradas de un titular por estudio, una empresa ficticia por estudio, las cuotas de CPU de 0,21 y 0,14, los límites de memoria y PostgreSQL y la secuencia de trabajo del ensayo sostenido anterior. No representa 16 titulares distintos ni una jornada completa. No se descartan las solicitudes de arranque.
+
+El primer intento se detuvo durante la preparación por intercambio de memoria. Tras estabilizarse el servidor se completaron dos mediciones. La primera, de 609,886 segundos, consolidó las consultas de acceso, evitó repetir el bloqueo del período de compras y mantuvo las conexiones del piloto hasta 65 segundos de inactividad. La segunda añadió la agrupación de lecturas antes de enviar SQL. Las solicitudes del mismo titular se agrupan hasta 30 ms, comprobando individualmente el número y el identificador de sesión. Para permisos se distingue además la empresa y para el Diario también el período, con ventanas de 10 ms. Se retira la entrada antes de iniciar la consulta para impedir que una solicitud nueva reciba una lectura anterior.
+
+| Operación | p95 previo | p95 intermedio | p95 final | Mediana final | Máximo final |
+|---|---:|---:|---:|---:|---:|
+| Contabilización | 6,633 s | 2,939 s | 2,203 s | 1,496 s | 8,198 s |
+| Libro Diario | 4,844 s | 2,640 s | 1,901 s | 0,957 s | 6,703 s |
+| Exportación PLE 5.1 | 14,336 s | 19,424 s | 16,080 s | 6,431 s | 16,080 s |
+| Respaldo | 31,145 s | 33,526 s | 29,583 s | 19,628 s | 29,583 s |
+| Verificación | 1,886 s | 1,603 s | 1,595 s | 0,694 s | 1,595 s |
+
+En la repetición final se ejecutaron 37 rondas en 608,642 segundos. Cada serie de 280 solicitudes usa el dato en posición 266 al ordenar de menor a mayor. Siete escrituras y seis consultas excedieron 2,5 segundos, todas en la primera ronda. Hubo 148 compras, 132 ventas, 280 consultas y cero errores. Los cuatro diarios quedaron balanceados con 70 asientos cada uno, sin correlativos repetidos ni filas de otro estudio. Se verificaron 16 respaldos completos y 16 archivos PLE de 2.000 líneas. El p95 de exportaciones empeoró frente al ensayo previo y requiere seguimiento.
+
+El pico muestreado fue de 24 conexiones de prueba sobre 45. La memoria disponible mínima muestreada fue de unos 612 MiB. Se registraron 86 páginas enviadas al intercambio. Las sondas de Sync y Planillas se mantuvieron saludables sin reinicios. No se midieron transacciones internas de esos servicios ni se tuvo acceso a facturación. No se crearon recursos de pago. Se retiraron los contenedores temporales y se publicó el servidor ensayado conservando la versión anterior.

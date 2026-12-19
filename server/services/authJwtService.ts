@@ -208,20 +208,24 @@ export const authJwtService = {
   async obtenerMembresias(usuarioId: string, client?: PoolClient, empresaId?: string): Promise<UsuarioEmpresaModel[]> {
     exigirAlmacenDisponible();
     if (db.isPostgresConnected()) {
-      if (!client) return db.withUsuarioTransaction(usuarioId, conexion => this.obtenerMembresias(usuarioId, conexion, empresaId));
+      const leer = async (conexion: PoolClient) => {
+        const resultado = await consultarControl(`
+          SELECT COALESCE(ue.id, e.id) AS id, u.id AS "usuarioId", e.id AS "empresaId",
+                 CASE WHEN u.rol_global = 'ADMINISTRADOR' THEN 'ADMINISTRADOR' ELSE ue.rol_en_empresa END AS "rolEnEmpresa",
+                 'ACTIVO' AS estado, COALESCE(ue.created_at, e.created_at) AS "createdAt"
+          FROM empresas e JOIN usuarios_estudio u ON u.id = $1 AND u.is_active = TRUE
+          LEFT JOIN usuario_empresa ue ON ue.empresa_id = e.id AND ue.usuario_id = u.id
+          WHERE e.is_active = TRUE ${empresaId ? 'AND e.id = $2' : ''} AND (ue.estado = 'ACTIVO' OR (
+            u.rol_global = 'ADMINISTRADOR' AND e.tenant_id = (SELECT tenant_id FROM estudio_configuracion WHERE id = TRUE)
+          ))
+          ORDER BY COALESCE(ue.created_at, e.created_at), e.id
+        `, empresaId ? [usuarioId, empresaId] : [usuarioId], conexion);
+        return resultado.rows.map(m => ({ ...m, rolEnEmpresa: normalizarRol(m.rolEnEmpresa) }));
+      };
+      // La transaccion nueva ya aplica el contexto de usuario antes de la consulta.
+      if (!client) return db.withUsuarioTransaction(usuarioId, leer);
       await establecerContextoUsuario(client, usuarioId);
-      const resultado = await consultarControl(`
-        SELECT COALESCE(ue.id, e.id) AS id, u.id AS "usuarioId", e.id AS "empresaId",
-               CASE WHEN u.rol_global = 'ADMINISTRADOR' THEN 'ADMINISTRADOR' ELSE ue.rol_en_empresa END AS "rolEnEmpresa",
-               'ACTIVO' AS estado, COALESCE(ue.created_at, e.created_at) AS "createdAt"
-        FROM empresas e JOIN usuarios_estudio u ON u.id = $1 AND u.is_active = TRUE
-        LEFT JOIN usuario_empresa ue ON ue.empresa_id = e.id AND ue.usuario_id = u.id
-        WHERE e.is_active = TRUE ${empresaId ? 'AND e.id = $2' : ''} AND (ue.estado = 'ACTIVO' OR (
-          u.rol_global = 'ADMINISTRADOR' AND e.tenant_id = (SELECT tenant_id FROM estudio_configuracion WHERE id = TRUE)
-        ))
-        ORDER BY COALESCE(ue.created_at, e.created_at), e.id
-      `, empresaId ? [usuarioId, empresaId] : [usuarioId], client);
-      return resultado.rows.map(m => ({ ...m, rolEnEmpresa: normalizarRol(m.rolEnEmpresa) }));
+      return leer(client);
     }
     const membresias = USUARIOS_EMPRESA_MEMORIA.filter(m => m.usuarioId === usuarioId && m.estado === 'ACTIVO');
     if (USUARIOS_ESTUDIO_MEMORIA.some(u => u.id === usuarioId && u.isActive && u.rolGlobal === 'ADMINISTRADOR')) {
