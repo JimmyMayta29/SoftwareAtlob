@@ -408,6 +408,12 @@ export function LoginView({ onDemo, puestosNumerados, onAutenticado, nombreEstud
             </button>
           )}
 
+          {!window.atlobDesktop && !requiereMfa && window.location.origin === 'https://erp.atlobconsultores.com' && (
+            <a href="/descargar/" className="mt-3 block text-center text-sm font-medium text-blue-800 underline underline-offset-4 hover:text-blue-600">
+              ATLOB ERP para Windows
+            </a>
+          )}
+
           {window.atlobDesktop && estadoDesktop && (
             <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
               <div className="flex items-center gap-1.5 min-w-0">
