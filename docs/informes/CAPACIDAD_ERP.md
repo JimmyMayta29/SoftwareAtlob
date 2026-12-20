@@ -117,3 +117,38 @@ Superaron 2,5 s 29 contabilizaciones y 10 consultas. Se verificaron 176 compras 
 Frente a 39fab91 con 2.000 líneas por archivo, el p95 de exportación pasó de 16,080 a 11,290 s y la mediana de 6,431 a 6,794 s. Los volúmenes difieren. En PostgreSQL local con 4.040 líneas idénticas, cinco ejecuciones por versión tras calentamiento dieron medianas de 245 y 161 ms con archivos y totales idénticos. El historial entrega metadatos y la descarga individual recupera el contenido por empresa e identificador.
 
 Se observaron hasta 24 de 45 conexiones, un mínimo de 528 MiB disponibles y 13 páginas de intercambio en la ejecución completa. Se comprobó disponibilidad de Sync y Planillas sin medir sus operaciones internas. No se aprovisionaron recursos nuevos. No se verificaron cargos ni créditos.
+
+## Repetición de 44 rondas con restauración bajo carga
+
+Se reutilizaron la instancia, los límites y los datos sintéticos del ensayo de 4.000 líneas. Se prepararon consultas por conexión, se separaron códigos y UUID al buscar cuentas de compras y se redujeron los parámetros temporales de la carga inicial del plan contable. La compresión del respaldo usa nivel 2 y bloques agrupados, lo cual puede aumentar el tamaño del archivo. La restauración agrupa hasta 100 líneas de asiento por inserción dentro de la misma transacción.
+
+El primer intento se detuvo durante la preparación por 566 páginas enviadas a intercambio (límite de 512). Tras 90 segundos estables, la preparación duró 173 s frente a 176 s. Las bases existentes respondieron al control de salud en 4,327 a 4,717 s. La memoria del grupo de aplicación y controlador al terminar la preparación fue de 348 MiB. No se dispone de una comparación del pico de arranque en condiciones idénticas.
+
+La fase de carga duró 707,402 s. Cada estudio utilizó cuatro sesiones numeradas de una cuenta y una empresa aislada. Se lanzaron solicitudes sincronizadas cada 15 s como mínimo, con respaldos y exportaciones en las rondas 3, 13, 23 y 33. Se midió HTTP interno en AWS, sin la latencia de Internet.
+
+| Operación | Muestras | Mediana (s) | p95 (s) | Máximo (s) |
+|---|---:|---:|---:|---:|
+| Contabilización | 336 | 1,258 | 2,656 | 5,897 |
+| Consulta | 336 | 0,849 | 1,981 | 4,599 |
+| Libro Diario PLE | 16 | 6,321 | 10,226 | 10,226 |
+| Respaldo cifrado | 16 | 17,635 | 29,837 | 29,837 |
+| Verificación | 16 | 1,502 | 2,195 | 2,195 |
+
+Con el percentil por rango más próximo, 25 escrituras y 6 lecturas superaron 2,5 s, incluidas 7 escrituras y 4 lecturas en la primera ronda. El p95 de escritura excedió la meta en 156 ms. Las 176 compras y 160 ventas produjeron 84 asientos únicos por estudio, sin errores ni descuadres. Se comprobaron las 64.000 líneas PLE, los totales por archivo y los 16 respaldos.
+
+Después del cuadre se restauró una empresa de prueba al corte de la ronda 33. En paralelo se lanzaron 12 consultas en los otros tres estudios y se comprobaron sus saldos, identidad y 84 asientos. La restauración duró 26,996 s y recuperó 6.319 registros. Se comprobaron 62 asientos en noviembre y se volvió a exportar octubre con 4.000 referencias y S/ 20.000 por lado. Esta fase adicional se excluye de los percentiles.
+
+Se observaron 24 conexiones como máximo, 526.952 KiB disponibles como mínimo y 351 páginas enviadas a intercambio. Sync indicó estado saludable y Planillas devolvió HTTP 200 en los controles. No se midió latencia interna de sus operaciones ni se verificó facturación. Se retiraron los contenedores temporales y se reinició únicamente el ERP.
+
+En el cliente local se verificaron 4.000 documentos en orden en ambos formatos, con 167 páginas en PDF. En dos ejecuciones la generación tomó 2,385 a 3,682 s en PDF y 1,875 a 3,303 s en Excel. Se comprobó cancelación y respuesta de la interfaz. Estas pruebas se ejecutaron por separado de la carga en AWS.
+
+Para repetir las comprobaciones locales se requiere PostgreSQL de pruebas aislado y el entorno de exportación nativa.
+
+```powershell
+$env:TEST_BACKUP_VOLUMEN='1'
+node --import tsx server/tests/real/test_pg_backup_b2.ts
+$env:TEST_PLE_VOLUMEN='1'
+node --import tsx server/tests/real/test_pg_fase_c_reportes.ts
+node --import tsx server/tests/test_exportacion_reportes_nativa.ts
+npm run lint
+```

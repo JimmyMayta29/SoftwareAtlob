@@ -294,28 +294,28 @@ export const asientoService = {
 
         const targetAsientoId = (input.id && UUID_REGEX.test(input.id)) ? input.id : crypto.randomUUID();
 
-        const insertRes = await client.query(`
+        const insertRes = await client.query({ name: 'asiento_alta_v1', text: `
           INSERT INTO asientos (
             id, empresa_id, periodo_id, subdiario_id, numero, fecha, glosa,
             moneda, tipo_cambio, estado, origen, origen_id, version, created_by,
             cuo, fecha_documento, codigo_libro, estado_operacion
           ) VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8, 'BORRADOR', $9, $10, $11, $12, $13, $14, $15, $16)
           RETURNING *
-        `, [
+        `, values: [
           targetAsientoId, empresaId, referencias.periodo_id, referencias.subdiario_id, input.fecha, input.glosa,
           moneda, tipoCambio, resolvedOrigen, input.origenId || input.idempotencyKey || null, version, resolvedUserId,
           input.cuo || null, input.fechaDocumento || null, input.codigoLibro || '050100', input.estadoOperacion || '1'
-        ]);
+        ] });
 
         const asientoCreado = insertRes.rows[0];
 
         // Resolver las cuentas del asiento en una lectura de la empresa, sin consultas repetidas por línea.
-        const {rows: cuentasExistentes}=await client.query(`
+        const {rows: cuentasExistentes}=await client.query({ name: 'asiento_cuentas_v1', text: `
           SELECT id, codigo, nombre, permite_movimiento, is_active, COALESCE(es_inactiva, false) as es_inactiva,
                  requiere_anexo, requiere_doc_ref, requiere_centro_costo, requiere_vencimiento
           FROM plan_cuentas WHERE empresa_id=$1 AND (id=ANY($2::uuid[]) OR codigo=ANY($3::text[]))
-        `,[empresaId,input.detalles.map(d=>d.cuentaId).filter(id=>UUID_REGEX.test(id)),
-          input.detalles.map(d=>(d.cuentaCodigo || d.cuentaId || '').replace(/^cta-/, '').trim())]);
+        `, values: [empresaId,input.detalles.map(d=>d.cuentaId).filter(id=>UUID_REGEX.test(id)),
+          input.detalles.map(d=>(d.cuentaCodigo || d.cuentaId || '').replace(/^cta-/, '').trim())] });
         const cuentasPorId=new Map(cuentasExistentes.map(c=>[String(c.id).toLowerCase(),c]));
         const cuentasPorCodigo=new Map(cuentasExistentes.map(c=>[c.codigo,c]));
         const detallesValidados: any[][]=[];
@@ -749,13 +749,13 @@ export const asientoService = {
   async contabilizar(asientoId: string, empresaId: string, userId: string, options?: { enforceSegregacion?: boolean }, conexion?: PoolClient) {
     if (db.isPostgresConnected() || (conexion && typeof (conexion as any).query === 'function')) {
       const persistir = async (client: PoolClient) => {
-        const aRes = await client.query(`
+        const aRes = await client.query({ name: 'asiento_bloqueo_v1', text: `
           SELECT a.*, p.codigo_periodo, p.estado as periodo_estado, s.codigo as subdiario_codigo
           FROM asientos a
           JOIN periodos p ON p.id = a.periodo_id
           JOIN subdiarios s ON s.id = a.subdiario_id
           WHERE a.id = $1 AND a.empresa_id = $2 FOR UPDATE OF a
-        `, [asientoId, empresaId]);
+        `, values: [asientoId, empresaId] });
 
         if (aRes.rows.length === 0) throw new Error('ASIENTO_NO_ENCONTRADO');
         const asiento = aRes.rows[0];
@@ -778,7 +778,7 @@ export const asientoService = {
           : null;
         // La lectura de líneas ocurre después de bloquear el asiento, antes de reservar su número.
         try {
-          const { rows: [resultado] } = await client.query(`
+          const { rows: [resultado] } = await client.query({ name: 'asiento_contabilizacion_v1', text: `
             WITH totales AS MATERIALIZED (
               SELECT COALESCE(SUM(debe), 0) AS total_debe, COALESCE(SUM(haber), 0) AS total_haber, COUNT(*) AS lineas
               FROM asiento_detalle WHERE asiento_id = $8 AND empresa_id = $1
@@ -806,8 +806,8 @@ export const asientoService = {
             )
             SELECT contabilizado.*, c.ultimo_numero, t.total_debe, t.total_haber, t.lineas
             FROM totales t LEFT JOIN correlativo c ON true LEFT JOIN contabilizado ON true
-          `, [empresaId, asiento.periodo_id, asiento.subdiario_id, `${asiento.subdiario_codigo}${mesStr}`,
-            asiento.cuo || null, `CUO-${asiento.subdiario_codigo}-${mesStr}-`, userId, asientoId, cuoAuditado]);
+          `, values: [empresaId, asiento.periodo_id, asiento.subdiario_id, `${asiento.subdiario_codigo}${mesStr}`,
+            asiento.cuo || null, `CUO-${asiento.subdiario_codigo}-${mesStr}-`, userId, asientoId, cuoAuditado] });
           const { ultimo_numero, total_debe, total_haber, lineas, ...contabilizado } = resultado;
           if (Number(lineas) < 2) {
             throw new Error('ASIENTO_INCOMPLETO: El asiento debe contener al menos 2 líneas de apunte contable.');

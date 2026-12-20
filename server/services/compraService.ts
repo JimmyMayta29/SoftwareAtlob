@@ -740,15 +740,16 @@ export const compraService = {
         if (!subdiario) throw new Error('SUBDIARIO_NO_ENCONTRADO: Configure el subdiario de compras de la empresa.');
         subdiarioId = subdiario.id;
         const referencias = prop.lineas.map((linea: any) => (linea.cuentaId || linea.codigoCuenta).replace(/^cta-/, ''));
+        // Separar UUID y códigos para usar ambos índices sin convertir toda la columna id.
+        const ids = referencias.filter((valor: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(valor));
+        const codigos = new Set<string>(referencias);
+        for (const base of ['6011', '2011', '6111']) {
+          if (codigos.has(base + '1')) codigos.add(base);
+        }
         const { rows } = await client.query<{ id: string; codigo: string }>(`
-          SELECT id, codigo FROM plan_cuentas WHERE empresa_id = $1 AND (
-            codigo = ANY($2::text[]) 
-            OR id::text = ANY($2::text[])
-            OR (codigo = '6011' AND '60111' = ANY($2::text[]))
-            OR (codigo = '2011' AND '20111' = ANY($2::text[]))
-            OR (codigo = '6111' AND '61111' = ANY($2::text[]))
-          )
-        `, [empresaId, referencias]);
+          SELECT id, codigo FROM plan_cuentas
+          WHERE empresa_id = $1 AND (codigo = ANY($2::text[]) OR id = ANY($3::uuid[]))
+        `, [empresaId, [...codigos], ids]);
         for (const { id, codigo } of rows) {
           cuentas.set(id, id);
           cuentas.set(codigo, id);

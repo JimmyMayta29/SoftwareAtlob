@@ -77,24 +77,21 @@ export async function runSeeds(client: Pick<DatabaseService, 'query'> = db) {
     }
 
     // 6. Plantilla PCGE Base
-    const plantilla = PLAN_CONTABLE_PCGE.map(cta => {
-      const nivel = cta.codigo.length <= 2 ? 1 : cta.codigo.length <= 3 ? 2 : cta.codigo.length <= 4 ? 3 : 4;
-      const permiteMovimiento = cta.codigo.length >= 3;
-      const tipoCuenta = cta.tipo === 'BALANCE' 
-        ? (cta.elemento <= 3 ? 'ACTIVO' : cta.elemento === 4 ? 'PASIVO' : 'PATRIMONIO')
-        : (cta.elemento === 6 ? 'GASTO' : cta.elemento === 7 ? 'INGRESO' : 'FUNCION');
-
-      return [cta.codigo, cta.nombre, nivel, tipoCuenta, permiteMovimiento];
-    });
-    for (let i = 0; i < plantilla.length; i += 250) {
-      const lote = plantilla.slice(i, i + 250);
-      const filas = lote.map((fila, n) =>
-        '(' + fila.map((_, j) => '$' + (n * 5 + j + 1)).join(',') + ')');
+    // Limitar los objetos temporales y mantener constante el tamaño del SQL.
+    for (let i = 0; i < PLAN_CONTABLE_PCGE.length; i += 250) {
+      const lote = PLAN_CONTABLE_PCGE.slice(i, i + 250);
       await client.query(`
         INSERT INTO plantilla_pcge (codigo, nombre, nivel, tipo_cuenta, permite_movimiento)
-        VALUES ${filas.join(',')}
+        SELECT * FROM unnest($1::text[], $2::text[], $3::smallint[], $4::text[], $5::boolean[])
         ON CONFLICT (codigo) DO NOTHING
-      `, lote.flat());
+      `, [
+        lote.map(c => c.codigo), lote.map(c => c.nombre),
+        lote.map(c => Math.min(4, Math.max(1, c.codigo.length - 1))),
+        lote.map(c => c.tipo === 'BALANCE'
+          ? (c.elemento <= 3 ? 'ACTIVO' : c.elemento === 4 ? 'PASIVO' : 'PATRIMONIO')
+          : (c.elemento === 6 ? 'GASTO' : c.elemento === 7 ? 'INGRESO' : 'FUNCION')),
+        lote.map(c => c.codigo.length >= 3)
+      ]);
     }
 
     console.log('✅ [Seeds] Semillas completadas exitosamente.');

@@ -679,6 +679,21 @@ export const backupEmpresaService = {
           if (rows.length === 0) continue;
 
           const pendientes: Array<{ id: string; columna: string; valor: unknown }> = [];
+          let encabezado = '';
+          let valores: unknown[] = [];
+          let grupos: string[] = [];
+          const insertar = async () => {
+            if (!grupos.length) return;
+            try {
+              const resultado = await client.query(encabezado + grupos.join(', '), valores);
+              if (resultado.rowCount !== grupos.length) throw new Error('BACKUP_FILA_OMITIDA');
+              totalRestaurados += grupos.length;
+            } catch (error) {
+              throw new Error(`BACKUP_RESTAURACION_FALLIDA: ${reg.tabla}.`, { cause: error });
+            }
+            grupos = [];
+            valores = [];
+          };
           for (const row of rows) {
             for (const ref of reg.referencias) {
               if (ref.remapeo === 'identificador' && ref.tabla === reg.tabla && row[ref.columna] != null) {
@@ -706,7 +721,6 @@ export const backupEmpresaService = {
               if (existente.rowCount) continue;
             }
 
-            const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ');
             const values = cols.map(c => {
               const v = row[c];
               if(Array.isArray(v)&&columnasReales.get(`${reg.tabla}.${c}`)?.data_type==='ARRAY')return v;
@@ -716,15 +730,15 @@ export const backupEmpresaService = {
               return v;
             });
 
-            const sql = `INSERT INTO "${reg.tabla}" (${cols.map(c => `"${c.replaceAll('"', '""')}"`).join(', ')}) VALUES (${placeholders})`;
-            try {
-              const resultado = await client.query(sql, values);
-              if (resultado.rowCount !== 1) throw new Error('BACKUP_FILA_OMITIDA');
-              totalRestaurados++;
-            } catch (error) {
-              throw new Error(`BACKUP_RESTAURACION_FALLIDA: ${reg.tabla}.`, { cause: error });
-            }
+            const prefijo = `INSERT INTO "${reg.tabla}" (${cols.map(c => `"${c.replaceAll('"', '""')}"`).join(', ')}) VALUES `;
+            if (prefijo !== encabezado || valores.length + cols.length > 30000) await insertar();
+            encabezado = prefijo;
+            grupos.push('(' + cols.map((_, i) => '$' + (valores.length + i + 1)).join(', ') + ')');
+            valores.push(...values);
+            // Mantener la secuencia individual para tablas con dependencias o auditoría.
+            if (reg.tabla !== 'asiento_detalle' || grupos.length >= 100) await insertar();
           }
+          await insertar();
           for (const { id, columna, valor } of pendientes) {
             const actualizada = await client.query(`UPDATE "${reg.tabla}" SET "${columna}" = $1 WHERE id = $2 AND empresa_id = $3`,
               [valor, id, empresaIdDestino]);

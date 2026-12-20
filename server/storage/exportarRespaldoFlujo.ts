@@ -43,12 +43,18 @@ async function* serializarTabla(client: Conexion, reg: RegistroTablaEmpresa, emp
   try {
     for (;;) {
       const { rows } = await client.query(`FETCH FORWARD ${TAMANO_LOTE} FROM respaldo_cursor`);
+      let bloque = "";
       for (const fila of rows) {
         contar();
         const datos = transformarFila ? transformarFila(reg.tabla, fila) : fila;
-        yield Buffer.from((primera ? '' : '\n') + JSON.stringify(datos));
+        bloque += (primera ? '' : '\n') + JSON.stringify(datos);
+        if (bloque.length >= 32768) {
+          yield Buffer.from(bloque);
+          bloque = "";
+        }
         primera = false;
       }
+      if (bloque) yield Buffer.from(bloque);
       if (rows.length < TAMANO_LOTE) break;
     }
   } catch (error) {
@@ -70,7 +76,7 @@ export async function exportarRespaldoFlujo({ client, empresa, empresaId, clave,
 }): Promise<{ manifiesto: ManifestBackup; tamanoBytes: number; hashSha256: string }> {
   const iv = randomBytes(12);
   const cifrado = createCipheriv('aes-256-gcm', clave, iv);
-  const zip = new ZipStream({ zlib: { level: 6 } });
+  const zip = new ZipStream({ zlib: { level: 2 } });
   const archivo = await open(destino, 'wx', 0o600);
   let escritura: Promise<void> | undefined;
   try {

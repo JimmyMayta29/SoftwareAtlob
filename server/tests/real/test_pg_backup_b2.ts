@@ -37,6 +37,8 @@ async function ejecutar() {
 
   const tenantId = crypto.randomUUID();
   const usuarioAdminId = crypto.randomUUID();
+  const extras = process.env.TEST_BACKUP_VOLUMEN === '1' ? 3994 : 0;
+  const totalEsperado = 3540 + extras / 2 * 10;
   const empresaA_id = crypto.randomUUID();
   const empresaB_id = crypto.randomUUID();
   const rucA = '20999000011';
@@ -187,6 +189,14 @@ async function ejecutar() {
         `, [crypto.randomUUID(), empId, ast2Id, ctaMap.get('70111')]);
 
         // Contabilizar asientos una vez que el detalle está cuadrado y verificado
+        if (extras && empId === empresaA_id) {
+          await client.query(`
+            INSERT INTO asiento_detalle (id, empresa_id, asiento_id, cuenta_id, linea, debe, haber, glosa_linea)
+            SELECT gen_random_uuid(), $1, $2, CASE WHEN n % 2 = 0 THEN $3::uuid ELSE $4::uuid END,
+              n + 3, CASE WHEN n % 2 = 0 THEN 10 ELSE 0 END, CASE WHEN n % 2 = 1 THEN 10 ELSE 0 END,
+              'Volumen ' || n FROM generate_series(1, $5::int) n
+          `, [empId, ast1Id, ctaMap.get('60111'), ctaMap.get('4212'), extras]);
+        }
         await client.query("UPDATE asientos SET estado = 'CONTABILIZADO' WHERE id IN ($1, $2)", [ast1Id, ast2Id]);
 
         const activoId = crypto.randomUUID();
@@ -685,7 +695,7 @@ async function ejecutar() {
     assert.equal(restauradoA.total_cuentas, 5, 'Deben haber 5 cuentas restauradas');
     assert.equal(restauradoA.total_anexos, 2, 'Deben haber 2 anexos restaurados');
     assert.equal(restauradoA.total_asientos, 2, 'Deben haber 2 asientos restaurados');
-    assert.equal(restauradoA.total_detalles, 6, 'Deben haber 6 líneas de asiento restauradas');
+    assert.equal(restauradoA.total_detalles, 6 + extras, 'Deben recuperarse todas las líneas de asiento');
     assert.equal(restauradoA.total_compras, 1, 'Debe haber 1 compra restaurada');
     assert.equal(restauradoA.total_ventas, 1, 'Debe haber 1 venta restaurada');
     assert.equal(restauradoA.total_concil_reglas, 1, 'Debe haber 1 regla aprendida restaurada');
@@ -700,7 +710,7 @@ async function ejecutar() {
 
     // Partida Doble
     assert.equal(Number(restauradoA.suma_debe), Number(restauradoA.suma_haber), 'Debe y Haber deben ser idénticos tras restauración');
-    assert.equal(Number(restauradoA.suma_debe), 3540.00, 'La suma Debe debe ser 3540.00');
+    assert.equal(Number(restauradoA.suma_debe), totalEsperado, 'La suma del Debe debe conservarse');
     console.log(`✔ Empresa A restaurada con 100% de integridad: Asientos=${restauradoA.total_asientos}, Compras=${restauradoA.total_compras}, Ventas=${restauradoA.total_ventas}, Balance=${restauradoA.suma_debe} == ${restauradoA.suma_haber}`);
 
     // 5.5. Verificar Restauración de Archivos Físicos
@@ -765,7 +775,7 @@ async function ejecutar() {
     assert.equal(postReinicioA.total_asientos, 2, 'Los asientos deben persistir tras el reinicio');
     assert.equal(postReinicioA.total_compras, 1, 'Las compras deben persistir tras el reinicio');
     assert.equal(postReinicioA.total_ventas, 1, 'Las ventas deben persistir tras el reinicio');
-    assert.equal(Number(postReinicioA.suma_debe), 3540.00, 'El balance debe persistir en disco');
+    assert.equal(Number(postReinicioA.suma_debe), totalEsperado, 'El balance debe persistir en disco');
     console.log('✔ Persistencia verificada tras reinicio en PostgreSQL real: 100% de datos conservados en disco.');
     verificarRespaldoEnOtroProceso(backupResultado, empresaB_id, env.BACKUP_ENCRYPTION_KEY, connectionString);
     console.log('✔ Segundo proceso conectado a PostgreSQL: listado, bytes cifrados y aislamiento del respaldo verificados.');
