@@ -19,8 +19,8 @@ export const ModalTipoCambioManual: React.FC<ModalTipoCambioManualProps> = ({
   const { success, error } = useToast();
   const hoyStr = fechaInicial || new Date().toISOString().slice(0, 10);
   const [fecha, setFecha] = useState(hoyStr);
-  const [compra, setCompra] = useState('3.750');
-  const [venta, setVenta] = useState('3.758');
+  const [compra, setCompra] = useState('');
+  const [venta, setVenta] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
 
@@ -78,7 +78,7 @@ export const ModalTipoCambioManual: React.FC<ModalTipoCambioManualProps> = ({
 
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           <p className="text-slate-600 text-[11px]">
-            Registre la cotización oficial para la fecha contable seleccionada. Se almacenará en la tabla unificada <strong className="font-mono text-slate-800">tipos_cambio</strong>.
+            Ingrese los importes verificados para la fecha seleccionada. La cotización se guardará como manual.
           </p>
 
           {errorLocal && (
@@ -93,7 +93,7 @@ export const ModalTipoCambioManual: React.FC<ModalTipoCambioManualProps> = ({
             <input
               type="date"
               value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
+              onChange={(e) => { setFecha(e.target.value); setCompra(''); setVenta(''); }}
               className="w-full h-8 px-2.5 bg-slate-50 border border-slate-300 rounded font-mono text-xs focus:bg-white focus:border-[#1E3A5F] focus:outline-none"
               required
             />

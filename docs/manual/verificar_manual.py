@@ -81,7 +81,7 @@ def main():
                 assert len(set(color)) <= 1, "Color no monocromo: " + str(color)
     assert all("ArialNarrow" in name or "Symbol" in name for name in fonts), "Fuente inesperada: " + str(fonts)
     output = {
-        "fecha": "2026-12-17", "versionAplicacion": "2.0.3", "opcionesMenu": len(menu),
+        "fecha": "2026-12-20", "versionAplicacion": "1.0.0", "opcionesMenu": len(menu),
         "opcionesDocumentadas": len(covered), "proximas": sum(x["estado"] == "proximamente" for x in menu),
         "paginasPdf": len(pdf.pages), "titulosComprobados": len(headings), "fuentes": sorted(fonts),
         "coloresMonocromos": sorted(colors), "indiceNativo": True, "listasNativas": True,

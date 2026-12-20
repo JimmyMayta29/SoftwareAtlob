@@ -5,7 +5,7 @@ import {cargarFuentesPdf} from './services/reports/exportacionAsincrona';
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, Search, WifiOff, Server, RefreshCw } from 'lucide-react';
 import type { EstadoConexionDesktop } from './types/desktop';
 import { EmpresaCliente, AsientoContable, Comprobante } from './types';
@@ -27,7 +27,8 @@ import { LoginView } from './components/views/LoginView';
 import atlobLogo from './assets/brand/atlob_logo_horizontal.webp';
 import { useToast } from './context/ToastContext';
 import { useReportStyle } from './context/ReportStyleContext';
-import { tipoCambioApi, TipoCambioDTO } from './api/tipoCambioApi';
+import { EmpresaDemo } from './components/views/EmpresaDemo';
+import { consultarIndicador, fechaLima, tipoCambioApi } from './api/tipoCambioApi';
 import { limpiarCachePersistenciaSistema } from './api/sistemaApi';
 import { BannerPersistenciaTemporal } from './components/common/BannerPersistenciaTemporal';
 import { AtlobBackground } from './components/common/AtlobBackground';
@@ -156,16 +157,26 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
       // La exportación volverá a solicitar las fuentes si falló la precarga.
     });
   },[conectado]);
-  const [tipoCambioGlobal, setTipoCambioGlobal] = useState<TipoCambioDTO | null>(null);
   const [isModalTcGlobalOpen, setIsModalTcGlobalOpen] = useState(false);
-
+  const [hoy, setHoy] = useState(fechaLima);
   useEffect(() => {
-    let activo = true;
-    tipoCambioApi.obtenerVigente().then((tc) => {
-      if (activo) setTipoCambioGlobal(tc);
-    }).catch(() => { });
-    return () => { activo = false; };
+    const reloj = window.setInterval(() => setHoy(fechaLima()), 60000);
+    return () => window.clearInterval(reloj);
   }, []);
+  const indicador = useQuery({
+    queryKey: ['tipoCambioVigente', usuario?.id, empresaActiva?.id, hoy],
+    queryFn: () => consultarIndicador(hoy, () => queryClient.fetchQuery({
+      queryKey: ['cotizacionPublicaSunat', hoy],
+      queryFn: () => tipoCambioApi.consultar(hoy, 'SUNAT'),
+      staleTime: 30 * 60000,
+      retry: false,
+    })),
+    enabled: conectado,
+    staleTime: 15 * 60000,
+    refetchInterval: 30 * 60000,
+    retry: false,
+  });
+  const tipoCambioGlobal = indicador.data;
 
   // Modales
   const [isCalculadoraOpen, setIsCalculadoraOpen] = useState(false);
@@ -534,8 +545,11 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         activeModuleId={activeModuleId}
         tipoCambioEtiqueta={
           tipoCambioGlobal
-            ? `TC ${tipoCambioGlobal.compra.toFixed(3)} / ${tipoCambioGlobal.venta.toFixed(3)}`
-            : 'TC: Sin registro'
+            ? `TC ${tipoCambioGlobal.fuente} ${tipoCambioGlobal.fecha} · ${tipoCambioGlobal.compra.toFixed(3)} / ${tipoCambioGlobal.venta.toFixed(3)}`
+            : indicador.isLoading ? 'TC: Consultando…'
+            : indicador.error?.message.includes('CONSULTA_TC_CUOTA') ? 'TC: Límite de consultas'
+            : indicador.error?.message.includes('CONSULTA_TC_NO_ENCONTRADO') ? 'TC: Sin publicación'
+            : 'TC: Consulta no disponible'
         }
         onAbrirTipoCambio={() => setIsModalTcGlobalOpen(true)}
         vencimientoResumen={{
@@ -557,7 +571,9 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
             <div className="flex items-center gap-2 min-w-0">
               <WifiOff className="w-4 h-4 shrink-0 text-red-700" />
               <span className="truncate">
-                {estadoConexionDesktop.ultimoError === 'CERT_TLS_ERROR'
+                {estadoConexionDesktop.administrado
+                  ? 'Sin conexión con ATLOB. Compruebe su conexión a Internet y vuelva a intentarlo.'
+                  : estadoConexionDesktop.ultimoError === 'CERT_TLS_ERROR'
                   ? 'Certificado HTTPS del servidor principal no validado. Operaciones bloqueadas hasta verificar el certificado CA.'
                   : estadoConexionDesktop.ultimoError === 'BACKEND_POSTGRES_CAIDO'
                     ? 'Servidor principal conectado, pero PostgreSQL central no responde. Operaciones de escritura suspendidas.'
@@ -574,14 +590,14 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                 <RefreshCw className={`w-3 h-3 ${verificandoConexion ? 'animate-spin' : ''}`} />
                 <span>{verificandoConexion ? 'Verificando...' : 'Reintentar ahora'}</span>
               </button>
-              <button
+              {!estadoConexionDesktop.administrado && <button
                 type="button"
                 onClick={manejarReconfigurarServidorDesktop}
                 className="inline-flex items-center gap-1 px-3 py-1.5 bg-transparent border border-black/[0.12] hover:bg-black/[0.04] text-[#1D1D1F] font-normal rounded-md text-[11.5px] cursor-pointer"
               >
                 <Server className="w-3 h-3" />
                 <span>Cambiar servidor</span>
-              </button>
+              </button>}
             </div>
           </div>
         )}
@@ -903,10 +919,11 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         )}
       </main>
 
-      <ModalTipoCambioManual
+      <ModalTipoCambioManual key={hoy + String(isModalTcGlobalOpen)}
         isOpen={isModalTcGlobalOpen}
         onClose={() => setIsModalTcGlobalOpen(false)}
-        onGuardado={(tc) => setTipoCambioGlobal(tc)}
+        fechaInicial={hoy}
+        onGuardado={() => { void queryClient.invalidateQueries({ queryKey: ['tipoCambioVigente'] }); }}
       />
 
       {/* PALETA DE COMANDOS [Ctrl+Shift+P] */}
@@ -1098,6 +1115,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 }
 
 function AplicacionConSesion() {
+  const [demo, setDemo] = useState(false);
   const queryClient = useQueryClient();
   const [estado, setEstado] = useState<'cargando' | 'setup' | 'login' | 'error'>('cargando');
   const [puestosNumerados, setPuestosNumerados] = useState(false);
@@ -1142,7 +1160,7 @@ function AplicacionConSesion() {
         if (obtenerAccessToken()) {
           const perfil = await authApi.perfil();
           const empresas = await empresasApi.listar();
-          if (vigente) setSesion({ usuario: { ...perfil.usuario, estudioNombre: nombre }, empresas });
+          if (vigente) setSesion({ usuario: { ...perfil.usuario, estudioNombre: setup.puestosNumerados ? 'ATLOB ERP' : nombre }, empresas });
         }
         if (vigente) setEstado('login');
       } catch (error: any) {
@@ -1187,7 +1205,7 @@ function AplicacionConSesion() {
     guardarSesion(resultado);
     try {
       const empresas = await empresasApi.listar();
-      setSesion({ usuario: { ...resultado.usuario, estudioNombre: resultado.estudio?.nombreEstudio || estudio }, empresas });
+      setSesion({ usuario: { ...resultado.usuario, estudioNombre: resultado.estudio?.nombreEstudio || (puestosNumerados ? 'ATLOB ERP' : estudio) }, empresas });
     } catch (error) {
       limpiarSesion();
       throw error;
@@ -1205,9 +1223,12 @@ function AplicacionConSesion() {
     </EmpresaPeriodoProvider>
   );
   if (estado === 'setup') return <AsistenteSetupInicial onSetupCompletado={abrirSesion} />;
-  if (estado === 'login') return <LoginView puestosNumerados={puestosNumerados} onAutenticado={abrirSesion} nombreEstudio={estudio} />;
+  if (demo) return <EmpresaDemo salir={() => setDemo(false)} />;
+  if (estado === 'login') return <LoginView onDemo={() => setDemo(true)} puestosNumerados={puestosNumerados} onAutenticado={abrirSesion} nombreEstudio={puestosNumerados ? 'ATLOB ERP' : estudio} />;
   const esClienteLan = estadoDesktop?.modo === 'cliente';
-  const detalleErrorConexion = estadoDesktop?.ultimoError === 'CERT_TLS_ERROR'
+  const detalleErrorConexion = estadoDesktop?.administrado
+    ? 'No se pudo conectar con ATLOB. Compruebe su conexión a Internet y vuelva a intentarlo.'
+    : estadoDesktop?.ultimoError === 'CERT_TLS_ERROR'
     ? 'No se pudo validar el certificado HTTPS del servidor principal. Revise el certificado atlob-lan-ca.crt.'
     : esClienteLan
       ? `No se pudo conectar con el servidor principal (${estadoDesktop?.host || estadoDesktop?.servidorUrl || 'LAN HTTPS'}). Verifique que la PC principal esté encendida y el servidor activo.`
@@ -1234,7 +1255,8 @@ function AplicacionConSesion() {
               >
                 Reintentar conexión
               </button>
-              {window.atlobDesktop && (
+              <button className="px-4 py-2 text-blue-800" onClick={() => setDemo(true)}>Probar demo sin conexión</button>
+              {window.atlobDesktop && estadoDesktop && !estadoDesktop.administrado && (
                 <button
                   type="button"
                   onClick={() => { void window.atlobDesktop?.reconfigurarServidor(); }}

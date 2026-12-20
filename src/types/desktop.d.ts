@@ -1,4 +1,5 @@
 export interface EstadoConexionDesktop {
+  administrado?: boolean;
   modo: 'cliente' | 'local';
   online: boolean;
   servidorUrl: string;

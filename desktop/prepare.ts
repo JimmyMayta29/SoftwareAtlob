@@ -2,7 +2,7 @@ import { parse as leerVariablesEntorno } from 'dotenv';
 import { spawnSync } from 'node:child_process';
 import { cp, copyFile, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createRequire, isBuiltin } from 'node:module';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { MIGRATION_FILES } from '../server/db/migration-files';
@@ -65,6 +65,8 @@ node([join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', join(gen
 
 const bundled = await build({
   absWorkingDir: root,
+  // El empaquetado también admite dependencias auxiliares instaladas fuera de node_modules.
+  nodePaths: process.env.ATLOB_BUILD_MODULES ? [resolve(process.env.ATLOB_BUILD_MODULES)] : [],
   entryPoints: ['server.ts'],
   outfile: join(generated, 'server.mjs'),
   platform: 'node',

@@ -1,6 +1,6 @@
 # Manual de uso
 
-Edición de referencia: 17 de diciembre de 2026, aplicación 2.0.3.
+Edición de referencia: 20 de diciembre de 2026, aplicación 1.0.0.
 
 - [PDF para consulta y distribución](MANUAL_USO.pdf).
 - [Word editable](MANUAL_USO.docx).

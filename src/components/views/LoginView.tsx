@@ -7,6 +7,7 @@ import { AtlobBackground } from '../common/AtlobBackground';
 import { version as versionAplicacion } from '../../../package.json';
 
 export interface LoginViewProps {
+  onDemo?: () => void;
   onAutenticado: (sesion: Sesion) => Promise<void>;
   puestosNumerados?: boolean;
   nombreEstudio?: string;
@@ -25,7 +26,7 @@ function limpiarMensajeError(raw: string): string {
   return limpio || 'No se pudo iniciar sesión. Verifique sus datos.';
 }
 
-export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, version = versionAplicacion }: LoginViewProps) {
+export function LoginView({ onDemo, puestosNumerados, onAutenticado, nombreEstudio, version = versionAplicacion }: LoginViewProps) {
   const [identificador, setIdentificador] = useState('');
   const [numero, setNumero] = useState('');
   const [password, setPassword] = useState('');
@@ -157,7 +158,9 @@ export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, vers
         err?.response?.status === 503
       ) {
         setErrorConexion(true);
-        if (msg.includes('TLS_CERTIFICADO_NO_CONFIABLE')) {
+        if (estadoDesktop?.administrado) {
+          setError('No se pudo establecer una conexión segura con ATLOB.');
+        } else if (msg.includes('TLS_CERTIFICADO_NO_CONFIABLE')) {
           setError('No se pudo validar el certificado HTTPS del servidor principal. Revise el certificado atlob-lan-ca.crt.');
         } else if (estadoDesktop?.modo === 'cliente') {
           setError(`No se pudo conectar con el servidor principal (${estadoDesktop.host || estadoDesktop.servidorUrl}). Verifique que el equipo servidor esté encendido.`);
@@ -242,7 +245,9 @@ export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, vers
                 )}
                 {errorConexion && (
                   <p className="text-[11px] text-orange-800 mt-1">
-                    {estadoDesktop?.modo === 'cliente'
+                    {estadoDesktop?.administrado
+                      ? 'Compruebe su conexión a Internet y vuelva a intentarlo.'
+                      : estadoDesktop?.modo === 'cliente'
                       ? 'Acción sugerida: Verifique que el servidor principal esté activo en la LAN o utilice Cambiar servidor si cambió la IP o certificado.'
                       : 'Acción sugerida: Abra Servicios de Windows y compruebe el estado de postgresql.'}
                   </p>
@@ -396,8 +401,14 @@ export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, vers
               )}
             </button>
           </form>
+          {onDemo && !requiereMfa && (
+            <button type="button" disabled={procesando} onClick={onDemo}
+              className="mt-3 w-full rounded-lg border border-blue-200 bg-blue-50 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-50">
+              Probar gratis con una empresa demo
+            </button>
+          )}
 
-          {window.atlobDesktop && (
+          {window.atlobDesktop && estadoDesktop && (
             <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
@@ -406,7 +417,7 @@ export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, vers
                   }`}
                 />
                 <span className="truncate" title={estadoDesktop?.servidorUrl || ''}>
-                  {estadoDesktop?.modo === 'cliente'
+                  {estadoDesktop.administrado ? 'Servidor ATLOB' : estadoDesktop.modo === 'cliente'
                     ? `Servidor LAN: ${estadoDesktop.host || estadoDesktop.servidorUrl}`
                     : 'PostgreSQL local'}
                   {estadoDesktop ? (estadoDesktop.online ? ' · En línea' : ' · Sin conexión') : ''}
@@ -432,6 +443,7 @@ export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, vers
                 >
                   {verificandoServidor ? 'Verificando...' : 'Verificar'}
                 </button>
+                {!estadoDesktop.administrado && <>
                 <span className="text-[#CBD5E1]">|</span>
                 <button
                   type="button"
@@ -441,6 +453,7 @@ export function LoginView({ puestosNumerados, onAutenticado, nombreEstudio, vers
                   <Server className="w-3 h-3" />
                   <span>Cambiar servidor</span>
                 </button>
+                </>}
               </div>
             </div>
           )}

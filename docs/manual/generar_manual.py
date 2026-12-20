@@ -199,7 +199,7 @@ def main():
     for name in ("Header", "Footer"):
         font(doc.styles[name], 8)
     header = section.header.paragraphs[0]
-    header.text = "Manual de uso del sistema, versión 2.0.3"
+    header.text = "Manual de uso del sistema, versión 1.0.0"
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     footer.add_run("Página ")
@@ -211,7 +211,7 @@ def main():
     update.set(qn("w:val"), "true")
     settings.append(update)
     doc.core_properties.title = "Manual de uso del sistema"
-    doc.core_properties.subject = "Operación de la versión 2.0.3"
+    doc.core_properties.subject = "Operación de la versión 1.0.0"
     doc.core_properties.author = "Equipo del sistema"
     doc.core_properties.keywords = "manual, contabilidad, planilla, reportes, recuperación"
     lines = SOURCE.read_text(encoding="utf-8").splitlines()

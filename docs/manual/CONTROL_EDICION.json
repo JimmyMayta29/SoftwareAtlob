@@ -1,6 +1,6 @@
 {
-  "fecha": "2026-12-17",
-  "versionAplicacion": "2.0.3",
+  "fecha": "2026-12-20",
+  "versionAplicacion": "1.0.0",
   "opcionesMenu": 80,
   "opcionesDocumentadas": 80,
   "proximas": 0,
@@ -19,16 +19,16 @@
   "vinculosExternosComprobados": 2,
   "archivos": {
     "MANUAL_USO.md": {
-      "sha256": "5C292488F4C4988E44BC75DA28A8B3724BB621621A117B7766622AB4E4C55F3D",
-      "bytes": 87665
+      "sha256": "03A0CD1A2F34D372AF0507FF3E8DE6E58ADFED70AB6AEDE97EDC3F0894F32A34",
+      "bytes": 87070
     },
     "MANUAL_USO.docx": {
-      "sha256": "B61872C60036EEFE35039FC20ECCBD14420D31C44CCF697E2698579A24C5397C",
-      "bytes": 85009
+      "sha256": "647591358692B119B0EF57D48AE0460F82D8A59757F1E3F0DC15F9CCB301CFDE",
+      "bytes": 85070
     },
     "MANUAL_USO.pdf": {
-      "sha256": "652D3C69EC37D8892E680BBDB2C7C55BC8F1BF4568F840D9659FCBA07A61DD68",
-      "bytes": 410317
+      "sha256": "70ADB17AFA87CDB703F01429D01796CCEA4009ADE356B9C5F6507F68D252F40A",
+      "bytes": 409617
     }
   },
   "alcance": "Verificación documental; la revisión visual se registra por separado. No certifica el despliegue del producto."

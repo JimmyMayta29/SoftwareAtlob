@@ -1,8 +1,8 @@
 # Manual de uso del sistema
 
-ATLOB ERP, versión 2.0.3
+ATLOB ERP, versión 1.0.0
 
-Edición del 17 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
+Edición del 20 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
 
 Este manual explica cómo preparar una empresa, registrar operaciones, revisar sus vínculos contables y obtener reportes. Utilice primero una empresa de prácticas. La aplicación contiene funciones operativas, funciones sujetas a conexión externa y opciones todavía no disponibles; cada caso se identifica en su apartado.
 
@@ -63,23 +63,21 @@ Algunos registros muestran atajos propios, por ejemplo para registrar o contabil
 
 ### 2.1 Preparar una estación
 
-El administrador debe entregar el ejecutable aprobado, su huella de comprobación y la configuración de conexión correspondiente. La distribución de referencia es ATLOB-ERP-2.0.3-Portable-x64.exe, para Windows x64. El ejecutable no contiene una copia de las empresas ni reemplaza el respaldo de la instalación.
+Para la edición comercial de Windows x64, utilice ATLOB-ERP-1.0.0-Setup-x64.exe. Las bases se alojan en el servidor de ATLOB. Solo necesita conexión a Internet y una licencia activa de su estudio para trabajar con datos reales.
 
-En una instalación local independiente se necesita PostgreSQL y la preparación de las bases por el responsable técnico. En una estación cliente LAN, las bases permanecen en el servidor; el usuario se conecta por HTTPS y no debe recibir la contraseña de PostgreSQL ni las claves privadas del servidor.
+1. Guarde el instalador y compruebe que procede del distribuidor autorizado.
+2. Ejecútelo y elija Solo para mí si desea instalarlo en su perfil de Windows.
+3. Pulse Instalar y siga el asistente hasta finalizar.
+4. Abra ATLOB ERP. El cliente se conecta automáticamente por HTTPS.
+5. Compruebe que aparece Servidor ATLOB · En línea. Si falta la conexión, revise Internet y pulse Verificar.
+6. Para practicar sin licencia, elija Probar gratis con una empresa demo. Registre una compra y una venta, revise el Debe y el Haber y pulse Reiniciar o Volver al inicio de sesión.
 
-1. Guarde el ejecutable en una carpeta autorizada e inícielo.
-2. En Configuración de conexión, elija el modo asignado por el administrador.
-3. Para Servidor principal, ingrese la dirección HTTPS privada y seleccione el certificado público CA recibido por el canal del estudio. Compruebe su huella con el responsable.
-4. Para PostgreSQL local independiente, use únicamente los datos de conexión preparados para esa instalación.
-5. Pruebe la conexión y guarde la configuración. Si falla, corrija el servidor, certificado o servicio; no cree otra base como sustitución improvisada.
-6. Espere la pantalla de acceso. No se debe anunciar disponibilidad mientras haya un error de conexión o de preparación de datos.
-
-La configuración local se conserva en el perfil del usuario de Windows. Copiar el EXE a otra PC no transporta esa configuración, las credenciales ni los archivos de las empresas. El administrador debe preparar el nuevo destino y comprobar una recuperación antes de usar datos reales.
+La demo permite simular asientos con datos ficticios. No guarda los cambios al salir, no consume puestos del estudio y no envía operaciones a SUNAT. La edición comercial no requiere configurar PostgreSQL ni certificados de red local.
 
 ### 2.2 Iniciar y cerrar sesión
 <!-- opciones: cerrar-sesion,salir-app -->
 
-1. Ingrese su usuario o correo y contraseña en la pantalla de acceso.
+1. Ingrese el correo del estudio, la contraseña y el número de usuario asignado. Si el número ya está en uso, la sesión anterior se cerrará.
 2. Si tiene segundo factor habilitado, complete la verificación en su dispositivo.
 3. Compruebe su nombre y la lista de empresas autorizadas.
 4. Use Archivo > Cerrar sesión cuando termine o cambie el operador. Use Salir para cerrar el área de trabajo o la aplicación según el contexto.
@@ -920,7 +918,7 @@ Al terminar, compruebe que los documentos registrados están en sus listas; que 
 
 | Síntoma | Qué revisar y cómo continuar |
 | --- | --- |
-| No se conecta al servidor | Compruebe servidor encendido, modo local o LAN, dirección HTTPS, certificado y servicio PostgreSQL con el administrador. Use Verificar o Reintentar; no ingrese en una base distinta para continuar. |
+| No se conecta al servidor | Revise Internet y pulse Verificar o Reintentar. Si el problema persiste, contacte con el administrador del estudio. |
 | No aparece la empresa | Revise usuario, acceso asignado y búsqueda. No duplique la empresa. |
 | El reporte sale vacío | Revise carga terminada, empresa, período, filtros y estado contabilizado. Si hay error, resuélvalo antes de interpretar ceros. |
 | Hay diferencia entre registro y Diario | Contraste alcance, moneda, comprobantes, notas, anulaciones y asientos de origen. No modifique un total de reporte para cuadrar. |

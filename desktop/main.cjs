@@ -296,7 +296,7 @@ function clasificarErrorRedOTls(err) {
 }
 
 function estadoPublicoConexion() {
-  return { ...estadoConexion };
+  return { ...estadoConexion, administrado: Boolean(central) };
 }
 
 function emitirCambioEstadoConexion() {

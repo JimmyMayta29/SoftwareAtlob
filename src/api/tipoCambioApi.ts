@@ -9,6 +9,23 @@ export interface TipoCambioDTO {
   createdAt?: string;
 }
 
+export const fechaLima = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
+
+// El indicador es informativo. No guardar tasas ni cambiar el tipo de cambio de los comprobantes.
+export async function consultarIndicador(fecha: string, consultar = () => tipoCambioApi.consultar(fecha, 'SUNAT')): Promise<TipoCambioDTO> {
+  const guardado = await tipoCambioApi.obtenerVigente(fecha);
+  if (guardado?.fecha === fecha) return guardado;
+  try {
+    const tc = await consultar();
+    if (tc?.fecha !== fecha || tc.fuente !== 'SUNAT' || !Number.isFinite(tc.compra) ||
+        !Number.isFinite(tc.venta) || tc.compra <= 0 || tc.venta <= 0) throw new Error('CONSULTA_TC_RESPUESTA_INVALIDA');
+    return tc;
+  } catch (error) {
+    if (guardado && guardado.fecha < fecha && error instanceof Error && error.message.includes('CONSULTA_TC_NO_ENCONTRADO')) return guardado;
+    throw error;
+  }
+}
+
 export const tipoCambioApi = {
   consultar: async (fecha: string, fuente: 'SUNAT' | 'SBS'): Promise<TipoCambioDTO> => {
     const res: any = await apiClient.get('/tipo-cambio/consultar', { params: { fecha, fuente } });
