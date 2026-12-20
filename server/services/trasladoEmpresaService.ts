@@ -130,7 +130,7 @@ async function restaurarSolamenteDatos(base: Pool, reserva: Reserva, empresa: Fi
       }
       const registrosRestaurados = await escribirFilasEmpresa(client, filas, reserva.empresaId, tablas);
       if (alta) {
-        await inicializarContabilidadEmpresa(client, reserva.empresaId, alta.datos.ejercicio);
+        await inicializarContabilidadEmpresa(client, reserva.empresaId, alta.datos.ejercicio, Boolean(alta.inicializarDemo));
         await alta.inicializarDemo?.(client, reserva.empresaId);
       } else {
         const resultados = await leerFilasEmpresa(client, reserva.empresaId, tablas);

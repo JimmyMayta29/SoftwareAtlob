@@ -1,3 +1,4 @@
+import { AVISO_DEMO, PERIODO_DEMO } from '../../../shared/periodoDemo';
 import { DescargaWindows } from './DescargaWindows';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ShoppingBag, TrendingUp, FilePlus, Layers, ArrowLeftRight, Search, ChevronDown, ChevronRight, LogOut, Check, Calendar, Server, Coins } from 'lucide-react';
@@ -10,6 +11,7 @@ export interface TopBarProps {
   empresaNombre?: string;
   empresaRuc?: string;
   periodoNombre?: string;
+  esDemo?: boolean;
   onCambiarPeriodo?: (nuevoPeriodo: string) => void;
   ambienteSunat?: 'BETA' | 'BETA_TEST' | 'PRODUCCION';
   perfilSeleccionado: string;
@@ -73,6 +75,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   empresaNombre = 'COMERCIALIZADORA ANDINA S.A.C.',
   empresaRuc = '20601234567',
   periodoNombre = '2026-03',
+  esDemo,
   onCambiarPeriodo,
   ambienteSunat = 'BETA',
   perfilSeleccionado,
@@ -361,17 +364,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                       Períodos del Ejercicio {anioActual}
                     </div>
                     <div className="max-h-60 overflow-y-auto space-y-0.5">
+                      {esDemo && <p className="px-2 py-1 text-xs text-blue-800">{AVISO_DEMO}</p>}
                       {listaPeriodosRapidos.map((p) => {
                         const esSeleccionado = p.codigo === periodoNombre;
                         return (
                           <button
                             key={p.codigo}
+                            disabled={esDemo && p.codigo !== PERIODO_DEMO}
+                            title={esDemo && p.codigo !== PERIODO_DEMO ? AVISO_DEMO : undefined}
                             type="button"
                             onClick={() => {
                               onCambiarPeriodo?.(p.codigo);
                               setIsPeriodoMenuOpen(false);
                             }}
-                            className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between text-xs transition cursor-pointer ${
+                            className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                               esSeleccionado
                                 ? 'bg-blue-600 text-white font-bold'
                                 : 'text-slate-700 hover:bg-slate-100 font-medium'

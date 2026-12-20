@@ -185,7 +185,21 @@ async function verificarConfiguracion() {
            WHERE a.empresa_id = $1 AND a.estado = 'CONTABILIZADO'`, [demo.empresa.id]
         ));
         assert.deepEqual(asientos, { cantidad: demo.asientosCount, cuadrado: true });
-        assert.equal(asientos.cantidad, 39);
+        assert.equal(asientos.cantidad, 37);
+        const rutaDemo = `${base}/empresas/${demo.empresa.id}`;
+        const meses = await fetch(`${rutaDemo}/periodos?anio=2026`, { headers });
+        assert.equal(meses.status, 200);
+        assert.deepEqual((await meses.json()).data.map((p: any) => p.codigoPeriodo), ['2026-09']);
+        assert.equal((await fetch(`${rutaDemo}/libro-diario?periodo=2026-09`, { headers })).status, 200);
+        assert.equal((await fetch(`${rutaDemo}/periodos?anio=2027`, { headers })).status, 403);
+        assert.equal((await fetch(`${rutaDemo}/libro-diario?periodo=2026-08`, { headers })).status, 403);
+        assert.equal((await fetch(`${rutaDemo}/compras`, {
+          method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ periodoId: '2026-10', fechaContable: '2026-10-01' })
+        })).status, 403);
+        const registros = await db.withTenantAndEmpresa(inicial.usuario.id, demo.empresa.id, client =>
+          client.query('SELECT codigo_periodo AS codigo FROM periodos WHERE empresa_id = $1', [demo.empresa.id]));
+        assert.deepEqual(registros.rows, [{ codigo: '2026-09' }]);
         assert.equal((await fetch(`${base}/empresas/${demo.empresa.id}/credenciales-sunat`, {
           method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
           body: JSON.stringify({ usuarioSol: 'ficticio', claveSol: 'ficticia' })

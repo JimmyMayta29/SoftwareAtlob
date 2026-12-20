@@ -14,6 +14,8 @@ Al añadir una cuenta a un estudio adicional, cambiar el correo o retirar el acc
 
 ## Alcance de la demostración
 
+La demostración se limita a septiembre de 2026. El mes es fijo, sin fecha de caducidad de la práctica gratuita. Reiniciar o cambiar la fecha del equipo no habilita otros meses. El usuario puede solicitar una licencia por WhatsApp. Las empresas marcadas como demostración también se inicializan con un único período. Las empresas ordinarias conservan su ejercicio completo.
+
 El botón de prueba gratuita abre una simulación local con compras y ventas de mercaderías, asientos y reinicio. No concede una sesión ni acceso a los registros de estudios. Usa datos ficticios y las funciones de generación de asientos del producto. No habilita reportes oficiales, respaldos ni envíos a SUNAT.
 
 ## Verificación de entrega

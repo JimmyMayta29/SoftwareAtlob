@@ -2,7 +2,8 @@ import type { PoolClient } from 'pg';
 import { asientoService, type AsientoInput } from './asientoService';
 import { Money } from '../utils/decimal';
 
-export const EJERCICIO_DEMO = 2026;
+import { ANIO_DEMO, PERIODO_DEMO } from '../../shared/periodoDemo';
+export const EJERCICIO_DEMO = ANIO_DEMO;
 
 export async function cargarDatosEmpresaDemo(client: PoolClient, empresaId: string, usuarioId: string) {
   const registrarAsiento = async (
@@ -15,9 +16,10 @@ export async function cargarDatosEmpresaDemo(client: PoolClient, empresaId: stri
   }, usuarioId, client);
 
   const { rows: periodos } = await client.query<{ id: string; codigo: string }>(
-    'SELECT id, codigo_periodo AS codigo FROM periodos WHERE empresa_id = $1 AND anio = $2 AND mes BETWEEN 7 AND 9 ORDER BY mes',
-    [empresaId, EJERCICIO_DEMO]
+    'SELECT id, codigo_periodo AS codigo FROM periodos WHERE empresa_id = $1 AND codigo_periodo = $2',
+    [empresaId, PERIODO_DEMO]
   );
+  if (periodos.length !== 1) throw new Error('PERIODO_DEMO_NO_DISPONIBLE');
   const apertura = periodos[0];
   await registrarAsiento(apertura.id, '00', `${apertura.codigo}-01`, 'Apertura de demostración', 'APERTURA', [
     { cuentaId: '101', debe: 10000, haber: 0 },
@@ -44,7 +46,7 @@ export async function cargarDatosEmpresaDemo(client: PoolClient, empresaId: stri
       tabla: 'comprobantes_venta', cartera: 'cuentas_por_cobrar', campoAnexo: 'cliente_id', cuenta: '70411' },
   ]) {
     for (let numero = 1; numero <= operacion.numDocumentos; numero++) {
-      const periodo = periodos[(numero - 1) % periodos.length];
+      const periodo = periodos[0];
       const fecha = `${periodo.codigo}-${String(numero + 1).padStart(2, '0')}`;
       const vencimiento = `${periodo.codigo}-28`;
       const base = (operacion.origen === 'COMPRA' ? 500 : 800) + numero * 100;

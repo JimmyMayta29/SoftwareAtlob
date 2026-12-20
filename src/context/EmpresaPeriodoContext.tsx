@@ -1,3 +1,4 @@
+import { AVISO_DEMO, PERIODO_DEMO } from '../../shared/periodoDemo';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { EmpresaCliente } from '../types';
@@ -82,7 +83,15 @@ export const EmpresaPeriodoProvider: React.FC<{
   // Nivel 1: 'ESTUDIO' (Mis empresas) vs Nivel 2: 'EMPRESA' (Entorno de empresa)
   const [nivelNavegacion, setNivelNavegacion] = useState<'ESTUDIO' | 'EMPRESA'>('ESTUDIO');
   const [empresaActiva, setEmpresaActiva] = useState<EmpresaCliente | null>(null);
-  const [periodo, setPeriodo] = useState('2026-09');
+  const [periodoNormal, cambiarPeriodo] = useState('2026-09');
+  const periodo = empresaActiva?.esDemo ? PERIODO_DEMO : periodoNormal;
+  const setPeriodo = useCallback((codigo: string) => {
+    if (empresaActiva?.esDemo) {
+      if (codigo !== PERIODO_DEMO) warning(AVISO_DEMO, 'Período bloqueado');
+      return;
+    }
+    cambiarPeriodo(codigo);
+  }, [empresaActiva?.esDemo, warning]);
   const { data: periodos } = usePeriodosList(empresaActiva?.id ?? '', Number(periodo.slice(0, 4)));
   const periodoActual = periodos?.find(p => p.codigoPeriodo === periodo);
   const isPeriodoCerrado = periodoActual != null && periodoActual.estado !== 'ABIERTO';

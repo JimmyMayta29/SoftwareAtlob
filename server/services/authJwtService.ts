@@ -24,6 +24,7 @@ export interface UsuarioEstudioModel {
 }
 
 export interface UsuarioEmpresaModel {
+  esDemo?: boolean;
   id: string;
   usuarioId: string;
   empresaId: string;
@@ -210,7 +211,7 @@ export const authJwtService = {
     if (db.isPostgresConnected()) {
       const leer = async (conexion: PoolClient) => {
         const resultado = await consultarControl(`
-          SELECT COALESCE(ue.id, e.id) AS id, u.id AS "usuarioId", e.id AS "empresaId",
+          SELECT COALESCE(ue.id, e.id) AS id, u.id AS "usuarioId", e.id AS "empresaId", e.es_demo AS "esDemo",
                  CASE WHEN u.rol_global = 'ADMINISTRADOR' THEN 'ADMINISTRADOR' ELSE ue.rol_en_empresa END AS "rolEnEmpresa",
                  'ACTIVO' AS estado, COALESCE(ue.created_at, e.created_at) AS "createdAt"
           FROM empresas e JOIN usuarios_estudio u ON u.id = $1 AND u.is_active = TRUE

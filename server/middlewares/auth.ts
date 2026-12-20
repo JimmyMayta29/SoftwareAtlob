@@ -1,3 +1,5 @@
+import { fueraDePeriodoDemo } from './periodoDemo';
+import { AVISO_DEMO } from '../../shared/periodoDemo';
 import { comprobarEquipo } from '../services/accesoWeb';
 import { leerAccesoCentral, verificarPuesto, type Puesto } from '../services/sesionLicencia';
 import { Request, Response, NextFunction } from 'express';
@@ -92,10 +94,14 @@ export function requireEmpresaMembership(rolesPermitidos?: Array<RolEstudio | st
         permisosSolicitud.set(req, permisos);
       }
       const membresias = await permisos.datos;
-      const rol = membresias.find(m => m.empresaId === empresaId && m.estado === 'ACTIVO')?.rolEnEmpresa;
+      const membresia = membresias.find(m => m.empresaId === empresaId && m.estado === 'ACTIVO');
+      const rol = membresia?.rolEnEmpresa;
       const esLectura = ['GET', 'HEAD', 'OPTIONS'].includes(req.method);
       const permitidos = rolesPermitidos ?? (esLectura ? ROLES_LECTURA : ROLES_ESCRITURA);
       if (!rol || !permitidos.includes(rol)) return errorResponse(res, 'PERMISO_INSUFICIENTE', 403);
+      if (membresia?.esDemo && [req.params, req.query, req.body].some(fueraDePeriodoDemo)) {
+        return errorResponse(res, AVISO_DEMO, 403);
+      }
       req.empresaId = String(empresaId);
       req.userRolEnEmpresa = rol;
       return conContextoEmpresa(req.empresaId, req.user.id, next);

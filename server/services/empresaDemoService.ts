@@ -1,3 +1,4 @@
+import { PERIODO_DEMO } from '../../shared/periodoDemo';
 import { db } from '../config/database';
 import { DATOS_EMPRESA_DEMO, empresaRepository, EmpresaModel, EMPRESAS_STORE } from '../repositories/empresaRepository';
 import { ASIENTOS_MEMORIA, AsientoContableModel, AsientoDetalleModel } from './asientoService';
@@ -77,8 +78,7 @@ export const empresaDemoService = {
       emp = DATOS_EMPRESA_DEMO;
     }
 
-    // 3. Crear Períodos del Trimestre (Julio, Agosto, Septiembre 2026)
-    const periodos = ['2026-07', '2026-08', '2026-09'];
+    const periodos = [PERIODO_DEMO];
     for (const p of periodos) {
       await periodoService.abrirPeriodo(EMPRESA_DEMO_ID, p, usuarioEjecutorId);
     }
@@ -150,10 +150,10 @@ export const empresaDemoService = {
     const asientoApertura: AsientoContableModel = {
       id: `ast-demo-ape-01`,
       empresaId: EMPRESA_DEMO_ID,
-      periodoId: 'per-2026-07',
+      periodoId: `per-${PERIODO_DEMO}`,
       subdiarioId: '00',
-      numero: '00070001',
-      fecha: '2026-07-01',
+      numero: '00090001',
+      fecha: `${PERIODO_DEMO}-01`,
       glosa: 'POR EL ASIENTO DE APERTURA DEL EJERCICIO 2026',
       moneda: 'PEN',
       tipoCambio: 1.0,
@@ -163,7 +163,7 @@ export const empresaDemoService = {
       version: 1,
       items: itemsApertura,
       detalles: itemsApertura,
-      createdAt: '2026-07-01T08:00:00.000Z'
+      createdAt: `${PERIODO_DEMO}-01T08:00:00.000Z`
     };
     ASIENTOS_MEMORIA.push(asientoApertura);
 
@@ -171,8 +171,7 @@ export const empresaDemoService = {
     let correlativoCompra = 1;
     for (let i = 1; i <= 20; i++) {
       const prv = proveedores[(i - 1) % proveedores.length];
-      const mesIndex = (i % 3); // 0 -> 07, 1 -> 08, 2 -> 09
-      const mes = periodos[mesIndex];
+      const mes = PERIODO_DEMO;
       const dia = String((i * 3) % 27 + 1).padStart(2, '0');
       const fecha = `${mes}-${dia}`;
       const base = 500.00 + (i * 100.00); // 600 a 2500
@@ -272,8 +271,7 @@ export const empresaDemoService = {
     let correlativoVenta = 1;
     for (let j = 1; j <= 15; j++) {
       const cli = clientes[(j - 1) % clientes.length];
-      const mesIndex = (j % 3);
-      const mes = periodos[mesIndex];
+      const mes = PERIODO_DEMO;
       const dia = String((j * 4) % 27 + 1).padStart(2, '0');
       const fecha = `${mes}-${dia}`;
       const base = 800.00 + (j * 150.00); // 950 a 3050
@@ -363,7 +361,7 @@ export const empresaDemoService = {
       });
     }
 
-    // 10. Sembrar 3 Colaboradores y Planillas del Trimestre
+    // 10. Sembrar 3 colaboradores y su planilla de demostración
     const trabajadores: TrabajadorModel[] = [
       {
         id: 'tra-demo-01',
@@ -421,7 +419,7 @@ export const empresaDemoService = {
     ];
     TRABAJADORES_MEMORIA.push(...trabajadores);
 
-    // Planillas mensuales (07, 08, 09) con cuadre contable en Subdiario 07
+    // Planilla del período demo con cuadre contable en Subdiario 07
     for (let m = 0; m < periodos.length; m++) {
       const per = periodos[m];
       const asientoId = `ast-demo-pln-${per}`;

@@ -1,3 +1,4 @@
+import { PERIODO_DEMO, AVISO_DEMO } from '../../shared/periodoDemo';
 import { db, establecerContextoEmpresa } from '../config/database';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import type { PoolClient } from 'pg';
@@ -81,13 +82,18 @@ export const periodoService = {
   async listar(empresaId: string, anio = 2026): Promise<PeriodoModel[]> {
     if (db.isPostgresConnected()) {
       let res = await db.query(`
-        SELECT id, empresa_id as "empresaId", ejercicio_id as "ejercicioId",
-               anio, mes, codigo_periodo as "codigoPeriodo", estado,
-               fecha_cierre as "fechaCierre", cerrado_por as "cerradoPor"
-        FROM periodos
-        WHERE empresa_id = $1 AND anio = $2
-        ORDER BY mes ASC
+        SELECT p.id, p.empresa_id as "empresaId", p.ejercicio_id as "ejercicioId",
+               p.anio, p.mes, p.codigo_periodo as "codigoPeriodo", p.estado,
+               p.fecha_cierre as "fechaCierre", p.cerrado_por as "cerradoPor", e.es_demo
+        FROM empresas e LEFT JOIN periodos p ON p.empresa_id = e.id AND p.anio = $2
+        WHERE e.id = $1 ORDER BY p.mes ASC
       `, [empresaId, anio]);
+
+      // El tablero nunca debe completar meses ni ejercicios para una empresa de práctica.
+      if (!res.rows.length) return [];
+      const demo = res.rows[0].es_demo;
+      res.rows = res.rows.filter(p => p.id).map(({ es_demo, ...periodo }) => periodo);
+      if (demo) return res.rows.filter(p => p.codigoPeriodo === PERIODO_DEMO);
 
       if (res.rows.length === 0) {
         let ejRes = await db.query('SELECT id FROM ejercicios WHERE empresa_id = $1 AND anio = $2 LIMIT 1', [empresaId, anio]);
@@ -181,6 +187,7 @@ export const periodoService = {
     }
 
     let existentes = PERIODOS_MEMORIA.filter(p => p.empresaId === empresaId && (!anio || p.anio === anio));
+    if (empresaId === 'emp-demo-sac') return existentes.filter(p => p.codigoPeriodo === PERIODO_DEMO);
     if (existentes.length === 0) {
       const year = anio || 2026;
       for (let m = 0; m <= 13; m++) {
@@ -211,25 +218,20 @@ export const periodoService = {
                fecha_cierre as "fechaCierre", cerrado_por as "cerradoPor"
         FROM periodos
         WHERE empresa_id = $1 AND (codigo_periodo = $2 OR id::text = $2)
+          AND (codigo_periodo = $3 OR NOT EXISTS (SELECT 1 FROM empresas WHERE id = $1 AND es_demo))
         LIMIT 1
-      `, [empresaId, codigoPeriodo]);
+      `, [empresaId, codigoPeriodo, PERIODO_DEMO]);
       if (res.rows.length > 0) return res.rows[0];
 
       if (/^\d{4}-\d{2}$/.test(codigoPeriodo)) {
         const anio = parseInt(codigoPeriodo.split('-')[0], 10);
-        await this.listar(empresaId, anio);
-        res = await db.query(`
-          SELECT id, empresa_id as "empresaId", ejercicio_id as "ejercicioId",
-                 anio, mes, codigo_periodo as "codigoPeriodo", estado,
-                 fecha_cierre as "fechaCierre", cerrado_por as "cerradoPor"
-          FROM periodos
-          WHERE empresa_id = $1 AND (codigo_periodo = $2 OR id::text = $2)
-          LIMIT 1
-        `, [empresaId, codigoPeriodo]);
-        if (res.rows.length > 0) return res.rows[0];
+        const disponibles = await this.listar(empresaId, anio);
+        return disponibles.find(p => p.codigoPeriodo === codigoPeriodo) ?? null;
       }
+      return null;
     }
 
+    if (empresaId === 'emp-demo-sac' && ![PERIODO_DEMO, 'per-' + PERIODO_DEMO].includes(codigoPeriodo)) return null;
     let p = PERIODOS_MEMORIA.find(p => p.empresaId === empresaId && (p.codigoPeriodo === codigoPeriodo || p.id === codigoPeriodo));
     if (!p && /^\d{4}-\d{2}$/.test(codigoPeriodo)) {
       const parts = codigoPeriodo.split('-');
@@ -353,6 +355,7 @@ export const periodoService = {
   },
 
   async abrirPeriodo(empresaId: string, mesOcodigo: string, userId: string) {
+    if (empresaId === 'emp-demo-sac' && mesOcodigo !== PERIODO_DEMO) throw new Error(AVISO_DEMO);
     let p = PERIODOS_MEMORIA.find(x => x.empresaId === empresaId && x.codigoPeriodo === mesOcodigo);
     if (!p) {
       p = {

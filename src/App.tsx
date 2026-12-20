@@ -530,6 +530,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         empresaNombre={empresaActual.razonSocial}
         empresaRuc={empresaActual.ruc}
         periodoNombre={periodo}
+        esDemo={empresaActiva?.esDemo}
         onCambiarPeriodo={setPeriodo}
         ambienteSunat={empresaActual.ambienteSunat || 'BETA'}
         perfilSeleccionado={conectado ? usuario.nombre : perfil}

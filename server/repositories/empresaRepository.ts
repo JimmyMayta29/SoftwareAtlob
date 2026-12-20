@@ -1,3 +1,4 @@
+import { MES_DEMO } from '../../shared/periodoDemo';
 import { db, establecerContextoEmpresa, hayBasesEmpresasConfiguradas } from '../config/database';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { env } from '../config/env';
@@ -98,7 +99,7 @@ export async function insertarFichaEmpresa(client: PoolClient, empresaData: Dato
   return insertRes.rows[0];
 }
 
-export async function inicializarContabilidadEmpresa(client: PoolClient, empresaId: string, ejercicio?: number) {
+export async function inicializarContabilidadEmpresa(client: PoolClient, empresaId: string, ejercicio?: number, esDemo = false) {
   if (ejercicio !== undefined) {
     const { rows: [nuevoEjercicio] } = await client.query(
       'INSERT INTO ejercicios (empresa_id, anio) VALUES ($1, $2) RETURNING id',
@@ -108,7 +109,8 @@ export async function inicializarContabilidadEmpresa(client: PoolClient, empresa
       INSERT INTO periodos (empresa_id, ejercicio_id, anio, mes, codigo_periodo)
       SELECT $1, $2, $3::smallint, mes, $3::smallint::text || '-' || LPAD(mes::text, 2, '0')
       FROM generate_series(0, 13) AS mes
-    `, [empresaId, nuevoEjercicio.id, ejercicio]);
+      WHERE $4::int IS NULL OR mes = $4
+    `, [empresaId, nuevoEjercicio.id, ejercicio, esDemo ? MES_DEMO : null]);
   }
 
   // Clonar las cuentas de registro y conservar la plantilla para altas manuales.
@@ -249,7 +251,7 @@ export const empresaRepository = {
           INSERT INTO usuario_empresa (id, usuario_id, empresa_id, rol_en_empresa, estado)
           VALUES ($1, $2, $3, 'ADMINISTRADOR', 'ACTIVO')
         `, [crypto.randomUUID(), empresaData.usuarioId, nuevaEmpresa.id]);
-        await inicializarContabilidadEmpresa(client, nuevaEmpresa.id, ejercicio);
+        await inicializarContabilidadEmpresa(client, nuevaEmpresa.id, ejercicio, Boolean(inicializarDemo));
         await inicializarDemo?.(client, nuevaEmpresa.id);
         await client.query('COMMIT');
         return nuevaEmpresa;

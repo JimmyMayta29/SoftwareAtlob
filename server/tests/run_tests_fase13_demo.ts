@@ -67,6 +67,8 @@ async function ejecutarSuiteFase13Demo() {
   {
     const asientosDemo = ASIENTOS_MEMORIA.filter(a => a.empresaId === EMPRESA_DEMO_ID);
     testAssert(asientosDemo.length > 0, 'Existen asientos contabilizados para la empresa demo');
+    testAssert(asientosDemo.every(a => a.fecha.startsWith('2026-09-') && a.periodoId === 'per-2026-09'),
+      'Solo septiembre de 2026 permanece disponible tras reiniciar');
 
     let todosCuadrados = true;
     for (const ast of asientosDemo) {

@@ -1,3 +1,4 @@
+import { ANIO_DEMO, AVISO_DEMO, PERIODO_DEMO } from '../../../shared/periodoDemo';
 import React, { useState } from 'react';
 import { 
   Calendar, 
@@ -39,8 +40,9 @@ interface PeriodosViewProps {
 
 export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
   const { success, error, info } = useToast();
-  const { periodo: periodoActivo, setPeriodo } = useEmpresaPeriodo();
-  const [anio, setAnio] = useState<number>(2026);
+  const { periodo: periodoActivo, setPeriodo, empresaActiva } = useEmpresaPeriodo();
+  const [anioNormal, setAnio] = useState<number>(2026);
+  const anio = empresaActiva?.esDemo ? ANIO_DEMO : anioNormal;
   const [isReabrirModalOpen, setIsReabrirModalOpen] = useState(false);
   const [periodoAReabrirId, setPeriodoAReabrirId] = useState<string | null>(null);
   const [motivoReapertura, setMotivoReapertura] = useState('');
@@ -94,6 +96,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
   return (
     <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[11px]">
+      {empresaActiva?.esDemo && <p className="rounded-md bg-blue-50 p-3 text-blue-900">{AVISO_DEMO}</p>}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.08] pb-3">
         <div>
@@ -106,6 +109,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
 
         <div className="flex items-center gap-1.5">
           <select
+            disabled={empresaActiva?.esDemo}
             value={anio}
             onChange={(e) => setAnio(Number(e.target.value))}
             className="px-2.5 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] font-semibold text-[#1D1D1F] focus:outline-none tabular-nums"
@@ -133,7 +137,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
             Cargando estado de períodos...
           </div>
         ) : (
-          periodos.map((p: any) => {
+          periodos.filter(p => !empresaActiva?.esDemo || p.codigoPeriodo === PERIODO_DEMO).map((p: any) => {
             const isCerrado = p.estado === 'CERRADO';
             const esActivo = p.codigoPeriodo === periodoActivo;
             const infoPeriodo = NOMBRES_PERIODOS[p.mes] || { etiqueta: `Mes ${p.mes}`, detalle: 'Operaciones del mes' };
