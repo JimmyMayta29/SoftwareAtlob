@@ -21,7 +21,7 @@ import { exportarLiquidacionBeneficiosEstandarPdf } from '../../services/reports
 
 export const GratificacionesCtsView: React.FC = () => {
   const { empresaActiva } = useEmpresaPeriodo();
-  const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
+  const empresaId = empresaActiva?.id || '';
   const { success, error } = useToast();
 
   const [tabActiva, setTabActiva] = useState<'gratificaciones' | 'cts' | 'liquidaciones'>('gratificaciones');
@@ -49,6 +49,10 @@ export const GratificacionesCtsView: React.FC = () => {
   const [mesesCtsTruncos, setMesesCtsTruncos] = useState('4');
   const [diasCtsTruncos, setDiasCtsTruncos] = useState('15');
   const [mesesGratiTruncos, setMesesGratiTruncos] = useState('2');
+
+  if (!empresaId || !empresaActiva?.ruc?.trim() || !empresaActiva.razonSocial?.trim()) {
+    return <p role="alert" className="p-4 text-sm">Selecciona una empresa con RUC y nombre o razón social para consultar los documentos laborales.</p>;
+  }
 
   const handleCalcularGratificaciones = async () => {
     try {
@@ -186,10 +190,7 @@ export const GratificacionesCtsView: React.FC = () => {
           type="button"
           onClick={() =>
             exportarLiquidacionBeneficiosEstandarPdf({
-              empresa: {
-                ruc: empresaActiva?.ruc || '20601234567',
-                razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
-              },
+              empresa: empresaActiva,
               liquidacion: r
             })
           }

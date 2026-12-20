@@ -156,7 +156,8 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
           </div>
 
           <div className="bg-slate-50  p-3 rounded border border-slate-200  text-[11px] text-slate-500 ">
-            <div><strong>Firma Contable:</strong> Atlob Consultores S.A.C.</div>
+            <div><strong>Nombre comercial</strong> · ATLOB Consultores</div>
+            <div><strong>Titular</strong> · Joseph Jimmy Mayta Carhuancho (persona natural con negocio)</div>
             <div><strong>Ingeniería & Arquitectura de Software:</strong> Jimmy Mayta</div>
             <div><strong>Entorno Operativo:</strong> Aplicación de escritorio / Navegador web</div>
           </div>
@@ -164,7 +165,7 @@ export const AcercaDeModal: React.FC<AcercaDeModalProps> = ({ isOpen, onClose })
 
         {/* Footer */}
         <div className="px-5 py-3 bg-slate-50  border-t border-slate-200  flex justify-between items-center text-[11px] text-slate-500">
-          <span>© 2026 Atlob Consultores · Jimmy Mayta</span>
+          <span>© 2026 ATLOB Consultores</span>
           <button
             id="acerca-de-cerrar"
             onClick={onClose}

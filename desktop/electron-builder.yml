@@ -1,6 +1,6 @@
 appId: pe.atlob.erp
 productName: ATLOB ERP
-copyright: "Copyright © 2026 Atlob Consultores S.A.C."
+copyright: "Copyright © 2026 Joseph Jimmy Mayta Carhuancho · ATLOB Consultores"
 directories:
   app: build/desktop/app
   output: release

@@ -4,8 +4,8 @@ La descarga pública se gestiona en [ATLOB ERP para Windows](https://erp.atlobco
 
 ## Alta y reserva del nombre
 
-1. Abrir [Microsoft Store para desarrolladores](https://storedeveloper.microsoft.com/) y elegir la cuenta de empresa gratuita. Usar el titular legal y los documentos de registro vigentes. Comprobar el titular con la documentación antes de enviar, porque la web y los créditos de la aplicación identifican al titular de forma distinta.
-2. Completar la verificación de Microsoft. Si no hay DUNS se pueden presentar documentos oficiales del negocio. Un correo ajeno al dominio puede requerir pruebas adicionales de titularidad.
+1. Abrir [Microsoft Store para desarrolladores](https://storedeveloper.microsoft.com/) y elegir la cuenta de empresa gratuita. El titular es una persona natural con negocio. Copiar su nombre legal y domicilio exactamente del documento oficial vigente. ATLOB Consultores es el nombre comercial propuesto para mostrar como editor. La identidad del manifiesto debe coincidir con la que asigne Microsoft.
+2. Completar la verificación de Microsoft. Si no hay DUNS se pueden presentar documentos oficiales del negocio. Para la verificación utilizar un correo de trabajo activo del dominio del negocio. Microsoft distingue este correo de la cuenta que inicia sesión y del contacto de soporte. Gmail no se admite en el campo de verificación empresarial.
 3. En Aplicaciones y juegos, crear un producto de Windows empaquetado y reservar ATLOB ERP. Elegir la vía MSIX. Copiar la identidad de producto de Partner Center en `build/store/identidad.json`, fuera del historial. Los campos se copian literalmente. StoreId es el identificador de tienda del producto.
 
 ```json
@@ -51,7 +51,7 @@ Registra compras y ventas, revisa sus asientos y consulta el Libro Diario. Organ
 
 **Términos de búsqueda** contabilidad, compras, ventas, Libro Diario, Perú, PCGE, reportes.
 
-**Imágenes de escritorio** El material local de esta versión está en `build/store/prueba`. Usar 02-Demo.png y 03-Asiento.png como vistas del producto. Revisar los créditos de 01-Acceso.png con el titular antes de usarla. Ficha.png es el logotipo de 300 × 300. No subir imágenes de estudios reales.
+**Imágenes de escritorio** El material local de esta versión está en `build/store/prueba`. Usar 02-Demo.png y 03-Asiento.png como vistas del producto. 01-Acceso.png muestra el acceso y la opción de práctica gratuita. Ficha.png es el logotipo de 300 × 300. No subir imágenes de estudios reales.
 
 **Soporte** atlobconsultores@gmail.com y [sitio del producto](https://atlobconsultores.com/software/erp/).
 

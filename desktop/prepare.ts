@@ -117,7 +117,7 @@ if (arg === '--dev') {
     servidor,
     version: pkg.version,
     description: 'Sistema contable ATLOB ERP',
-    author: 'ATLOB',
+    author: 'ATLOB Consultores',
     main: pkg.main,
     type: 'module',
   }, null, 2) + '\n');

@@ -20,7 +20,7 @@ import {
 
 export const BoletasPagoView: React.FC = () => {
   const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
-  const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
+  const empresaId = empresaActiva?.id || '';
   const [mes, setMes] = useState(ctxPeriodo || '2026-09');
   const vigencia=useRef(crearVigenciaPlanilla());vigencia.current.establecer(empresaId+':'+mes);
   useEffect(()=>()=>vigencia.current.cancelarTodo(),[]);
@@ -39,6 +39,10 @@ export const BoletasPagoView: React.FC = () => {
       setPlanilla(planillas.find(p=>p.empresaId===empresaId&&p.mes===mes) || null);
     } else setPlanilla(null);
   }, [planillas,empresaId,mes]);
+
+  if (!empresaId || !empresaActiva?.ruc?.trim() || !empresaActiva.razonSocial?.trim()) {
+    return <p role="alert" className="p-4 text-sm">Selecciona una empresa con RUC y nombre o razón social para consultar los documentos laborales.</p>;
+  }
 
   const construirBoleta=(l:any)=>mapearBoletaPlanilla(l,trabajadores.find((t:any)=>t.id===l.trabajadorId));
 
@@ -114,10 +118,7 @@ export const BoletasPagoView: React.FC = () => {
             type="button"
             onClick={() => {
               exportarBoletaPagoEstandarPdf({
-                empresa: {
-                  ruc: empresaActiva?.ruc || '20601234567',
-                  razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
-                },
+                empresa: empresaActiva,
                 periodo: mes,
                 boleta: construirBoleta(r)
               });
@@ -160,10 +161,7 @@ export const BoletasPagoView: React.FC = () => {
             disabled: lineas.length === 0 || isError || isFetching,
             onClick: () => {
               exportarLoteBoletasPagoEstandarPdf({
-                empresa: {
-                  ruc: empresaActiva?.ruc || '20601234567',
-                  razonSocial: empresaActiva?.razonSocial || 'ATLOB CONSULTORES S.A.C.'
-                },
+                empresa: empresaActiva,
                 periodo: mes,
                 boletas: lineas.map(construirBoleta)
               });

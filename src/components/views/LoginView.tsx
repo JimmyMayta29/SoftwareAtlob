@@ -467,7 +467,7 @@ export function LoginView({ onDemo, puestosNumerados, onAutenticado, nombreEstud
 
         {/* Pie de pantalla sobrio */}
         <footer className="text-center mt-5 text-[11px] text-[#64748B]">
-          <p>© 2026 Atlob Consultores S.A.C. · Confidencialidad y Seguridad Contable</p>
+          <p>© 2026 ATLOB Consultores · Persona natural con negocio</p>
         </footer>
       </div>
     </main>
