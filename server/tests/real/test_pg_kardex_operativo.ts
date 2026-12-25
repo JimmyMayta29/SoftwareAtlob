@@ -127,7 +127,10 @@ async function probar() {
         await csv.deshacerLote(e, lote.loteId, u);
         assert.equal((await k.listarProductos(e)).length, 0);
         const producto = { codigoProducto: 'P1', descripcion: 'Unidad' };
-        await assert.rejects(k.registrarProducto(e, { ...producto, cuentaExistenciasPCGE: '29999999' }), /cuentas/);
+        await assert.rejects(
+          k.registrarProducto(e, { ...producto, cuentaExistenciasPCGE: '29999999' }),
+          /cuentas/,
+        );
         const a = await k.registrarProducto(e, producto);
         const b = await k.registrarProducto(e, { ...producto, establecimiento: '0001' });
         x.producto = a.id;
@@ -176,7 +179,10 @@ async function probar() {
         assert.equal(par.entrada.costoTotalEntrada, par.salida.costoTotalSalida);
         assert.equal((await transferir(e, u, traslado)).entrada.id, par.entrada.id);
         const ajuste = await contar(e, u, { ...traslado, esperado: 990, contado: 989, solicitud: uuid() });
-        await assert.rejects(contar(e, u, { ...traslado, esperado: 990, contado: 988, solicitud: uuid() }), /cambió/);
+        await assert.rejects(
+          contar(e, u, { ...traslado, esperado: 990, contado: 988, solicitud: uuid() }),
+          /cambió/,
+        );
         await reconstruir(e, u, a.id, periodo, 'Revisión de conteo', ajuste.folio);
         assert.equal((await k.obtenerKardexProducto(e, a.id, periodo)).saldoFinalValorado, 2079);
         const t = await k.registrarProducto(e, {
@@ -257,7 +263,10 @@ async function probar() {
           const linea = { productoId: xmlProducto.id };
           await assert.rejects(aplicar(e, u, clase, id, periodo, prop.version, [linea, {}], true), /Identifique/);
           const antes = (
-            await db.query(`SELECT estado,asiento_id FROM comprobantes_${clase} WHERE empresa_id=$1 AND id=$2`, [e, id])
+            await db.query(`SELECT estado,asiento_id FROM comprobantes_${clase} WHERE empresa_id=$1 AND id=$2`, [
+              e,
+              id,
+            ])
           ).rows[0];
           assert.deepEqual(antes, { estado: 'BORRADOR', asiento_id: null });
           assert.equal((await k.obtenerKardexProducto(e, xmlProducto.id)).producto.stockActual, compra ? 0 : 2);
@@ -277,6 +286,32 @@ async function probar() {
         }
       });
     }
+    const larga = process.argv.includes('--prolongada');
+    const rondas = larga ? 37 : 1;
+    const iniciales = larga ? 25 : 140;
+    const ventas = 4 * (iniciales + rondas - 1);
+    const costo = (20.6 + ventas * 2.1).toFixed(2);
+    if (larga)
+      for (const { e, usuarios, ruc } of estudios) {
+        await conContextoEmpresa(e, usuarios[0], async () => {
+          const articulo = await k.registrarProducto(e, {
+            codigoProducto: 'VOLUMEN',
+            descripcion: 'Serie ' + ruc,
+          });
+          await db.withEmpresaTransaction(e, async (client) => {
+            await client.query(
+              `INSERT INTO movimientos_kardex(empresa_id,producto_id,periodo,fecha,tipo_operacion_sunat,
+            cantidad_entrada,costo_unitario_entrada,costo_total_entrada,saldo_cantidad,saldo_costo_unitario,saldo_costo_total,created_at)
+            SELECT $1,$2,$3,$4,'28',1,2.10,2.10,g,2.10,2.10*g,now()+g*interval '1 millisecond' FROM generate_series(1,1000) g`,
+              [e, articulo.id, periodo, fecha],
+            );
+            await client.query(
+              `UPDATE articulos_kardex SET stock_actual=1000,costo_unitario_actual=2.10,costo_total_valorado=2100 WHERE empresa_id=$1 AND id=$2`,
+              [e, articulo.id],
+            );
+          });
+        });
+      }
     const inicio = performance.now();
     const rss = process.memoryUsage().rss;
     let pico = rss;
@@ -284,59 +319,99 @@ async function probar() {
       pico = Math.max(pico, process.memoryUsage().rss);
     }, 25);
     monitor.unref();
-    const resultados = await Promise.allSettled(
-      estudios.flatMap(({ e, usuarios, producto, ruc }, i) =>
-        usuarios.map((u, j) =>
-          conContextoEmpresa(e, u, async () => {
-            const otro = estudios[(i + 1) % 4].producto;
-            await assert.rejects(k.obtenerKardexProducto(e, otro, periodo), /no encontrado/);
-            for (let n = 0; n < 140; n++) {
-              const venta = {
-                productoId: producto,
-                periodo,
-                fecha,
-                cantidad: 1,
-                tipoOperacionSUNAT: '01',
-                tipoComprobanteSUNAT: '03',
-                serieComprobante: 'B00' + j,
-                numeroComprobante: String(n + 1),
-                ingreso: 3,
-              };
-              await medir('venta', () => k.registrarMovimiento(e, venta, u));
-              await medir('tarjeta', () => k.obtenerKardexProducto(e, producto, periodo));
-              if (n % 8 === 0) await medir('reporte', () => indicadores(e, u, periodo));
-            }
-          }),
+    for (let ronda = 0; ronda < rondas; ronda++) {
+      if (ronda)
+        await new Promise((ok) => setTimeout(ok, Math.max(0, inicio + 17000 * ronda - performance.now())));
+      const resultados = await Promise.allSettled(
+        estudios.flatMap(({ e, usuarios, producto, ruc }, i) =>
+          usuarios.map((u, j) =>
+            conContextoEmpresa(e, u, async () => {
+              const otro = estudios[(i + 1) % 4].producto;
+              if (!ronda) await assert.rejects(k.obtenerKardexProducto(e, otro, periodo), /no encontrado/);
+              for (let n = ronda ? iniciales + ronda - 1 : 0; n < iniciales + ronda; n++) {
+                const venta = {
+                  productoId: producto,
+                  periodo,
+                  fecha,
+                  cantidad: 1,
+                  tipoOperacionSUNAT: '01',
+                  tipoComprobanteSUNAT: '03',
+                  serieComprobante: 'B00' + j,
+                  numeroComprobante: String(n + 1),
+                  ingreso: 3,
+                };
+                await medir('venta', () => k.registrarMovimiento(e, venta, u));
+                await medir('tarjeta', () => k.obtenerKardexProducto(e, producto, periodo));
+                if (n % 8 === 0) await medir('reporte', () => indicadores(e, u, periodo));
+              }
+            }),
+          ),
         ),
-      ),
-    );
-    for (const r of resultados) if (r.status === 'rejected') throw r.reason;
-    // Los 16 libros se solicitan a la vez, con los mismos 564 movimientos del artículo principal.
-    const descargas=await Promise.all(estudios.flatMap(({e,ruc,usuarios})=>usuarios.map((u,j)=>
-      conContextoEmpresa(e,u,()=>medir('excel',()=>generarLibroInventariosActivos(
-        {id:e,ruc,razonSocial:'Prueba'},j%2?'13.1':'12.1',periodo))))));
-    const duracion=performance.now()-inicio;
+      );
+      for (const r of resultados) if (r.status === 'rejected') throw r.reason;
+
+      if (ronda % 3 === 0) {
+        const descargas = await Promise.all(
+          estudios.flatMap(({ e, ruc, usuarios }) =>
+            usuarios.map((u, j) =>
+              conContextoEmpresa(e, u, () =>
+                medir('excel', () =>
+                  medir(j % 2 ? 'excel13' : 'excel12', () =>
+                    generarLibroInventariosActivos(
+                      { id: e, ruc, razonSocial: 'Prueba' },
+                      j % 2 ? '13.1' : '12.1',
+                      periodo,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        const ola = tiempos.excel.slice(-16);
+        console.log(
+          'Excel ronda',
+          ronda,
+          'max ms',
+          Math.round(Math.max(...ola)),
+          'bytes',
+          descargas.reduce((sum, a) => sum + a.contenido.length, 0),
+        );
+        for (const [i, archivo] of descargas.entries()) {
+          const ruc = estudios[Math.floor(i / 4)].ruc;
+          assert(archivo.nombre.includes(ruc));
+          const wb = new ExcelJS.Workbook();
+          await wb.xlsx.load(archivo.contenido as any);
+          assert.equal(wb.worksheets.length, larga ? 7 : 6);
+          assert(
+            wb.worksheets.some((hoja) => hoja.rowCount === 10 + 4 * (iniciales + ronda)),
+            'Faltan movimientos o totales.',
+          );
+          if (larga) {
+            const extra = wb.worksheets.find((h) => h.rowCount === 1006)!;
+            assert(String(extra.getCell('A3').value).includes('Serie ' + ruc));
+            assert.equal(extra.getCell('F1006').result, 1000);
+            assert.equal(extra.getCell(i % 2 ? 'N1006' : 'H1006').value, i % 2 ? 2100 : 1000);
+          }
+        }
+      }
+    }
+    const duracion = performance.now() - inicio;
     clearInterval(monitor);
     console.log('RSS Node inicial y pico MiB', Math.round(rss / 1048576), Math.round(pico / 1048576));
-    for(const archivo of descargas){
-      const wb=new ExcelJS.Workbook();
-      await wb.xlsx.load(archivo.contenido as any);
-      assert.equal(wb.worksheets.length,6);
-      assert(wb.worksheets.some(hoja=>hoja.rowCount===570),'El Excel debe contener el segundo lote y el total.');
-    }
     for (const { e, usuarios, producto } of estudios)
       await conContextoEmpresa(e, usuarios[0], async () => {
         const t = await k.obtenerKardexProducto(e, producto, periodo, 2);
-        assert.equal(t.producto.stockActual, 430);
-        assert.equal(t.saldoFinalValorado, 903);
-        assert.equal(t.totalFilas, 564);
+        assert.equal(t.producto.stockActual, 990 - ventas);
+        assert.equal(t.saldoFinalValorado, Number(((990 - ventas) * 2.1).toFixed(2)));
+        assert.equal(t.totalFilas, ventas + 4);
         assert.equal(t.movimientos.length, 100);
-        const propuesta=await indicadores(e, usuarios[0], periodo);
-        assert.equal(propuesta.total, '1196.60');
-        await assert.rejects(k.generarAsientoCostoVentas(e,periodo,usuarios[0],'[]'),/ventas cambiaron/);
+        const propuesta = await indicadores(e, usuarios[0], periodo);
+        assert.equal(propuesta.total, costo);
+        await assert.rejects(k.generarAsientoCostoVentas(e, periodo, usuarios[0], '[]'), /ventas cambiaron/);
         await detalleMayor(e, periodo, '20111', 1);
         const cierre = await k.generarAsientoCostoVentas(e, periodo, usuarios[0], propuesta.propuesta);
-        assert.equal(cierre.costoVentasTotal, 1196.6);
+        assert.equal(cierre.costoVentasTotal, Number(costo));
         assert((await detalleMayor(e, periodo, '20111', 1)).some((r) => r.asiento === cierre.numeroAsiento));
       });
     console.log('4 estudios × 4 usuarios, segundos:', (duracion / 1000).toFixed(2));
@@ -351,6 +426,8 @@ async function probar() {
         ms.at(-1)!.toFixed(1),
       );
     }
+    if (larga)
+      assert(tiempos.excel[Math.ceil(tiempos.excel.length * 0.95) - 1] <= 2500, 'P95 de Excel superior a 2,5 s');
   } finally {
     await closeDatabase();
     try {

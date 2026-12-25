@@ -1,9 +1,9 @@
-import { PassThrough } from 'node:stream';
+import { crearExcelInventario, type MovimientoInventarioExcel } from './excelInventario';
 import type ExcelJS from 'exceljs';
 import Decimal from 'decimal.js';
-import { db } from '../config/database';
+import { db, obtenerContextoActual, estaEnTransaccionActiva } from '../config/database';
+import { agruparLecturas } from './lecturasSimultaneas';
 import { finMes } from './periodoInventario';
-import { movimientoDb } from './kardexService';
 
 type Libro = '7.1' | '12.1' | '13.1';
 type Identidad = { id: string; ruc: string; razonSocial: string };
@@ -144,7 +144,8 @@ async function registroAnual(libro: ExcelJS.Workbook, empresa: Identidad, anio: 
     inicio,
     [7, 8, 9, 10, 11, 12, 20, 21, 22, 23, 24].filter((col) => !legado || ![10, 12, 20, 22, 24].includes(col)),
   );
-  for (const col of [7, 8, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 26]) hoja.getColumn(col).numFmt = dinero;
+  for (const col of [7, 8, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 26])
+    hoja.getColumn(col).numFmt = dinero;
 }
 
 function totales(hoja: ExcelJS.Worksheet, inicio: number, columnas: number[]) {
@@ -154,21 +155,17 @@ function totales(hoja: ExcelJS.Worksheet, inicio: number, columnas: number[]) {
   for (const col of columnas) {
     const letra = hoja.getColumn(col).letter;
     let resultado = new Decimal(0);
-    for (let fila = inicio; fila <= fin; fila++) resultado = resultado.plus(Number(hoja.getCell(fila, col).value || 0));
+    for (let fila = inicio; fila <= fin; fila++)
+      resultado = resultado.plus(Number(hoja.getCell(fila, col).value || 0));
     total.getCell(col).value =
       fin >= inicio ? { formula: `SUM(${letra}${inicio}:${letra}${fin})`, result: resultado.toNumber() } : 0;
   }
 }
 
-async function registroInventario(
-  libro: ExcelJS.Workbook,
-  empresa: Identidad,
-  periodo: string,
-  codigo: '12.1' | '13.1',
-) {
+async function registroInventario(empresa: Identidad, periodo: string, codigo: '12.1' | '13.1') {
   finMes(periodo);
   const valorizado = codigo === '13.1';
-  await db.withEmpresaTransaction(empresa.id, async (client) => {
+  return db.withEmpresaTransaction(empresa.id, async (client) => {
     await client.query(
       `DECLARE filas_libro NO SCROLL CURSOR FOR WITH apertura AS (
       SELECT DISTINCT ON (producto_id) * FROM movimientos_kardex WHERE empresa_id=$1 AND NOT (datos ? 'anulado') AND periodo<$2
@@ -176,138 +173,51 @@ async function registroInventario(
     ), movimientos AS (
       SELECT m.*, false AS apertura FROM movimientos_kardex m WHERE empresa_id=$1 AND NOT (datos ? 'anulado') AND periodo=$2
       UNION ALL SELECT a.*, true AS apertura FROM apertura a WHERE saldo_cantidad<>0
-    ) SELECT m.*, m.fecha::text AS fecha, p.codigo_producto,p.descripcion,p.establecimiento,
+    ) SELECT m.producto_id,m.apertura,m.fecha::text AS fecha,m.tipo_comprobante_sunat,m.serie_comprobante,
+        m.numero_comprobante,m.tipo_operacion_sunat,m.cantidad_entrada,m.costo_unitario_entrada,m.costo_total_entrada,
+        m.cantidad_salida,m.costo_unitario_salida,m.costo_total_salida,m.saldo_cantidad,m.saldo_costo_unitario,m.saldo_costo_total, p.codigo_producto,p.descripcion,p.establecimiento,
         p.tipo_existencia_sunat,p.unidad_medida_sunat,p.metodo_valuacion
       FROM movimientos m JOIN articulos_kardex p ON p.id=m.producto_id AND p.empresa_id=m.empresa_id
       ORDER BY p.codigo_producto,p.id,m.apertura DESC,m.fecha,m.created_at,m.id`,
       [empresa.id, periodo],
     );
-    let id = '',
-      hojas = 0;
-    let hoja!: ExcelJS.Worksheet;
-    let ultima: ReturnType<typeof movimientoDb>;
-    const columnas = valorizado ? [6, 8, 9, 11] : [6, 7];
-    const sumas = new Map<number, Decimal>();
-    function cerrar() {
-      const total = hoja.addRow(['Totales']);
-      total.font = { bold: true };
-      for (const col of columnas) {
-        const letra = hoja.getColumn(col).letter;
-        total.getCell(col).value = {
-          formula: `SUM(${letra}6:${letra}${total.number - 1})`,
-          result: sumas.get(col)!.toNumber(),
-        };
-      }
-      total.getCell(valorizado ? 12 : 8).value = ultima.saldoCantidad;
-      if (valorizado) {
-        total.getCell(13).value = ultima.saldoCostoUnitario;
-        total.getCell(14).value = ultima.saldoCostoTotal;
-      }
-      total.commit();
-      hoja.commit();
-    }
-    while (true) {
-      const { rows } = await client.query('FETCH FORWARD 500 FROM filas_libro');
-      if (!rows.length) break;
-      for (const raw of rows) {
-        if (id !== raw.producto_id) {
-          if (id) cerrar();
-          id = raw.producto_id;
-          sumas.clear();
-          const p = raw;
-          const anchos = valorizado
-            ? [14, 11, 12, 15, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15]
-            : [14, 11, 12, 15, 13, 16, 16, 16];
-          hoja = formatoHoja(
-            libro,
-            `Existencia ${++hojas}`,
-            `Formato ${codigo} · ${nombres[codigo]}`,
-            [
-              `Período ${periodo} · RUC ${empresa.ruc} · ${empresa.razonSocial}`,
-              `Establecimiento ${p.establecimiento || 'por identificar'} · ${p.codigo_producto} · ${p.descripcion}`,
-              `Tipo de existencia ${p.tipo_existencia_sunat} · Unidad ${p.unidad_medida_sunat}${valorizado ? ' · ' + p.metodo_valuacion.replaceAll('_', ' ') : ''}`,
-            ],
-            anchos,
-          );
-          const campos = ['Fecha', 'Tipo doc.', 'Serie', 'Número', 'Operación'];
-          cabecera(
-            hoja,
-            valorizado
-              ? [
-                  ...campos,
-                  'Entrada cant.',
-                  'Entrada costo unit.',
-                  'Entrada costo total',
-                  'Salida cant.',
-                  'Salida costo unit.',
-                  'Salida costo total',
-                  'Saldo cant.',
-                  'Saldo costo unit.',
-                  'Saldo costo total',
-                ]
-              : [...campos, 'Entrada', 'Salida', 'Saldo'],
-          );
-          for (let col = 6; col <= anchos.length; col++)
-            hoja.getColumn(col).numFmt = valorizado && [8, 11, 14].includes(col) ? dinero : cantidad;
-        }
-        const m = movimientoDb(raw);
-        const documento = raw.apertura
-          ? [fecha(periodo + '-01'), '', '', '', '16']
-          : [
-              fecha(m.fecha),
-              m.tipoComprobanteSUNAT || '',
-              m.serieComprobante || '',
-              m.numeroComprobante || '',
-              m.tipoOperacionSUNAT,
-            ];
-        const entradas = raw.apertura
-          ? [m.saldoCantidad, m.saldoCostoUnitario, m.saldoCostoTotal]
-          : [m.cantidadEntrada, m.costoUnitarioEntrada, m.costoTotalEntrada];
-        const salidas = raw.apertura ? [0, 0, 0] : [m.cantidadSalida, m.costoUnitarioSalida, m.costoTotalSalida];
-        const fila = hoja.addRow(
-          valorizado
-            ? [...documento, ...entradas, ...salidas, m.saldoCantidad, m.saldoCostoUnitario, m.saldoCostoTotal]
-            : [...documento, entradas[0], salidas[0], m.saldoCantidad],
-        );
-        for (const col of columnas)
-          sumas.set(col, (sumas.get(col) || new Decimal(0)).plus(Number(fila.getCell(col).value)));
-        fila.commit();
-        ultima = m;
+    async function* lotes() {
+      while (true) {
+        const { rows } = await client.query<MovimientoInventarioExcel>('FETCH FORWARD 500 FROM filas_libro');
+        if (!rows.length) return;
+        yield rows;
+        if (rows.length < 500) return;
       }
     }
+    const contenido = await crearExcelInventario(
+      lotes(),
+      `Formato ${codigo} · ${nombres[codigo]}`,
+      `Período ${periodo} · RUC ${empresa.ruc} · ${empresa.razonSocial}`,
+      periodo,
+      valorizado,
+    );
     await client.query('CLOSE filas_libro');
-    if (id) cerrar();
-    if (!hojas)
-      formatoHoja(
-        libro,
-        'Inventario',
-        `Formato ${codigo} · ${nombres[codigo]}`,
-        [
-          `Período ${periodo} · RUC ${empresa.ruc} · ${empresa.razonSocial}`,
-          'Sin existencias ni movimientos en el período.',
-        ],
-        [24, 24, 24],
-      ).commit();
+    return contenido;
   });
 }
 
+// La ruta verifica la membresía de cada solicitante antes de llegar aquí. El libro
+// es común a la empresa. No agrupar transacciones ni conservar resultados tras iniciar la lectura.
+const agruparInventario = agruparLecturas<Buffer>(20);
+
 export async function generarLibroInventariosActivos(empresa: Identidad, codigo: Libro, periodo: string) {
   if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
-  const { Workbook, stream } = (await import('exceljs')).default;
   if (codigo !== '7.1') {
-    const salida = new PassThrough();
-    const bloques: Buffer[] = [];
-    salida.on('data', (bloque: Buffer) => bloques.push(bloque));
-    const writer = new stream.xlsx.WorkbookWriter({ stream: salida, useStyles: true, useSharedStrings: false, zip:{zlib:{level:1}} });
-    writer.creator = 'ATLOB ERP';
-    try {
-      await registroInventario(writer as unknown as ExcelJS.Workbook, empresa, periodo, codigo);
-      await writer.commit();
-      return { contenido: Buffer.concat(bloques), nombre: `Registro-${codigo}-${empresa.ruc}-${periodo}.xlsx` };
-    } finally {
-      salida.destroy();
-    }
+    const contexto = obtenerContextoActual();
+    const leer = () => registroInventario(empresa, periodo, codigo);
+    const agrupar = contexto?.userId && contexto.empresaId === empresa.id && !estaEnTransaccionActiva();
+    const clave = JSON.stringify([empresa.id, empresa.ruc, empresa.razonSocial, periodo, codigo]);
+    return {
+      contenido: await (agrupar ? agruparInventario(clave, leer) : leer()),
+      nombre: `Registro-${codigo}-${empresa.ruc}-${periodo}.xlsx`,
+    };
   }
+  const { Workbook } = (await import('exceljs')).default;
   const libro = new Workbook();
   libro.creator = 'ATLOB ERP';
   await registroAnual(libro, empresa, periodo);

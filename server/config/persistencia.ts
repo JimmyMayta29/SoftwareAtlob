@@ -30,6 +30,10 @@ export const MODULOS_SOLO_MEMORIA: ModuloSoloMemoria[] = [];
  * No almacenan tablas transaccionales de negocio en arreglos *_MEMORIA.
  */
 export const HELPERS_SIN_PERSISTENCIA: readonly HelperServicioCatalogado[] = [
+  { servicio: 'excelInventario.ts', categoria: 'utilitario', descripcion: 'Escribe libros de inventarios a partir de un cursor autorizado, sin almacenamiento propio.' },
+  { servicio: 'lecturasSimultaneas.ts', categoria: 'utilitario', descripcion: 'Agrupa solicitudes pendientes y descarta su clave antes de iniciar la consulta.' },
+  { servicio: 'turnoSunat.ts', categoria: 'utilitario', descripcion: 'Coordina la espera de los conectores por proceso sin guardar datos de negocio.' },
+  { servicio: 'turnosEstudio.ts', categoria: 'utilitario', descripcion: 'Prioriza escrituras y limita el trabajo simultáneo sin guardar datos de negocio.' },
   {servicio:'accesoWeb.ts',categoria:'utilitario',descripcion:'Verifica el certificado y aplica límites temporales del portal sin almacenar datos contables.'},
   {servicio:'descargaPrivada.ts',categoria:'utilitario',descripcion:'Verifica el instalador y consume permisos efímeros ligados a la sesión.'},
   {servicio:'cambiosPatrimonioService.ts',categoria:'utilitario',descripcion:'Construye el estado de cambios en el patrimonio desde la lectura PostgreSQL autorizada de librosEEFFService, sin almacenamiento propio.'},
