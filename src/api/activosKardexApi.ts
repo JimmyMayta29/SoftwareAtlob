@@ -50,7 +50,12 @@ export interface CalculoDepreciacionPeriodo {
   }>;
 }
 
+export interface FichaInventario {
+  familia?:string; barras?:string; minimo?:number; maximo?:number; control?:'LOTE'|'LIBRE'|'SERIE';
+  presentacion?:string; factor?:number; proveedor?:string; codigoExterno?:string;
+}
 export interface ProductoKardexModel {
+  ficha?:FichaInventario;
   id: string;
   empresaId: string;
   codigoProducto: string;
@@ -67,6 +72,8 @@ export interface ProductoKardexModel {
 }
 
 export interface MovimientoKardexModel {
+  folio:string;
+  datos?:{traza?:string;vence?:string;linea?:number;tercero?:string;usuario?:string;origen?:string};
   id: string;
   empresaId: string;
   productoId: string;
@@ -173,14 +180,15 @@ export const activosKardexApi = {
     return extractData<MovimientoKardexModel>(res, data);
   },
 
-  async obtenerKardexProducto(empresaId: string, productoId: string): Promise<{
+  async obtenerKardexProducto(empresaId: string, productoId: string,periodo?:string,pagina=1): Promise<{
+    inicial:number;final:number;totalFilas:number;
     producto: ProductoKardexModel;
     movimientos: MovimientoKardexModel[];
     totalEntradasValoradas: number;
     totalSalidasValoradas: number;
     saldoFinalValorado: number;
   }> {
-    const res = await apiClient.get<any>(`/empresas/${empresaId}/kardex/productos/${productoId}`);
+    const res = await apiClient.get<any>(`/empresas/${empresaId}/kardex/productos/${productoId}`,{params:{periodo,pagina}});
     return extractData<any>(res, {
       producto: null,
       movimientos: [],
@@ -190,8 +198,8 @@ export const activosKardexApi = {
     });
   },
 
-  async generarAsientoCostoVentas(empresaId: string, periodo: string): Promise<any> {
-    const res = await apiClient.post(`/empresas/${empresaId}/kardex/costo-ventas/asiento`, { periodo });
+  async generarAsientoCostoVentas(empresaId: string, periodo: string, propuesta?:string): Promise<any> {
+    const res = await apiClient.post(`/empresas/${empresaId}/kardex/costo-ventas/asiento`, { periodo,propuesta });
     return extractData<any>(res, { ok: true });
   },
 

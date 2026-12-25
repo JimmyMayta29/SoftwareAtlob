@@ -50,10 +50,10 @@ export function useKardexProductos(empresaId: string) {
   });
 }
 
-export function useKardexTarjeta(empresaId: string, productoId?: string) {
+export function useKardexTarjeta(empresaId: string, productoId?: string,periodo?:string,pagina=1) {
   return useQuery({
-    queryKey: ['kardex-tarjeta', empresaId, productoId],
-    queryFn: () => activosKardexApi.obtenerKardexProducto(empresaId, productoId!),
+    queryKey: ['kardex-tarjeta', empresaId, productoId,periodo,pagina],
+    queryFn: () => activosKardexApi.obtenerKardexProducto(empresaId, productoId!,periodo,pagina),
     enabled: !!empresaId && !!productoId
   });
 }
@@ -64,6 +64,7 @@ export function useRegistrarProductoKardex(empresaId: string) {
     mutationFn: (data: any) => activosKardexApi.registrarProducto(empresaId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kardex-productos'] });
+      queryClient.invalidateQueries({ queryKey: ['inventario',empresaId] });
     }
   });
 }
@@ -74,6 +75,7 @@ export function useRegistrarMovimientoKardex(empresaId: string) {
     mutationFn: (data: any) => activosKardexApi.registrarMovimiento(empresaId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kardex-productos'] });
+      queryClient.invalidateQueries({ queryKey: ['inventario',empresaId] });
       queryClient.invalidateQueries({ queryKey: ['kardex-tarjeta'] });
     }
   });
@@ -82,9 +84,10 @@ export function useRegistrarMovimientoKardex(empresaId: string) {
 export function useGenerarAsientoCostoVentas(empresaId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (periodo: string) => activosKardexApi.generarAsientoCostoVentas(empresaId, periodo),
+    mutationFn: (d:{periodo:string;propuesta:string}) => activosKardexApi.generarAsientoCostoVentas(empresaId,d.periodo,d.propuesta),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['kardex-productos'] });
+      queryClient.invalidateQueries({ queryKey: ['inventario',empresaId] });
       queryClient.invalidateQueries({ queryKey: ['asientos'] });
     }
   });

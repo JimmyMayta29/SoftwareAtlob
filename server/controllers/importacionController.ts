@@ -24,8 +24,8 @@ export const importacionController = {
       if (!tipoMaestro) {
         return errorResponse(res, 'Debe especificar el tipo de maestro a importar.');
       }
-      if (process.env.ATLOB_PILOTO_WEB === '1' && String(tipoMaestro).toUpperCase() !== 'TRABAJADORES') {
-        return errorResponse(res, 'En la demo está disponible la importación CSV de trabajadores.', 503);
+      if (process.env.ATLOB_PILOTO_WEB === '1' && !['TRABAJADORES','ARTICULOS'].includes(String(tipoMaestro).toUpperCase())) {
+        return errorResponse(res, 'En la demo está disponible la importación CSV de trabajadores y artículos.', 503);
       }
 
       let texto = contenidoTexto;

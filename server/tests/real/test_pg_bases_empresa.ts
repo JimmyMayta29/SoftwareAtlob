@@ -90,7 +90,7 @@ async function iniciarEstudio(api: Api, nombre: string, usuario: string) {
       const segunda = await entrar(5);
       await api('/auth/perfil', primera.accessToken, undefined, 401);
       await api('/auth/refresh', undefined, { refreshToken: primera.refreshToken }, 401);
-      const renovada = await api('/auth/refresh', undefined, { refreshToken: segunda.refreshToken });
+      const renovada = { ...segunda, ...await api('/auth/refresh', undefined, { refreshToken: segunda.refreshToken }) };
       await api('/auth/perfil', renovada.accessToken);
       const tercera = await entrar(1);
       await api('/auth/perfil', renovada.accessToken);
@@ -164,8 +164,10 @@ async function poblarEmpresa(api: Api, token: string, indice: number) {
       VALUES ($1,$2,900,1500,195,1305,$3::jsonb)`, [planilla.id, trabajador.id,JSON.stringify({mensual:{version:1,comisiones:600,totalRemunerativos:600,totalSubsidios:0},revisado:true})]);
     await client.query(`INSERT INTO activos_fijos (empresa_id,codigo_activo,descripcion,categoria,fecha_adquisicion,fecha_inicio_uso)
       VALUES ($1,$2,'Equipo ficticio','EQUIPOS_COMPUTO',$3,$3)`, [empresa.id, `DEMO-ACT-${indice}`, fecha]);
-    const { rows: [articulo] } = await client.query(`INSERT INTO articulos_kardex (empresa_id,codigo_producto,descripcion,stock_actual,costo_unitario_actual,costo_total_valorado)
-      VALUES ($1,$2,'Producto ficticio',5,20,100) RETURNING id`, [empresa.id, `DEMO-ART-${indice}`]);
+    const {rows:[loteArt]}=await client.query(`INSERT INTO lotes_importacion_articulos_kardex(id,empresa_id,insertados)
+      VALUES(gen_random_uuid(),$1,1) RETURNING id`,[empresa.id]);
+    const { rows: [articulo] } = await client.query(`INSERT INTO articulos_kardex (empresa_id,codigo_producto,descripcion,stock_actual,costo_unitario_actual,costo_total_valorado,lote_importacion_id)
+      VALUES ($1,$2,'Producto ficticio',5,20,100,$3) RETURNING id`, [empresa.id, `DEMO-ART-${indice}`,loteArt.id]);
     await client.query(`INSERT INTO movimientos_kardex (empresa_id,producto_id,periodo,fecha,cantidad_entrada,costo_unitario_entrada,
       costo_total_entrada,saldo_cantidad,saldo_costo_unitario,saldo_costo_total) VALUES ($1,$2,$3,$4,5,20,100,5,20,100)`,
     [empresa.id, articulo.id, periodo, fecha]);
@@ -366,7 +368,10 @@ async function ejecutar() {
     const csvReintento = await api(`${rutaCsv}/confirmar`, empresaA.credencial, { loteId: csvVista.loteId });
     assert.deepEqual(csvReintento, csvResultado);
     const csvOtraEmpresa = await api(`/importacion/empresas/${empresaB.id}/historial`, empresaB.credencial);
-    assert.equal(csvOtraEmpresa.length, 0);
+    assert.equal(csvOtraEmpresa.length, 1);
+    assert.equal(csvOtraEmpresa[0].tipoMaestro, 'ARTICULOS');
+    assert.equal(csvOtraEmpresa[0].empresaId, empresaB.id);
+    assert.equal(csvOtraEmpresa[0].idsRegistros.length, 1);
     const { identidadBaseAutomatica } = await import('../../config/aprovisionarBaseEmpresa');
     const baseA = identidadBaseAutomatica(empresaA.id);
     automaticas.push(baseA);
@@ -456,10 +461,13 @@ async function ejecutar() {
     const controlActualizacion = new Pool({ connectionString: url(origen) });
     const bloqueoActualizacion = await controlActualizacion.connect();
     try {
-      // Reproducir el esquema anterior a las notas y a los puestos numerados.
+      // Reproducir el esquema inmediatamente anterior a la revisión documental.
       await baseAnterior.query("SELECT set_config('app.empresa_id',$1,false)",[empresaB.id]);
       assert.equal(Number((await baseAnterior.query("SELECT count(*) total FROM notas_estados_financieros")).rows[0].total),0);
-      await baseAnterior.query("DROP TABLE notas_estados_financieros; ALTER TABLE licencia DROP COLUMN sesiones; DELETE FROM schema_migrations WHERE nombre IN ('schema_notas_estados_financieros.sql','schema_sesiones_licencia.sql')");
+      await baseAnterior.query(`ALTER TABLE comprobantes_compra DROP COLUMN revision_inventario;
+        ALTER TABLE comprobantes_venta DROP COLUMN revision_inventario;
+        DROP INDEX xml_kardex_documento,kardex_saldo_reciente;
+        DELETE FROM schema_migrations WHERE nombre='schema_revision_inventario.sql'`);
       await assert.rejects(initializeDatabase(), { code: 'MIGRATIONS_PENDING' });
       await bloqueoActualizacion.query('SELECT pg_advisory_lock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
       await assert.rejects(actualizarEsquemasInstalacion(), /MIGRACION_REQUIERE_SERVIDOR_DETENIDO/);
@@ -640,10 +648,15 @@ async function ejecutar() {
     const nuevoToken = (await api('/auth/seleccionar-empresa', nuevoEstudio.token, { empresaId: restaurada.empresaId })).accessToken;
     const rutaCsvRestaurada = `/importacion/empresas/${restaurada.empresaId}`;
     const csvRestaurado = await api(`${rutaCsvRestaurada}/historial`, nuevoToken);
-    assert.equal(csvRestaurado.length, 1);
-    assert.notEqual(csvRestaurado[0].loteId, csvVista.loteId);
-    assert.notEqual(csvRestaurado[0].idsRegistros[0], trabajadorCsv.id);
-    assert.equal(csvRestaurado[0].totalRegistros, 1);
+    assert.equal(csvRestaurado.length, 2);
+    const trabajadoresRestaurados=csvRestaurado.find((l:{tipoMaestro:string})=>l.tipoMaestro==='TRABAJADORES');
+    const articulosRestaurados=csvRestaurado.find((l:{tipoMaestro:string})=>l.tipoMaestro==='ARTICULOS');
+    assert.equal(articulosRestaurados.empresaId,restaurada.empresaId);
+    assert.equal(articulosRestaurados.idsRegistros.length,1);
+    assert.equal(articulosRestaurados.totalRegistros,1);
+    assert.notEqual(trabajadoresRestaurados.loteId, csvVista.loteId);
+    assert.notEqual(trabajadoresRestaurados.idsRegistros[0], trabajadorCsv.id);
+    assert.equal(trabajadoresRestaurados.totalRegistros, 1);
     await api(`/e/${empresaA.id}/verificar-acceso`, nuevoToken, undefined, 403);
     const fotoNueva = await leerEmpresa(api, restaurada.empresaId, nuevoToken);
     assert.equal(fotoNueva.base, destinoAutomatico.base);
@@ -672,9 +685,10 @@ async function ejecutar() {
     await assert.rejects(restaurarEmpresaNueva(datosRestore), /EMPRESA_RUC_YA_EXISTE/);
     verificarReinicio({ empresa: restaurada.empresaId, token: nuevoToken, base: destinoAutomatico.base, datos: datosEmpresa(fotoA) });
 
-    await api(`${rutaCsvRestaurada}/deshacer/${csvRestaurado[0].loteId}`, nuevoToken, {});
+    await api(`${rutaCsvRestaurada}/deshacer/${trabajadoresRestaurados.loteId}`, nuevoToken, {});
     const csvRevertido = await api(`${rutaCsvRestaurada}/historial`, nuevoToken);
-    assert.equal(csvRevertido[0].activo, false);
+    assert.equal(csvRevertido.find((l:{loteId:string})=>l.loteId===trabajadoresRestaurados.loteId).activo,false);
+    assert.equal(csvRevertido.find((l:{loteId:string})=>l.loteId===articulosRestaurados.loteId).activo,true);
     await conContextoEmpresa(restaurada.empresaId, nuevoEstudio.actor, async () => {
       assert.equal((await db.query(`SELECT 1 FROM trabajadores WHERE empresa_id=$1 AND numero_documento='88556677'`, [restaurada.empresaId])).rowCount, 0);
     });

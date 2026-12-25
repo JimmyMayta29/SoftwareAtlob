@@ -24,6 +24,14 @@ export async function anularComprobantePersistido<T extends { periodoId: string;
     const cuenta = esCompra ? 'cuenta_por_pagar_id' : 'cuenta_por_cobrar_id';
     const params = [empresaId, id];
 
+    const vinculado=await client.query(`SELECT 1 FROM ${tabla} d JOIN movimientos_kardex m ON m.empresa_id=d.empresa_id
+      AND m.tipo_operacion_sunat=$3 AND m.tipo_comprobante_sunat=trim(d.tipo_comprobante)
+      AND upper(m.serie_comprobante)=upper(d.serie) AND ltrim(m.numero_comprobante,'0')=ltrim(d.numero,'0')
+      JOIN anexos a ON a.empresa_id=d.empresa_id AND a.id=d.${esCompra?'proveedor_id':'cliente_id'}
+      WHERE d.empresa_id=$1 AND d.id=$2 AND NOT (m.datos ? 'anulado')
+      AND ($3='01' OR m.datos->>'tercero' IS NULL OR m.datos->>'tercero'=a.numero_documento) LIMIT 1`,[empresaId,id,esCompra?'02':'01']);
+    if(vinculado.rowCount) throw new Error('Anule primero los movimientos vinculados en el Kardex.');
+
     // El registro de pagos y cobros toma este mismo bloqueo de cartera.
     const { rows: [saldo] } = await client.query(`SELECT id FROM ${cartera}
       WHERE empresa_id = $1 AND comprobante_id = $2 FOR UPDATE`, params);

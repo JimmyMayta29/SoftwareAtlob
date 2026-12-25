@@ -1,3 +1,4 @@
+import { buscarResultadoArticulos, confirmarArticulosCsv, listarLotesArticulos, deshacerArticulosCsv } from './importacionArticulosService';
 import crypto from 'crypto';
 import { db } from '../config/database';
 import { setupService } from './setupService';
@@ -117,9 +118,9 @@ export const importacionService = {
       case 'ARTICULOS':
         return {
           nombreArchivo: 'plantilla_articulos_kardex.csv',
-          contenidoCsv: 'codigo,descripcion,unidad_medida,tipo_existencia,metodo_valuacion,cuenta_inventario,cuenta_costo_venta\n' +
-                        'ART-001,"RESMA PAPEL BOND A4 75G",NIU,MERCADERIA,PROMEDIO_PONDERADO,20111,69111\n' +
-                        'ART-002,"TONER HP LASERJET M404",NIU,MERCADERIA,PROMEDIO_PONDERADO,20111,69111\n'
+          contenidoCsv: 'codigo,descripcion,unidad_medida,tipo_existencia,metodo_valuacion,cuenta_inventario,cuenta_costo_venta,establecimiento\n' +
+                        'ART-001,"RESMA PAPEL BOND A4 75G",NIU,01,PROMEDIO_PONDERADO,20111,69111,0000\n' +
+                        'ART-002,"TONER HP LASERJET M404",NIU,01,PROMEDIO_PONDERADO,20111,69111,0000\n'
         };
     }
   },
@@ -174,7 +175,11 @@ export const importacionService = {
     if (tipoMaestro === 'TRABAJADORES' && !trabajadoresEnPostgres && process.env.NODE_ENV !== 'test') {
       throw new Error('DATABASE_NO_DISPONIBLE: La importación de trabajadores requiere PostgreSQL.');
     }
-    const loteId = trabajadoresEnPostgres ? crypto.randomUUID() : `lote-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const articulosPg = tipoMaestro === 'ARTICULOS' && db.isPostgresConnected();
+    if (tipoMaestro === 'ARTICULOS' && !articulosPg && process.env.NODE_ENV !== 'test') throw new Error('La importación requiere PostgreSQL.');
+    const vistos = new Set<string>();
+    const existentes = new Set(articulosPg ? (await db.query("SELECT codigo_producto || ':' || coalesce(establecimiento,'0000') AS clave FROM articulos_kardex WHERE empresa_id=$1",[empresaId])).rows.map(r=>r.clave) : []);
+    const loteId = trabajadoresEnPostgres || articulosPg ? crypto.randomUUID() : `lote-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
     const matriz = this.parsearCsv(contenidoTexto);
 
     if (matriz.length < 2) {
@@ -317,7 +322,19 @@ export const importacionService = {
           errores.push({ fila: numeroFila, campo: 'descripcion', valor: desc, mensaje: 'La descripción es obligatoria.' });
           tieneError = true;
         }
-        const yaExiste = ARTICULOS_MEMORIA.some(a => a.empresaId === empresaId && a.codigoProducto === codigo);
+        objFila.establecimiento ||= '0000';
+        if (objFila.tipoexistencia === 'MERCADERIA') objFila.tipoexistencia = '01';
+        if (codigo?.length>50 || desc?.length>255 || !/^\d{4}$/.test(objFila.establecimiento) ||
+          !/^[A-Z0-9]{1,3}$/.test(objFila.unidadmedida||'NIU') || !/^\d{2}$/.test(objFila.tipoexistencia||'01') ||
+          !/^2\d{1,19}$/.test(objFila.cuentainventario||'20111') || !/^69\d{0,18}$/.test(objFila.cuentacostoventa||'69111') ||
+          (objFila.metodovaluacion && objFila.metodovaluacion !== 'PROMEDIO_PONDERADO')) {
+          errores.push({fila:numeroFila,campo:'articulo',valor:codigo,mensaje:'Revise longitud, almacén, unidad, tipo, cuentas y promedio ponderado.'});
+          tieneError=true;
+        }
+        const key=codigo+':'+objFila.establecimiento;
+        objFila._repetida=vistos.has(key);
+        if(!tieneError) vistos.add(key);
+        const yaExiste = articulosPg ? existentes.has(key)||objFila._repetida : ARTICULOS_MEMORIA.some(a => a.empresaId === empresaId && a.codigoProducto === codigo);
         if (yaExiste) filasDuplicadas++;
         objFila._esDuplicado = yaExiste;
       }
@@ -383,7 +400,7 @@ export const importacionService = {
   }> {
     const pendiente = LOTES_TEMPORALES_PENDIENTES.get(loteId);
     if (!pendiente || pendiente.empresaId !== empresaId) {
-      const confirmado = await buscarResultadoTrabajadores(empresaId, loteId);
+      const confirmado = await buscarResultadoArticulos(empresaId,loteId) ?? await buscarResultadoTrabajadores(empresaId, loteId);
       if (confirmado) return confirmado;
       throw new Error('LOTE_NO_ENCONTRADO: El lote especificado expiró o no corresponde a la empresa activa.');
     }
@@ -398,6 +415,12 @@ export const importacionService = {
       throw new Error(`TRANSACCION_ABORTADA: El lote contiene ${pendiente.errores.length} errores. En modo TODO O NADA no se insertaron registros.`);
     }
 
+    if (tipo === 'ARTICULOS' && esIdLoteTrabajadores(loteId)) {
+      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+      const confirmado = await confirmarArticulosCsv(empresaId,loteId,userId,pendiente.filasParaImportar,opciones.duplicados==='ACTUALIZAR');
+      LOTES_TEMPORALES_PENDIENTES.delete(loteId);
+      return confirmado;
+    }
     if (tipo === 'TRABAJADORES' && esIdLoteTrabajadores(loteId)) {
       if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
       const confirmado = await confirmarTrabajadoresCsv(empresaId, loteId, userId, pendiente.filasParaImportar, opciones.duplicados === 'ACTUALIZAR');
@@ -617,6 +640,7 @@ export const importacionService = {
   async deshacerLote(empresaId: string, loteId: string, userId: string): Promise<{ exito: boolean; mensaje: string }> {
     if (esIdLoteTrabajadores(loteId)) {
       if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+      if(await buscarResultadoArticulos(empresaId,loteId)) return deshacerArticulosCsv(empresaId,loteId);
       return deshacerTrabajadoresCsv(empresaId, loteId);
     }
     const idx = LOTES_HISTORIAL_MEMORIA.findIndex(l => l.loteId === loteId && l.empresaId === empresaId);
@@ -658,6 +682,6 @@ export const importacionService = {
     const temporales = LOTES_HISTORIAL_MEMORIA.filter(lote => lote.empresaId === empresaId);
     if (!db.isPostgresConnected()) return temporales;
     const persistidos = await listarLotesTrabajadores(empresaId);
-    return [...persistidos, ...temporales].sort((a, b) => +new Date(b.fechaImportacion) - +new Date(a.fechaImportacion));
+    return [...persistidos, ...await listarLotesArticulos(empresaId), ...temporales].sort((a, b) => +new Date(b.fechaImportacion) - +new Date(a.fechaImportacion));
   }
 };
