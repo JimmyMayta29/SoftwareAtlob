@@ -1,3 +1,4 @@
+import { codigoSunatValido } from '../../shared/catalogoSunat';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { db } from '../config/database';
@@ -80,11 +81,8 @@ const productoInput = z.object({
   ficha: ficha.optional(),
   codigoProducto: texto(50),
   descripcion: texto(255),
-  unidadMedidaSUNAT: z
-    .string()
-    .trim()
-    .regex(/^[A-Z0-9]{1,3}$/),
-  tipoExistenciaSUNAT: z.string().regex(/^\d{2}$/),
+  unidadMedidaSUNAT: z.string().trim().toUpperCase().refine(v => codigoSunatValido(6, v), 'Unidad no incluida en la tabla 6 PLE.'),
+  tipoExistenciaSUNAT: z.string().refine(v => codigoSunatValido(5, v), 'Tipo de existencia ajeno a la tabla 5 PLE.'),
   establecimiento: z.string().regex(/^\d{4}$/),
   cuentaExistenciasPCGE: cuenta.regex(/^2\d/),
   cuentaCostoVentasPCGE: cuenta.regex(/^69/),
@@ -106,10 +104,7 @@ const movimientoInput = z
     sentidoAjuste: z.enum(['ENTRADA', 'SALIDA']).optional(),
     cantidad: z.number().min(0.0001).max(9999999999),
     costoUnitario: z.number().min(0).max(9999999999).optional(),
-    tipoComprobanteSUNAT: z
-      .string()
-      .regex(/^\d{2}$/)
-      .optional(),
+    tipoComprobanteSUNAT: z.string().refine(v => codigoSunatValido(10, v), 'Revise la tabla 10 del PLE.').optional(),
     serieComprobante: texto(10).optional(),
     numeroComprobante: texto(20).optional(),
     glosa: texto(255).optional(),

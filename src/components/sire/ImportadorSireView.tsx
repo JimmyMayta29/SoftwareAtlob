@@ -1,3 +1,4 @@
+import { tablaSunat } from '../../../shared/catalogoSunat';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -42,6 +43,14 @@ interface ImportadorSireViewProps {
   periodo: string;
   onFinalizado?: () => void;
 }
+
+const campoPorClasificacion: Record<string, keyof ReglasMapeoSire['compras']> = {
+  '1': 'clasif1_mercaderias',
+  '2': 'clasif2_activoFijo',
+  '3': 'clasif3_otrosActivos',
+  '4': 'clasif4_servicios',
+  '5': 'clasif5_otrosGastos',
+};
 
 export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
   tipo,
@@ -434,51 +443,25 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
 
             {tipo === 'COMPRAS' ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
-                <div>
-                  <label className="block text-[#6E6E73] font-semibold mb-1">Mercaderías (Clasif. 1):</label>
-                  <input
-                    type="text"
-                    value={reglas.compras.clasif1_mercaderias}
-                    onChange={(e) =>
-                      setReglas({
-                        ...reglas,
-                        compras: { ...reglas.compras, clasif1_mercaderias: e.target.value }
-                      })
-                    }
-                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md font-mono text-[#1D1D1F]"
-                    placeholder="Ej. 6011"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[#6E6E73] font-semibold mb-1">Servicios (Clasif. 4):</label>
-                  <input
-                    type="text"
-                    value={reglas.compras.clasif4_servicios}
-                    onChange={(e) =>
-                      setReglas({
-                        ...reglas,
-                        compras: { ...reglas.compras, clasif4_servicios: e.target.value }
-                      })
-                    }
-                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md font-mono text-[#1D1D1F]"
-                    placeholder="Ej. 63111"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[#6E6E73] font-semibold mb-1">Activo Fijo (Clasif. 2):</label>
-                  <input
-                    type="text"
-                    value={reglas.compras.clasif2_activoFijo}
-                    onChange={(e) =>
-                      setReglas({
-                        ...reglas,
-                        compras: { ...reglas.compras, clasif2_activoFijo: e.target.value }
-                      })
-                    }
-                    className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md font-mono text-[#1D1D1F]"
-                    placeholder="Ej. 33011"
-                  />
-                </div>
+                {tablaSunat(30).map(({ codigo, descripcion }) => {
+                  const campo = campoPorClasificacion[codigo];
+                  if (!campo) return null;
+                  return (
+                    <label key={codigo} className="flex flex-col justify-between gap-1 text-[#6E6E73]">
+                      <span className="font-semibold">{codigo} · {descripcion}</span>
+                      <input
+                        type="text"
+                        value={reglas.compras[campo] ?? ''}
+                        onChange={(e) => setReglas({
+                          ...reglas,
+                          compras: { ...reglas.compras, [campo]: e.target.value },
+                        })}
+                        className="w-full px-2.5 py-1.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md font-mono text-[#1D1D1F]"
+                        placeholder="Cuenta contable"
+                      />
+                    </label>
+                  );
+                })}
                 <div>
                   <label className="block text-[#6E6E73] font-semibold mb-1">IGV Crédito Fiscal:</label>
                   <input

@@ -1,3 +1,4 @@
+import { codigoSunatValido } from '../../shared/catalogoSunat';
 import { tiposCompra, tiposVenta, tasaDecimal, tasasRegistradas } from '../../src/data/comprobantesRegistro';
 import { Request, Response } from 'express';
 import { z } from 'zod';
@@ -41,6 +42,7 @@ export const compraSchema = z.object({
   icbper: z.number().min(0).optional().default(0),
   otrosTributos: z.number().min(0).optional().default(0),
   total: z.number().positive('El total debe ser mayor a 0'),
+  clasificacionBienes: z.string().refine(v=>codigoSunatValido(30,v),'Clasificación inválida para la tabla 30.').optional(),
   tipoAdquisicion: z.enum(['1', '2', '3', '4']).default('1'),
   formaPago: z.enum(['CONTADO', 'CREDITO']).default('CONTADO'),
   diasCredito: z.number().int().min(0).optional().default(0),

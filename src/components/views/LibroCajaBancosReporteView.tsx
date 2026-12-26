@@ -1,3 +1,4 @@
+import { entidadFinancieraPle, medioPagoPle } from '../../../shared/catalogoSunat';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -49,42 +50,6 @@ function formatearFechaPle(valor?: string | null): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(corta)) return '01/01/2026';
   const [y, m, d] = corta.split('-');
   return `${d}/${m}/${y}`;
-}
-
-function mapearEntidadTabla3(banco?: string | null): string {
-  const norm = String(banco || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .trim();
-  if (norm.includes('BCP') || norm.includes('CREDITO')) return '02';
-  if (norm.includes('INTERBANK')) return '03';
-  if (norm.includes('CITI')) return '07';
-  if (norm.includes('SCOTIA')) return '09';
-  if (norm.includes('BBVA') || norm.includes('CONTINENTAL')) return '11';
-  if (norm.includes('NACION') || norm.includes('DETRACC')) return '18';
-  if (norm.includes('PICHINCHA')) return '35';
-  if (norm.includes('BANBIF')) return '38';
-  if (norm.includes('MIBANCO')) return '49';
-  return '99';
-}
-
-function mapearMedioPagoCat01(medio?: string | null, esEfectivo = false): string {
-  const norm = String(medio || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .trim();
-  if (/^\d{3}$/.test(norm)) return norm;
-  if (norm.includes('DEPOSITO')) return '001';
-  if (norm.includes('GIRO')) return '002';
-  if (norm.includes('TRANSFER')) return '003';
-  if (norm.includes('ORDEN')) return '004';
-  if (norm.includes('DEBITO')) return '005';
-  if (norm.includes('CREDITO')) return '006';
-  if (norm.includes('CHEQUE')) return '007';
-  if (norm.includes('EFECTIVO') || esEfectivo) return '008';
-  return esEfectivo ? '008' : '003';
 }
 
 function limpiarTextoPle(texto?: string | null, maxLen = 200): string {
@@ -352,9 +317,9 @@ export const LibroCajaBancosReporteView: React.FC<LibroCajaBancosReporteViewProp
       }
 
       // Estructura oficial SUNAT PLE 5.2 — Libro 1.2 Cuentas Corrientes (15 campos)
-      const entidadT3 = mapearEntidadTabla3(cuentaActiva.banco);
+      const entidadT3 = entidadFinancieraPle(cuentaActiva.banco);
       const nroCuenta = limpiarTextoPle(cuentaActiva.numero, 24);
-      const medioPago = mapearMedioPagoCat01(m.medioPago, false);
+      const medioPago = medioPagoPle(m.medioPago);
       return [
         periodoCampo,
         cuo,

@@ -886,6 +886,7 @@ export const sireImportacionService = {
             serie: fila.serie,
             numero: fila.numero,
             proveedorId: anexoId,
+            clasificacionBienes: fila.clasificacionBssSss?.trim() || undefined,
             moneda: fila.moneda,
             tipoCambio: fila.tipoCambio,
             baseGravada: importe(fila.baseImponible),

@@ -47,6 +47,7 @@ async function main() {
   const empresaRgId = randomUUID();
   const ejercicioMypeId = randomUUID();
   const ejercicioRgId = randomUUID();
+  const compraSepId = randomUUID();
   const periodoSepMypeId = randomUUID();
   const periodoOctMypeId = randomUUID();
   const periodoDicMypeId = randomUUID();
@@ -621,7 +622,6 @@ async function main() {
     await conContextoEmpresa(empresaMypeId, userId, async () => {
       // 3.1 Periodo 2026-09: Compras mayores que Ventas -> Genera Saldo a Favor Crédito Fiscal
       // Compras gravadas = S/ 20,000 (IGV = S/ 3,600) | Ventas gravadas = S/ 10,000 (IGV = S/ 1,800)
-      const compraSepId = randomUUID();
       const ventaSepId = randomUUID();
 
       await db.query(
@@ -926,7 +926,8 @@ async function main() {
           paisResidencia: '9249',
           razonSocialNoDomiciliado: 'US CLOUD PROVIDER LLC',
           tasaRetencion: 30,
-          tipoRenta: '17',
+          numIdFiscal: 'ID-PG-001',
+          tipoRenta: '18',
           modalidadServicio: '3',
         },
         userId
@@ -1127,70 +1128,45 @@ async function main() {
         { codigo: '140100', nombre: '14.1 Registro de Ventas e Ingresos', camposEsperados: 35 },
       ];
 
-      // Agregar segunda compra y venta para que todos los libros tengan >= 2 filas y CRLF (\r\n) explícito
-      COMPRAS_MEMORIA.push({
-        id: randomUUID(),
-        empresaId: empresaMypeId,
-        periodoId: `per-2026-09`,
-        fechaEmision: '2026-09-19',
-        fechaVencimiento: '2026-09-19',
-        fechaContable: '2026-09-19',
-        tipoComprobante: '01',
-        serie: 'F005',
-        numero: '00000777',
-        proveedorId: proveedorDomId,
-        proveedorRuc: '20100070970',
-        proveedorNombre: 'PROVEEDOR NACIONAL S.A.C.',
-        moneda: 'PEN',
-        tipoCambio: 1.0,
-        baseGravada: 2000.00,
-        igv: 360.00,
-        total: 2360.00,
-        estado: 'REGISTRADO',
-      } as any);
+      // Una nota persistida y un registro ajeno a PostgreSQL para verificar el origen de los importes.
+      await db.query(
+        `INSERT INTO comprobantes_compra (
+           id, empresa_id, periodo_id, fecha_emision, fecha_vencimiento, fecha_contable,
+           tipo_comprobante, serie, numero, proveedor_id, moneda, tipo_cambio,
+           base_gravada, igv, total, tipo_adquisicion, forma_pago, estado, origen, created_by, documento_modificado_id
+         ) VALUES ($1, $2, $3, '2026-09-19', '2026-09-19', '2026-09-19', '07', 'F005', '00000777', $4, 'PEN', 1.0000, 300.00, 54.00, 354.00, '1', 'CONTADO', 'REGISTRADO', 'MANUAL', $5, $6)`,
+        [randomUUID(), empresaMypeId, periodoSepMypeId, proveedorDomId, userId, compraSepId]
+      );
+      COMPRAS_MEMORIA.push({empresaId:empresaMypeId,periodoId:'per-2026-09',estado:'REGISTRADO',numero:'SOLOMEMORIA'} as any);
 
-      COMPRAS_MEMORIA.push({
-        id: randomUUID(),
-        empresaId: empresaMypeId,
-        periodoId: `per-2026-09`,
-        fechaEmision: '2026-09-22',
-        fechaVencimiento: '2026-09-22',
-        fechaContable: '2026-09-22',
-        tipoComprobante: '00',
-        serie: 'INV2',
-        numero: '00008889',
-        proveedorId: proveedorNoDomId,
-        proveedorRuc: '999888777',
-        proveedorNombre: 'CLOUD SERVICES INC',
-        moneda: 'USD',
-        tipoCambio: 3.76,
-        baseGravada: 0,
-        igv: 0,
-        baseNoGravada: 3000.00,
-        total: 3000.00,
-        estado: 'REGISTRADO',
-      } as any);
+      // El 8.2 se genera desde fichas persistidas de no domiciliados.
+      await sireAnexosService.crearNoDomiciliado(empresaMypeId, {
+        periodo:'2026-09',fechaEmision:'2026-09-22',tipoComprobante:'91',serie:'INV2',numero:'00008889',
+        valorAdquisiciones:1200,moneda:'USD',tipoCambio:3.76,paisResidencia:'9211',numIdFiscal:'ID-PG-002',
+        razonSocialNoDomiciliado:'SERVICIO DE PRUEBA',tipoRenta:'19',convenioDobleImposicion:'02',
+        modalidadServicio:'2',vinculoContribuyente:'00',
+      }, userId);
 
-      VENTAS_MEMORIA.push({
-        id: randomUUID(),
-        empresaId: empresaMypeId,
-        periodoId: `per-2026-09`,
-        fechaEmision: '2026-09-25',
-        fechaVencimiento: '2026-09-25',
-        fechaContable: '2026-09-25',
-        tipoComprobante: '01',
-        serie: 'F001',
-        numero: '00005002',
-        clienteId,
-        clienteRuc: '20500040301',
-        clienteNombre: 'CLIENTE CORPORATIVO PERU S.A.C.',
-        moneda: 'PEN',
-        tipoCambio: 1.0,
-        baseGravada: 5000.00,
-        igv: 900.00,
-        total: 5900.00,
-        estado: 'REGISTRADO',
-      } as any);
+      await db.query(
+        `INSERT INTO comprobantes_venta (
+           id, empresa_id, periodo_id, fecha_emision, fecha_vencimiento, fecha_contable,
+           tipo_comprobante, serie, numero, cliente_id, moneda, tipo_cambio,
+           base_gravada, igv, total, tipo_operacion, forma_pago, estado, origen, created_by
+         ) VALUES ($1, $2, $3, '2026-09-25', '2026-09-25', '2026-09-25', '01', 'F001', '00005003', $4, 'PEN', 1.0000, 5000.00, 900.00, 5900.00, 'VENTA_INTERNA', 'CONTADO', 'REGISTRADO', 'MANUAL', $5)`,
+        [randomUUID(), empresaMypeId, periodoSepMypeId, clienteId, userId]
+      );
+      VENTAS_MEMORIA.push({empresaId:empresaMypeId,periodoId:'per-2026-09',estado:'REGISTRADO',numero:'SOLOMEMORIA'} as any);
+      for (const moneda of ['PEN','USD'] as const) {
+        const vacio = await pleExportService.exportarLibro(empresaMypeId,'2026-06','080100',rucMype,userId,{sinMovimiento:true,moneda});
+        assert(vacio.nombreArchivo.endsWith(moneda === 'USD' ? '001021.txt' : '001011.txt'));
+        assert.equal(vacio.totalFilas,0);
+        assert.equal(vacio.contenidoTxt,'');
+        assert(archivoValidadorService.validarArchivoTxt(vacio.contenidoTxt,'080100',vacio.nombreArchivo).esValido);
+      }
+      const usd = await pleExportService.exportarLibro(empresaMypeId,'2026-09','080100',rucMype,userId,{moneda:'USD'});
+      assert(usd.nombreArchivo.endsWith('001121.txt'));
+      assert(usd.contenidoTxt.includes('-300.00'));
+      assert(usd.contenidoTxt.includes('|08/09/2026|01|F001||00009001|'));
 
       for (const lib of librosPleRequeridos) {
         const exp = await pleExportService.exportarLibro(empresaMypeId, '2026-09', lib.codigo, rucMype, userId);
@@ -1203,6 +1179,14 @@ async function main() {
         assert.ok(exp.totalFilas >= 2, `Libro PLE ${lib.nombre} debe contener al menos 2 filas de datos`);
         assert.ok(exp.contenidoTxt.includes('\r\n'), `Libro PLE ${lib.nombre} debe usar salto de línea oficial CRLF (\\r\\n)`);
 
+        assert(!exp.contenidoTxt.includes('SOLOMEMORIA'));
+        if (lib.codigo === '080200') {
+          const filas = exp.contenidoTxt.split('\r\n').map(linea=>linea.split('|'));
+          assert.equal(filas.length,2);
+          assert.deepEqual(filas.map(f=>[f[4],f[17],f[20],f[30],f[32],f[35]]),
+            [['91','9249','ID-PG-001','00','18','0'],['91','9211','ID-PG-002','02','19','0']]);
+          assert(!exp.contenidoTxt.includes('MIAMI'));
+        }
         const valPle = archivoValidadorService.validarArchivoTxt(exp.contenidoTxt, lib.codigo, exp.nombreArchivo);
         assert.strictEqual(
           valPle.esValido,
@@ -1219,10 +1203,10 @@ async function main() {
          ORDER BY codigo_libro ASC`,
         [empresaMypeId]
       );
-      assert.strictEqual(
-        resPlePg.rows.length,
-        6,
-        'Las 6 exportaciones oficiales PLE (5.1, 5.2, 6.1, 8.1, 8.2, 14.1) deben estar persistidas en PostgreSQL real'
+      assert.deepEqual(
+        resPlePg.rows.map(r => r.codigo_libro),
+        ['050100', '050200', '060100', '080100', '080100', '080200', '140100'],
+        'Se deben guardar los seis libros y la segunda exportación del 8.1 en dólares'
       );
     });
 

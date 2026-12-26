@@ -1,3 +1,12 @@
+import { codigoSunatValido, comprobantesNoDomiciliados, documentosCreditoNoDomiciliados } from '../../shared/catalogoSunat';
+
+const tablasPlePorCampo: Record<string,number> = {
+  TipoDocTercero:2, TipoDocCliente:2, TipoDocProveedor:2, EntidadFinanciera:3, Moneda:4,
+  TipoComprobante:10, TipoDocModificado:10, TipoCmpCredito:10, TipoDocSustenta:10, AduanaDocModificado:11,
+  Plan:17, ConvenioDobleImposicion:25, Convenio:25, Vinculo:27, ClasificacionBienes:30,
+  TipoRenta:31, ModalidadServicio:32, Exoneracion:33, PaisResidencia:35, PaisBeneficiario:35,
+};
+
 export interface ErrorValidacionLinea {
   linea: number;
   columna: number;
@@ -304,9 +313,12 @@ export const archivoValidadorService = {
     const esSimplificado = layout === '050200';
     const esPlanSimplificado = layout === '050400';
     let saldoCentimos = 0n;
+    const esNoDomiciliado = layout === '080200';
     const tipos = spec.campos.map(campo => {
       const nombre = campo.toLowerCase();
       return {
+        tabla: campo === 'ClasificacionBienes' ? 30 : layout === '010200' && campo === 'MedioPago' ? 1 :
+          ESPECIFICACION_COLUMNAS_PLE[layout] || layout === 'SIRE_RCE_NO_DOMICILIADOS' ? tablasPlePorCampo[campo] : undefined,
         fecha: nombre.includes('fecha'),
         monto: ['debe', 'haber', 'base', 'igv', 'total', 'importe', 'adquisicion', 'retencion', 'isc', 'icbper']
           .some(k => nombre.includes(k))
@@ -384,11 +396,41 @@ export const archivoValidadorService = {
         }
       }
 
+      if (esNoDomiciliado && cols.length === spec.totalCampos) {
+        const exigir = (columna: number, correcto: boolean, mensaje: string) => {
+          if (!correcto) errores.push({linea:numLinea,columna,nombreCampo:spec.campos[columna-1],valor:cols[columna-1],mensaje});
+        };
+        for (const c of [1,4,5,7,10,16,18,19,21,31,33,36]) exigir(c, !!cols[c-1].trim(), 'Campo obligatorio en el formato 8.2.');
+        exigir(5, comprobantesNoDomiciliados.includes(cols[4]), 'Documento no admitido para no domiciliados.');
+        if (cols[10]) exigir(11, documentosCreditoNoDomiciliados.includes(cols[10]), 'Revise el sustento del crédito.');
+        if (['50','52'].includes(cols[10])) {
+          exigir(12, codigoSunatValido(11,cols[11]), 'Aduana no incluida en la tabla 11.');
+          exigir(13, /^\d{4}$/.test(cols[12]) && Number(cols[12]) > 1981 && Number(cols[12]) <= Number(cols[0].slice(0,4)), 'Revise el año de la declaración.');
+        }
+        if (cols[15] !== 'PEN') exigir(17, Number(cols[16])>0 && Number.isFinite(Number(cols[16])), 'Tipo de cambio obligatorio en moneda extranjera.');
+        for (const c of [19,20,23]) exigir(c,cols[c-1].length<=100, 'Máximo 100 caracteres.');
+        for (const c of [21,22]) exigir(c,cols[c-1].length<=15, 'Máximo 15 caracteres.');
+        exigir(36, ['0','9'].includes(cols[35]), 'Estado de anotación inválido.');
+        if (cols[35] === '9') {
+          exigir(2, !!cols[1].trim(), 'Se requiere el CUO original.');
+          exigir(3, /^[AMC]/.test(cols[2]), 'Revise el correlativo original.');
+        }
+      }
+
       // 3. Validar tipo de datos por columna
       for (let c = 0; c < Math.min(cols.length, spec.campos.length); c++) {
         const val = cols[c];
         const numCol = c + 1;
         const nombreCampo = spec.campos[c];
+        const tabla = tipos[c].tabla;
+        if (val && tabla && !codigoSunatValido(tabla,val)) {
+          if ((tabla === 10 && val === '64') || (tabla === 2 && ['B','C','D','E'].includes(val))) {
+            advertencias.push(`Línea ${numLinea} · Revise el código ${val} con la versión de la tabla ${tabla} aplicable al libro.`);
+          } else {
+            errores.push({linea:numLinea,columna:numCol,nombreCampo,valor:val,
+              mensaje:`El código no figura en la tabla ${tabla} del Anexo 3 PLE.`});
+          }
+        }
 
         // Fechas
         if (tipos[c].fecha && val.trim().length > 0) {

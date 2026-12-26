@@ -114,6 +114,7 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
             <option value="050400">050400 — Detalle del Plan Contable del Diario Simplificado (5.4)</option>
             <option value="060100">060100 — Libro Mayor (6.1)</option>
             <option value="080100">080100 — Registro de Compras (8.1)</option>
+            <option value="080200">080200 — Compras a sujetos no domiciliados (8.2)</option>
             <option value="140100">140100 — Registro de Ventas (14.1)</option>
           </SelectorEmergente>
         }

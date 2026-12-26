@@ -1,3 +1,4 @@
+import { codigoSunatValido } from '../../shared/catalogoSunat';
 import { buscarResultadoArticulos, confirmarArticulosCsv, listarLotesArticulos, deshacerArticulosCsv } from './importacionArticulosService';
 import crypto from 'crypto';
 import { db } from '../config/database';
@@ -323,9 +324,10 @@ export const importacionService = {
           tieneError = true;
         }
         objFila.establecimiento ||= '0000';
+        if (objFila.unidadmedida) objFila.unidadmedida = objFila.unidadmedida.trim().toUpperCase();
         if (objFila.tipoexistencia === 'MERCADERIA') objFila.tipoexistencia = '01';
         if (codigo?.length>50 || desc?.length>255 || !/^\d{4}$/.test(objFila.establecimiento) ||
-          !/^[A-Z0-9]{1,3}$/.test(objFila.unidadmedida||'NIU') || !/^\d{2}$/.test(objFila.tipoexistencia||'01') ||
+          !codigoSunatValido(6,objFila.unidadmedida||'NIU') || !codigoSunatValido(5,objFila.tipoexistencia||'01') ||
           !/^2\d{1,19}$/.test(objFila.cuentainventario||'20111') || !/^69\d{0,18}$/.test(objFila.cuentacostoventa||'69111') ||
           (objFila.metodovaluacion && objFila.metodovaluacion !== 'PROMEDIO_PONDERADO')) {
           errores.push({fila:numeroFila,campo:'articulo',valor:codigo,mensaje:'Revise longitud, almacén, unidad, tipo, cuentas y promedio ponderado.'});

@@ -39,7 +39,7 @@ export const LibrosElectronicosView: React.FC<{simplificado?:boolean}> = ({simpl
       notify('Seleccione una empresa y un período contable.', 'error');
       return;
     }
-    if (['050100','050200','050400'].includes(libro.codigoLibro)) {
+    if (['050100','050200','050400','080200'].includes(libro.codigoLibro)) {
       if (!puedeDescargarDiario || descargandoDiario) return;
       setDescargandoDiario(true);
       try {
@@ -101,8 +101,8 @@ export const LibrosElectronicosView: React.FC<{simplificado?:boolean}> = ({simpl
         <button
           type="button"
           onClick={() => descargarLibroPle(r)}
-          disabled={['050100','050200','050400'].includes(r.codigoLibro) && (!puedeDescargarDiario || descargandoDiario)}
-          title={['050100','050200','050400'].includes(r.codigoLibro) && !puedeDescargarDiario ? 'El TXT oficial requiere una empresa real conectada' : undefined}
+          disabled={['050100','050200','050400','080200'].includes(r.codigoLibro) && (!puedeDescargarDiario || descargandoDiario)}
+          title={['050100','050200','050400','080200'].includes(r.codigoLibro) && !puedeDescargarDiario ? 'El TXT oficial requiere una empresa real conectada' : undefined}
           className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] rounded-md text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Download className="w-3 h-3" strokeWidth={1.5} />

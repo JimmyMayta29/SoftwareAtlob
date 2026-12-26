@@ -599,6 +599,12 @@ const CATALOGO_MENU: MenuGroup[] = [
             vista: 'ClientesProveedoresView'
           },
           {
+            id: 'tbl-sunat',
+            label: 'Tablas SUNAT',
+            estado: 'activo',
+            vista: 'TablasSunatView'
+          },
+          {
             id: 'tbl-tipos-cp',
             label: 'Tipos de comprobante',
             estado: 'activo',

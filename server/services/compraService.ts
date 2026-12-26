@@ -1,3 +1,4 @@
+import { codigoSunatValido } from '../../shared/catalogoSunat';
 import { especialPorFecha, porcentajeIgv, tasasRegistradas } from '../../src/data/comprobantesRegistro';
 import {leerComprobantesPeriodo,listarComprobantesCompletos} from '../repositories/comprobantesLecturaRepository';
 import {leerTotalesDiarioRegistro} from './cuadreRegistroService';
@@ -36,6 +37,7 @@ export interface CompraInput {
   tasaIgv?: number;
   tratamientoTributosNoRecuperables?: 'COSTO' | 'GASTO';
   total: number;
+  clasificacionBienes?: string;
   tipoAdquisicion?: '1' | '2' | '3' | '4'; // 1: 100% crédito, 2: prorrata, 3: sin crédito, 4: no gravado
   formaPago?: 'CONTADO' | 'CREDITO';
   diasCredito?: number;
@@ -83,6 +85,7 @@ export interface CompraModel {
   icbper: number;
   otrosTributos: number;
   total: number;
+  clasificacionBienes?: string;
   tipoAdquisicion: '1' | '2' | '3' | '4';
   formaPago: 'CONTADO' | 'CREDITO';
   diasCredito: number;
@@ -112,7 +115,7 @@ const columnasCompra = `
   c.tipo_cambio::float8 AS "tipoCambio", c.base_gravada::float8 AS "baseGravada", c.igv::float8 AS igv,
   c.base_no_gravada::float8 AS "baseNoGravada", c.exonerado::float8 AS exonerado, c.isc::float8 AS isc,
   c.icbper::float8 AS icbper, c.otros_tributos::float8 AS "otrosTributos", c.total::float8 AS total,
-  c.tipo_adquisicion AS "tipoAdquisicion", c.forma_pago AS "formaPago", c.dias_credito AS "diasCredito",
+  c.clasificacion_bienes AS "clasificacionBienes", c.tipo_adquisicion AS "tipoAdquisicion", c.forma_pago AS "formaPago", c.dias_credito AS "diasCredito",
   c.tiene_detraccion AS "tieneDetraccion", c.tiene_retencion AS "tieneRetencion", c.estado,
   c.asiento_id AS "asientoId", ast.numero AS "asientoNumero", c.asiento_id IS NOT NULL AS "asientoGenerado",
   c.version, c.created_at AS "createdAt", c.updated_at AS "updatedAt"
@@ -136,6 +139,9 @@ export const compraService = {
    * Valida la coherencia de importes aritméticos, tasas paramétricas e incompatibilidades normativas
    */
   validarCoherencia(input: CompraInput) {
+    if (input.clasificacionBienes && !codigoSunatValido(30, input.clasificacionBienes)) {
+      throw new Error('Clasificación inválida para la tabla 30.');
+    }
     // 1. Validación de importes no negativos (las notas de crédito tipo '07' admiten importes negativos para ajuste de compras)
     const esNotaCredito = ['07','87','97'].includes(input.tipoComprobante);
     const esGratuito = Boolean((input as any).esGratuito);
@@ -325,6 +331,7 @@ export const compraService = {
       icbper: input.icbper || 0,
       otrosTributos: input.otrosTributos || 0,
       total: input.total,
+      clasificacionBienes: input.clasificacionBienes,
       tipoAdquisicion: input.tipoAdquisicion || '1',
       formaPago: input.formaPago || 'CONTADO',
       diasCredito: input.diasCredito || 0,
@@ -345,18 +352,18 @@ export const compraService = {
           tipo_comprobante, serie, numero, proveedor_id, moneda, tipo_cambio,
           base_gravada, igv, base_no_gravada, exonerado, isc, icbper, otros_tributos,
           total, tipo_adquisicion, forma_pago, dias_credito, tiene_detraccion, tiene_retencion,
-          estado, version, created_by
+          estado, version, created_by, clasificacion_bienes
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
           $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
-          'BORRADOR', 1, $26
+          'BORRADOR', 1, $26, $27
         )
       `, [
         borrador.id, empresaId, borrador.periodoId, borrador.fechaEmision, borrador.fechaVencimiento, borrador.fechaContable,
         borrador.tipoComprobante, borrador.serie, borrador.numero, borrador.proveedorId, borrador.moneda, borrador.tipoCambio,
         borrador.baseGravada, borrador.igv, borrador.baseNoGravada, borrador.exonerado, borrador.isc, borrador.icbper, borrador.otrosTributos,
         borrador.total, borrador.tipoAdquisicion, borrador.formaPago, borrador.diasCredito, borrador.tieneDetraccion, borrador.tieneRetencion,
-        userId
+        userId, borrador.clasificacionBienes ?? null
       ]);
     } else {
       COMPRAS_MEMORIA.unshift(borrador);
@@ -422,6 +429,7 @@ export const compraService = {
       icbper: input.icbper || 0,
       otrosTributos: input.otrosTributos || 0,
       total: input.total,
+      clasificacionBienes: input.clasificacionBienes,
       tipoAdquisicion: input.tipoAdquisicion || '1',
       formaPago: input.formaPago || 'CONTADO',
       diasCredito: input.diasCredito || 0,
@@ -440,7 +448,7 @@ export const compraService = {
             base_no_gravada = $13, exonerado = $14, isc = $15, icbper = $16,
             otros_tributos = $17, total = $18, tipo_adquisicion = $19, forma_pago = $20,
             dias_credito = $21, tiene_detraccion = $22, tiene_retencion = $23,
-            version = $24, updated_at = NOW(), updated_by = $25
+            version = $24, updated_at = NOW(), updated_by = $25, clasificacion_bienes = $29
         WHERE id = $26 AND empresa_id = $27 AND version = $28
       `, [
         actualizado.periodoId, actualizado.fechaEmision, actualizado.fechaVencimiento, actualizado.fechaContable,
@@ -449,7 +457,7 @@ export const compraService = {
         actualizado.baseNoGravada, actualizado.exonerado, actualizado.isc, actualizado.icbper,
         actualizado.otrosTributos, actualizado.total, actualizado.tipoAdquisicion, actualizado.formaPago,
         actualizado.diasCredito, actualizado.tieneDetraccion, actualizado.tieneRetencion,
-        nuevaVersion, userId, id, empresaId, expectedVersion
+        nuevaVersion, userId, id, empresaId, expectedVersion, actualizado.clasificacionBienes ?? null
       ]);
       if (resultado.rowCount === 0) throw new Error('VERSION_DESACTUALIZADA: El comprobante ha sido modificado.');
     } else {
@@ -548,6 +556,7 @@ export const compraService = {
         icbper: borrador.icbper,
         otrosTributos: borrador.otrosTributos,
         total: borrador.total,
+        clasificacionBienes: borrador.clasificacionBienes,
         tipoAdquisicion: borrador.tipoAdquisicion,
         formaPago: borrador.formaPago,
         diasCredito: borrador.diasCredito,
@@ -791,6 +800,7 @@ export const compraService = {
         icbper: input.icbper || 0,
         otrosTributos: input.otrosTributos || 0,
         total: input.total,
+        clasificacionBienes: input.clasificacionBienes,
         tipoAdquisicion: input.tipoAdquisicion || '1',
         formaPago,
         diasCredito: input.diasCredito || 0,
@@ -820,11 +830,11 @@ export const compraService = {
               tipo_comprobante, serie, numero, proveedor_id, moneda, tipo_cambio,
               base_gravada, igv, base_no_gravada, exonerado, isc, icbper, otros_tributos,
               total, tipo_adquisicion, forma_pago, dias_credito, tiene_detraccion, tiene_retencion,
-              estado, origen, asiento_id, version, created_by
+              estado, origen, asiento_id, version, created_by, clasificacion_bienes
             ) VALUES (
               $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
               $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
-              'REGISTRADO', 'MANUAL', $26, 2, $27
+              'REGISTRADO', 'MANUAL', $26, 2, $27, $28
             )
           `, [
             compraId, empresaId, periodoId, input.fechaEmision, input.fechaVencimiento || null, input.fechaContable,
@@ -832,7 +842,7 @@ export const compraService = {
             compraRegistrada.baseGravada, compraRegistrada.igv, compraRegistrada.baseNoGravada, compraRegistrada.exonerado,
             compraRegistrada.isc, compraRegistrada.icbper, compraRegistrada.otrosTributos, compraRegistrada.total,
             compraRegistrada.tipoAdquisicion, formaPago, compraRegistrada.diasCredito, compraRegistrada.tieneDetraccion, compraRegistrada.tieneRetencion,
-            asientoContabilizado.id, userId
+            asientoContabilizado.id, userId, compraRegistrada.clasificacionBienes ?? null
           ]);
         }
 
@@ -1020,6 +1030,7 @@ export const compraService = {
       icbper: original.icbper,
       otrosTributos: original.otrosTributos,
       total: original.total,
+      clasificacionBienes: original.clasificacionBienes,
       tipoAdquisicion: original.tipoAdquisicion,
       formaPago: original.formaPago,
       diasCredito: original.diasCredito,
@@ -1254,7 +1265,8 @@ export const compraService = {
       baseGravada: number;
       igv: number;
       total: number;
-      tipoAdquisicion?: '1' | '2' | '3' | '4';
+      clasificacionBienes?: string;
+  tipoAdquisicion?: '1' | '2' | '3' | '4';
       formaPago?: 'CONTADO' | 'CREDITO';
       tieneDetraccion?: boolean;
     }>;

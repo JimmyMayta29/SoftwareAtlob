@@ -1,3 +1,4 @@
+import { tablaSunat } from '../../../shared/catalogoSunat';
 import { tiposCompra, especialPorFecha, porcentajeIgv } from '../../data/comprobantesRegistro';
 import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
 import { TasaIgv } from '../ui/TasaIgv';
@@ -109,6 +110,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   const [formIgv, setFormIgv] = useState<number>(0);
   const [formTotal, setFormTotal] = useState<number>(0);
 
+  const [clasificacionBienes, setClasificacionBienes] = useState('');
   const [formTipoAdquisicion, setFormTipoAdquisicion] = useState<'1' | '2' | '3' | '4'>('1');
   const [formCuentaCompra, setFormCuentaCompra] = useState<string>('60111');
   const [formMoneda, setFormMoneda] = useState<'PEN' | 'USD'>('PEN');
@@ -460,6 +462,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
   const limpiarFormulario = () => {
     setFormNumero('');
+    setClasificacionBienes('');
     setFormBase(0);
     setFormBaseDestino2(0);
     setFormBaseDestino3(0);
@@ -540,6 +543,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
         tasaIgv: formTasaIgv,
         igv: formIgv,
         total: formTotal,
+        clasificacionBienes: clasificacionBienes || undefined,
         tipoAdquisicion: formTipoAdquisicion,
         cuentaCompra: formCuentaCompra,
         desgloseCuentas: modoDesglose ? lineasDesglose.filter(l => l.monto > 0).map(l => ({
@@ -795,6 +799,14 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                 <TasaIgv fecha={formFechaEmision} valor={formTasaIgv} cambiar={cambiarTasa}/>
               </div>
 
+              <label className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600">
+                Clasificación de bienes y servicios · Tabla 30
+                <SelectorEmergente aria-label="Clasificación de bienes y servicios" className="h-8 min-w-0 flex-1 rounded-md border border-black/10 px-2 text-xs text-slate-900"
+                  value={clasificacionBienes} onChange={e=>setClasificacionBienes(e.target.value)}>
+                  <option value="">Sin informar</option>
+                  {tablaSunat(30).map(t=><option key={t.codigo} value={t.codigo}>{t.codigo} · {t.descripcion}</option>)}
+                </SelectorEmergente>
+              </label>
               {formTasaIgv !== 0.18 && (
                 <AvisoBanner variante="aviso" titulo="Tasa especial de IGV e IPM" className="rounded-md border border-black/[0.06]">
                   La tasa de {porcentajeIgv(formTasaIgv)} incluye el IPM. Solo corresponde a MYPE de restaurantes,

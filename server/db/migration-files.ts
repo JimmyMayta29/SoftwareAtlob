@@ -44,4 +44,5 @@ export const MIGRATION_FILES = [
   'schema_sesiones_licencia.sql',
   'schema_kardex_operativo.sql',
   'schema_revision_inventario.sql',
+  'schema_clasificacion_compras.sql',
 ] as const;

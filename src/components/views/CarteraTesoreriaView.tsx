@@ -1,3 +1,4 @@
+import { tablaSunat } from '../../../shared/catalogoSunat';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import {filtrarCartera,resumirCartera,diasVencidos,type DocumentoCartera} from '../cartera/analisisCartera';
@@ -34,6 +35,7 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
   const [fecha, setFecha] = useState(hoy);
   const [monto, setMonto] = useState('');
   const [tc, setTc] = useState('');
+  const [medioManual, setMedioManual] = useState('');
   const [referencia, setReferencia] = useState('');
   const [errorFormulario, setErrorFormulario] = useState('');
   const consulta = useQuery<DocumentoCartera[]>({
@@ -55,12 +57,13 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
   const reporteListo=consulta.isSuccess&&!consulta.isFetching&&!consulta.isError&&!rangoInvalido;
   useEffect(()=>{if(!reporteListo)setReporteAbierto(false);},[reporteListo]);
   const cuentasDisponibles = (cuentas.data || []).filter(c => c.activa && c.tipo !== 'DETRACCIONES_BN' && c.moneda === seleccion?.moneda);
+  const medioPago = medioManual || (cuentasDisponibles.find(c => c.id === cuentaId)?.tipo === 'CAJA' ? '008' : '003');
   const simbolo = moneda === 'PEN' ? 'S/' : 'US$';
   const puedeRegistrar = rolEnEmpresa !== 'AUDITOR' && !isPeriodoCerrado;
   const {saldo,vencido}=resumirCartera(documentos,fechaReferencia);
   const fechaTexto = (s: string) => s ? String(s).slice(0,10).split('-').reverse().join('/') : '—';
   const abrir = (d: DocumentoCartera) => {
-    setSeleccion(d); setMonto(String(d.saldo)); setFecha(hoy()); setCuentaId(''); setTc(''); setReferencia(''); setErrorFormulario(''); registrar.reset();
+    setSeleccion(d); setMonto(String(d.saldo)); setFecha(hoy()); setCuentaId(''); setMedioManual(''); setTc(''); setReferencia(''); setErrorFormulario(''); registrar.reset();
   };
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +73,7 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
     if (!cuentasDisponibles.some(c => c.id === cuentaId)) { setErrorFormulario('Seleccione una cuenta de la misma moneda.'); return; }
     try {
       await registrar.mutateAsync({ periodoId: fecha.slice(0,7), fecha, cuentaFinancieraId: cuentaId,
-        tipo: cobrar ? 'INGRESO' : 'EGRESO', medioPago: cuentasDisponibles.find(c => c.id === cuentaId)?.tipo === 'CAJA' ? '008' : '003', numeroOperacion: referencia || undefined,
+        tipo: cobrar ? 'INGRESO' : 'EGRESO', medioPago, numeroOperacion: referencia || undefined,
         moneda: seleccion.moneda, tipoCambio: seleccion.moneda === 'USD' ? Number(tc) : 1,
         anexoId: seleccion.anexoId, importe: Number(monto),
         glosa: `${cobrar ? 'Cobranza' : 'Pago'} ${seleccion.serie}-${seleccion.numero} ${seleccion.anexoNombre}`,
@@ -130,7 +133,7 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
       {seleccion && <form onSubmit={guardar} className="space-y-3 text-[12px]">
         <p className="font-medium">{seleccion.anexoNombre} · {seleccion.serie}-{seleccion.numero}</p>
         <p>Saldo: {seleccion.moneda} {importe(seleccion.saldo)}</p>
-        <label className="block">Cuenta financiera<SelectorEmergente required value={cuentaId} onChange={e => setCuentaId(e.target.value)} className={`${control} block w-full mt-1`}>
+        <label className="block">Cuenta financiera<SelectorEmergente required value={cuentaId} onChange={e => {setCuentaId(e.target.value); setMedioManual('');}} className={`${control} block w-full mt-1`}>
           <option value="">Seleccione cuenta</option>{cuentasDisponibles.map(c => <option key={c.id} value={c.id}>{c.banco} · {c.numero} · {c.moneda}</option>)}</SelectorEmergente></label>
         {cuentas.error && <AvisoBanner variante="error">No se pudieron cargar las cuentas.</AvisoBanner>}
         {!cuentas.isLoading && !cuentas.error && !cuentasDisponibles.length && <AvisoBanner variante="aviso">Configure una cuenta financiera en {seleccion.moneda}.</AvisoBanner>}
@@ -139,6 +142,11 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
           <label>Importe ({seleccion.moneda})<input required type="number" min="0.01" max={seleccion.saldo} step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className={`${control} block w-full mt-1 text-right`} /></label>
         </div>
         {seleccion.moneda === 'USD' && <label className="block">Tipo de cambio<input required type="number" min="0.000001" step="0.000001" value={tc} onChange={e => setTc(e.target.value)} className={`${control} block w-full mt-1`} /></label>}
+        <label className="block">Medio de pago · Tabla 1
+          <SelectorEmergente aria-label="Medio de pago" value={medioPago} onChange={e=>setMedioManual(e.target.value)} className={control+' mt-1 w-full'}>
+            {tablaSunat(1).map(o=><option key={o.codigo} value={o.codigo}>{o.codigo} · {o.descripcion}</option>)}
+          </SelectorEmergente>
+        </label>
         <label className="block">N.º de operación<input value={referencia} onChange={e => setReferencia(e.target.value)} className={`${control} block w-full mt-1`} /></label>
         {errorFormulario && <AvisoBanner variante="error">{errorFormulario}</AvisoBanner>}
         <div className="flex justify-end gap-2 pt-2 border-t border-black/10">

@@ -97,6 +97,7 @@ import { DashboardView } from './components/views/DashboardView';
 import { ControlCalidadEstudioView } from './components/views/ControlCalidadEstudioView';
 import { BibliotecaPlantillasView } from './components/views/BibliotecaPlantillasView';
 import { ClientesProveedoresView } from './components/views/ClientesProveedoresView';
+import { TablasSunatView } from './components/views/TablasSunatView';
 import { TiposComprobanteView } from './components/views/TiposComprobanteView';
 import { TipoCambioView } from './components/views/TipoCambioView';
 import { BancosView } from './components/views/BancosView';
@@ -899,6 +900,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
               {/* Herramientas — Tablas maestras separadas */}
               {(activeModuleId === 'tbl-clientes-prov' || activeModuleId === 'maestro-clientes-proveedores') && <ClientesProveedoresView />}
+              {activeModuleId === 'tbl-sunat' && <TablasSunatView />}
               {(activeModuleId === 'tbl-tipos-cp' || activeModuleId === 'maestro-tipos-comprobante') && <TiposComprobanteView />}
               {(activeModuleId === 'tbl-tipo-cambio' || activeModuleId === 'maestro-tipo-cambio') && <TipoCambioView />}
               {(activeModuleId === 'tbl-bancos' || activeModuleId === 'maestro-bancos') && <BancosView />}

@@ -15,6 +15,7 @@ try {
     import React from 'react';
     import {createRoot} from 'react-dom/client';
     import {SelectorEmergente} from './src/components/ui/SelectorEmergente';
+    import {TablasSunatView} from './src/components/views/TablasSunatView';
     import {TasaIgv} from './src/components/ui/TasaIgv';
     import {tiposCompra,tiposVenta} from './src/data/comprobantesRegistro';
     import {TABLA_10_TIPO_COMPROBANTE} from './src/data/sunatCatalogos';
@@ -22,7 +23,7 @@ try {
     function Prueba(){
       const [valor,seleccionar]=React.useState('01');
       const [tasa,elegir]=React.useState(0.18);
-      return <form><SelectorEmergente aria-label="Tipo de comprobante" id="tipo" name="tipo" value={valor} onChange={e=>seleccionar(e.target.value)}>
+      return <><form><SelectorEmergente aria-label="Tipo de comprobante" id="tipo" name="tipo" value={valor} onChange={e=>seleccionar(e.target.value)}>
         {tiposCompra.map(c=><option key={c} value={c}>{c} - {TABLA_10_TIPO_COMPROBANTE.find(t=>t.codigo===c).descripcion}</option>)}
       </SelectorEmergente>
       <SelectorEmergente id="bien" name="bien" defaultValue="" required>
@@ -31,7 +32,7 @@ try {
       </SelectorEmergente>
       <SelectorEmergente disabled id="bloqueado"><option>Sin permiso</option></SelectorEmergente>
       <TasaIgv fecha="2026-11-01" valor={tasa} cambiar={elegir}/>
-      <output>{valor} {tasa}</output></form>
+      <output>{valor} {tasa}</output></form><TablasSunatView inicial={6}/></>
     }
     createRoot(document.getElementById('root')).render(<React.StrictMode><Prueba/></React.StrictMode>);
   `,

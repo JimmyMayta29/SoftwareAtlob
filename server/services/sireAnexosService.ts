@@ -1,3 +1,4 @@
+import { validarCodigosNoDomiciliados } from '../../shared/catalogoSunat';
 import crypto from 'node:crypto';
 import { db } from '../config/database';
 import { empresaRepository } from '../repositories/empresaRepository';
@@ -97,6 +98,8 @@ const esUuidValido = (v?: string | null): boolean =>
   Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v));
 
 function normalizarNoDomiciliadoCalculos(input: NoDomiciliadoInput) {
+  if (!input.paisResidencia || !input.tipoRenta) throw new Error('Seleccione país de residencia y tipo de renta.');
+  validarCodigosNoDomiciliados(input);
   const valAdq = Number(Number(input.valorAdquisiciones || 0).toFixed(2));
   const otros = Number(Number(input.otrosConceptos || 0).toFixed(2));
   const importeTotal =
@@ -163,7 +166,7 @@ function mapRowNoDomiciliado(row: any): NoDomiciliadoModel {
     retencionIgv: Number(row.retencion_igv || 0),
     moneda: (row.moneda || 'USD') as 'PEN' | 'USD',
     tipoCambio: Number(row.tipo_cambio || 1),
-    paisResidencia: row.pais_residencia || '9249',
+    paisResidencia: row.pais_residencia || '',
     razonSocialNoDomiciliado: row.razon_social_no_domiciliado,
     domicilioExtranjero: row.domicilio_extranjero || '',
     numIdFiscal: row.num_id_fiscal || '',
@@ -178,7 +181,7 @@ function mapRowNoDomiciliado(row: any): NoDomiciliadoModel {
     impuestoRetenido: Number(row.impuesto_retenido || 0),
     convenioDobleImposicion: row.convenio_doble_imposicion || '00',
     exoneracionAplicada: row.exoneracion_aplicada || '',
-    tipoRenta: row.tipo_renta || '00',
+    tipoRenta: row.tipo_renta || '',
     modalidadServicio: row.modalidad_servicio || '',
     aplicaArt76: Boolean(row.aplica_art76),
     carCpModificar: row.car_cp_modificar || '',
@@ -236,7 +239,7 @@ async function cargarComprobantesPeriodoErp(
           c.base_no_gravada::float8 AS base_no_gravada, c.exonerado::float8 AS exonerado,
           c.isc::float8 AS isc, c.icbper::float8 AS icbper,
           c.otros_tributos::float8 AS otros_tributos, c.total::float8 AS total,
-          c.tipo_adquisicion, c.tiene_detraccion, c.estado,
+          c.clasificacion_bienes, c.tipo_adquisicion, c.tiene_detraccion, c.estado,
           a.tipo_documento AS tipo_doc_tercero, a.numero_documento AS num_doc_tercero, a.razon_social AS razon_tercero,
           dm.fecha_emision::text AS mod_fecha, dm.tipo_comprobante AS mod_tipo,
           dm.serie AS mod_serie, dm.numero AS mod_numero
@@ -269,6 +272,7 @@ async function cargarComprobantesPeriodoErp(
         icbper: Number(r.icbper || 0),
         otrosTributos: Number(r.otros_tributos || 0),
         total: Number(r.total || 0),
+        clasificacionBienes: r.clasificacion_bienes || '',
         tipoAdquisicion: r.tipo_adquisicion || '1',
         tieneDetraccion: Boolean(r.tiene_detraccion),
         estado: r.estado,
@@ -418,13 +422,13 @@ export const sireAnexosService = {
           calc.valAdq, calc.otros, calc.importeTotal,
           input.tipoDocSustentaCredito || '', input.serieDocSustentaCredito || '',
           input.anioDua || '', input.numeroDocSustentaCredito || '', calc.retencionIgv,
-          input.moneda || 'USD', calc.tipoCambio, input.paisResidencia || '9249',
+          input.moneda || 'USD', calc.tipoCambio, input.paisResidencia || '',
           input.razonSocialNoDomiciliado, input.domicilioExtranjero || '',
           input.numIdFiscal || '', input.numIdBeneficiario || '', input.razonSocialBeneficiario || '',
           input.paisBeneficiario || '', input.vinculoContribuyente || '00',
           calc.rentaBruta, calc.deduccionCosto, calc.rentaNeta, calc.tasaRetencion, calc.impuestoRetenido,
           input.convenioDobleImposicion || '00', input.exoneracionAplicada || '',
-          input.tipoRenta || '00', input.modalidadServicio || '', Boolean(input.aplicaArt76),
+          input.tipoRenta || '', input.modalidadServicio || '', Boolean(input.aplicaArt76),
           input.carCpModificar || '', input.estado || 'REGISTRADO', esUuidValido(userId) ? userId : null
         ]);
         return mapRowNoDomiciliado(res.rows[0]);
@@ -454,7 +458,7 @@ export const sireAnexosService = {
       retencionIgv: calc.retencionIgv,
       moneda: input.moneda || 'USD',
       tipoCambio: calc.tipoCambio,
-      paisResidencia: input.paisResidencia || '9249',
+      paisResidencia: input.paisResidencia || '',
       vinculoContribuyente: input.vinculoContribuyente || '00',
       rentaBruta: calc.rentaBruta,
       deduccionCosto: calc.deduccionCosto,
@@ -462,7 +466,7 @@ export const sireAnexosService = {
       tasaRetencion: calc.tasaRetencion,
       impuestoRetenido: calc.impuestoRetenido,
       convenioDobleImposicion: input.convenioDobleImposicion || '00',
-      tipoRenta: input.tipoRenta || '00',
+      tipoRenta: input.tipoRenta || '',
       aplicaArt76: Boolean(input.aplicaArt76),
       estado: input.estado || 'REGISTRADO',
       createdAt: nowIso,
@@ -500,13 +504,13 @@ export const sireAnexosService = {
           calc.valAdq, calc.otros, calc.importeTotal,
           input.tipoDocSustentaCredito || '', input.serieDocSustentaCredito || '',
           input.anioDua || '', input.numeroDocSustentaCredito || '', calc.retencionIgv,
-          input.moneda || 'USD', calc.tipoCambio, input.paisResidencia || '9249',
+          input.moneda || 'USD', calc.tipoCambio, input.paisResidencia || '',
           input.razonSocialNoDomiciliado, input.domicilioExtranjero || '',
           input.numIdFiscal || '', input.numIdBeneficiario || '', input.razonSocialBeneficiario || '',
           input.paisBeneficiario || '', input.vinculoContribuyente || '00',
           calc.rentaBruta, calc.deduccionCosto, calc.rentaNeta, calc.tasaRetencion, calc.impuestoRetenido,
           input.convenioDobleImposicion || '00', input.exoneracionAplicada || '',
-          input.tipoRenta || '00', input.modalidadServicio || '', Boolean(input.aplicaArt76),
+          input.tipoRenta || '', input.modalidadServicio || '', Boolean(input.aplicaArt76),
           input.carCpModificar || '', input.estado || 'REGISTRADO'
         ]);
         if (res.rows.length === 0) throw new Error('NO_DOMICILIADO_NO_ENCONTRADO');

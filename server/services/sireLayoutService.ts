@@ -1,3 +1,4 @@
+import { tablaSunat, textoTabla, validarCodigosNoDomiciliados } from '../../shared/catalogoSunat';
 import crypto from 'crypto';
 import AdmZip from 'adm-zip';
 import { ComprobantePropuestaSire } from './sunatGateway';
@@ -251,69 +252,16 @@ export const ESPECIFICACIONES_ANEXOS_SIRE: Record<CodigoAnexoSire, Especificacio
   },
 };
 
-export const CATALOGO_PAISES_SIRE = [
-  { codigo: '9249', nombre: 'ESTADOS UNIDOS DE AMÉRICA' },
-  { codigo: '9245', nombre: 'ESPAÑA' },
-  { codigo: '9169', nombre: 'COLOMBIA' },
-  { codigo: '9158', nombre: 'CHILE' },
-  { codigo: '9493', nombre: 'MÉXICO' },
-  { codigo: '9105', nombre: 'BRASIL' },
-  { codigo: '9063', nombre: 'ARGENTINA' },
-  { codigo: '9149', nombre: 'CANADÁ' },
-  { codigo: '9628', nombre: 'REINO UNIDO' },
-  { codigo: '9215', nombre: 'CHINA' },
-  { codigo: '9364', nombre: 'IRLANDA' },
-  { codigo: '9767', nombre: 'SUIZA' },
-  { codigo: '9679', nombre: 'SINGAPUR' },
-  { codigo: '9586', nombre: 'PANAMÁ' },
-];
+function catalogoAnexo(numero: number) {
+  return tablaSunat(numero).map(t=>({codigo:t.codigo,nombre:textoTabla(numero,t)}));
+}
 
-export const CATALOGO_CONVENIOS_SIRE = [
-  { codigo: '00', nombre: '00 - Ninguno' },
-  { codigo: '01', nombre: '01 - Canadá' },
-  { codigo: '02', nombre: '02 - Chile' },
-  { codigo: '03', nombre: '03 - Comunidad Andina (CAN)' },
-  { codigo: '04', nombre: '04 - Brasil' },
-  { codigo: '05', nombre: '05 - México' },
-  { codigo: '06', nombre: '06 - Corea del Sur' },
-  { codigo: '07', nombre: '07 - Suiza' },
-  { codigo: '08', nombre: '08 - Portugal' },
-  { codigo: '09', nombre: '09 - Japón' },
-];
-
-export const CATALOGO_VINCULOS_SIRE = [
-  { codigo: '00', nombre: '00 - Sin vinculación económica' },
-  { codigo: '01', nombre: '01 - Participación directa > 30% capital' },
-  { codigo: '02', nombre: '02 - Participación indirecta > 30% capital' },
-  { codigo: '03', nombre: '03 - Decisiones gerenciales comunes' },
-  { codigo: '09', nombre: '09 - Otros supuestos Art. 24 Reglamento LIR' },
-];
-
-export const CATALOGO_TIPOS_RENTA_SIRE = [
-  { codigo: '00', nombre: '00 - Otros servicios / Bienes no afectos a retención IR' },
-  { codigo: '01', nombre: '01 - Arrendamiento de predios' },
-  { codigo: '04', nombre: '04 - Regalías / Licencias de software' },
-  { codigo: '16', nombre: '16 - Asistencia técnica (Tasa 15%)' },
-  { codigo: '17', nombre: '17 - Servicios digitales (Tasa 30%)' },
-  { codigo: '18', nombre: '18 - Actividades independientes / Consultoría (Tasa 30%)' },
-  { codigo: '26', nombre: '26 - Dividendos (Tasa 5%)' },
-  { codigo: '34', nombre: '34 - Enajenación de bienes / Operaciones mixtas' },
-];
-
-export const CATALOGO_MODALIDAD_SERVICIO_SIRE = [
-  { codigo: '', nombre: 'No aplica' },
-  { codigo: '1', nombre: '1 - Servicio prestado íntegramente en el Perú' },
-  { codigo: '2', nombre: '2 - Servicio prestado parte en Perú y parte en extranjero' },
-  { codigo: '3', nombre: '3 - Servicio prestado íntegramente en el extranjero' },
-];
-
-export const CATALOGO_CLASIFICACION_BIENES_SIRE = [
-  { codigo: '1', nombre: '1 - Mercadería, materia prima, suministro, envases y embalajes' },
-  { codigo: '2', nombre: '2 - Activo fijo' },
-  { codigo: '3', nombre: '3 - Otros activos no considerados en 1 y 2' },
-  { codigo: '4', nombre: '4 - Gastos de educación, recreación, salud, culturales, representación, capacitación, viaje, mantenimiento vehículo, premios' },
-  { codigo: '5', nombre: '5 - Otros gastos no incluidos en 4' },
-];
+export const CATALOGO_PAISES_SIRE = catalogoAnexo(35);
+export const CATALOGO_CONVENIOS_SIRE = catalogoAnexo(25);
+export const CATALOGO_VINCULOS_SIRE = catalogoAnexo(27);
+export const CATALOGO_TIPOS_RENTA_SIRE = catalogoAnexo(31);
+export const CATALOGO_MODALIDAD_SERVICIO_SIRE = [{codigo:'', nombre:'No aplica'}, ...catalogoAnexo(32)];
+export const CATALOGO_CLASIFICACION_BIENES_SIRE = catalogoAnexo(30);
 
 /**
  * Sanitiza valores de texto para archivos planos SIRE / PLE:
@@ -615,6 +563,7 @@ function construirFilaNoDomiciliado(
   n: any,
   opts: { carModificarOverride?: string; periodoFila?: string } = {}
 ): string {
+  validarCodigosNoDomiciliados(n);
   const periodoFila = formatearPeriodoAAAAMM(opts.periodoFila || n.periodoAfectado || n.periodo || periodoDefault);
   const moneda = String(n.moneda || 'USD').toUpperCase();
   const valAdq = Number(n.valorAdquisiciones ?? 0);
@@ -646,7 +595,7 @@ function construirFilaNoDomiciliado(
     retIgv.toFixed(2), // 14. Retención IGV
     moneda, // 15. Moneda
     formatearTc(moneda, n.tipoCambio), // 16. Tipo de cambio
-    sanitizarCampoPlano(n.paisResidencia || '9249'), // 17. País residencia
+    sanitizarCampoPlano(n.paisResidencia || ''), // 17. País residencia
     sanitizarCampoPlano(n.razonSocialNoDomiciliado || ''), // 18. Razón social no domiciliado
     sanitizarCampoPlano(n.domicilioExtranjero || ''), // 19. Domicilio extranjero
     sanitizarCampoPlano(n.numIdFiscal || ''), // 20. ID Fiscal / TIN
@@ -661,7 +610,7 @@ function construirFilaNoDomiciliado(
     impRetenido.toFixed(2), // 29. Impuesto retenido
     sanitizarCampoPlano(n.convenioDobleImposicion || '00'), // 30. Convenio doble imposición
     sanitizarCampoPlano(n.exoneracionAplicada || ''), // 31. Exoneración aplicada
-    sanitizarCampoPlano(n.tipoRenta || '00'), // 32. Tipo renta
+    sanitizarCampoPlano(n.tipoRenta || ''), // 32. Tipo renta
     sanitizarCampoPlano(n.modalidadServicio || ''), // 33. Modalidad servicio
     n.aplicaArt76 ? '1' : '', // 34. Aplicación Art. 76 LIR
     carMod, // 35. CAR CP a modificar
@@ -725,8 +674,7 @@ export const sireLayoutService = {
         igv: Number(igv.toFixed(2)),
         total: Number(total.toFixed(2)),
         tieneDetraccion,
-        codigoDetraccion,
-        clasificacion: 'MERCADERIA'
+        codigoDetraccion
       });
     }
 

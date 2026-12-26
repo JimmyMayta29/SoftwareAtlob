@@ -206,7 +206,7 @@ export class MockSunatGateway implements ISunatGateway {
         igv: 756.00,
         total: 4956.00,
         tieneDetraccion: false,
-        clasificacion: 'MERCADERIA'
+        clasificacion: '1'
       },
       {
         car: generarCarOficial('20512874193', '01', 'F002', '0005420'),
@@ -226,7 +226,7 @@ export class MockSunatGateway implements ISunatGateway {
         total: 1416.00,
         tieneDetraccion: true,
         codigoDetraccion: '027',
-        clasificacion: 'SERVICIO'
+        clasificacion: '5'
       },
       {
         car: generarCarOficial('20519827361', '01', 'F003', '0008912'),
@@ -246,7 +246,7 @@ export class MockSunatGateway implements ISunatGateway {
         total: 2124.00,
         tieneDetraccion: true,
         codigoDetraccion: '022',
-        clasificacion: 'SERVICIO'
+        clasificacion: '5'
       }
     ];
   }

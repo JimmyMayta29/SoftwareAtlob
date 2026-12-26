@@ -1,3 +1,4 @@
+import { validarArticuloSunat, codigoSunatValido } from '../../shared/catalogoSunat';
 import crypto from 'crypto';
 import type { PoolClient } from 'pg';
 import Decimal from 'decimal.js';
@@ -25,7 +26,7 @@ export interface ProductoKardexModel {
   codigoProducto: string;
   descripcion: string;
   unidadMedidaSUNAT: string; // NIU (Unidades), KGM (Kilos), LTR (Litros), etc. Tabla 6 SUNAT
-  tipoExistenciaSUNAT: string; // 01=Mercaderías, 02=Materia Prima, 03=Materiales Auxiliares
+  tipoExistenciaSUNAT: string; // 01=Mercaderías, 02=Productos terminados, 03=Materias primas
   metodoValuacion: 'PROMEDIO_PONDERADO' | 'PEPS';
   cuentaExistenciasPCGE: string; // Ej: 20111
   cuentaCostoVentasPCGE: string; // Ej: 69111
@@ -202,6 +203,7 @@ export const kardexService = {
       cuentaCostoVentasPCGE?: string;
     },
   ): Promise<ProductoKardexModel> {
+    validarArticuloSunat(input.unidadMedidaSUNAT || 'NIU', input.tipoExistenciaSUNAT || '01');
     const rawId = `prod-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     if (input.metodoValuacion === 'PEPS')
       throw new Error('El registro de movimientos admite promedio ponderado móvil.');
@@ -331,6 +333,8 @@ export const kardexService = {
     )
       throw new Error('La fecha debe pertenecer al período seleccionado.');
     const operacion = input.tipoOperacionSUNAT;
+    if (input.tipoComprobanteSUNAT && !codigoSunatValido(10, input.tipoComprobanteSUNAT))
+      throw new Error('Tipo de comprobante inválido para la tabla 10 del PLE.');
     if (
       !['01', '02', '05', '06', '10', '16', '28', ...(tx ? ['11', '21'] : [])].includes(operacion) ||
       (operacion === '28' && !input.sentidoAjuste)

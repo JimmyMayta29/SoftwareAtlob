@@ -1244,9 +1244,15 @@ async function ejecutar() {
       }
       const comprobante=await compraService.registrar(empresaId,{
         periodoId,fechaEmision:'2026-11-14',fechaContable:'2026-11-14',tipoComprobante:'13',serie:'B001',numero:'123',
-        proveedorId:provId,baseGravada:100,igv:10.50,total:110.50,tasaIgv:0.105,tipoAdquisicion:'1',glosa:'Compra de prueba'
+        proveedorId:provId,baseGravada:100,igv:10.50,total:110.50,tasaIgv:0.105,tipoAdquisicion:'1',clasificacionBienes:'5',glosa:'Compra de prueba'
       },adminUserId);
       assert.equal(comprobante.igv,10.50);
+      assert.equal((await compraService.obtenerPorId(empresaId,comprobante.id))?.clasificacionBienes,'5');
+      const comprasPle = await pleExportService.exportarLibro(empresaId,periodoStr,'080100','20123456789',adminUserId,{esOficial:true});
+      assert(comprasPle.contenidoTxt.split('\r\n').some(l => {
+        const campos=l.split('|');
+        return campos[5]==='13' && campos[6]==='B001' && campos[34]==='5';
+      }), 'La clasificación de la compra debe persistir en el campo 35 del formato 8.1');
       for(const [codigo,campos] of [['050200',21],['050400',8]] as const){
         const libro=await pleExportService.exportarLibro(empresaId,periodoStr,codigo,'00000000000',adminUserId,{esOficial:true});
         assert(libro.nombreArchivo.includes('20261100'+codigo));

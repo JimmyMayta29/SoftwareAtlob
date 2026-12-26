@@ -1,3 +1,4 @@
+import { tablaSunat } from '../../../shared/catalogoSunat';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
@@ -75,6 +76,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
   const [formFecha, setFormFecha] = useState<string>(fechaCortePeriodo || new Date().toISOString().split('T')[0]);
   const [formMonto, setFormMonto] = useState<number>(0);
   const [formGlosa, setFormGlosa] = useState<string>('');
+  const [medioManual, setMedioManual] = useState('');
   const [formOperacion, setFormOperacion] = useState<string>('');
   const [formAnexoId, setFormAnexoId] = useState<string>('');
   const [docSeleccionadoId, setDocSeleccionadoId] = useState<string>('');
@@ -87,6 +89,9 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
       ? 'COBRANZA_FACTURA'
       : (codigoSubdiarioActivo === '05' ? 'DEPOSITO_DETRACCION' : 'PAGO_PROVEEDOR')
   );
+  const medioPago = medioManual || (['COBRO_EFECTIVO','PAGO_CAJA_CHICA'].includes(formModo) ? '008'
+    : formModo === 'COBRO_CHEQUE' ? '007' : formModo === 'DEPOSITO_CHEQUE' ? '001' : '003');
+  React.useEffect(() => setMedioManual(''), [formModo, ctaActiva?.id]);
   const [formMoneda, setFormMoneda] = useState<'PEN' | 'USD'>(ctaActiva?.moneda || 'PEN');
   const [formTipoCambio, setFormTipoCambio] = useState<number>(3.75);
   const [formTieneRetencion, setFormTieneRetencion] = useState<boolean>(false);
@@ -314,7 +319,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
         fecha: formFecha,
         tipo: tipoMov,
         subdiario: codigoSubdiarioActivo,
-        medioPago: formModo === 'COBRO_EFECTIVO' || formModo === 'PAGO_CAJA_CHICA' ? '008' : (formModo === 'COBRO_CHEQUE' || formModo === 'DEPOSITO_CHEQUE' ? '001' : '003'),
+        medioPago,
         numeroOperacion: formOperacion || `OP-${Date.now().toString().slice(-6)}`,
         anexoId: formAnexoId || undefined,
         moneda: formMoneda,
@@ -335,7 +340,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
 
       setFormMonto(0);
       setFormGlosa('');
-      setFormOperacion('');
+      setFormOperacion(''); setMedioManual('');
       setDocSeleccionadoId('');
       setMontoAplicar(0);
       setFormDiferenciaCambio(0);
@@ -524,6 +529,14 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 />
               </div>
             </div>
+
+            <label className="block text-[11px] font-medium text-[#6E6E73]">
+              Medio de pago · Tabla 1
+              <SelectorEmergente aria-label="Medio de pago" value={medioPago} onChange={e=>setMedioManual(e.target.value)}
+                className="mt-1 h-8 w-full rounded-md border border-black/10 px-2.5 text-xs text-slate-900">
+                {tablaSunat(1).map(o=><option key={o.codigo} value={o.codigo}>{o.codigo} · {o.descripcion}</option>)}
+              </SelectorEmergente>
+            </label>
 
             {/* Anexo (Modal Emergente con Búsqueda y Consulta RUC) y Documento Pendiente */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -773,7 +786,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 onClick={() => {
                   setFormMonto(0);
                   setFormGlosa('');
-                  setFormOperacion('');
+                  setFormOperacion(''); setMedioManual('');
                   setDocSeleccionadoId('');
                 }}
                 className="w-full h-7 text-[11px] bg-[#FFFFFF] text-[#1D1D1F] border border-black/[0.10] hover:bg-black/[0.04] rounded-md text-center cursor-pointer"

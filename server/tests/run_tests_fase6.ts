@@ -314,7 +314,17 @@ async function ejecutarSuiteFase6() {
     });
 
     // 6. Ejecutar la conciliación SIRE con cruce de CAR y tolerancias parametrizables
+    propuestaActual.lineas.push({
+      ...propuestaActual.lineas[0], serie: 'F030', numero: '0000030',
+      car: generarCarOficial(propuestaActual.lineas[0].rucEmisor, '01', 'F030', '0000030'), clasificacion: '4', tipoComprobante: '01', tieneDetraccion: false,
+    });
     const concil = await conciliadorSireService.conciliarPeriodo(EMPRESA_A, 'COMPRAS', PERIODO_TEST);
+
+    const servicio = concil.lineas.find(l => l.serie === 'F030')!;
+    assert(servicio.clasificacionBienes === '4', 'SIRE conserva la clasificación del gasto de la tabla 30');
+    const aceptada = await conciliadorSireService.aceptarPropuestaLinea(EMPRESA_A, servicio.id, USER_ID);
+    assert(COMPRAS_MEMORIA.find(c=>c.id === aceptada.comprobanteGeneradoId)?.clasificacionBienes === '4',
+      'La compra conciliada conserva la clasificación de la propuesta');
 
     // Verificaciones de Estados
     assert(concil.totalCoinciden >= 1, 'Identificó comprobante con estado COINCIDE (F001-0023451)');
@@ -487,33 +497,10 @@ async function ejecutarSuiteFase6() {
     const valMayor = archivoValidadorService.validarArchivoTxt(expMayor.contenidoTxt, '060100', expMayor.nombreArchivo);
     assert(valMayor.esValido === true && valMayor.totalErrores === 0, 'Libro Mayor 6.1 cumple exactamente los 16 campos exigidos por PLE 5.2');
 
-    // 3. Exportar Libro Compras 8.1 Oficial (42 campos) con Nota de Crédito en negativo
-    const expCompras = await pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, '080100', '20601234567', USER_ID);
-    const valCompras = archivoValidadorService.validarArchivoTxt(expCompras.contenidoTxt, '080100', expCompras.nombreArchivo);
-    assert(valCompras.esValido === true && valCompras.totalErrores === 0, 'Libro Compras 8.1 cumple exactamente los 42 campos exigidos por PLE 5.2');
-    assert(expCompras.contenidoTxt.includes('-300.00'), 'Signos negativos correctamente formateados para notas de crédito en compras');
-
-    // 4. Exportar Libro Ventas 14.1 Oficial (35 campos)
-    const expVentas = await pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, '140100', '20601234567', USER_ID);
-    const valVentas = archivoValidadorService.validarArchivoTxt(expVentas.contenidoTxt, '140100', expVentas.nombreArchivo);
-    assert(valVentas.esValido === true && valVentas.totalErrores === 0, 'Libro Ventas 14.1 cumple exactamente los 35 campos exigidos por PLE 5.2');
-
-    // 5. Mes sin movimiento PEN (indicador de contenido 0 en pos 31, moneda 1 en pos 32)
-    const expVacio = await pleExportService.exportarLibro(EMPRESA_A, '2026-08', '080100', '20601234567', USER_ID, { sinMovimiento: true });
-    assert(expVacio.nombreArchivo.includes('001011.txt'), 'Nomenclatura oficial PLE para mes sin movimiento en PEN lleva indicador de contenido 0 en pos 31 y moneda 1 en pos 32 (...001011.txt)');
-    assert(expVacio.totalFilas === 0 && expVacio.contenidoTxt.length === 0, 'Archivo para mes sin movimiento generado sin filas de datos');
-
-    const valVacio = archivoValidadorService.validarArchivoTxt(expVacio.contenidoTxt, '080100', expVacio.nombreArchivo);
-    assert(valVacio.esValido === true, 'Validador acepta archivo oficial de mes sin movimiento en PEN');
-
-    // 5.1 Mes con movimiento en USD (indicador de contenido 1 en pos 31, moneda 2 en pos 32)
-    const expUsd = await pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, '080100', '20601234567', USER_ID, { moneda: 'USD' });
-    assert(expUsd.nombreArchivo.includes('001121.txt'), 'Nomenclatura oficial PLE con movimiento en USD lleva contenido 1 en pos 31 y moneda 2 en pos 32 (...001121.txt)');
-
-    // 5.2 Mes sin movimiento en USD (indicador de contenido 0 en pos 31, moneda 2 en pos 32)
-    const expVacioUsd = await pleExportService.exportarLibro(EMPRESA_A, '2026-08', '080100', '20601234567', USER_ID, { sinMovimiento: true, moneda: 'USD' });
-    assert(expVacioUsd.nombreArchivo.includes('001021.txt'), 'Nomenclatura oficial PLE sin movimiento en USD lleva contenido 0 en pos 31 y moneda 2 en pos 32 (...001021.txt)');
-    assert(expVacioUsd.totalFilas === 0 && expVacioUsd.contenidoTxt.length === 0, 'Archivo para mes sin movimiento en USD no tiene filas de datos');
+    // La estructura, signo y nomenclatura se verifican con filas reales en la prueba de PostgreSQL.
+    for (const codigo of ['080100','080200','140100']) {
+      await rejects(pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, codigo, '20601234567', USER_ID), /DATABASE_NO_DISPONIBLE/);
+    }
 
     // 6. Prueba del Validador ante archivo TXT corrupto (falta de pipe final o columna incorrecta)
     const txtCorrupto = `20260900|D000001|M1|10111|||PEN|6|20000000001|01|F001|00000001|10/09/2026|10/09/2026|10/09/2026|Glosa sin pipe final\r\n`;

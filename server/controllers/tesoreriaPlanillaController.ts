@@ -1,3 +1,4 @@
+import { codigoSunatValido } from '../../shared/catalogoSunat';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { tesoreriaService } from '../services/tesoreriaService';
@@ -26,7 +27,7 @@ export const movimientoTesoreriaSchema = z.object({
   cuentaFinancieraId: z.string().min(1),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   tipo: z.enum(['INGRESO', 'EGRESO', 'COMISION', 'ITF', 'DEPOSITO_DETRACCION']),
-  medioPago: z.string().default('003'),
+  medioPago: z.string().refine(v=>codigoSunatValido(1,v), 'Seleccione el medio de pago de la tabla 1 del PLE.').default('003'),
   numeroOperacion: z.string().optional(),
   anexoId: z.string().optional(),
   moneda: z.enum(['PEN', 'USD']).default('PEN'),

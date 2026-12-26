@@ -43,6 +43,7 @@ export interface SireConciliacionLineaModel {
   fechaEmision: string;
   moneda: string;
   tipoCambio?: number;
+  clasificacionBienes?: string;
   // Montos SUNAT
   baseSunat: number;
   igvSunat: number;
@@ -567,6 +568,7 @@ export const conciliadorSireService = {
           baseSunat: p.baseGravada,
           igvSunat: p.igv,
           totalSunat: p.total,
+          clasificacionBienes: p.clasificacion?.trim() || undefined,
           estadoConciliacion: 'SOLO_EN_SUNAT',
           diferenciaBase: Money.toNumber(Money.round(p.baseGravada).negated()),
           diferenciaIgv: Money.toNumber(Money.round(p.igv).negated()),
@@ -798,6 +800,7 @@ export const conciliadorSireService = {
             cuentaCompra:cuentaGasto,
             centroCostoId:centroCostoId||undefined,
             moneda: linea.moneda as any || 'PEN',
+            clasificacionBienes: linea.clasificacionBienes,
             tipoAdquisicion: destinoCompra === 'DESTINO_3' ? '3' : (destinoCompra === 'DESTINO_2' ? '2' : (destinoCompra === 'DESTINO_4' ? '4' : '1')),
             baseGravada: linea.baseSunat,
             igv: linea.igvSunat,

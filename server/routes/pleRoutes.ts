@@ -48,7 +48,7 @@ router.all('/sunat/ple/generar', (req, res, next) => {
       data: {
         contenidoTxt: exp.contenidoTxt,
         nombreArchivo: exp.nombreArchivo,
-        borradores:exp.detalleValidaciones.asientosBorrador
+        ...(codigoLibro === '050200' ? { borradores: exp.detalleValidaciones.asientosBorrador } : {})
       }
     });
   } catch (err: any) {

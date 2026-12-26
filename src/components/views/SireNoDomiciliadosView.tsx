@@ -1,3 +1,4 @@
+import { tablaSunat, textoTabla, validarCodigosNoDomiciliados, documentosCreditoNoDomiciliados } from '../../../shared/catalogoSunat';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Plus, Download, Edit3, Trash2, FileText, Eye, CheckCircle2, X } from 'lucide-react';
@@ -19,40 +20,10 @@ import {
   descargarArchivoTxtUtf8,
 } from '../../api/sireApi';
 
-const PAISES_COMUNES = [
-  { codigo: '9249', label: '9249 - ESTADOS UNIDOS' },
-  { codigo: '9245', label: '9245 - ESPAÑA' },
-  { codigo: '9169', label: '9169 - COLOMBIA' },
-  { codigo: '9158', label: '9158 - CHILE' },
-  { codigo: '9493', label: '9493 - MÉXICO' },
-  { codigo: '9105', label: '9105 - BRASIL' },
-  { codigo: '9364', label: '9364 - IRLANDA' },
-  { codigo: '9628', label: '9628 - REINO UNIDO' },
-  { codigo: '9215', label: '9215 - CHINA' },
-  { codigo: '9586', label: '9586 - PANAMÁ' },
-];
-
-const TIPOS_RENTA = [
-  { codigo: '00', label: '00 - Bienes / Servicios sin retención' },
-  { codigo: '04', label: '04 - Regalías / Licencias' },
-  { codigo: '16', label: '16 - Asistencia Técnica (15%)' },
-  { codigo: '17', label: '17 - Servicios Digitales (30%)' },
-  { codigo: '18', label: '18 - Consultoría / Independientes (30%)' },
-  { codigo: '34', label: '34 - Otras rentas fuente peruana' },
-];
-
-const CONVENIOS_CDI = [
-  { codigo: '00', label: '00 - Ninguno' },
-  { codigo: '01', label: '01 - Canadá' },
-  { codigo: '02', label: '02 - Chile' },
-  { codigo: '03', label: '03 - CAN (Comunidad Andina)' },
-  { codigo: '04', label: '04 - Brasil' },
-  { codigo: '05', label: '05 - México' },
-  { codigo: '06', label: '06 - Corea' },
-  { codigo: '07', label: '07 - Suiza' },
-  { codigo: '08', label: '08 - Portugal' },
-  { codigo: '09', label: '09 - Japón' },
-];
+const opciones = (tabla: number, codigos?: string[]) =>
+  tablaSunat(tabla).filter(t=>!codigos || codigos.includes(t.codigo)).map(t =>
+    <option key={t.codigo} value={t.codigo}>{t.codigo} · {textoTabla(tabla,t)}</option>
+  );
 
 const estadoInicialForm = (periodo: string): Omit<SireNoDomiciliado, 'id' | 'empresaId'> => ({
   periodo,
@@ -70,8 +41,8 @@ const estadoInicialForm = (periodo: string): Omit<SireNoDomiciliado, 'id' | 'emp
   numeroDocSustentaCredito: '',
   retencionIgv: 0,
   moneda: 'USD',
-  tipoCambio: 3.75,
-  paisResidencia: '9249',
+  tipoCambio: 0,
+  paisResidencia: '',
   razonSocialNoDomiciliado: '',
   domicilioExtranjero: '',
   numIdFiscal: '',
@@ -82,12 +53,12 @@ const estadoInicialForm = (periodo: string): Omit<SireNoDomiciliado, 'id' | 'emp
   rentaBruta: 0,
   deduccionCosto: 0,
   rentaNeta: 0,
-  tasaRetencion: 30,
+  tasaRetencion: 0,
   impuestoRetenido: 0,
   convenioDobleImposicion: '00',
   exoneracionAplicada: '',
-  tipoRenta: '17',
-  modalidadServicio: '3',
+  tipoRenta: '',
+  modalidadServicio: '',
   aplicaArt76: false,
   carCpModificar: '',
   estado: 'REGISTRADO',
@@ -169,6 +140,8 @@ export const SireNoDomiciliadosView: React.FC = () => {
   const handleGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      if (!form.paisResidencia || !form.tipoRenta) throw new Error('Seleccione país de residencia y tipo de renta.');
+      validarCodigosNoDomiciliados(form);
       if (editId) {
         await actualizarMut.mutateAsync({ registroId: editId, datos: { ...form, periodo } });
         notify('Registro No Domiciliado actualizado', 'success');
@@ -315,6 +288,7 @@ export const SireNoDomiciliadosView: React.FC = () => {
               <button type="button" onClick={() => setModalOpen(false)} className="p-0.5 text-[#1D1D1F] hover:bg-black/[0.04] border border-black/[0.10] rounded-md cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-3 overflow-y-auto grid grid-cols-3 gap-2.5 text-[11px]">
+              {editId && <p className="col-span-3 rounded bg-amber-50 p-2 text-amber-900">Revise el país, el tipo de renta y el convenio. Se actualizaron las denominaciones de las tablas SUNAT. Los códigos guardados se conservan hasta su revisión.</p>}
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Tipo Comprobante (Tabla 10)</label>
                 <SelectorEmergente value={form.tipoComprobante} onChange={(e) => setForm({ ...form, tipoComprobante: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
@@ -340,17 +314,17 @@ export const SireNoDomiciliadosView: React.FC = () => {
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Moneda / Tipo Cambio</label>
                 <div className="flex gap-1">
-                  <SelectorEmergente value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value as 'PEN' | 'USD' })} className="w-20 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                  <SelectorEmergente value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value as 'PEN' | 'USD', tipoCambio:e.target.value==='PEN'?1:0 })} className="w-20 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                     <option value="USD">USD</option>
                     <option value="PEN">PEN</option>
                   </SelectorEmergente>
-                  <input type="number" step="0.001" value={form.tipoCambio} onChange={(e) => setForm({ ...form, tipoCambio: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right font-mono tabular-nums" />
+                  <input type="number" min="0.001" required step="0.001" value={form.tipoCambio} onChange={(e) => setForm({ ...form, tipoCambio: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right font-mono tabular-nums" />
                 </div>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">País Residencia (Tabla 35)</label>
                 <SelectorEmergente value={form.paisResidencia} onChange={(e) => setForm({ ...form, paisResidencia: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
-                  {PAISES_COMUNES.map((p) => <option key={p.codigo} value={p.codigo}>{p.label}</option>)}
+                  <option value="">Seleccione país</option>{opciones(35)}
                 </SelectorEmergente>
               </div>
 
@@ -382,13 +356,21 @@ export const SireNoDomiciliadosView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-[#1D1D1F] mb-0.5">Tipo Doc. Sustenta Crédito (DUA=50 / 46)</label>
-                <input type="text" value={form.tipoDocSustentaCredito} onChange={(e) => setForm({ ...form, tipoDocSustentaCredito: e.target.value })} placeholder="50 o 46" className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
+                <label className="block font-bold text-[#1D1D1F] mb-0.5">Documento que sustenta el crédito</label>
+                <SelectorEmergente className="w-full h-7 px-2 rounded-md border" value={form.tipoDocSustentaCredito}
+                  onChange={e=>setForm({...form,tipoDocSustentaCredito:e.target.value,serieDocSustentaCredito:'',anioDua:'',numeroDocSustentaCredito:''})}>
+                  <option value="">Sin sustento</option>{opciones(10,documentosCreditoNoDomiciliados)}
+                </SelectorEmergente>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Serie / Año DUA / Nro Sustento</label>
                 <div className="flex gap-1">
-                  <input type="text" value={form.serieDocSustentaCredito} onChange={(e) => setForm({ ...form, serieDocSustentaCredito: e.target.value })} placeholder="Serie" className="w-1/3 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
+                  {['50','52'].includes(form.tipoDocSustentaCredito || '') ?
+                    <SelectorEmergente aria-label="Aduana · Tabla 11" className="w-1/3 h-7 px-1 border rounded-md" value={form.serieDocSustentaCredito}
+                      onChange={e=>setForm({...form,serieDocSustentaCredito:e.target.value})}>
+                      <option value="">Aduana</option>{opciones(11)}
+                    </SelectorEmergente> :
+                  <input type="text" value={form.serieDocSustentaCredito} onChange={(e) => setForm({ ...form, serieDocSustentaCredito: e.target.value })} placeholder="Serie" className="w-1/3 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />}
                   <input type="text" value={form.anioDua} onChange={(e) => setForm({ ...form, anioDua: e.target.value })} placeholder="Año" className="w-1/3 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
                   <input type="text" value={form.numeroDocSustentaCredito} onChange={(e) => setForm({ ...form, numeroDocSustentaCredito: e.target.value })} placeholder="Nro" className="w-1/3 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
                 </div>
@@ -398,25 +380,41 @@ export const SireNoDomiciliadosView: React.FC = () => {
                 <input type="number" step="0.01" value={form.retencionIgv} onChange={(e) => setForm({ ...form, retencionIgv: Number(e.target.value) })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right font-mono tabular-nums" />
               </div>
 
+              <label>Vinculación económica · Tabla 27
+                <SelectorEmergente className="mt-1 h-7 w-full rounded-md border px-2" value={form.vinculoContribuyente} onChange={e=>setForm({...form,vinculoContribuyente:e.target.value})}>{opciones(27)}</SelectorEmergente>
+              </label>
+              <label>Exoneración · Tabla 33
+                <SelectorEmergente className="mt-1 h-7 w-full rounded-md border px-2" value={form.exoneracionAplicada} onChange={e=>setForm({...form,exoneracionAplicada:e.target.value})}>
+                  <option value="">No aplica</option>{opciones(33)}
+                </SelectorEmergente>
+              </label>
+              <label>País del beneficiario · Tabla 35
+                <SelectorEmergente className="mt-1 h-7 w-full rounded-md border px-2" value={form.paisBeneficiario} onChange={e=>setForm({...form,paisBeneficiario:e.target.value})}>
+                  <option value="">No aplica</option>{opciones(35)}
+                </SelectorEmergente>
+              </label>
+              <label>Identificación del beneficiario
+                <input type="text" className="mt-1 w-full h-7 rounded-md border px-2" value={form.numIdBeneficiario} onChange={e=>setForm({...form,numIdBeneficiario:e.target.value})}/>
+              </label>
+              <label className="col-span-2">Nombre del beneficiario
+                <input type="text" className="mt-1 w-full h-7 rounded-md border px-2" value={form.razonSocialBeneficiario} onChange={e=>setForm({...form,razonSocialBeneficiario:e.target.value})}/>
+              </label>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Tipo de Renta (Tabla 31)</label>
                 <SelectorEmergente value={form.tipoRenta} onChange={(e) => setForm({ ...form, tipoRenta: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
-                  {TIPOS_RENTA.map((t) => <option key={t.codigo} value={t.codigo}>{t.label}</option>)}
+                  <option value="">Seleccione la renta</option>{opciones(31)}
                 </SelectorEmergente>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Convenio Doble Imposición (Tabla 25)</label>
                 <SelectorEmergente value={form.convenioDobleImposicion} onChange={(e) => setForm({ ...form, convenioDobleImposicion: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
-                  {CONVENIOS_CDI.map((c) => <option key={c.codigo} value={c.codigo}>{c.label}</option>)}
+                  {opciones(25)}
                 </SelectorEmergente>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Modalidad Servicio (Tabla 32)</label>
                 <SelectorEmergente value={form.modalidadServicio} onChange={(e) => setForm({ ...form, modalidadServicio: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
-                  <option value="">No aplica</option>
-                  <option value="1">1 - Íntegramente en el Perú</option>
-                  <option value="2">2 - Parte Perú / Parte extranjero</option>
-                  <option value="3">3 - Íntegramente en el extranjero</option>
+                  <option value="">No aplica</option>{opciones(32)}
                 </SelectorEmergente>
               </div>
 

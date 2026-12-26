@@ -1,9 +1,8 @@
+import { entidadFinancieraPle, medioPagoPle, validarCodigosNoDomiciliados } from '../../shared/catalogoSunat';
 import crypto, { randomUUID } from 'crypto';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
 import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
-import { compraService, COMPRAS_MEMORIA } from './compraService';
-import { ventaService, VENTAS_MEMORIA } from './ventaService';
 import { ASIENTOS_MEMORIA } from './asientoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { empresaRepository } from '../repositories/empresaRepository';
@@ -125,54 +124,6 @@ export const PLE_LIBROS_CATALOGO: PleLibroConfigModel[] = [
 ];
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-const CODIGOS_ENTIDAD_TABLA3_SET = new Set([
-  '02', '03', '07', '09', '11', '18', '35', '38', '49', '99'
-]);
-
-const CODIGOS_MEDIO_PAGO_CAT01_SET = new Set([
-  '001', '002', '003', '004', '005', '006', '007', '008', '009',
-  '010', '011', '012', '013', '101', '102', '103', '104', '105', '106', '107', '108', '999'
-]);
-
-function normalizarTextoCatalogo(valor: string): string {
-  return valor
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .trim();
-}
-
-function mapearEntidadFinancieraSunatTabla3(banco: string | null | undefined): string {
-  const norm = normalizarTextoCatalogo(banco ?? '');
-  if (!norm) return '99';
-  if (CODIGOS_ENTIDAD_TABLA3_SET.has(norm)) return norm;
-  if (norm.includes('BCP') || norm.includes('CREDITO DEL PERU') || norm === 'CREDITO') return '02';
-  if (norm.includes('BBVA') || norm.includes('CONTINENTAL')) return '11';
-  if (norm.includes('INTERBANK') || norm.includes('INTERNACIONAL')) return '03';
-  if (norm.includes('SCOTIA')) return '09';
-  if (norm.includes('NACION') || norm === 'BN' || norm.includes('DETRACCIONES_BN')) return '18';
-  if (norm.includes('BANBIF') || norm.includes('INTERAMERICANO DE FINANZAS')) return '38';
-  if (norm.includes('PICHINCHA') || norm.includes('FINANCIERO')) return '35';
-  if (norm.includes('CITI')) return '07';
-  if (norm.includes('MIBANCO') || norm.includes('MI BANCO')) return '49';
-  return '99';
-}
-
-function mapearMedioPagoSunatCat01(medioPago: string | null | undefined): string {
-  const norm = normalizarTextoCatalogo(medioPago ?? '');
-  if (!norm) return '999';
-  if (CODIGOS_MEDIO_PAGO_CAT01_SET.has(norm)) return norm;
-  if (norm.includes('DEPOSITO')) return '001';
-  if (norm.includes('GIRO')) return '002';
-  if (norm.includes('TRANSFER')) return '003';
-  if (norm.includes('ORDEN DE PAGO')) return '004';
-  if (norm.includes('DEBITO')) return '005';
-  if (norm.includes('CREDITO') || norm.includes('TARJETA')) return '006';
-  if (norm.includes('CHEQUE')) return '007';
-  if (norm.includes('EFECTIVO') || norm.includes('CAJA')) return '008';
-  return '999';
-}
 
 function resolverPeriodoPle010200(periodo: string): {
   periodoIso: string;
@@ -352,10 +303,10 @@ export async function exportarLibro010200DesdePostgres(
         `${periodoPle}00`, // 1. Periodo
         cuo, // 2. CUO
         correlativoAsiento, // 3. Correlativo del asiento
-        mapearEntidadFinancieraSunatTabla3(r.banco), // 4. Entidad financiera (Tabla 3)
+        entidadFinancieraPle(r.banco), // 4. Entidad financiera (Tabla 3)
         sanitizarCampoPlano(r.cuentaNumero || '0000000000'), // 5. Cuenta corriente
         formatearFechaDDMMYYYY(r.fecha), // 6. Fecha operacion DD/MM/AAAA
-        mapearMedioPagoSunatCat01(r.medioPago), // 7. Medio de pago (Catálogo 01)
+        medioPagoPle(r.medioPago), // 7. Medio de pago (Catálogo 01)
         glosaLimpia, // 8. Glosa
         tipoDocTercero, // 9. Tipo doc tercero
         numDocTercero, // 10. Num doc tercero
@@ -398,6 +349,11 @@ export async function exportarLibro010200DesdePostgres(
       },
     };
   });
+}
+
+function importeRegistro(tipoComprobante: string, importe: string | number) {
+  const valor = Money.round(importe);
+  return ['07', '87', '97'].includes(tipoComprobante) ? valor.abs().negated() : valor;
 }
 
 export const PLE_EXPORTACIONES_MEMORIA: PleExportacionModel[] = [];
@@ -484,7 +440,7 @@ export const pleExportService = {
 
     let asientosBorrador: number;
     let cuadreContableOk: boolean;
-    if (['050100','050200','050400'].includes(codigoLibro)) {
+    if (['050100','050200','050400','080100','080200','140100'].includes(codigoLibro)) {
       if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
       const { rows } = await db.query<{ asientosBorrador: number; cuadreContableOk: boolean }>(`
         SELECT COUNT(*) FILTER (WHERE estado = 'BORRADOR')::int AS "asientosBorrador",
@@ -561,7 +517,8 @@ export const pleExportService = {
 
     const esModoOficial = opciones.esOficial ?? config.validadoOficial;
     const esLibroDiario = ['050100','050200','050400'].includes(codigoLibro);
-    if (esLibroDiario) {
+    const esRegistro = ['080100','080200','140100'].includes(codigoLibro);
+    if (esLibroDiario || esRegistro) {
       if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
       if (typeof periodo !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
         throw new Error('El período debe tener formato YYYY-MM.');
@@ -592,7 +549,7 @@ export const pleExportService = {
     let sumaIgv = Money.create(0);
     let sumaTotal = Money.create(0);
 
-    if (!esModoOficial) {
+    if (!esModoOficial && !esRegistro) {
       // Vista previa no oficial para libros que se soliciten explícitamente en modo previo
       lineas.push(`-- VISTA PREVIA NO OFICIAL - LIBRO ${codigoLibro} - ${config.nombreLibro} --`);
       lineas.push(`-- NOTA: Formato pendiente de validación según ${config.especificacionNormativa} --`);
@@ -616,24 +573,21 @@ export const pleExportService = {
       // Mes sin movimiento: archivo vacío (0 líneas de datos)
     } else if (codigoLibro === '080100') {
       // Registro de Compras 8.1 (42 campos oficiales)
-      let compras: any[] = COMPRAS_MEMORIA.filter(
-        c => c.empresaId === empresaId && (c.periodoId === `per-${periodo}` || c.periodoId === periodo || String(c.fechaEmision || '').startsWith(periodo)) && c.estado === 'REGISTRADO' && c.tipoComprobante !== '00'
-      );
-      if (compras.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        const resC = await db.query(`
-          SELECT c.fecha_emision::text as "fechaEmision", c.fecha_vencimiento::text as "fechaVencimiento",
-                 c.tipo_comprobante as "tipoComprobante", c.serie, c.numero,
-                 a.numero_documento as "proveedorRuc", a.razon_social as "proveedorNombre",
-                 c.base_gravada as "baseGravada", c.igv, c.base_no_gravada as "baseNoGravada",
-                 c.total, c.moneda, c.tipo_cambio as "tipoCambio"
-          FROM comprobantes_compra c
-          LEFT JOIN anexos a ON a.id = c.proveedor_id
-          JOIN periodos p ON p.id = c.periodo_id
-          WHERE c.empresa_id = $1 AND p.codigo_periodo = $2 AND c.estado = 'REGISTRADO' AND c.tipo_comprobante <> '00'
-          ORDER BY c.fecha_emision ASC, c.numero ASC
-        `, [empresaId, periodo]);
-        compras = resC.rows;
-      }
+      const { rows: compras } = await db.query(`
+        SELECT c.fecha_emision::text as "fechaEmision", c.fecha_vencimiento::text as "fechaVencimiento",
+               c.tipo_comprobante as "tipoComprobante", c.serie, c.numero,
+               a.tipo_documento AS "tipoDocumento", a.numero_documento as "proveedorRuc", a.razon_social as "proveedorNombre",
+               c.base_gravada as "baseGravada", c.igv, c.base_no_gravada as "baseNoGravada",
+               c.clasificacion_bienes AS "clasificacionBienes", c.total, c.moneda, c.tipo_cambio as "tipoCambio",
+               original.fecha_emision::text AS "fechaDocModificado", original.tipo_comprobante AS "tipoDocModificado",
+               original.serie AS "serieDocModificado", original.numero AS "numeroDocModificado"
+        FROM comprobantes_compra c
+        LEFT JOIN comprobantes_compra original ON original.empresa_id = c.empresa_id AND original.id = c.documento_modificado_id
+        LEFT JOIN anexos a ON a.empresa_id = c.empresa_id AND a.id = c.proveedor_id
+        JOIN periodos p ON p.empresa_id = c.empresa_id AND p.id = c.periodo_id
+        WHERE c.empresa_id = $1 AND p.codigo_periodo = $2 AND c.estado = 'REGISTRADO' AND c.tipo_comprobante <> '00'
+        ORDER BY c.fecha_emision ASC, c.numero ASC
+      `, [empresaId, periodo]);
 
       let correlativo = 1;
       for (const c of compras) {
@@ -641,9 +595,9 @@ export const pleExportService = {
         const fechaVencFmt = (c.fechaVencimiento || c.fechaEmision || '').split('-').reverse().join('/');
         const cuo = `M${String(correlativo).padStart(6, '0')}`;
 
-        const baseVal = Money.round(c.baseGravada || 0);
-        const igvVal = Money.round(c.igv || 0);
-        const totalVal = Money.round(c.total || 0);
+        const baseVal = importeRegistro(c.tipoComprobante, c.baseGravada);
+        const igvVal = importeRegistro(c.tipoComprobante, c.igv);
+        const totalVal = importeRegistro(c.tipoComprobante, c.total);
 
         sumaBase = Money.add(sumaBase, baseVal);
         sumaIgv = Money.add(sumaIgv, igvVal);
@@ -660,25 +614,25 @@ export const pleExportService = {
           anio, // 8. Año DUA
           sanitizarCampoPlano(c.numero), // 9. Número
           '', // 10. Rango final
-          '6', // 11. Tipo doc proveedor (6 = RUC)
-          sanitizarCampoPlano(c.proveedorRuc || '20000000001'), // 12. RUC
-          sanitizarCampoPlano(c.proveedorNombre || 'PROVEEDOR S.A.C.'), // 13. Razón social
+          sanitizarCampoPlano(c.tipoDocumento), // 11. Tipo doc proveedor
+          sanitizarCampoPlano(c.proveedorRuc), // 12. RUC
+          sanitizarCampoPlano(c.proveedorNombre), // 13. Razón social
           Money.format(baseVal), // 14. Base gravada 1
           Money.format(igvVal), // 15. IGV 1
           '0.00', '0.00', '0.00', '0.00', // 16-19. Destinos 2 y 3
-          Money.format(c.baseNoGravada || 0), // 20. No gravadas
+          Money.format(importeRegistro(c.tipoComprobante, c.baseNoGravada)), // 20. No gravadas
           '0.00', '0.00', '0.00', // 21-23. ISC, ICBPER, otros
           Money.format(totalVal), // 24. Total
           c.moneda || 'PEN', // 25. Moneda
           Money.create(c.tipoCambio || 1.0).toFixed(3), // 26. Tipo de cambio
-          (c as any).fechaDocModificado ? (c as any).fechaDocModificado.split('-').reverse().join('/') : '', // 27. Fecha mod
-          (c as any).tipoDocModificado || '', // 28. Tipo mod
-          (c as any).serieDocModificado || '', // 29. Serie mod
+          c.fechaDocModificado ? c.fechaDocModificado.split('-').reverse().join('/') : '', // 27. Fecha mod
+          c.tipoDocModificado || '', // 28. Tipo mod
+          sanitizarCampoPlano(c.serieDocModificado), // 29. Serie mod
           '', // 30. Aduana
-          (c as any).numeroDocModificado || '', // 31. Num mod
+          sanitizarCampoPlano(c.numeroDocModificado), // 31. Num mod
           '', '', // 32-33. Detracción
           '', // 34. Retención
-          '1', // 35. Clasificación bienes
+          sanitizarCampoPlano(c.clasificacionBienes || ''), // 35. Tabla 30, si se informó
           '', // 36. Contrato
           '', '', '', // 37-39. Errores
           '1', // 40. Medio de pago
@@ -689,78 +643,49 @@ export const pleExportService = {
         correlativo++;
       }
     } else if (codigoLibro === '080200') {
-      // Registro de Compras No Domiciliados 8.2 (36 campos)
-      let comprasNd: any[] = COMPRAS_MEMORIA.filter(
-        c => c.empresaId === empresaId && (c.periodoId === `per-${periodo}` || c.periodoId === periodo || String(c.fechaEmision || '').startsWith(periodo)) && c.tipoComprobante === '00'
-      );
-      if (comprasNd.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        const resNd = await db.query(`
-          SELECT c.fecha_emision::text as "fechaEmision", c.tipo_comprobante as "tipoComprobante",
-                 c.serie, c.numero, c.total, c.moneda, c.tipo_cambio as "tipoCambio",
-                 a.razon_social as "proveedorNombre"
-          FROM comprobantes_compra c
-          LEFT JOIN anexos a ON a.id = c.proveedor_id
-          JOIN periodos p ON p.id = c.periodo_id
-          WHERE c.empresa_id = $1 AND p.codigo_periodo = $2 AND c.tipo_comprobante = '00' AND c.estado <> 'ANULADO'
-          ORDER BY c.fecha_emision ASC, c.numero ASC
-        `, [empresaId, periodo]);
-        comprasNd = resNd.rows;
-      }
-      let correlativo = 1;
-      for (const c of comprasNd) {
-        const cuo = `ND${String(correlativo).padStart(6, '0')}`;
-        const totalVal = Money.round(c.total || 0);
-        sumaTotal = Money.add(sumaTotal, totalVal);
-
+      // Formato 8.2. La anotación ordinaria lleva estado 0, sin inventar CUO de rectificación.
+      const { rows } = await db.query(`SELECT *, fecha_emision::text AS fecha_iso
+        FROM sire_no_domiciliados WHERE empresa_id = $1 AND periodo = $2 AND estado = 'REGISTRADO'
+        ORDER BY fecha_emision, created_at, id`, [empresaId, periodo]);
+      for (const r of rows) {
+        if (r.car_cp_modificar) throw new Error('Revise las rectificaciones por separado. El formato 8.2 requiere el CUO original.');
+        validarCodigosNoDomiciliados({
+          tipoComprobante: r.tipo_comprobante, tipoDocSustentaCredito: r.tipo_doc_sustenta_credito,
+          serieDocSustentaCredito: r.serie_doc_sustenta_credito, moneda: r.moneda,
+          paisResidencia: r.pais_residencia, paisBeneficiario: r.pais_beneficiario, vinculoContribuyente: r.vinculo_contribuyente,
+          convenioDobleImposicion: r.convenio_doble_imposicion, exoneracionAplicada: r.exoneracion_aplicada,
+          tipoRenta: r.tipo_renta, modalidadServicio: r.modalidad_servicio,
+        });
         const campos = [
-          `${anio}${mes}00`, // 1. Periodo
-          cuo, // 2. CUO
-          'M1', // 3. Correlativo
-          c.fechaEmision.split('-').reverse().join('/'), // 4. Fecha emision
-          sanitizarCampoPlano(c.tipoComprobante || '00'), // 5. Tipo cmp
-          sanitizarCampoPlano(c.serie || '0001'), // 6. Serie
-          sanitizarCampoPlano(c.numero || '00000001'), // 7. Numero
-          Money.format(totalVal), // 8. Valor adquisicion
-          '0.00', // 9. Otros conceptos
-          Money.format(totalVal), // 10. Importe total
-          '', '', '', '', '', // 11-15. Comprobante sustenta credito fiscal
-          c.moneda || 'USD', // 16. Moneda
-          Money.create(c.tipoCambio || 1.0).toFixed(3), // 17. TC
-          'US', // 18. Pais residencia
-          sanitizarCampoPlano(c.proveedorNombre || 'SUPPLIER LLC'), // 19. Razon social
-          '123 MAIN ST, MIAMI, USA', // 20. Domicilio
-          'TIN-987654321', // 21. TIN
-          '', '', '', '', // 22-25. Beneficiario
-          Money.format(totalVal), // 26. Renta bruta
-          '0.00', // 27. Deduccion
-          Money.format(totalVal), // 28. Renta neta
-          '0.30', // 29. Tasa retencion
-          Money.format(Money.mul(totalVal, '0.30')), // 30. Impuesto retenido
-          '0', '0', '01', '01', '0', // 31-35. CDI, Exoneracion, Art 76
-          '1' // 36. Estado
+          anio + mes + '00', '', '', r.fecha_iso.split('-').reverse().join('/'),
+          r.tipo_comprobante, r.serie, r.numero, r.valor_adquisiciones, r.otros_conceptos, r.importe_total,
+          r.tipo_doc_sustenta_credito, r.serie_doc_sustenta_credito, r.anio_dua, r.numero_doc_sustenta_credito,
+          r.retencion_igv, r.moneda, r.moneda === 'PEN' ? '' : Money.create(r.tipo_cambio).toFixed(3),
+          r.pais_residencia, r.razon_social_no_domiciliado, r.domicilio_extranjero, r.num_id_fiscal,
+          r.num_id_beneficiario, r.razon_social_beneficiario, r.pais_beneficiario, r.vinculo_contribuyente,
+          r.renta_bruta, r.deduccion_costo, r.renta_neta, r.tasa_retencion, r.impuesto_retenido,
+          r.convenio_doble_imposicion, r.exoneracion_aplicada, r.tipo_renta, r.modalidad_servicio,
+          r.aplica_art76 ? '1' : '', '0',
         ];
-        lineas.push(campos.join('|') + '|');
-        correlativo++;
+        lineas.push(campos.map(v => sanitizarCampoPlano(String(v ?? ''))).join('|') + '|');
+        sumaTotal = Money.add(sumaTotal, r.importe_total);
       }
     } else if (codigoLibro === '140100') {
       // Registro de Ventas 14.1 (35 campos oficiales)
-      let ventas: any[] = VENTAS_MEMORIA.filter(
-        v => v.empresaId === empresaId && (v.periodoId === `per-${periodo}` || v.periodoId === periodo || String(v.fechaEmision || '').startsWith(periodo)) && v.estado === 'REGISTRADO'
-      );
-      if (ventas.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        const resV = await db.query(`
-          SELECT v.fecha_emision::text as "fechaEmision", v.fecha_vencimiento::text as "fechaVencimiento",
-                 v.tipo_comprobante as "tipoComprobante", v.serie, v.numero,
-                 a.numero_documento as "clienteRuc", a.razon_social as "clienteNombre",
-                 v.base_gravada as "baseGravada", v.igv, v.total, v.moneda, v.tipo_cambio as "tipoCambio"
-          FROM comprobantes_venta v
-          LEFT JOIN anexos a ON a.id = v.cliente_id
-          JOIN periodos p ON p.id = v.periodo_id
-          WHERE v.empresa_id = $1 AND p.codigo_periodo = $2 AND v.estado = 'REGISTRADO'
-          ORDER BY v.fecha_emision ASC, v.numero ASC
-        `, [empresaId, periodo]);
-        ventas = resV.rows;
-      }
+      const { rows: ventas } = await db.query(`
+        SELECT v.fecha_emision::text as "fechaEmision", v.fecha_vencimiento::text as "fechaVencimiento",
+               v.tipo_comprobante as "tipoComprobante", v.serie, v.numero,
+               a.tipo_documento AS "tipoDocumento", a.numero_documento as "clienteRuc", a.razon_social as "clienteNombre",
+               v.base_gravada as "baseGravada", v.igv, v.total, v.moneda, v.tipo_cambio as "tipoCambio",
+               original.fecha_emision::text AS "fechaDocModificado", original.tipo_comprobante AS "tipoDocModificado",
+               original.serie AS "serieDocModificado", original.numero AS "numeroDocModificado"
+        FROM comprobantes_venta v
+        LEFT JOIN comprobantes_venta original ON original.empresa_id = v.empresa_id AND original.id = v.documento_modificado_id
+        LEFT JOIN anexos a ON a.empresa_id = v.empresa_id AND a.id = v.cliente_id
+        JOIN periodos p ON p.empresa_id = v.empresa_id AND p.id = v.periodo_id
+        WHERE v.empresa_id = $1 AND p.codigo_periodo = $2 AND v.estado = 'REGISTRADO'
+        ORDER BY v.fecha_emision ASC, v.numero ASC
+      `, [empresaId, periodo]);
 
       let correlativo = 1;
       for (const v of ventas) {
@@ -768,9 +693,9 @@ export const pleExportService = {
         const fechaVencFmt = (v.fechaVencimiento || v.fechaEmision || '').split('-').reverse().join('/');
         const cuo = `V${String(correlativo).padStart(6, '0')}`;
 
-        const baseVal = Money.round(v.baseGravada || 0);
-        const igvVal = Money.round(v.igv || 0);
-        const totalVal = Money.round(v.total || 0);
+        const baseVal = importeRegistro(v.tipoComprobante, v.baseGravada);
+        const igvVal = importeRegistro(v.tipoComprobante, v.igv);
+        const totalVal = importeRegistro(v.tipoComprobante, v.total);
 
         sumaBase = Money.add(sumaBase, baseVal);
         sumaIgv = Money.add(sumaIgv, igvVal);
@@ -786,9 +711,9 @@ export const pleExportService = {
           sanitizarCampoPlano(v.serie), // 7. Serie
           sanitizarCampoPlano(v.numero), // 8. Número
           '', // 9. Rango final
-          '6', // 10. Tipo doc cliente
-          sanitizarCampoPlano(v.clienteRuc || '20000000001'), // 11. RUC
-          sanitizarCampoPlano(v.clienteNombre || 'CLIENTE S.A.C.'), // 12. Razón social
+          sanitizarCampoPlano(v.tipoDocumento), // 10. Tipo doc cliente
+          sanitizarCampoPlano(v.clienteRuc), // 11. RUC
+          sanitizarCampoPlano(v.clienteNombre), // 12. Razón social
           '0.00', // 13. Exportación
           Money.format(baseVal), // 14. Base gravada
           '0.00', // 15. Descuento
@@ -804,10 +729,10 @@ export const pleExportService = {
           Money.format(totalVal), // 25. Total
           v.moneda || 'PEN', // 26. Moneda
           Money.create(v.tipoCambio || 1.0).toFixed(3), // 27. TC
-          (v as any).fechaDocModificado ? (v as any).fechaDocModificado.split('-').reverse().join('/') : '', // 28. Fecha modificado
-          (v as any).tipoDocModificado || '', // 29. Tipo modificado
-          (v as any).serieDocModificado || '', // 30. Serie modificado
-          (v as any).numeroDocModificado || '', // 31. Num modificado
+          v.fechaDocModificado ? v.fechaDocModificado.split('-').reverse().join('/') : '', // 28. Fecha modificado
+          v.tipoDocModificado || '', // 29. Tipo modificado
+          sanitizarCampoPlano(v.serieDocModificado), // 30. Serie modificado
+          sanitizarCampoPlano(v.numeroDocModificado), // 31. Num modificado
           '', // 32. Proyecto
           '', // 33. Error 1
           '1', // 34. Medio de pago
@@ -1083,9 +1008,13 @@ export const pleExportService = {
 
     // CRLF (\r\n) y UTF-8 sin BOM conforme a la normativa SUNAT
     const contenidoTxt = lineas.length > 0 ? lineas.join('\r\n') : '';
-    if (esLibroDiario && esModoOficial) {
+    if ((esLibroDiario || esRegistro) && esModoOficial) {
       const validacion = archivoValidadorService.validarArchivoTxt(contenidoTxt, codigoLibro, nombreArchivoFinal);
       if (!validacion.esValido || validacion.totalLineas !== lineas.length) {
+        if (esRegistro) {
+          const error = validacion.errores[0];
+          throw new Error(`Revise ${config.nombreLibro}, fila ${error?.linea} · ${error?.nombreCampo}. ${error?.mensaje}`);
+        }
         throw new Error('PLE_DIARIO_INVALIDO: La estructura del Libro Diario no superó la validación.');
       }
     }

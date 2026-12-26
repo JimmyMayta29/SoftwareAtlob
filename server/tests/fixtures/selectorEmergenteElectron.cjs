@@ -80,6 +80,21 @@ app.whenReady().then(async () => {
     await cuadro();
     comprobar('IGV excluyente', await js("document.querySelectorAll('input:checked').length"), 1);
     comprobar('Tasa especial', await js("document.querySelector('output').textContent"), '04 0.105');
+    const primera = () => js("document.querySelector('tbody td')?.textContent");
+    comprobar('Tabla 6 PLE', await primera(), '4A');
+    await click('section button[aria-label="Página siguiente"]');
+    comprobar('Página final de unidades', await js("document.querySelectorAll('tbody tr').length"), 12);
+    await click('section button[aria-pressed="false"]');
+    comprobar('Cambio de anexo reinicia página', await primera(), '01');
+    await js("(()=>{const el=document.querySelector('input[type=search]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'litros');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
+    await cuadro();
+    comprobar('Litros en la R. S. 234', await primera(), '08');
+    await click('section button[aria-pressed="false"]');
+    await click('section button.selector-erp');
+    comprobar('Selector de tablas del PLE',await js("document.querySelectorAll('[role=option]').length"),28);
+    await tecla('End');
+    await tecla('Enter');
+    comprobar('Tabla 35 PLE',await primera(),'9001');
   } catch (error) {
     casos.push({
       nombre: 'Ejecución del navegador',

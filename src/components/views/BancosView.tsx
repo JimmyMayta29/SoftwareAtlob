@@ -1,3 +1,4 @@
+import { tablaSunat } from '../../../shared/catalogoSunat';
 import React from 'react';
 import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
 import { TablaDensa } from '../ui/TablaDensa';
@@ -10,7 +11,7 @@ interface EntidadFinancieraSunat {
   tipoEntidad: string;
 }
 
-const TABLA_03_BANCOS: EntidadFinancieraSunat[] = [
+const bancosConDetalle: EntidadFinancieraSunat[] = [
   { codigoSunat: '02', nombre: 'Banco de Crédito del Perú', sigla: 'BCP', codigoSwift: 'BCPLPEPL', tipoEntidad: 'Banca Múltiple' },
   { codigoSunat: '03', nombre: 'Banco Internacional del Perú', sigla: 'INTERBANK', codigoSwift: 'BINPPEPL', tipoEntidad: 'Banca Múltiple' },
   { codigoSunat: '09', nombre: 'Scotiabank Perú S.A.A.', sigla: 'SCOTIABANK', codigoSwift: 'BSUDPEPL', tipoEntidad: 'Banca Múltiple' },
@@ -19,6 +20,12 @@ const TABLA_03_BANCOS: EntidadFinancieraSunat[] = [
   { codigoSunat: '38', nombre: 'Banco Interamericano de Finanzas', sigla: 'BANBIF', codigoSwift: 'BIFSPEPL', tipoEntidad: 'Banca Múltiple' },
   { codigoSunat: '35', nombre: 'Banco Pichincha', sigla: 'PICHINCHA', codigoSwift: 'FINAPEPL', tipoEntidad: 'Banca Múltiple' }
 ];
+
+const TABLA_03_BANCOS = tablaSunat(3).map(({ codigo, descripcion }) => {
+  const detalle = bancosConDetalle.find(b => b.codigoSunat === codigo);
+  return { codigoSunat: codigo, nombre: detalle?.nombre ?? descripcion, sigla: detalle?.sigla ?? '—',
+    codigoSwift: detalle?.codigoSwift ?? '—', tipoEntidad: detalle?.tipoEntidad ?? '—', denominacion: descripcion };
+});
 
 export const BancosView: React.FC = () => {
   return (
@@ -45,7 +52,8 @@ export const BancosView: React.FC = () => {
             width: '120px',
             render: (b) => <span className="font-bold">{b.sigla}</span>
           },
-          { key: 'nombre', header: 'Razón Social de la Entidad Financiera' },
+          { key: 'denominacion', header: 'Denominación en tabla 3' },
+          { key: 'nombre', header: 'Nombre de referencia' },
           {
             key: 'codigoSwift',
             header: 'BIC / SWIFT',

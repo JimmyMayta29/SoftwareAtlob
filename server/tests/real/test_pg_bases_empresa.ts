@@ -467,7 +467,8 @@ async function ejecutar() {
       await baseAnterior.query(`ALTER TABLE comprobantes_compra DROP COLUMN revision_inventario;
         ALTER TABLE comprobantes_venta DROP COLUMN revision_inventario;
         DROP INDEX xml_kardex_documento,kardex_saldo_reciente;
-        DELETE FROM schema_migrations WHERE nombre='schema_revision_inventario.sql'`);
+        ALTER TABLE comprobantes_compra DROP COLUMN clasificacion_bienes;
+        DELETE FROM schema_migrations WHERE nombre IN ('schema_revision_inventario.sql','schema_clasificacion_compras.sql')`);
       await assert.rejects(initializeDatabase(), { code: 'MIGRATIONS_PENDING' });
       await bloqueoActualizacion.query('SELECT pg_advisory_lock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
       await assert.rejects(actualizarEsquemasInstalacion(), /MIGRACION_REQUIERE_SERVIDOR_DETENIDO/);

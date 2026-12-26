@@ -1,3 +1,4 @@
+import { tablaSunat } from '../../../shared/catalogoSunat';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {
   CamposFicha,
@@ -453,29 +454,14 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
               </label>
               <label>
                 Tipo de existencia
-                <SelectorEmergente name="existencia" className={campoInventario}>
-                  <option value="01">01 · Mercaderías</option>
-                  <option value="02">02 · Productos terminados</option>
-                  <option value="03">03 · Materias primas</option>
-                  <option value="04">04 · Envases</option>
-                  <option value="05">05 · Materiales auxiliares</option>
-                  <option value="06">06 · Suministros</option>
-                  <option value="07">07 · Repuestos</option>
-                  <option value="08">08 · Embalajes</option>
-                  <option value="09">09 · Subproductos</option>
-                  <option value="10">10 · Desechos y desperdicios</option>
-                  <option value="99">99 · Otros</option>
+                <SelectorEmergente name="existencia" defaultValue="01" className={campoInventario}>
+                  {tablaSunat(5).map(t => <option key={t.codigo} value={t.codigo}>{t.codigo} · {t.descripcion}</option>)}
                 </SelectorEmergente>
               </label>
               <label>
                 Unidad
-                <SelectorEmergente name="unidad" className={campoInventario}>
-                  <option value="NIU">Unidad</option>
-                  <option value="KGM">Kilogramo</option>
-                  <option value="LTR">Litro</option>
-                  <option value="BX">Caja</option>
-                  <option value="MTR">Metro</option>
-                  <option value="MTQ">Metro cúbico</option>
+                <SelectorEmergente name="unidad" defaultValue="NIU" className={campoInventario}>
+                  {tablaSunat(6).map(t => <option key={t.codigo} value={t.codigo}>{t.codigo} · {t.descripcion}</option>)}
                 </SelectorEmergente>
               </label>
               <label>
@@ -533,7 +519,7 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
                   >
                     {Object.entries(operaciones).map(([v, t]) => (
                       <option key={v} value={v}>
-                        {t}
+                        {v} · {tablaSunat(12).find(o=>o.codigo===v)?.descripcion ?? t}
                       </option>
                     ))}
                   </SelectorEmergente>
@@ -627,14 +613,11 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
                 )}
                 <label>
                   Tipo de documento
-                  <input
-                    required={documentoObligatorio}
-                    name="documento"
-                    inputMode="numeric"
-                    pattern="[0-9]{2}"
-                    placeholder="01 · Factura"
-                    className={campoInventario}
-                  />
+                  <SelectorEmergente required={documentoObligatorio} name="documento" className={campoInventario}>
+                    <option value="">Seleccione documento</option>
+                    {tablaSunat(10).filter(t => !documentoObligatorio || t.codigo !== '00').map(t =>
+                      <option key={t.codigo} value={t.codigo}>{t.codigo} · {t.descripcion}</option>)}
+                  </SelectorEmergente>
                 </label>
                 <label>
                   Serie

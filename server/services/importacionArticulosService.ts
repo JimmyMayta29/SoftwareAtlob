@@ -1,3 +1,4 @@
+import { validarArticuloSunat } from '../../shared/catalogoSunat';
 import { esIdLoteTrabajadores } from './importacionTrabajadoresService';
 import { db } from '../config/database';
 import type { LoteImportadoRegistro } from './importacionService';
@@ -75,6 +76,7 @@ export async function confirmarArticulosCsv(
         omitidos++;
         continue;
       }
+      validarArticuloSunat(f.unidadmedida || 'NIU', f.tipoexistencia || '01');
       if (!cuentas.has(f.cuentainventario || '20111') || !cuentas.has(f.cuentacostoventa || '69111'))
         throw new Error('Revise las cuentas de inventario y costo de ventas del artículo ' + f.codigo);
       const result = await client.query(
