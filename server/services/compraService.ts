@@ -3,7 +3,7 @@ import { especialPorFecha, porcentajeIgv, tasasRegistradas } from '../../src/dat
 import {leerComprobantesPeriodo,listarComprobantesCompletos} from '../repositories/comprobantesLecturaRepository';
 import {leerTotalesDiarioRegistro} from './cuadreRegistroService';
 import {importeComprobanteSoles} from '../../src/utils/importesComprobante';
-import { db } from '../config/database';
+import { db, estaEnTransaccionActiva } from '../config/database';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { Money } from '../utils/decimal';
@@ -132,6 +132,24 @@ async function resolverPeriodoCompra(empresaId: string, periodoId: string, clien
   const { rows: [periodo] } = await (client ? client.query<Periodo>(sql, params) : db.query<Periodo>(sql, params));
   if (!periodo) throw new Error('PERIODO_NO_ENCONTRADO: Seleccione un período de la empresa.');
   return periodo;
+}
+
+// En el servidor compartido, reutilizar la conexión recién liberada evita
+// preparar el mismo registro en todas las conexiones de una empresa a la vez.
+const comprasPendientes = new Map<string, Promise<void>>();
+async function porEmpresa<T>(empresaId: string, tarea: () => Promise<T>): Promise<T> {
+  if (process.env.ATLOB_PILOTO_WEB !== '1' || estaEnTransaccionActiva()) return tarea();
+  const anterior = comprasPendientes.get(empresaId);
+  let liberar!: () => void;
+  const turno = new Promise<void>(resolve => { liberar = resolve; });
+  comprasPendientes.set(empresaId, turno);
+  try {
+    await anterior;
+    return await tarea();
+  } finally {
+    liberar();
+    if (comprasPendientes.get(empresaId) === turno) comprasPendientes.delete(empresaId);
+  }
 }
 
 export const compraService = {
@@ -524,8 +542,8 @@ export const compraService = {
 
   async registrar(empresaId: string, inputOrId: CompraInput | string, userId: string, conexion?: PoolClient): Promise<CompraModel> {
     if (db.isPostgresConnected() && !conexion) {
-      return db.withTenantAndEmpresa(userId, empresaId,
-        client => this.registrar(empresaId, inputOrId, userId, client), { reutilizarConsultas: true });
+      return porEmpresa(empresaId, () => db.withTenantAndEmpresa(userId, empresaId,
+        client => this.registrar(empresaId, inputOrId, userId, client), { reutilizarConsultas: true }));
     }
     let input: CompraInput;
     let existingId: string | null = null;

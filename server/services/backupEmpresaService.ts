@@ -239,7 +239,7 @@ export const backupEmpresaService = {
     const { conTurno } = await import('./turnosEstudio');
     const ejecutar = () => this.crearRespaldoEnTurno(empresaId, origen, userId, passwordCifrado, opciones);
     // Una restauracion ya posee el bloqueo exclusivo. Nunca esperar en la cola con ese bloqueo.
-    return opciones.conexionExclusiva ? ejecutar() : conTurno('respaldo', ejecutar);
+    return opciones.conexionExclusiva ? ejecutar() : conTurno('respaldo', ejecutar, { porFlujo: opciones.incluirBuffer === false });
   },
 
   async crearRespaldoEnTurno(
@@ -287,8 +287,8 @@ export const backupEmpresaService = {
         temporal = join(archivosEmpresaService.obtenerRutaCarpeta(empresaId, 'temporales'), `respaldo-${crypto.randomUUID()}.tmp`);
         const resultado = await exportarRespaldoFlujo({ client, empresa: identidad, empresaId, clave, destino: temporal,
           limiteBytes: MAX_BYTES_RESPALDO,
-          transformarFila: (tabla, fila) => {
-            if (tabla !== 'trabajadores') return fila;
+          tablaTransformada: 'trabajadores',
+          transformarFila: (_tabla, fila) => {
             for (const columna of DATOS_BANCARIOS_NOMINA) {
               const valor = fila[columna];
               if (typeof valor !== 'string' || !valor) continue;

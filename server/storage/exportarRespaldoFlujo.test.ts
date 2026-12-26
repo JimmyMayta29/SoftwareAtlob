@@ -20,7 +20,19 @@ const destino = path.join(archivosEmpresaService.obtenerRutaCarpeta(empresaId, '
 let tabla = '';
 let entregadas = 0;
 let lotesAsientos = 0;
+let grupos = 0;
+const anexos = asientos.slice(0, 4);
 const client = { async query(sql: string) {
+  if (sql.startsWith('SELECT')) {
+    grupos++;
+    const resultados = sql.split('; ').map(consulta => {
+      assert(consulta.includes('LIMIT 17'));
+      if (consulta.includes('empresa_id =')) assert(consulta.includes(`'${empresaId}'`));
+      if (consulta.includes('FROM "anexos"')) return { rows: anexos };
+      return { rows: consulta.includes('FROM "asientos"') ? asientos.slice(0, 17) : [] };
+    });
+    return resultados.length === 1 ? resultados[0] : resultados;
+  }
   if (/^DECLARE/i.test(sql)) {
     tabla = sql.match(/ FROM "([^"\n]+)"/)?.[1] ?? '';
     entregadas = 0;
@@ -44,7 +56,7 @@ const parametros = { client, empresa, empresaId, clave, crearManifiesto, destino
 try {
   archivosEmpresaService.guardarArchivo(empresaId, 'txt', 'reporte.txt', archivo);
   const resultado = await exportarRespaldoFlujo({ ...parametros,
-    transformarFila: (tabla, fila) => tabla === 'asientos' ? { ...fila, glosa: 'Copia sin datos reservados' } : fila });
+    transformarFila: (tabla, fila) => ['asientos', 'anexos'].includes(tabla) ? { ...fila, glosa: 'Copia sin datos reservados' } : fila });
   const bytes = fs.readFileSync(destino);
   assert.equal(resultado.hashSha256, createHash('sha256').update(bytes).digest('hex'));
   assert.equal(resultado.tamanoBytes, bytes.length);
@@ -55,7 +67,43 @@ try {
   assert.deepEqual(zip.readFile('archivos/txt/reporte.txt'), archivo);
   assert.deepEqual(zip.readAsText('tablas/asientos.ndjson').split('\n').map(fila => JSON.parse(fila)),
     asientos.map(fila => ({ ...fila, glosa: 'Copia sin datos reservados' })));
-  assert(lotesAsientos > 2);
+  assert.equal(lotesAsientos, 3);
+  assert(grupos < Object.keys(resultado.manifiesto.archivos).length / 2);
+  assert.equal(resultado.manifiesto.archivos['tablas/anexos.ndjson'].lineas, 4);
+  assert.deepEqual(zip.readAsText('tablas/anexos.ndjson').split('\n').map(fila => JSON.parse(fila)),
+    anexos.map(fila => ({ ...fila, glosa: 'Copia sin datos reservados' })));
+  const archivoCuentas = path.join(raiz, 'cuentas.tmp');
+  const cuentas = Array.from({ length: 351 }, (_, id) => ({ id, empresa_id: empresaId, nombre: 'Cuenta "A"\nB', permite_movimiento: true }));
+  let posicion = 0;
+  const clienteCuentas = { async query(sql: string) {
+    if (sql.startsWith('SELECT')) {
+      const resultados = sql.split('; ').map(consulta => ({ rows: consulta.includes('FROM "plan_cuentas"')
+        ? cuentas.slice(0, 17) : consulta.includes('FROM "trabajadores"') ? [{ banco: 'reservado' }] : [] }));
+      return resultados.length === 1 ? resultados[0] : resultados;
+    }
+    if (sql.startsWith('DECLARE')) assert(sql.includes('row_to_json(fila)::text'));
+    if (sql.startsWith('FETCH')) {
+      const n = Number(sql.match(/FORWARD (\d+)/)?.[1]);
+      const rows = cuentas.slice(posicion, posicion + n).map(fila => ({ cuenta: JSON.stringify(fila) }));
+      posicion += rows.length;
+      return { rows };
+    }
+    return { rows: [] };
+  } } as unknown as PoolClient;
+  await exportarRespaldoFlujo({ ...parametros, client: clienteCuentas, destino: archivoCuentas,
+    tablaTransformada: 'trabajadores', transformarFila: () => ({ banco: 'protegido' }) });
+  const paquete = fs.readFileSync(archivoCuentas);
+  const inverso = createDecipheriv('aes-256-gcm', clave, paquete.subarray(0, 12));
+  inverso.setAuthTag(paquete.subarray(12, 28));
+  const copiaCuentas = new AdmZip(Buffer.concat([inverso.update(paquete.subarray(28)), inverso.final()]));
+  assert.deepEqual(copiaCuentas.readAsText('tablas/plan_cuentas.ndjson').split('\n').map(linea => JSON.parse(linea)), cuentas);
+  assert.deepEqual(JSON.parse(copiaCuentas.readAsText('tablas/trabajadores.ndjson')), { banco: 'protegido' });
+
+  const truncado = path.join(raiz, 'truncado.zip');
+  const clienteIncompleto = { query: async () => [{ rows: [] }] } as unknown as PoolClient;
+  await assert.rejects(exportarRespaldoFlujo({ ...parametros, destino: truncado, client: clienteIncompleto }),
+    /RESPALDO_LECTURA_INCOMPLETA/);
+  assert(!fs.existsSync(truncado));
   assert(zip.getEntry('catalogos/pcge_base.ndjson'));
   assert.deepEqual(JSON.parse(zip.readAsText('manifest.json')), resultado.manifiesto);
   for (const [nombre, informacion] of Object.entries(resultado.manifiesto.archivos)) {

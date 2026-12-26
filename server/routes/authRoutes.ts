@@ -1,3 +1,5 @@
+import { licenciaFirmadaConfigurada } from '../services/licenciaFirmada';
+import { licenciaService } from '../services/licenciaService';
 import { esWeb } from '../services/accesoWeb';
 import { Router, Request, Response } from 'express';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
@@ -25,6 +27,15 @@ router.post('/login', async (req: Request, res: Response) => {
   const datosAcceso = { identificador: String(identificador), direccionIp: ip, userAgent: req.get('user-agent') };
 
   try {
+    // Un puesto imposible se rechaza sin consultar identidades. La reserva
+    // definitiva sigue validando la licencia bajo bloqueo tras autenticar.
+    if (process.env.ATLOB_PILOTO_WEB === '1' && licenciaFirmadaConfigurada()) {
+      const { numero } = req.body;
+      const licencia = await licenciaService.obtenerLicencia();
+      if (!licencia || !Number.isSafeInteger(numero) || numero < 1 || numero > licencia.maxUsuarios) {
+        throw new Error('NUMERO_INVALIDO: Revise el número de usuario de su licencia.');
+      }
+    }
     const resultado = await authJwtService.login(identificador, password, totpCode, empresaPreferencia, ip, req.body.numero);
     await auditoriaRepository.registrarAcceso({ ...datosAcceso, usuario: resultado.usuario })
       .catch(error => console.error('Error al registrar el ingreso:', sanitizarMensaje(error)));

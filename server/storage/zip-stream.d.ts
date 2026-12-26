@@ -3,7 +3,7 @@ declare module 'zip-stream' {
 
   export default class ZipStream extends Transform {
     constructor(options?: { zlib?: { level: number } });
-    entry(source: Buffer | Readable, data: { name: string }, callback: (error?: Error) => void): void;
+    entry(source: Buffer | Readable, data: { name: string; store?: boolean }, callback: (error?: Error) => void): void;
     finalize(): void;
   }
 }
