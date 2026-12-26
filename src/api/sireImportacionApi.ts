@@ -1,6 +1,8 @@
 import { apiClient } from './client';
 
 export interface FilaSireAnalizada {
+  rucEmpresa: string;
+  tipoRegistro: 'COMPRAS' | 'VENTAS';
   indice: number;
   car: string;
   periodo: string;

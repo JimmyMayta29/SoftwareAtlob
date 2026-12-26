@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { DATOS_EMPRESA_DEMO, EMPRESAS_STORE } from '../repositories/empresaRepository';
 import fs from 'node:fs';
 import { propuestaDesdeAnalisis } from '../services/sireService';
 
@@ -14,6 +15,9 @@ async function main() {
   console.log('🧪 PRUEBA END-TO-END DE IMPORTACIÓN SIRE (RCE COMPRAS Y RVIE VENTAS)');
   console.log('========================================================================\n');
 
+  for (const id of ['00000000-0000-0000-0000-000000000001', 'empresa-test-cuentas']) {
+    EMPRESAS_STORE.unshift({ ...DATOS_EMPRESA_DEMO, id, ruc: '20615425436' });
+  }
   const bufCompras = fs.readFileSync(pathCompras);
   const bufVentas = fs.readFileSync(pathVentas);
 

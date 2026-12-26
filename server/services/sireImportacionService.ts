@@ -5,6 +5,8 @@ import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { z } from 'zod';
 import { db } from '../config/database';
+import { empresaRepository } from '../repositories/empresaRepository';
+import { codigoSunatValido } from '../../shared/catalogoSunat';
 import { Money } from '../utils/decimal';
 import { pcgeService, CuentaPCGEItem } from './pcgeService';
 import { anexoService } from './anexoService';
@@ -14,7 +16,33 @@ import { periodoService } from './periodoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { cryptoService } from './cryptoService';
 
+// Tanto la propuesta manual como la descarga deben corresponder al libro que se está revisando.
+async function destinoSire(empresaId: string, periodo: string) {
+  if (!/^\d{4}-?(0[1-9]|1[0-2])$/.test(periodo)) throw new Error('SIRE_PERIODO_INVALIDO: Seleccione un mes válido.');
+  const empresa = await empresaRepository.obtenerPorId(empresaId);
+  if (!empresa || !/^\d{11}$/.test(empresa.ruc)) {
+    throw new Error('SIRE_EMPRESA_INVALIDA: Revise el RUC de la empresa seleccionada.');
+  }
+  const mes = periodo.replace('-', '');
+  return {
+    periodo: mes.slice(0, 4) + '-' + mes.slice(4),
+    validar(ruc: string, periodoFila: string, fila: number, clasificacion?: string) {
+      if (ruc !== empresa.ruc) {
+        throw new Error(`SIRE_RUC_INCOMPATIBLE: Fila ${fila}. El RUC no corresponde a la empresa seleccionada.`);
+      }
+      if (periodoFila !== mes && periodoFila !== mes.slice(0, 4) + '-' + mes.slice(4)) {
+        throw new Error(`SIRE_PERIODO_INCOMPATIBLE: Fila ${fila}. El período no corresponde al mes seleccionado.`);
+      }
+      if (clasificacion && !codigoSunatValido(30, clasificacion)) {
+        throw new Error(`SIRE_CLASIFICACION_INVALIDA: Fila ${fila}. Revise el código de la tabla 30.`);
+      }
+    },
+  };
+}
+
 export interface FilaSireAnalizada {
+  rucEmpresa: string;
+  tipoRegistro: 'COMPRAS' | 'VENTAS';
   indice: number;
   car: string;
   periodo: string;
@@ -455,6 +483,11 @@ export const sireImportacionService = {
     const idxDocModSerie = buscarColumna(/serie\s*cp\s*modificado/i);
     const idxDocModNumero = buscarColumna(/nro\s*cp\s*modificado/i);
 
+    if (idxRucEmisor < 0 || idxPeriodo < 0) {
+      throw new Error('COLUMNA_FALTANTE: El archivo SIRE debe incluir las columnas RUC y período.');
+    }
+    const destino = await destinoSire(empresaId, periodoParam);
+
     // Cargar Catálogo PCGE real de la empresa
     const mapaCuentas = await pcgeService.obtenerMapaCuentasEmpresa(empresaId);
     const reglasMapeo = this.obtenerReglasMapeo(empresaId);
@@ -505,11 +538,12 @@ export const sireImportacionService = {
     for (let i = 1; i < lineas.length; i++) {
       const linea = lineas[i];
       const cols = linea.split('|');
-      if (cols.length < 5) continue;
+      if (cols.length < 5) throw new Error(`SIRE_FILA_INCOMPLETA: Revise la fila ${i + 1} del archivo.`);
 
       const rucEmisor = cols[idxRucEmisor]?.trim() || '';
       const razonEmisor = cols[idxRazonEmisor]?.trim() || '';
-      const periodoFila = cols[idxPeriodo]?.trim() || periodoParam;
+      const periodoFila = cols[idxPeriodo]?.trim() || '';
+      destino.validar(rucEmisor, periodoFila, i + 1, tipo === 'COMPRAS' ? cols[idxClasifBssSss]?.trim() : undefined);
       const car = cols[idxCar]?.trim() || '';
       const fechaEmisionRaw = cols[idxFechaEmision]?.trim() || '';
       const { fecha: fechaEmision, fechaIso: fechaEmisionIso } = parseFechaSire(fechaEmisionRaw);
@@ -724,6 +758,8 @@ export const sireImportacionService = {
       }
 
       filasAnalizadas.push({
+        rucEmpresa: rucEmisor,
+        tipoRegistro: tipo,
         indice: i,
         car,
         periodo: periodoFila,
@@ -838,9 +874,16 @@ export const sireImportacionService = {
     const asientosIds: string[] = [];
     const errores: { fila: number; serieNumero: string; error: string }[] = [];
 
-    // Resolver periodo
-    const periodoObj = await periodoService.obtenerPorCodigo(empresaId, periodoParam);
-    const periodoId = periodoObj?.id || periodoParam;
+    // Verificar el lote completo antes de crear terceros o contabilizar la primera fila.
+    const destino = await destinoSire(empresaId, periodoParam);
+    for (const [indice, fila] of filasParaContabilizar.entries()) {
+      if (fila?.tipoRegistro !== tipo || !fila.rucEmpresa) {
+        throw new Error('SIRE_ORIGEN_INVALIDO: Vuelva a analizar la propuesta del registro seleccionado.');
+      }
+      destino.validar(fila.rucEmpresa, fila.periodo, indice + 1, tipo === 'COMPRAS' ? fila.clasificacionBssSss : undefined);
+    }
+    const periodoObj = await periodoService.obtenerPorCodigo(empresaId, destino.periodo);
+    const periodoId = periodoObj?.id || destino.periodo;
 
     for (const fila of filasParaContabilizar) {
       try {

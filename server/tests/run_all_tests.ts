@@ -16,6 +16,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Destino de importaciones SIRE', path: 'server/tests/test_sire_destino.ts' },
   { name: 'Tablas SUNAT por anexo y validación cruzada de códigos', path: 'server/tests/test_tablas_sunat.ts' },
   { name: 'Opciones de comprobantes y detracciones en Chromium',path:'src/components/ui/SelectorEmergente.dom.test.ts' },
   {name:'Libros masivos de inventarios, saldos y aislamiento',path:'server/tests/test_excel_kardex_masivo.ts'},
