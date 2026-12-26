@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -840,7 +841,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-1.5">
                 <span className="font-medium text-[#6E6E73]">Subdiario:</span>
-                <select
+                <SelectorEmergente
                   value={filtroSubdiario}
                   onChange={(e) => setFiltroSubdiario(e.target.value)}
                   className="py-1.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md px-2.5 text-[12px] text-[#1D1D1F] focus:outline-none"
@@ -858,12 +859,12 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                   <option value="09">09 - Cierre</option>
                   <option value="10">10 - Diario General</option>
                   <option value="11">11 - Provisiones Varias</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <span className="font-medium text-[#6E6E73]">Estado:</span>
-                <select
+                <SelectorEmergente
                   value={filtroEstado}
                   onChange={(e) => setFiltroEstado(e.target.value as any)}
                   className="py-1.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md px-2.5 text-[12px] text-[#1D1D1F] focus:outline-none"
@@ -872,7 +873,7 @@ export const VouchersView: React.FC<VouchersViewProps> = ({
                   <option value="CONTABILIZADO">Contabilizados</option>
                   <option value="BORRADOR">Borradores</option>
                   <option value="ANULADO">Anulados / Extornados</option>
-                </select>
+                </SelectorEmergente>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import {filtrarCartera,resumirCartera,diasVencidos,type DocumentoCartera} from '../cartera/analisisCartera';
 import {agruparCartera,definirReporteCartera} from '../../services/reports/formato_estandar/carteraReporte';
@@ -83,20 +84,20 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex-1 min-w-[180px] text-[11px] text-[#6E6E73]">Buscar
           <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="RUC, nombre o comprobante" className={`${control} block w-full mt-1`} /></label>
-        <label className="text-[11px] text-[#6E6E73]">Estado<select value={estado} onChange={e => setEstado(e.target.value)} className={`${control} block mt-1`}>
-          <option value="PENDIENTES">Pendientes</option><option value="PARCIALES">Parciales</option><option value="CANCELADOS">Cancelados</option><option value="TODOS">Todos</option></select></label>
-        <label className="text-[11px] text-[#6E6E73]">Moneda<select value={moneda} onChange={e => setMoneda(e.target.value as 'PEN'|'USD')} className={`${control} block mt-1`}>
-          <option value="PEN">Soles</option><option value="USD">Dólares</option></select></label>
+        <label className="text-[11px] text-[#6E6E73]">Estado<SelectorEmergente value={estado} onChange={e => setEstado(e.target.value)} className={`${control} block mt-1`}>
+          <option value="PENDIENTES">Pendientes</option><option value="PARCIALES">Parciales</option><option value="CANCELADOS">Cancelados</option><option value="TODOS">Todos</option></SelectorEmergente></label>
+        <label className="text-[11px] text-[#6E6E73]">Moneda<SelectorEmergente value={moneda} onChange={e => setMoneda(e.target.value as 'PEN'|'USD')} className={`${control} block mt-1`}>
+          <option value="PEN">Soles</option><option value="USD">Dólares</option></SelectorEmergente></label>
       </div>
       <details className="text-[12px] border-b border-black/10 pb-2">
         <summary className="cursor-pointer font-medium py-1">Opciones de análisis</summary>
         <div className="flex flex-wrap items-end gap-3 pt-3">
-          <label>Tercero<select value={anexoId} onChange={e=>setAnexoId(e.target.value)} className={control+' block mt-1 max-w-[250px]'}><option value="">Todos</option>{terceros.map(t=><option key={t.id} value={t.id}>{t.nombre}</option>)}</select></label>
+          <label>Tercero<SelectorEmergente value={anexoId} onChange={e=>setAnexoId(e.target.value)} className={control+' block mt-1 max-w-[250px]'}><option value="">Todos</option>{terceros.map(t=><option key={t.id} value={t.id}>{t.nombre}</option>)}</SelectorEmergente></label>
           <label>Emisión desde<input type="date" value={desde} onChange={e=>setDesde(e.target.value)} className={control+' block mt-1'}/></label>
           <label>Emisión hasta<input type="date" value={hasta} onChange={e=>setHasta(e.target.value)} className={control+' block mt-1'}/></label>
-          <label>Vencimiento<select value={vencimiento} onChange={e=>setVencimiento(e.target.value)} className={control+' block mt-1'}>{[['TODOS','Todos'],['VENCIDOS','Vencidos'],['POR_VENCER','Por vencer'],['0_30','1–30 días vencidos'],['31_60','31–60 días'],['61_90','61–90 días'],['MAS_90','Más de 90 días'],['SIN_FECHA','Sin fecha']].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
-          <label>Vista<select value={agrupado?'TERCEROS':'DOCUMENTOS'} onChange={e=>setAgrupado(e.target.value==='TERCEROS')} className={control+' block mt-1'}><option value="DOCUMENTOS">Documentos</option><option value="TERCEROS">Resumen por tercero</option></select></label>
-          <label>Orden<select value={orden} onChange={e=>setOrden(e.target.value)} className={control+' block mt-1'}>{[['VENCIMIENTO','Vencimiento'],['EMISION','Emisión'],['SALDO','Mayor saldo'],['CLIENTE','Tercero']].map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+          <label>Vencimiento<SelectorEmergente value={vencimiento} onChange={e=>setVencimiento(e.target.value)} className={control+' block mt-1'}>{[['TODOS','Todos'],['VENCIDOS','Vencidos'],['POR_VENCER','Por vencer'],['0_30','1–30 días vencidos'],['31_60','31–60 días'],['61_90','61–90 días'],['MAS_90','Más de 90 días'],['SIN_FECHA','Sin fecha']].map(([v,t])=><option key={v} value={v}>{t}</option>)}</SelectorEmergente></label>
+          <label>Vista<SelectorEmergente value={agrupado?'TERCEROS':'DOCUMENTOS'} onChange={e=>setAgrupado(e.target.value==='TERCEROS')} className={control+' block mt-1'}><option value="DOCUMENTOS">Documentos</option><option value="TERCEROS">Resumen por tercero</option></SelectorEmergente></label>
+          <label>Orden<SelectorEmergente value={orden} onChange={e=>setOrden(e.target.value)} className={control+' block mt-1'}>{[['VENCIMIENTO','Vencimiento'],['EMISION','Emisión'],['SALDO','Mayor saldo'],['CLIENTE','Tercero']].map(([v,t])=><option key={v} value={v}>{t}</option>)}</SelectorEmergente></label>
         </div>
         {!agrupado&&<fieldset className="flex flex-wrap gap-x-4 gap-y-2 mt-3"><legend className="mb-2 text-[#6E6E73]">Columnas del detalle y del reporte</legend>{[['anexoRuc','RUC / DNI'],['fechaEmision','Emisión'],['fechaVencimiento','Vencimiento'],['importeOriginal','Importe'],['aplicado','Aplicado'],['dias','Días vencidos'],['estado','Estado']].map(([id,t])=><label key={id} className="flex gap-1.5 items-center"><input type="checkbox" checked={columnasVisibles.includes(id)} onChange={e=>setColumnasVisibles(c=>e.target.checked?[...c,id]:c.filter(v=>v!==id))}/>{t}</label>)}</fieldset>}
       </details>
@@ -129,8 +130,8 @@ export function CarteraTesoreriaView({ tipo }: { tipo: 'CXC'|'CXP' }) {
       {seleccion && <form onSubmit={guardar} className="space-y-3 text-[12px]">
         <p className="font-medium">{seleccion.anexoNombre} · {seleccion.serie}-{seleccion.numero}</p>
         <p>Saldo: {seleccion.moneda} {importe(seleccion.saldo)}</p>
-        <label className="block">Cuenta financiera<select required value={cuentaId} onChange={e => setCuentaId(e.target.value)} className={`${control} block w-full mt-1`}>
-          <option value="">Seleccione cuenta</option>{cuentasDisponibles.map(c => <option key={c.id} value={c.id}>{c.banco} · {c.numero} · {c.moneda}</option>)}</select></label>
+        <label className="block">Cuenta financiera<SelectorEmergente required value={cuentaId} onChange={e => setCuentaId(e.target.value)} className={`${control} block w-full mt-1`}>
+          <option value="">Seleccione cuenta</option>{cuentasDisponibles.map(c => <option key={c.id} value={c.id}>{c.banco} · {c.numero} · {c.moneda}</option>)}</SelectorEmergente></label>
         {cuentas.error && <AvisoBanner variante="error">No se pudieron cargar las cuentas.</AvisoBanner>}
         {!cuentas.isLoading && !cuentas.error && !cuentasDisponibles.length && <AvisoBanner variante="aviso">Configure una cuenta financiera en {seleccion.moneda}.</AvisoBanner>}
         <div className="grid grid-cols-2 gap-3">

@@ -33,11 +33,15 @@ type respuesta struct {
 
 func clasificar(err error) string {
 	switch {
-	case errors.Is(err, rhe.ErrSolCaptchaRequired), errors.Is(err, tregistro.ErrSolCaptchaRequired):
+	case errors.Is(err, errIncompleto):
+		return "PADRON_INCOMPLETO"
+	case errors.Is(err, ErrSolMenuUnavailable):
+		return "MENU_SOL_NO_CONFIRMADO"
+	case errors.Is(err, ErrSolCaptchaRequired), errors.Is(err, rhe.ErrSolCaptchaRequired), errors.Is(err, tregistro.ErrSolCaptchaRequired):
 		return "CAPTCHA_REQUERIDO"
-	case errors.Is(err, rhe.ErrSolAuthRejected), errors.Is(err, tregistro.ErrSolAuthRejected):
+	case errors.Is(err, ErrSolAuthRejected), errors.Is(err, rhe.ErrSolAuthRejected), errors.Is(err, tregistro.ErrSolAuthRejected):
 		return "CREDENCIALES_RECHAZADAS"
-	case errors.Is(err, rhe.ErrSolBrowserMissing), errors.Is(err, tregistro.ErrSolBrowserMissing):
+	case errors.Is(err, ErrSolBrowserMissing), errors.Is(err, rhe.ErrSolBrowserMissing), errors.Is(err, tregistro.ErrSolBrowserMissing):
 		return "NAVEGADOR_NO_ENCONTRADO"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "TIEMPO_AGOTADO"
@@ -64,22 +68,11 @@ func consultar(ctx context.Context, s solicitud) respuesta {
 	}
 	switch s.Tipo {
 	case "TREGISTRO":
-		if s.RenovarReportes {
-			_ = os.Setenv("SUNAT_TREGISTRO_RENOVAR", "true")
-		} else {
-			_ = os.Setenv("SUNAT_TREGISTRO_RENOVAR", "false")
-		}
-		datos, err := tregistro.NewLocalSOLTRegistroClient().SincronizarPadron(ctx, s.RUC, s.Usuario, s.Clave)
+		archivos, err := consultarPadron(ctx, s.RUC, s.Usuario, s.Clave)
 		if err != nil {
 			return respuesta{CodigoError: clasificar(err)}
 		}
-		if datos == nil || datos.EmpresaRUC != s.RUC || datos.TotalEncontrados != len(datos.Trabajadores) {
-			return respuesta{CodigoError: "RESPUESTA_INVALIDA"}
-		}
-		if datos.Trabajadores == nil {
-			datos.Trabajadores = []tregistro.TrabajadorTRegistro{}
-		}
-		r.Registros = datos.Trabajadores
+		r.Registros = archivos
 	case "HONORARIOS":
 		if _, _, err := rhe.ValidatePeriodo(s.Periodo); err != nil {
 			return respuesta{CodigoError: "SOLICITUD_INVALIDA"}

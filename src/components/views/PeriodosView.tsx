@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import { ANIO_DEMO, AVISO_DEMO, PERIODO_DEMO } from '../../../shared/periodoDemo';
 import React, { useState } from 'react';
 import { 
@@ -108,7 +109,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <select
+          <SelectorEmergente
             disabled={empresaActiva?.esDemo}
             value={anio}
             onChange={(e) => setAnio(Number(e.target.value))}
@@ -117,7 +118,7 @@ export const PeriodosView: React.FC<PeriodosViewProps> = ({ empresaId }) => {
             <option value={2025}>Ejercicio 2025</option>
             <option value={2026}>Ejercicio 2026</option>
             <option value={2027}>Ejercicio 2027</option>
-          </select>
+          </SelectorEmergente>
 
           <button
             onClick={() => refetch()}

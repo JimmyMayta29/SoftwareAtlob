@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Calculator, CheckCircle2, FileText, UserX } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
@@ -274,26 +275,26 @@ export const GratificacionesCtsView: React.FC = () => {
           tabActiva === 'gratificaciones' ? (
             <div className="flex items-center gap-2">
               <label className="text-[11.5px] font-medium text-[#6E6E73]">Semestre Gratificación:</label>
-              <select
+              <SelectorEmergente
                 value={periodoGrati}
                 onChange={(e) => setPeriodoGrati(e.target.value)}
                 className="py-1.5 px-2.5 font-mono text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
               >
                 <option value="2026-07">2026-07 — Fiestas Patrias (Julio)</option>
                 <option value="2026-12">2026-12 — Navidad (Diciembre)</option>
-              </select>
+              </SelectorEmergente>
             </div>
           ) : tabActiva === 'cts' ? (
             <div className="flex items-center gap-2">
               <label className="text-[11.5px] font-medium text-[#6E6E73]">Semestre Depósito CTS:</label>
-              <select
+              <SelectorEmergente
                 value={periodoCts}
                 onChange={(e) => setPeriodoCts(e.target.value)}
                 className="py-1.5 px-2.5 font-mono text-[11.5px] border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
               >
                 <option value="2026-05">2026-05 — Semestre Nov–Abr (Depósito Mayo)</option>
                 <option value="2026-11">2026-11 — Semestre May–Oct (Depósito Noviembre)</option>
-              </select>
+              </SelectorEmergente>
             </div>
           ) : undefined
         }
@@ -340,7 +341,7 @@ export const GratificacionesCtsView: React.FC = () => {
         <div className="grid grid-cols-2 gap-3 text-[12px] text-[#1D1D1F]">
           <div className="col-span-2">
             <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Seleccionar Trabajador</label>
-            <select
+            <SelectorEmergente
               value={trabajadorIdLiq}
               onChange={(e) => setTrabajadorIdLiq(e.target.value)}
               className="w-full py-1.5 px-2.5 border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
@@ -350,7 +351,7 @@ export const GratificacionesCtsView: React.FC = () => {
                   {t.numeroDocumento} — {t.apellidos}, {t.nombres} ({t.regimenLaboral} | S/ {Number(t.sueldoBase || 0).toFixed(2)})
                 </option>
               ))}
-            </select>
+            </SelectorEmergente>
           </div>
           <div>
             <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Fecha de Cese (Baja)</label>
@@ -363,7 +364,7 @@ export const GratificacionesCtsView: React.FC = () => {
           </div>
           <div>
             <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Motivo de Cese</label>
-            <select
+            <SelectorEmergente
               value={motivoCeseLiq}
               onChange={(e) => setMotivoCeseLiq(e.target.value)}
               className="w-full py-1.5 px-2.5 border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/[0.25]"
@@ -371,7 +372,7 @@ export const GratificacionesCtsView: React.FC = () => {
               <option value="RENUNCIA VOLUNTARIA">Renuncia Voluntaria</option>
               <option value="TERMINO DE CONTRATO">Término de Contrato</option>
               <option value="MUTUO DISENSO">Mutuo Disenso</option>
-            </select>
+            </SelectorEmergente>
           </div>
           <div>
             <label className="block text-[11.5px] font-medium text-[#6E6E73] mb-1">Días Vacaciones Pendientes</label>

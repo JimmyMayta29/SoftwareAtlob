@@ -20,21 +20,37 @@ function separarNombre(nombre: string) {
   return {ape_pat, ape_mat, nombres};
 }
 
-export function analizarConstanciaAlta(buffer: Buffer, rucEmpresa: string) {
+export function analizarConstanciaAlta(buffer:Buffer, rucEmpresa:string) {
+  return leerConstancia(buffer,rucEmpresa);
+}
+
+// Las fichas de modificación y baja solo se reciben del conector de lectura SOL.
+function leerConstancia(buffer: Buffer, rucEmpresa: string, origen?:'ACTIVO'|'BAJA') {
   if (!Buffer.isBuffer(buffer) || buffer.length > 5 * 1024 * 1024 || !buffer.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Error('CONSTANCIA_PDF_INVALIDO: Seleccione una constancia PDF de hasta 5 MB.');
   const lineas = new PdfTextoNativoAdapter().extraerLineasTexto(buffer);
   const buscar = (patron: RegExp) => lineas.find(l => patron.test(normalizar(l))) || '';
   const contenido = normalizar(lineas.join('\n'));
-  if (!contenido.includes('CONSTANCIA DE ALTA DEL TRABAJADOR') || !contenido.includes('FORMULARIO 1604-1') || contenido.includes('CONSTANCIA DE BAJA') || contenido.includes('CONSTANCIA DE MODIFICACION')) throw new Error('CONSTANCIA_SOLO_ALTA: Se admite únicamente la constancia de alta, formulario 1604-1.');
+  if (!origen && (!contenido.includes('CONSTANCIA DE ALTA DEL TRABAJADOR') || !contenido.includes('FORMULARIO 1604-1') || contenido.includes('CONSTANCIA DE BAJA') || contenido.includes('CONSTANCIA DE MODIFICACION'))) throw new Error('CONSTANCIA_SOLO_ALTA: Se admite únicamente la constancia de alta, formulario 1604-1.');
   const ruc = buscar(/^NUMERO DE RUC:/).match(/\b\d{11}\b/)?.[0];
   if (!ruc || ruc !== rucEmpresa) throw new Error('CONSTANCIA_OTRA_EMPRESA: El empleador del documento no corresponde a la empresa seleccionada.');
   const documentos = lineas.filter(l => /^TIPO Y NUMERO DE DOCUMENTO:/.test(normalizar(l)));
   if (documentos.length !== 1) throw new Error('CONSTANCIA_UN_TRABAJADOR: El PDF debe contener la constancia de un solo trabajador.');
+  const nacimiento = contenido.match(/FECHA DE NACIMIENTO\s*:\s*(\d{2}\/\d{2}\/\d{4})/);
+  const fecha_nacimiento = nacimiento ? fechaIso(nacimiento[1]) : undefined;
   const doc = documentos[0].split(':').slice(1).join(':').split(/Fecha de nacimiento/i)[0].trim();
   const tip_doc = /DNI/.test(normalizar(doc)) ? '01' : /EXTRANJER|\bCE\b/.test(normalizar(doc)) ? '04' : /PASAPORTE/.test(normalizar(doc)) ? '07' : '';
   const num_doc = doc.match(/-\s*([A-Z0-9]{8,15})\s*$/i)?.[1].toUpperCase();
   if (!tip_doc || !num_doc) throw new Error('CONSTANCIA_DOCUMENTO_INVALIDO');
   const nombre_completo = buscar(/^APELLIDOS Y NOMBRES:/).replace(/^[^:]+:\s*/, '').trim();
+  if(origen==='BAJA'){
+    const baja=contenido.match(/FECHA DE BAJA\s*:\s*(\d{2}\/\d{2}\/\d{4})/);
+    if(!baja||!/CONSTANCIA DE BAJA DE(L)? TRABAJADOR/.test(contenido))throw new Error('PADRON_INCOMPLETO');
+    return {tip_doc:tip_doc as '01'|'04'|'07',num_doc,fecha_nacimiento,...separarNombre(nombre_completo),nombre_completo,
+      fecha_ingreso:'',fecha_cese:fechaIso(baja[1]),estado:'CESADO' as const,cargo:'',regimen_laboral:'',
+      regimen_pensionario:'',cuspp:'',sueldo_basico:0,fuente:'SOL' as const,
+      advertencias:['Baja del histórico SOL. Verifique el ingreso y el vínculo antes de aplicar.']};
+  }
+  if(origen && !/CONSTANCIA DE (ALTA|MODIFICACION)/.test(contenido))throw new Error('PADRON_INCOMPLETO');
   const inicio = lineas.findIndex(l => /^PERIODOS LABORALES:/.test(normalizar(l)));
   const fin = lineas.findIndex((l, i) => i > inicio && /^TIPOS DE TRABAJADOR:/.test(normalizar(l)));
   if (inicio < 0 || fin <= inicio) throw new Error('CONSTANCIA_PERIODO_NO_ENCONTRADO');
@@ -69,10 +85,35 @@ export function analizarConstanciaAlta(buffer: Buffer, rucEmpresa: string) {
   const aporte_sctr = /APORTE AL SCTR:\s*SI/.test(contenido);
   if (aporte_sctr) advertencias.push('El documento informa SCTR. Confirme los datos de la póliza y sus tasas; no se deducen del PDF.');
   return {
-    tip_doc: tip_doc as '01' | '04' | '07', num_doc, ...separarNombre(nombre_completo), nombre_completo,
+    tip_doc: tip_doc as '01' | '04' | '07', num_doc, fecha_nacimiento, ...separarNombre(nombre_completo), nombre_completo,
     fecha_ingreso: periodo.inicio, fecha_cese: periodo.fin, estado: periodo.fin ? 'CESADO' as const : 'ACTIVO' as const,
     cargo, regimen_laboral, regimen_pensionario: pension.regimen, cuspp: pension.cuspp || historico?.cuspp || '', sueldo_basico,
     tipo_contrato: /NECES|MODALIDAD|MERCADO/.test(contrato) ? 'SUJETO_MODALIDAD' : /INDETERMINADO/.test(contrato) ? 'INDETERMINADO' : undefined,
-    aporte_sctr, fuente: 'CONSTANCIA_PDF' as const, advertencias
+    aporte_sctr, fuente: origen?'SOL' as const:'CONSTANCIA_PDF' as const, advertencias
   };
+}
+
+export function analizarPadronSol(registros:unknown,ruc:string){
+  if(!Array.isArray(registros)||!registros.length||registros.length>30000)throw new Error('PADRON_INCOMPLETO');
+  const unicos=new Map<string,ReturnType<typeof leerConstancia>>();
+  let total=0;
+  for(const archivo of registros){
+    const m=/^(ACTIVO|BAJA)_([A-Z0-9]{8,15})\.pdf$/.exec(archivo?.name);
+    if(!m||typeof archivo.base64!=='string')throw new Error('PADRON_INCOMPLETO');
+    const pdf=Buffer.from(archivo.base64,'base64');
+    total+=pdf.length;
+    if(total>10*1024*1024)throw new Error('PADRON_INCOMPLETO');
+    const dato=leerConstancia(pdf,ruc,m[1] as 'ACTIVO'|'BAJA');
+    if(dato.num_doc!==m[2]|| (m[1]==='ACTIVO' && dato.estado!=='ACTIVO')) throw new Error('PADRON_INCOMPLETO');
+    const id=dato.tip_doc+':'+dato.num_doc;
+    const otro=unicos.get(id);
+    if(otro){
+      const alta=dato.estado==='ACTIVO'?dato:otro;
+      const baja=dato.estado==='CESADO'?dato:otro;
+      if(otro.estado===dato.estado || baja.fecha_cese>=alta.fecha_ingreso)throw new Error('PADRON_INCOMPLETO');
+      alta.advertencias.push('Existe una baja anterior al reingreso. Revise los períodos laborales.');
+      unicos.set(id,alta);
+    }else unicos.set(id,dato);
+  }
+  return [...unicos.values()];
 }

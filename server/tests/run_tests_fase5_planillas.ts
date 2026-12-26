@@ -469,7 +469,8 @@ async function runTestsFase5Planillas() {
   assert.strictEqual((expPlame.archivos as any).des, undefined, 'No debe existir extensión no oficial .des en PDT PLAME 0601');
 
   // Exportador de T-Registro (Estructuras 04, 05, 11 y 17: .ide, .tra, .per, .est y paquete zip RP_{RUC}.zip)
-  const expTReg = await planillaService.exportarTRegistro(EMPRESA_PLANILLA_TEST);
+  await assert.rejects(()=>planillaService.exportarTRegistro(EMPRESA_PLANILLA_TEST),/DATABASE_NO_DISPONIBLE/);
+  const expTReg = await planillaService.exportarTRegistro(EMPRESA_PLANILLA_TEST,'system','ADMINISTRADOR',true);
   assert.strictEqual(expTReg.validacion.esValido, true, 'El validador de estructura T-Registro debe aprobar el padrón');
   assert.ok(expTReg.archivos.ide, 'Debe generar Estructura 04: Datos de Identificación (.ide)');
   assert.ok(expTReg.archivos.tra, 'Debe generar Estructura 05: Datos Laborales del Trabajador (.tra)');

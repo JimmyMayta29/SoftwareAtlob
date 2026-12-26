@@ -137,7 +137,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
               </div>
 
               {dropdownExportarOpen && (
-                <div className="absolute right-0 mt-1.5 w-48 bg-white border border-black/[0.08] rounded-lg shadow-lg z-50 py-1 text-[12px]">
+                <div className="emergente-erp w-64 bg-white border border-black/[0.08] rounded-lg shadow-lg z-50 py-1 text-[12px]">
                   <button
                     type="button"
                     onClick={handleDescargarPdf} disabled={exportacion.generando}

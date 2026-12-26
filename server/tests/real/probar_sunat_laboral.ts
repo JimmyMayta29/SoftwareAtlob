@@ -21,15 +21,21 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
  const liberar=(tipo:string,periodo='')=>contexto(()=>db.query('UPDATE sunat_laboral_sincronizaciones SET proxima_consulta=now()-interval \'1 second\' WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3',[a,tipo,periodo]));
  await contexto(()=>db.query(`INSERT INTO sunat_conexiones(empresa_id,ruc,modo_simulado,usuario_sol_encrypted,clave_sol_encrypted)
   VALUES($1,$2,false,$3,$4)`,[a,ruc,cryptoService.cifrar('usuario-fixture'),cryptoService.cifrar('clave-fixture')]));
- await assert.rejects(()=>contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,proveedor)),/TREGISTRO_SOLO_CONSTANCIA_PDF/);
- assert.equal(llamadas,0);
  const pdf=constanciaPrueba(ruc);
+ const remoto=await contexto(()=>laboralSunatService.sincronizar(a,'TREGISTRO','',userId,async s=>{
+    const base=await proveedor(s);
+    return {...base,registros:[{name:'ACTIVO_08765431.pdf',base64:pdf.toString('base64')}]};
+ }));
+ assert.equal(llamadas,1);
+ assert.equal(remoto.registros[0].datos.fuente,'SOL');
+ assert.equal(remoto.registros[0].datos.num_doc,'08765431');
+ await liberar('TREGISTRO');
  const importada=await contexto(()=>laboralSunatService.importarConstancia(a,pdf,userId));
  const repetidaPdf=await contexto(()=>laboralSunatService.importarConstancia(a,pdf,userId));
  assert.equal(importada.id,repetidaPdf.id);assert.equal(importada.datos.fuente,'CONSTANCIA_PDF');assert.equal(importada.revisado,null);
  assert.equal((await contexto(()=>db.query('SELECT 1 FROM trabajadores WHERE empresa_id=$1 AND numero_documento=$2',[a,importada.datos.num_doc]))).rowCount,0);
  const id=importada.id;
- const ficha=trabajadorSchema.parse({tipoDocumento:'1',numeroDocumento:importada.datos.num_doc,nombres:importada.datos.nombres,apellidos:`${importada.datos.ape_pat} ${importada.datos.ape_mat}`,fechaIngreso:importada.datos.fecha_ingreso,cargo:w.cargo,sueldoBase:1900,sistemaPensiones:'ONP'});
+ const ficha=trabajadorSchema.parse({tipoDocumento:'1',numeroDocumento:importada.datos.num_doc,nombres:importada.datos.nombres,apellidos:`${importada.datos.ape_pat} ${importada.datos.ape_mat}`,fechaNacimiento:importada.datos.fecha_nacimiento,fechaIngreso:importada.datos.fecha_ingreso,cargo:w.cargo,sueldoBase:1900,sistemaPensiones:'ONP'});
  await assert.rejects(()=>contexto(()=>laboralSunatService.aplicarTrabajador(a,id,'incorrecto',ficha,userId)),/DESCARGA_CAMBIO/);
  const pequena=new Pool({connectionString:pool.options.connectionString,max:1,connectionTimeoutMillis:2000});
  const inicio=performance.now();
@@ -39,6 +45,18 @@ export async function probarSunatLaboral(pool: Pool,tenantId: string,userId: str
   creado=await contexto(()=>laboralSunatService.aplicarTrabajador(a,id,importada.hash,ficha,userId));
  } finally {setPostgresPool(pool);await pequena.end();}
  assert(performance.now()-inicio<5000,'Aplicar una ficha no retiene conexiones ni supera cinco segundos con un pool de una conexión');
+ const {planillaService}=await import('../../services/planillaService');
+ const exp=await contexto(()=>planillaService.exportarTRegistro(a,userId,'ADMINISTRADOR'));
+ assert.equal(exp.ruc,ruc);
+ assert(exp.movimientos.some((m:any)=>m.tipoMovimiento==='ALTA'&&m.lineaExportacion.includes('08765431')));
+ assert.deepEqual(exp.auditoria.reportes.map((r:any)=>r.codigo),['TR3','TR5','TR6']);
+ for(const reporte of exp.auditoria.reportes){
+   assert.equal(reporte.lineas,1);
+   assert(reporte.contenido.includes('08765431 | DEL PINO | SOTO | ANA MARIA'));
+   if(reporte.codigo==='TR3')assert(reporte.contenido.includes('01/01/1980'));
+   assert(reporte.contenido.includes(ruc));
+ }
+ await assert.rejects(()=>contexto(()=>planillaService.exportarTRegistro(a,userId,'ASISTENTE')),/ACCESO_DENEGADO/);
  assert.equal(creado.sueldoBase,1900);assert.equal((await contexto(()=>laboralSunatService.listar(a,'TREGISTRO',''))).registros[0].revisado,true);
  const iguales=await contexto(()=>laboralSunatService.importarConstancia(a,pdf,userId));
  assert.equal(iguales.revisado,true);

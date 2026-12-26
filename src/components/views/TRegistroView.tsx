@@ -18,17 +18,24 @@ interface ArchivoTRegistroItem {
 
 export const TRegistroView: React.FC = () => {
   const { empresaActiva } = useEmpresaPeriodo();
-  const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
-  const ruc = empresaActiva?.ruc || '20601234567';
+  const empresaId = empresaActiva?.id || '';
+  const ruc = empresaActiva?.ruc || '';
   const { success, error } = useToast();
 
   const exportarMutation = useExportarTRegistro(empresaId);
   const [datosTRegistro, setDatosTRegistro] = useState<any | null>(null);
   const [previewItem, setPreviewItem] = useState<ArchivoTRegistroItem | null>(null);
 
+  const solicitud=React.useRef(0);
   const cargarTRegistro = async () => {
+    const actual=++solicitud.current;
+    setDatosTRegistro(null);
+    setPreviewItem(null);
+    if(!empresaId)return;
     try {
       const res = await exportarMutation.mutateAsync();
+      if(actual!==solicitud.current)return;
+      if(res?.ruc!==ruc)throw new Error('Verifique la empresa activa.');
       setDatosTRegistro(res);
     } catch (err: any) {
       error(err?.response?.data?.error || err.message || 'Error al generar estructuras T-Registro', 'Error');
@@ -95,9 +102,9 @@ export const TRegistroView: React.FC = () => {
     success(`Archivo T-Registro ${item.nombreArchivo} descargado.`, 'T-Registro');
   };
 
-  const descargarZip = () => {
+  const descargarZip = (auditoria=false) => {
     if (!datosTRegistro?.zipBase64) return;
-    const byteChars = atob(datosTRegistro.zipBase64);
+    const byteChars = atob(auditoria?datosTRegistro.auditoria.zip:datosTRegistro.zipBase64);
     const byteNums = new Array(byteChars.length);
     for (let i = 0; i < byteChars.length; i++) {
       byteNums[i] = byteChars.charCodeAt(i);
@@ -106,16 +113,16 @@ export const TRegistroView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = datosTRegistro.nombreArchivoZip || `RP_${ruc}.zip`;
+    a.download = auditoria?datosTRegistro.auditoria.nombre:datosTRegistro.nombreArchivoZip || `RP_${ruc}.zip`;
     a.click();
     URL.revokeObjectURL(url);
-    success(`Paquete ${datosTRegistro.nombreArchivoZip || `RP_${ruc}.zip`} descargado.`, 'T-Registro');
+    success(`Paquete ${a.download} descargado.`, 'T-Registro');
   };
 
   const columnasArchivos: ColumnaTablaDensa<ArchivoTRegistroItem>[] = [
     { key: 'codigo', header: 'Cód.', width: '75px', align: 'center', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.codigo}</span> },
     { key: 'estructura', header: 'Estructura T-Registro (SUNAT Operaciones en Línea)', width: '320px', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.estructura}</span> },
-    { key: 'descripcion', header: 'Campos y Contenido Oficial', render: (r) => <span className="text-[11px] text-[#6E6E73]">{r.descripcion}</span> },
+    { key: 'descripcion', header: 'Campos y contenido', render: (r) => <span className="text-[11px] text-[#6E6E73]">{r.descripcion}</span> },
     { key: 'lineas', header: 'Filas', width: '65px', align: 'center', render: (r) => <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">{r.lineas}</span> },
     { key: 'nombreArchivo', header: 'Archivo Generado', width: '195px', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.nombreArchivo}</span> },
     {
@@ -165,7 +172,7 @@ export const TRegistroView: React.FC = () => {
             icono: FileArchive,
             primario: true,
             disabled: !datosTRegistro?.zipBase64,
-            onClick: descargarZip
+            onClick: ()=>descargarZip()
           }
         ]}
       />
@@ -193,6 +200,15 @@ export const TRegistroView: React.FC = () => {
       )}
 
       <div className="flex-1 p-3 overflow-auto space-y-3">
+        {datosTRegistro?.auditoria&&<section className="space-y-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h2 className="font-semibold text-sm">Padrón para auditoría · {ruc}</h2>
+            <button type="button" className="rounded-md bg-[#0059bc] text-white px-3 py-2 text-xs" onClick={()=>descargarZip(true)}>Descargar TR3, TR5 y TR6 en ZIP</button>
+          </div>
+          <p className="text-xs text-slate-600">Reportes internos de las fichas guardadas en Trabajadores. No sustituyen los originales de SUNAT. Si los apellidos no coinciden con una ficha revisada se conservan juntos. Los campos sin datos se dejan vacíos. El ZIP incluye fecha de corte y huellas SHA-256.</p>
+          <TablaDensa columnas={columnasArchivos} datos={datosTRegistro.auditoria.reportes} rowKey={(r:ArchivoTRegistroItem)=>r.codigo}/>
+        </section>}
+        <h2 className="font-semibold text-sm">Archivos de carga para revisión en PVS</h2>
         <TablaDensa columnas={columnasArchivos} datos={archivos} rowKey={(r) => r.codigo} />
 
         {/* Bitácora de Movimientos de Altas, Bajas y Modificaciones */}

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -533,7 +534,7 @@ export const UsuariosPermisosView: React.FC = () => {
                 <label htmlFor="colab-rol" className="block font-bold text-[#1D1D1F] mb-1">
                   Rol en el estudio *
                 </label>
-                <select
+                <SelectorEmergente
                   id="colab-rol"
                   value={nuevoRol}
                   onChange={e => setNuevoRol(e.target.value)}
@@ -542,7 +543,7 @@ export const UsuariosPermisosView: React.FC = () => {
                   <option value="CONTADOR_SENIOR">CONTADOR SENIOR (Operación contable y tributaria)</option>
                   <option value="ASISTENTE_CONTABLE">ASISTENTE CONTABLE (Registro de operaciones)</option>
                   <option value="AUDITOR_REVISOR">AUDITOR REVISOR (Solo consulta)</option>
-                </select>
+                </SelectorEmergente>
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">

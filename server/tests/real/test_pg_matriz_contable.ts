@@ -1242,6 +1242,35 @@ async function ejecutar() {
         assert.equal(excel.worksheets[0].getCell(celda).value,esperado);
         if (formato === '7.1') assert.equal(excel.worksheets[0].getCell('U4').value,93.75,'El libro incluye la depreciación contabilizada del año');
       }
+      const comprobante=await compraService.registrar(empresaId,{
+        periodoId,fechaEmision:'2026-11-14',fechaContable:'2026-11-14',tipoComprobante:'13',serie:'B001',numero:'123',
+        proveedorId:provId,baseGravada:100,igv:10.50,total:110.50,tasaIgv:0.105,tipoAdquisicion:'1',glosa:'Compra de prueba'
+      },adminUserId);
+      assert.equal(comprobante.igv,10.50);
+      for(const [codigo,campos] of [['050200',21],['050400',8]] as const){
+        const libro=await pleExportService.exportarLibro(empresaId,periodoStr,codigo,'00000000000',adminUserId,{esOficial:true});
+        assert(libro.nombreArchivo.includes('20261100'+codigo));
+        assert(!libro.nombreArchivo.startsWith('LE00000000000'));
+        const {archivoValidadorService} = await import('../../services/archivoValidadorService');
+        const validar = (txt:string) => archivoValidadorService.validarArchivoTxt(txt,codigo,libro.nombreArchivo);
+        const revision = validar(libro.contenidoTxt);
+        assert(revision.esValido,JSON.stringify(revision.errores.slice(0,3)));
+        assert(!validar(libro.contenidoTxt.replace('20261100|','20261300|')).esValido);
+        const filas=libro.contenidoTxt.split('\r\n').map(l=>l.split('|'));
+        assert(filas.length>1);
+        assert(filas.every(f=>f.length===campos+1&&f[0]==='20261100'&&f[campos]===''));
+        if(codigo==='050400') assert(filas.every(f=>/^\d{3,24}$/.test(f[1])));
+        if(codigo==='050200'){
+          assert(filas.every(f => /^[AMC]/.test(f[2]) && f[7] && f[8] && f[11]));
+          const alteradas = filas.map(f => [...f]);
+          alteradas[0][17] = String(Number(alteradas[0][17]) + 1);
+          assert(validar(alteradas.map(f=>f.join('|')).join('\r\n')).errores.some(e=>e.nombreCampo==='Cuadre'));
+          assert(!libro.contenidoTxt.includes('20000000001|01|F001|00000001'));
+          assert(filas.some(f=>f[19]==='2050123456713B0010000000123'),'El comprobante debe estar vinculado mediante el CAR');
+          assert.equal(filas.reduce((n,f)=>n+Math.round(Number(f[17])*100)-Math.round(Number(f[18])*100),0),0);
+        }
+      }
+      console.log('Diario Simplificado 5.2 y plan 5.4 verificados.');
       console.log('✔ Inventarios y Activos: concurrencia, partida doble, trazabilidad y formatos 7.1, 12.1 y 13.1 en PostgreSQL.');
     });
 

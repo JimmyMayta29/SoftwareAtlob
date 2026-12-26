@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {SelectorCuentaContable} from '../common/SelectorCuentaContable';
 import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -327,7 +328,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Cuenta Bancaria / Origen</label>
-            <select
+            <SelectorEmergente
               value={cuentaFinancieraId || cuentas[0]?.id || ''}
               onChange={(e) => setCuentaFinancieraId(e.target.value)}
               className="w-full px-3 py-2 border border-black/[0.10] rounded-md bg-white"
@@ -337,7 +338,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
                   {c.banco} ({c.moneda}) — {c.numero}
                 </option>
               ))}
-            </select>
+            </SelectorEmergente>
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Monto del Fondo (S/)</label>
@@ -379,7 +380,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
         <div className="space-y-3 text-[12px]">
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Caja Chica</label>
-            <select
+            <SelectorEmergente
               value={cajaSeleccionadaId || cajas.find(c => c.estado === 'ABIERTA')?.id || ''}
               onChange={(e) => setCajaSeleccionadaId(e.target.value)}
               className="w-full px-3 py-2 border border-black/[0.10] rounded-md bg-white"
@@ -389,7 +390,7 @@ export const CajaChicaGestionView: React.FC<CajaChicaGestionViewProps> = ({ empr
                   {c.nombre} (Saldo: S/ {Number(c.saldoActual).toFixed(2)})
                 </option>
               ))}
-            </select>
+            </SelectorEmergente>
           </div>
           <SelectorCuentaContable label="Cuenta de gasto" value={cuentaGastoCodigo} onChange={setCuentaGastoCodigo} filtroPrefijo="6" />
           <div className="grid grid-cols-2 gap-3">

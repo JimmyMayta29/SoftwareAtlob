@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React from 'react';
 import {
   Plus,
@@ -293,7 +294,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
               <span className="truncate">{subdiarioNombre || (subdiario === '10' ? 'Diario General' : subdiario === '08' ? 'Ajustes' : subdiario === '00' ? 'Apertura' : 'Subdiario Asignado')}</span>
             </div>
           ) : (
-            <select
+            <SelectorEmergente
               value={subdiario}
               onChange={(e) => onSubdiarioChange(e.target.value)}
               disabled={esContabilizado}
@@ -305,7 +306,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
                   {s.codigo} - {s.nombre}
                 </option>
               ))}
-            </select>
+            </SelectorEmergente>
           )}
         </div>
 
@@ -337,7 +338,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
         {/* Moneda */}
         <div className="col-span-12 sm:col-span-2 flex items-center gap-2">
           <label className="w-16 font-medium text-[#6E6E73] shrink-0">Moneda:</label>
-          <select
+          <SelectorEmergente
             value={moneda}
             onChange={(e) => onMonedaChange(e.target.value as 'PEN' | 'USD')}
             disabled={esContabilizado}
@@ -345,7 +346,7 @@ export const VoucherHeader: React.FC<VoucherHeaderProps> = ({
           >
             <option value="PEN">PEN (Soles)</option>
             <option value="USD">USD (Dólares)</option>
-          </select>
+          </SelectorEmergente>
         </div>
 
         {/* Fila 2 */}

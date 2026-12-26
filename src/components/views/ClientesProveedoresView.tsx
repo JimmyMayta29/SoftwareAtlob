@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Search, Sparkles } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
@@ -266,7 +267,7 @@ export const ClientesProveedoresView: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Tipo de Anexo</label>
-            <select
+            <SelectorEmergente
               value={tipoEntidad}
               onChange={(e) => setTipoEntidad(e.target.value as 'CLIENTE' | 'PROVEEDOR' | 'AMBOS')}
               className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white text-[#1D1D1F]"
@@ -274,7 +275,7 @@ export const ClientesProveedoresView: React.FC = () => {
               <option value="PROVEEDOR">PROVEEDOR</option>
               <option value="CLIENTE">CLIENTE</option>
               <option value="AMBOS">AMBOS (Cliente y Proveedor)</option>
-            </select>
+            </SelectorEmergente>
           </div>
 
           <div>

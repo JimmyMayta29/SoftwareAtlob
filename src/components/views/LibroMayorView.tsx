@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -202,7 +203,7 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
               <span>Actualizar</span>
             </button>
           )}
-          <select
+          <SelectorEmergente
             value={cuentaSeleccionada}
             onChange={(e) => setCuentaSeleccionada(e.target.value)}
             className="bg-[#FFFFFF] border border-black/[0.10] focus:border-black/[0.25] rounded-md px-2.5 py-2 text-[12px] text-[#1D1D1F] font-normal cursor-pointer focus:outline-none"
@@ -213,7 +214,7 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
                 {codigo} — {data.denominacion}
               </option>
             ))}
-          </select>
+          </SelectorEmergente>
           <button
             type="button"
             onClick={() => setModalEstandarOpen(true)}

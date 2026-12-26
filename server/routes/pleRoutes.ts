@@ -47,7 +47,8 @@ router.all('/sunat/ple/generar', (req, res, next) => {
       status: 'success',
       data: {
         contenidoTxt: exp.contenidoTxt,
-        nombreArchivo: exp.nombreArchivo
+        nombreArchivo: exp.nombreArchivo,
+        borradores:exp.detalleValidaciones.asientosBorrador
       }
     });
   } catch (err: any) {

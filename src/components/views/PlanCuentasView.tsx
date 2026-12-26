@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search, Sparkles, Plus, Trash2, PowerOff, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -359,7 +360,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-0.5">Naturaleza del Saldo</label>
-              <select
+              <SelectorEmergente
                 value={naturaleza}
                 onChange={(e) => setNaturaleza(e.target.value as any)}
                 className="w-full px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
@@ -367,7 +368,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
                 <option value="DEUDORA">DEUDORA (Activo / Gasto)</option>
                 <option value="ACREEDORA">ACREEDORA (Pasivo / Patrimonio / Ingreso)</option>
                 <option value="MIXTA">MIXTA (Liquidación / Cierre)</option>
-              </select>
+              </SelectorEmergente>
             </div>
           </div>
 
@@ -385,7 +386,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
 
           <div>
             <label className="block text-[11px] font-semibold text-[#1D1D1F] mb-0.5">Clasificación Estados Financieros</label>
-            <select
+            <SelectorEmergente
               value={clasificacionEeff}
               onChange={(e) => setClasificacionEeff(e.target.value)}
               className="w-full px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] rounded-md text-[11px] text-[#1D1D1F] focus:outline-none"
@@ -398,7 +399,7 @@ export const PlanCuentasView: React.FC<PlanCuentasViewProps> = ({
               <option value="GASTO">GASTO (Resultados)</option>
               <option value="COSTO">COSTO (Producción / Venta)</option>
               <option value="NO_APLICA">NO_APLICA</option>
-            </select>
+            </SelectorEmergente>
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">

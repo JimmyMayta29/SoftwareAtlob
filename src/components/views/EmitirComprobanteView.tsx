@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Send, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -146,7 +147,7 @@ export const EmitirComprobanteView: React.FC = () => {
       width: '85px',
       align: 'center',
       render: (r) => (
-        <select
+        <SelectorEmergente
           value={r.unidad}
           onChange={(e) => actualizarItem(r.id, 'unidad', e.target.value)}
           className="w-full h-5 text-[11px] font-mono border border-[#D1D5DB]"
@@ -154,7 +155,7 @@ export const EmitirComprobanteView: React.FC = () => {
           <option value="NIU">NIU - Unid</option>
           <option value="ZZ">ZZ - Serv</option>
           <option value="KGM">KGM - Kg</option>
-        </select>
+        </SelectorEmergente>
       ),
     },
     {
@@ -162,7 +163,7 @@ export const EmitirComprobanteView: React.FC = () => {
       header: 'Afectación (Cat. 07)',
       width: '130px',
       render: (r) => (
-        <select
+        <SelectorEmergente
           value={r.afectacionIgv}
           onChange={(e) => actualizarItem(r.id, 'afectacionIgv', e.target.value as '10' | '20' | '30')}
           className="w-full h-5 text-[11px] border border-[#D1D5DB]"
@@ -170,7 +171,7 @@ export const EmitirComprobanteView: React.FC = () => {
           <option value="10">10 - Gravado Onerosa</option>
           <option value="20">20 - Exonerado</option>
           <option value="30">30 - Inafecto</option>
-        </select>
+        </SelectorEmergente>
       ),
     },
     {
@@ -267,14 +268,14 @@ export const EmitirComprobanteView: React.FC = () => {
       <div className="px-3 py-2 bg-[#F5F7FA] border-b border-[#D1D5DB] grid grid-cols-6 gap-2 text-[12px]">
         <div>
           <label className="block text-[11px] text-[#6E6E73] mb-0.5">Tipo Comprobante (Cat. 01)</label>
-          <select
+          <SelectorEmergente
             value={tipoDoc}
             onChange={(e) => setTipoDoc(e.target.value as '01' | '03')}
             className="w-full h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           >
             <option value="01">01 - Factura Electrónica</option>
             <option value="03">03 - Boleta de Venta</option>
-          </select>
+          </SelectorEmergente>
         </div>
         <div>
           <label className="block text-[11px] text-[#6E6E73] mb-0.5">Serie - Número</label>

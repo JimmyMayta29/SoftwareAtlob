@@ -1,3 +1,5 @@
+import { RefreshCw as ActualizarPadron } from 'lucide-react';
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
@@ -61,6 +63,19 @@ export const TrabajadoresView: React.FC = () => {
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
   const archivoConstancia=useRef<HTMLInputElement>(null);
   const empresaActualRef=useRef(empresaId);empresaActualRef.current=empresaId;
+  const sincronizarPadron=useMutation({
+    mutationFn:async (id:string)=>{
+      const r:any=await apiClient.post(`/empresas/${id}/laboral-sunat/TREGISTRO/sincronizar`,{},{timeout:170000});
+      return r.data.consulta;
+    },
+    onSuccess:(consulta,id)=>{
+      queryClient.invalidateQueries({queryKey:['laboralSunat',id]});
+      if(id!==empresaActualRef.current)return;
+      if(consulta?.estado==='COMPLETADO')notify(`Padrón SOL · ${consulta.total} fichas. Revise los datos antes de aplicarlos.`,'success');
+      else notify('La consulta está en curso o en pausa. Revise el estado antes de reintentar.','info');
+    },
+    onError:(e:any)=>notify(e.response?.data?.error||e.message||'No se pudo consultar el padrón SOL.','error')
+  });
   const importarPdf=useMutation({mutationFn:async(file:File)=>{
     if(file.size>5*1024*1024) throw new Error('La constancia PDF no debe superar 5 MB.');
     const pdfBase64=await new Promise<string>((resolve,reject)=>{
@@ -115,6 +130,7 @@ export const TrabajadoresView: React.FC = () => {
   const [apellidos, setApellidos] = useState('');
   const [cargo, setCargo] = useState('ANALISTA CONTABLE');
   const [tipoContrato, setTipoContrato] = useState<'INDETERMINADO' | 'PLAZO_FIJO' | 'TIEMPO_PARCIAL' | 'SUJETO_MODALIDAD'>('INDETERMINADO');
+  const [fechaNacimiento, setFechaNacimiento] = useState('');
   const [fechaIngreso, setFechaIngreso] = useState('2026-01-01');
   const [fechaFinContrato, setFechaFinContrato] = useState('');
   const [regimenLaboral, setRegimenLaboral] = useState<'GENERAL' | 'MYPE_PEQUENA' | 'MYPE_MICRO' | 'CONSTRUCCION'>('GENERAL');
@@ -162,6 +178,7 @@ export const TrabajadoresView: React.FC = () => {
     setApellidos('');
     setCargo('');
     setTipoContrato('INDETERMINADO');
+    setFechaNacimiento('');
     setFechaIngreso(hoy());
     setFechaFinContrato('');
     setRegimenLaboral('GENERAL');
@@ -191,7 +208,8 @@ export const TrabajadoresView: React.FC = () => {
     setApellidos(t.apellidos || '');
     setCargo(t.cargo || '');
     setTipoContrato(t.tipoContrato || 'INDETERMINADO');
-    setFechaIngreso(t.fechaIngreso || '2024-01-01');
+    setFechaNacimiento(t.fechaNacimiento || '');
+    setFechaIngreso(t.fechaIngreso || '');
     setFechaFinContrato(t.fechaFinContrato || '');
     setRegimenLaboral(t.regimenLaboral || 'GENERAL');
     setSueldoBase(String(Number(t.sueldoBase || rmvActual).toFixed(2)));
@@ -224,6 +242,7 @@ export const TrabajadoresView: React.FC = () => {
     setRevisionSunat(r);
     setTipoDocumento(d.tip_doc==='01'?'1':d.tip_doc==='04'?'4':'7');
     setNumeroDocumento(d.num_doc); setNombres(d.nombres); setApellidos(`${d.ape_pat} ${d.ape_mat}`.trim());
+    setFechaNacimiento(existente?.fechaNacimiento || d.fecha_nacimiento || '');
     setFechaIngreso(d.fecha_ingreso || existente?.fechaIngreso || '');
     if(d.cargo) setCargo(d.cargo);
     if(!existente) {
@@ -240,6 +259,10 @@ export const TrabajadoresView: React.FC = () => {
   };
 
   const guardarTrabajador = async () => {
+    if (!fechaIngreso || (fechaNacimiento && fechaNacimiento >= fechaIngreso)) {
+      notify('Revise las fechas de nacimiento e ingreso del trabajador.', 'warning');
+      return;
+    }
     if (!(Number(sueldoBase)>0)) { notify('Confirme la remuneración del trabajador antes de guardar.','warning'); return; }
     if (!numeroDocumento.trim() || !nombres.trim() || !apellidos.trim()) {
       notify('Complete Número de documento, Nombres y Apellidos del trabajador', 'warning');
@@ -258,6 +281,7 @@ export const TrabajadoresView: React.FC = () => {
       cargo: cargo.trim().toUpperCase() || 'COLABORADOR',
       tipoContrato,
       fechaIngreso,
+      fechaNacimiento,
       fechaInicioContrato: fechaIngreso,
       fechaFinContrato: fechaFinContrato.trim() || undefined,
       regimenLaboral,
@@ -500,6 +524,12 @@ export const TrabajadoresView: React.FC = () => {
             onClick: () => setModalParametrosAbierto(true)
           },
           {
+            id:'sincronizar-padron',
+            label:sincronizarPadron.isPending?'Consultando SOL…':'Sincronizar T-Registro',
+            icono:ActualizarPadron, disabled:sincronizarPadron.isPending||!empresaActiva?.id||importarPdf.isPending,
+            onClick:()=>sincronizarPadron.mutate(empresaId)
+          },
+          {
             id: 'importar-constancia',
             label: importarPdf.isPending ? 'Leyendo constancia…' : 'Importar constancia de alta (PDF)',
             icono: Upload,
@@ -509,12 +539,12 @@ export const TrabajadoresView: React.FC = () => {
         ]}
       />
 
-      {constancias.isError && <p role="alert" className="px-4 py-2 text-[12px] text-amber-800">No se pudieron cargar las constancias de alta.</p>}
+      {constancias.isError && <p role="alert" className="px-4 py-2 text-[12px] text-amber-800">No se pudo cargar el padrón de SUNAT.</p>}
       {isError && <p role="alert" className="px-4 py-2 text-[12px] text-red-700">No se pudo consultar el padrón local.</p>}
 
       <div className="px-4 py-2 flex flex-wrap gap-3 text-[12px]">
         <label className="flex-1">Buscar trabajador<input aria-label="Buscar trabajador" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Documento, apellidos o nombres" className="w-full mt-1 px-3 py-2 border border-black/15 rounded-md" /></label>
-        <label>Estado<select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)} className="block mt-1 px-3 py-2 border border-black/15 rounded-md"><option value="TODOS">Todos</option><option value="ACTIVOS">Activos</option><option value="CESADOS">Cesados</option></select></label>
+        <label>Estado<SelectorEmergente value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)} className="block mt-1 px-3 py-2 border border-black/15 rounded-md"><option value="TODOS">Todos</option><option value="ACTIVOS">Activos</option><option value="CESADOS">Cesados</option></SelectorEmergente></label>
       </div>
       <div className="flex-1 p-3 overflow-hidden flex flex-col">
         {isLoading ? (
@@ -552,7 +582,7 @@ export const TrabajadoresView: React.FC = () => {
         }
       >
         {revisionSunat && <div className="mb-4 p-3 bg-black/[0.03] text-[12px] rounded-md">
-          Estado en la constancia de alta: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
+          Estado informado por SUNAT: {revisionSunat.datos.estado} {revisionSunat.datos.fecha_cese && `· Cese ${revisionSunat.datos.fecha_cese}`}.
           Confirme remuneración, régimen y pensión.
           Pensión informada: {revisionSunat.datos.regimen_pensionario || 'Sin dato'} · CUSPP: {revisionSunat.datos.cuspp || 'Sin dato'}.
           {revisionSunat.datos.fuente==='CONSTANCIA_PDF' && <p className="mt-2">Constancia de alta PDF. Remuneración inicial informada: S/ {Number(revisionSunat.datos.sueldo_basico).toFixed(2)}; si la ficha ya existe se conserva la remuneración local para su revisión.</p>}
@@ -561,7 +591,7 @@ export const TrabajadoresView: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-3 text-[12px] text-[#1D1D1F]">
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Tipo Doc. (Tabla 03)</label>
-            <select
+            <SelectorEmergente
               value={tipoDocumento}
               onChange={(e) => setTipoDocumento(e.target.value)}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -569,7 +599,7 @@ export const TrabajadoresView: React.FC = () => {
               <option value="1">01 - DNI</option>
               <option value="4">04 - Carnet de Extranjería</option>
               <option value="7">07 - Pasaporte</option>
-            </select>
+            </SelectorEmergente>
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">N° Documento</label>
@@ -583,7 +613,7 @@ export const TrabajadoresView: React.FC = () => {
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Centro de Costos (62/94/95)</label>
-            <select
+            <SelectorEmergente
               value={centroCosto}
               onChange={(e) => setCentroCosto(e.target.value)}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -591,7 +621,7 @@ export const TrabajadoresView: React.FC = () => {
               <option value="ADMINISTRACION">ADMINISTRACION (Cta. 941)</option>
               <option value="VENTAS">VENTAS / COMERCIAL (Cta. 951)</option>
               <option value="PRODUCCION">OPERACIONES / PRODUCCIÓN (Cta. 921)</option>
-            </select>
+            </SelectorEmergente>
           </div>
 
           <div>
@@ -627,7 +657,7 @@ export const TrabajadoresView: React.FC = () => {
           {/* Contrato y Régimen Laboral */}
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Tipo de Contrato (Tabla 12)</label>
-            <select
+            <SelectorEmergente
               value={tipoContrato}
               onChange={(e) => setTipoContrato(e.target.value as any)}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -636,8 +666,13 @@ export const TrabajadoresView: React.FC = () => {
               <option value="SUJETO_MODALIDAD">Sujeto a modalidad</option>
               <option value="PLAZO_FIJO">Sujeto a Modalidad / Plazo Fijo</option>
               <option value="TIEMPO_PARCIAL">Tiempo Parcial (&lt; 4 hrs diarias)</option>
-            </select>
+            </SelectorEmergente>
           </div>
+          <label className="block text-[11px] font-medium text-[#6E6E73]">
+            Fecha de nacimiento
+            <input type="date" value={fechaNacimiento} onChange={e => setFechaNacimiento(e.target.value)}
+              className="mt-1 w-full h-9 px-2.5 font-mono border border-black/[0.10] text-[#1D1D1F] rounded-md" />
+          </label>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Fecha de Ingreso / Inicio</label>
             <input
@@ -659,7 +694,7 @@ export const TrabajadoresView: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Régimen Laboral</label>
-            <select
+            <SelectorEmergente
               value={regimenLaboral}
               onChange={(e) => { setRegimenLaboral(e.target.value as any); if (e.target.value === 'CONSTRUCCION') setSueldoBase('62.80'); }}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -668,13 +703,13 @@ export const TrabajadoresView: React.FC = () => {
               <option value="GENERAL">GENERAL — D.L. 728 (100% Grati / CTS / 30d Vac.)</option>
               <option value="MYPE_PEQUENA">MYPE PEQUEÑA EMPRESA (50% Grati / 50% CTS / 15d Vac.)</option>
               <option value="MYPE_MICRO">MYPE MICROEMPRESA (Sin Grati / Sin CTS / 15d Vac.)</option>
-            </select>
+            </SelectorEmergente>
           </div>
           {regimenLaboral === 'CONSTRUCCION' && <div className="col-span-full p-3 border border-black/10 rounded-md grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label>Categoría<select value={categoriaCc} onChange={e => { setCategoriaCc(e.target.value as any); setSueldoBase(String({ OPERARIO: 89.30, OFICIAL: 69.75, PEON: 62.80 }[e.target.value])); }} className="block w-full p-2 border border-black/15 rounded-md"><option value="PEON">Peón</option><option value="OFICIAL">Oficial</option><option value="OPERARIO">Operario</option></select></label>
+            <label>Categoría<SelectorEmergente value={categoriaCc} onChange={e => { setCategoriaCc(e.target.value as any); setSueldoBase(String({ OPERARIO: 89.30, OFICIAL: 69.75, PEON: 62.80 }[e.target.value])); }} className="block w-full p-2 border border-black/15 rounded-md"><option value="PEON">Peón</option><option value="OFICIAL">Oficial</option><option value="OPERARIO">Operario</option></SelectorEmergente></label>
             <CampoNumerico label="Hijos con escolaridad acreditada" value={hijosEscolaridad} onChange={setHijosEscolaridad} />
-            <label>Entidad SCTR Salud<select value={sctrSaludProveedor} onChange={e => setSctrSaludProveedor(e.target.value as any)} className="block w-full p-2 border border-black/15 rounded-md"><option value="ESSALUD">EsSalud</option><option value="EPS">EPS</option></select></label>
-            <label>Entidad SCTR Pensión<select value={sctrPensionProveedor} onChange={e => setSctrPensionProveedor(e.target.value as any)} className="block w-full p-2 border border-black/15 rounded-md"><option value="ONP">ONP</option><option value="SEGURO">Compañía de seguros</option></select></label>
+            <label>Entidad SCTR Salud<SelectorEmergente value={sctrSaludProveedor} onChange={e => setSctrSaludProveedor(e.target.value as any)} className="block w-full p-2 border border-black/15 rounded-md"><option value="ESSALUD">EsSalud</option><option value="EPS">EPS</option></SelectorEmergente></label>
+            <label>Entidad SCTR Pensión<SelectorEmergente value={sctrPensionProveedor} onChange={e => setSctrPensionProveedor(e.target.value as any)} className="block w-full p-2 border border-black/15 rounded-md"><option value="ONP">ONP</option><option value="SEGURO">Compañía de seguros</option></SelectorEmergente></label>
             {sistemaPensiones === 'AFP' && <label className="col-span-full"><input type="checkbox" checked={regimenGenericoAfp} onChange={e => setRegimenGenericoAfp(e.target.checked)} /> Régimen genérico Ley 27252: aporte complementario AFP 1% trabajador + 1% empleador</label>}
             <CampoNumerico label="SCTR Salud % según póliza" value={sctrSaludPct} onChange={setSctrSaludPct} />
             <CampoNumerico label="SCTR Pensión % según póliza" value={sctrPensionPct} onChange={setSctrPensionPct} />
@@ -702,20 +737,20 @@ export const TrabajadoresView: React.FC = () => {
           {/* Sistema Pensionario */}
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Sistema Pensionario</label>
-            <select
+            <SelectorEmergente
               value={sistemaPensiones}
               onChange={(e) => setSistemaPensiones(e.target.value as 'ONP' | 'AFP')}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
             >
               <option value="ONP">ONP — SNP D.L. 19990 (13%)</option>
               <option value="AFP">SPP — AFP (Aporte 10% + Seguro + Comisión)</option>
-            </select>
+            </SelectorEmergente>
           </div>
           {sistemaPensiones === 'AFP' ? (
             <>
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Administradora AFP</label>
-                <select
+                <SelectorEmergente
                   value={afpAdministradora}
                   onChange={(e) => setAfpAdministradora(e.target.value as any)}
                   className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -724,18 +759,18 @@ export const TrabajadoresView: React.FC = () => {
                   <option value="PRIMA">AFP Prima</option>
                   <option value="PROFUTURO">AFP Profuturo</option>
                   <option value="HABITAT">AFP Habitat</option>
-                </select>
+                </SelectorEmergente>
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Tipo de Comisión AFP</label>
-                <select
+                <SelectorEmergente
                   value={afpTipoComision}
                   onChange={(e) => setAfpTipoComision(e.target.value as 'FLUJO' | 'MIXTA')}
                   className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
                 >
                   <option value="FLUJO">Comisión sobre Flujo (Remuneración)</option>
                   <option value="MIXTA">Comisión Mixta (Saldo / Flujo Reducido)</option>
-                </select>
+                </SelectorEmergente>
               </div>
             </>
           ) : (
@@ -758,7 +793,7 @@ export const TrabajadoresView: React.FC = () => {
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Banco Haberes / CTS</label>
-            <select
+            <SelectorEmergente
               value={bancoSueldo}
               onChange={(e) => setBancoSueldo(e.target.value)}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -768,7 +803,7 @@ export const TrabajadoresView: React.FC = () => {
               <option value="INTERBANK">Interbank</option>
               <option value="SCOTIABANK">Scotiabank</option>
               <option value="BANBIF">BanBif</option>
-            </select>
+            </SelectorEmergente>
           </div>
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">N° Cuenta / CCI Haberes</label>
@@ -849,7 +884,7 @@ export const TrabajadoresView: React.FC = () => {
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Motivo de Baja (Tabla 17 PLAME)</label>
-                <select
+                <SelectorEmergente
                   value={motivoCese}
                   onChange={(e) => setMotivoCese(e.target.value)}
                   className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
@@ -858,7 +893,7 @@ export const TrabajadoresView: React.FC = () => {
                   <option value="TERMINO DE CONTRATO">07 - Término de Contrato / Vencimiento</option>
                   <option value="MUTUO DISENSO">04 - Mutuo Disenso</option>
                   <option value="DESPIDO CAUSADO">06 - Despido por Causa Justa</option>
-                </select>
+                </SelectorEmergente>
               </div>
             </div>
           </div>
@@ -885,7 +920,7 @@ export const TrabajadoresView: React.FC = () => {
           <div className="p-3 bg-black/[0.02] border border-black/[0.08] grid grid-cols-6 gap-2.5 items-end rounded-lg">
             <div>
               <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Código</label>
-              <select
+              <SelectorEmergente
                 value={paramCodigo}
                 onChange={(e) => {
                   const code = e.target.value;
@@ -903,7 +938,7 @@ export const TrabajadoresView: React.FC = () => {
                 {CODIGOS_PARAMETROS_LABORALES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
-              </select>
+              </SelectorEmergente>
             </div>
             <div className="col-span-2">
               <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Descripción Oficial / Base Legal</label>

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import Decimal from 'decimal.js';
 import {
@@ -561,7 +562,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                 <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Tipo de Operación / Caso Peruano
                 </label>
-                <select
+                <SelectorEmergente
                   value={tipoOperacionEspecial}
                   onChange={(e) =>
                     handleCambiarTipoOperacion(e.target.value as TipoOperacionCarteraEspecialV2)
@@ -577,14 +578,14 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                       </option>
                     );
                   })}
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div>
                 <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Medio de Pago SUNAT
                 </label>
-                <select
+                <SelectorEmergente
                   value={medioPago}
                   onChange={(e) => {
                     setMedioPago(e.target.value);
@@ -602,7 +603,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   <option value="007">007 - Cheque</option>
                   <option value="002">002 - Giro</option>
                   <option value="009">009 - Efectivo</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pb-1">
@@ -751,7 +752,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                       }
                       className="w-36 h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] font-mono focus:outline-none rounded-md"
                     />
-                    <select
+                    <SelectorEmergente
                       value=""
                       onChange={(e) => {
                         if (e.target.value) setCuentaContrapartidaCodigo(e.target.value);
@@ -768,7 +769,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                           {pc.codigo} - {pc.nombre}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
                 </div>
 
@@ -1008,7 +1009,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                 Diferencia de Cambio (Opcional)
               </label>
               <div className="flex gap-1">
-                <select
+                <SelectorEmergente
                   value={tipoDiferencia}
                   onChange={(e) =>
                     setTipoDiferencia(e.target.value as 'NINGUNA' | 'GANANCIA' | 'PERDIDA')
@@ -1018,7 +1019,7 @@ export const AplicarCarteraModal: React.FC<AplicarCarteraModalProps> = ({
                   <option value="NINGUNA">Ninguna</option>
                   <option value="GANANCIA">Ganancia</option>
                   <option value="PERDIDA">Pérdida</option>
-                </select>
+                </SelectorEmergente>
                 <input
                   type="text"
                   inputMode="decimal"

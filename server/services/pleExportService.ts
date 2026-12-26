@@ -94,6 +94,11 @@ export const PLE_LIBROS_CATALOGO: PleLibroConfigModel[] = [
     especificacionNormativa: 'Resolución de Superintendencia N° 286-2009/SUNAT Anexo II y R.S. N° 234-2006/SUNAT.'
   },
   {
+    codigoLibro:'050400', nombreLibro:'Libro Diario Simplificado · Detalle del plan contable (5.4)',
+    versionFormato:'PLE_5.2', validadoOficial:true, totalCamposOficial:8,
+    especificacionNormativa:'Anexo 2 de la R.S. 286-2009/SUNAT y modificatorias.'
+  },
+  {
     codigoLibro: '060100',
     nombreLibro: 'Libro Mayor (Formato 6.1)',
     versionFormato: 'PLE_5.2',
@@ -397,9 +402,27 @@ export async function exportarLibro010200DesdePostgres(
 
 export const PLE_EXPORTACIONES_MEMORIA: PleExportacionModel[] = [];
 
-function sqlDiario() {
+function sqlDiario(simplificado=false) {
+  // Una operación consolidada no tiene una referencia individual en el campo 20.
+  const enlaces=simplificado?`LEFT JOIN (
+    SELECT asiento_id, count(*) AS cantidad, min(emisor) AS emisor, min(tipo) AS tipo, min(serie) AS serie, min(numero) AS numero
+    FROM (
+      SELECT c.asiento_id, CASE WHEN c.tipo_comprobante IN ('46','50','51','52','53','54') THEN e.ruc ELSE an.numero_documento END AS emisor,
+             c.tipo_comprobante AS tipo,c.serie,c.numero
+      FROM comprobantes_compra c JOIN empresas e ON e.id=c.empresa_id
+      JOIN anexos an ON an.id=c.proveedor_id AND an.empresa_id=c.empresa_id
+      JOIN periodos p ON p.id=c.periodo_id AND p.empresa_id=c.empresa_id
+      WHERE c.empresa_id=$1 AND p.codigo_periodo=$2 AND c.estado IN ('CONTABILIZADO','REGISTRADO')
+      UNION ALL
+      SELECT v.asiento_id,e.ruc,v.tipo_comprobante,v.serie,v.numero FROM comprobantes_venta v
+      JOIN empresas e ON e.id=v.empresa_id JOIN periodos p ON p.id=v.periodo_id AND p.empresa_id=v.empresa_id
+      WHERE v.empresa_id=$1 AND p.codigo_periodo=$2 AND v.estado IN ('CONTABILIZADO','REGISTRADO')
+    ) docs GROUP BY asiento_id
+  ) ref ON ref.asiento_id=a.id`:'';
+
   return `
-    SELECT a.id, a.numero, a.cuo, a.fecha::text as fecha, a.glosa, a.moneda,
+    SELECT ${simplificado?'sd.tipo as tipo_subdiario,ref.cantidad,ref.emisor,ref.tipo as tipo_ref,ref.serie as serie_ref,ref.numero as numero_ref,':''}
+           a.id, a.numero, a.cuo, a.fecha::text as fecha, a.glosa, a.moneda,
            a.fecha_documento::text as "fechaDocumento", a.estado_operacion as "estadoOperacion",
            pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea",
            ad.correlativo_ple as "correlativoPle", ad.unidad_operacion as "unidadOperacion",
@@ -413,15 +436,17 @@ function sqlDiario() {
     JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
     LEFT JOIN centros_costo cc ON cc.id = ad.centro_costo_id AND cc.empresa_id = a.empresa_id
     LEFT JOIN anexos an ON an.id = ad.anexo_id AND an.empresa_id = a.empresa_id
+    ${simplificado?'LEFT JOIN subdiarios sd ON sd.id=a.subdiario_id AND sd.empresa_id=a.empresa_id':''}
+    ${enlaces}
     WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
     ORDER BY a.fecha ASC, a.numero ASC, a.id ASC, ad.linea ASC
   `;
 }
 
 // El cursor conserva una sola instantanea y evita materializar todos los detalles a la vez.
-async function recorrerDiario(empresaId: string, periodo: string, consumir: (fila: any) => void) {
+async function recorrerDiario(empresaId: string, periodo: string, consumir: (fila: any) => void, simplificado=false) {
   await db.withEmpresaTransaction(empresaId, async client => {
-    await client.query(`DECLARE detalle_ple NO SCROLL CURSOR FOR ${sqlDiario()}`, [empresaId, periodo]);
+    await client.query(`DECLARE detalle_ple NO SCROLL CURSOR FOR ${sqlDiario(simplificado)}`, [empresaId, periodo]);
     for (;;) {
       const { rows } = await client.query('FETCH FORWARD 256 FROM detalle_ple');
       for (const fila of rows) consumir(fila);
@@ -459,7 +484,7 @@ export const pleExportService = {
 
     let asientosBorrador: number;
     let cuadreContableOk: boolean;
-    if (codigoLibro === '050100') {
+    if (['050100','050200','050400'].includes(codigoLibro)) {
       if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
       const { rows } = await db.query<{ asientosBorrador: number; cuadreContableOk: boolean }>(`
         SELECT COUNT(*) FILTER (WHERE estado = 'BORRADOR')::int AS "asientosBorrador",
@@ -535,7 +560,7 @@ export const pleExportService = {
     if (!config) throw new Error('LIBRO_NO_ENCONTRADO: El libro electrónico no existe.');
 
     const esModoOficial = opciones.esOficial ?? config.validadoOficial;
-    const esLibroDiario = codigoLibro === '050100';
+    const esLibroDiario = ['050100','050200','050400'].includes(codigoLibro);
     if (esLibroDiario) {
       if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
       if (typeof periodo !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
@@ -548,6 +573,8 @@ export const pleExportService = {
     }
 
     const prevalidacion = await this.prevalidar(empresaId, periodo, codigoLibro);
+    if(esModoOficial && codigoLibro==='050200' && !prevalidacion.cuadreContableOk)
+      throw new Error('Revise el cuadre de los asientos antes de generar el Diario Simplificado.');
     const fechaRef = `${periodo}-15`;
 
     // Cargar parámetros oficiales de indicadores (cero hardcoding)
@@ -789,6 +816,14 @@ export const pleExportService = {
         lineas.push(campos.join('|') + '|');
         correlativo++;
       }
+    } else if(codigoLibro==='050400'){
+      const {rows}=await db.query(`SELECT codigo, nombre FROM plan_cuentas
+        WHERE empresa_id=$1 AND permite_movimiento AND length(codigo) >= 3 ORDER BY codigo`,[empresaId]);
+      for(const cuenta of rows){
+        const nombre=sanitizarCampoPlano(cuenta.nombre).trim();
+        if(!/^\d{1,24}$/.test(cuenta.codigo)||!nombre)throw new Error('Revise los códigos y nombres del plan contable antes de generar el formato 5.4.');
+        lineas.push([anio+mes+'00',cuenta.codigo,nombre.slice(0,100),'01','','','','1'].join('|')+'|');
+      }
     } else if (codigoLibro === '050100' || codigoLibro === '050200') {
       // Libro Diario 5.1 y Libro Diario Simplificado 5.2 (21 campos oficiales)
       let correlativoAsiento = 0;
@@ -848,20 +883,34 @@ export const pleExportService = {
           sanitizarCampoPlano(d.libroReferencial || ''), // 20. Libro referencial
           a.estadoOperacion || '1' // 21. Estado operacion
         ];
+        if(codigoLibro==='050200'){
+          if(!/^\d{1,24}$/.test(d.cuentaCodigo)||!a.fecha||!a.glosa?.trim()||!(a.cuo||a.numero))
+            throw new Error('Revise la cuenta, fecha, CUO y glosa del asiento.');
+          campos[1]=sanitizarCampoPlano(cuo);
+          const prefijo = a.tipo_subdiario === 'APERTURA' ? 'A' : a.tipo_subdiario === 'CIERRE' ? 'C' : 'M';
+          campos[2] = d.correlativoPle || prefijo + correlativoLinea;
+          if (campos[1].length > 40 || !/^[AMC][A-Z0-9]{1,9}$/i.test(campos[2]))
+            throw new Error('Revise el CUO y el correlativo PLE del asiento.');
+          const individual = Number(d.cantidad) === 1;
+          campos[7] = individual ? '6' : tipoDocTercero || '0';
+          campos[8] = individual ? d.emisor : numDocTercero || '0';
+          campos[9] = individual ? d.tipo_ref : sanitizarCampoPlano(d.docTipo || '00');
+          campos[10] = individual ? sanitizarCampoPlano(d.serie_ref || '') : serieComp;
+          campos[11] = individual ? sanitizarCampoPlano(d.numero_ref || '') : numComp || '0';
+          campos[13]=d.fechaVencimiento?fechaVenc:'';
+          campos[15]=glosa.slice(0,200);
+          campos[16]=campos[16].slice(0,200);
+          if(Number(d.cantidad)===1){
+            const parte=(v:string,n:number)=>String(v??'').trim().toUpperCase().slice(-n).padStart(n,'0');
+            if(!/^\d{11}$/.test(d.emisor)||!/^\d{2}$/.test(d.tipo_ref)||!campos[11])throw new Error('Faltan datos del comprobante para el CAR.');
+            campos[19]=parte(d.emisor,11)+d.tipo_ref+parte(d.serie_ref,4)+parte(d.numero_ref,10);
+            if(!/^[A-Z0-9]{27}$/.test(campos[19]))throw new Error('CAR del comprobante inválido.');
+          }
+        }
         lineas.push(campos.join('|') + '|');
         correlativoLinea++;
       };
-      if (esLibroDiario) {
-        await recorrerDiario(empresaId, periodo, fila => agregar(fila, fila));
-      } else {
-        let asientos: any[] = ASIENTOS_MEMORIA.filter(
-          a => a.empresaId === empresaId && (a.periodoId === `per-${periodo}` || a.periodoId === periodo || String(a.fecha || '').startsWith(periodo)) && a.estado === 'CONTABILIZADO'
-        );
-        if (!asientos.length && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-          asientos = await obtenerAsientosDiarioPostgres(empresaId, periodo);
-        }
-        for (const a of asientos) for (const d of a.detalles || []) agregar(a, d);
-      }
+      await recorrerDiario(empresaId, periodo, fila => agregar(fila, fila),codigoLibro==='050200');
       sumaDebe = Money.create(centimosDebe.toString()).div(100);
       sumaHaber = Money.create(centimosHaber.toString()).div(100);
     } else if (codigoLibro === '060100') {

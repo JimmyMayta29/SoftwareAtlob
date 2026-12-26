@@ -6,17 +6,18 @@ import { z } from 'zod';
 import { db } from '../config/database';
 import { cryptoService } from './cryptoService';
 import { planillaService } from './planillaService';
-import { analizarConstanciaAlta } from './constanciaAltaService';
+import { analizarConstanciaAlta, analizarPadronSol } from './constanciaAltaService';
 
 export type TipoLaboralSunat = 'TREGISTRO' | 'HONORARIOS';
 const fecha = z.string().refine(v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v);
 const trabajador = z.object({
  tip_doc: z.enum(['01','04','07']), num_doc: z.string().regex(/^[A-Z0-9]{8,15}$/),
  ape_pat: z.string(), ape_mat: z.string(), nombres: z.string().min(1),
+ fecha_nacimiento: fecha.optional(),
  fecha_ingreso: z.union([fecha,z.literal('')]), fecha_cese: z.union([fecha,z.literal('')]),
  estado: z.enum(['ACTIVO','CESADO']), cargo: z.string(), regimen_laboral: z.string(),
  regimen_pensionario: z.string(), cuspp: z.string(), sueldo_basico: z.number().finite().nonnegative(),
- fuente: z.literal('CONSTANCIA_PDF').optional(), nombre_completo: z.string().optional(),
+ fuente: z.enum(['CONSTANCIA_PDF','SOL']).optional(), nombre_completo: z.string().optional(),
  advertencias: z.array(z.string()).optional(), aporte_sctr: z.boolean().optional(),
  tipo_contrato: z.enum(['SUJETO_MODALIDAD','INDETERMINADO']).optional()
 });
@@ -83,15 +84,15 @@ export const laboralSunatService = {
    EXISTS (SELECT 1 FROM recibos_honorarios h JOIN anexos a ON a.id=h.proveedor_id AND a.empresa_id=h.empresa_id
     WHERE h.empresa_id=s.empresa_id AND a.numero_documento=s.datos->>'nro_doc_emisor' AND h.serie=s.datos->>'serie'
     AND ltrim(h.numero,'0')=ltrim(s.datos->>'numero','0')) AS contabilizado
-   FROM sunat_laboral_registros s WHERE s.empresa_id=$1 AND s.tipo=$2 AND s.periodo=$3 AND (s.tipo<>'TREGISTRO' OR s.datos->>'fuente'='CONSTANCIA_PDF') ORDER BY s.clave`,[empresaId,tipo,periodo]);
-  if (tipo==='TREGISTRO') return {registros:registros.rows,consulta:null};
+   FROM sunat_laboral_registros s WHERE s.empresa_id=$1 AND s.tipo=$2 AND s.periodo=$3 AND (s.tipo<>'TREGISTRO' OR s.datos->>'fuente' IN ('CONSTANCIA_PDF','SOL')) ORDER BY s.clave`,[empresaId,tipo,periodo]);
+
   const consulta = await db.query(`SELECT estado,consultado_en,proxima_consulta,total,
     GREATEST(0,EXTRACT(EPOCH FROM(proxima_consulta-clock_timestamp()))*1000)::bigint AS esperar_ms
     FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo]);
   return {registros:registros.rows,consulta:consulta.rows[0] || null};
  },
  async sincronizar(empresaId: string, tipo: TipoLaboralSunat, periodo: string, userId: string, ejecutar = ejecutarLaboralGo) {
-  if (tipo==='TREGISTRO') throw new Error('TREGISTRO_SOLO_CONSTANCIA_PDF');
+
   requerirPg(); periodo = validarPeriodo(tipo,periodo);
   const {rows:[c]} = await db.query(`SELECT c.ruc,e.ruc AS ruc_empresa,c.modo_simulado,c.usuario_sol_encrypted,c.clave_sol_encrypted
    FROM sunat_conexiones c JOIN empresas e ON e.id=c.empresa_id WHERE c.empresa_id=$1`,[empresaId]);
@@ -112,9 +113,10 @@ export const laboralSunatService = {
   if (!disponible) return this.listar(empresaId,tipo,periodo);
   try {
    const respuesta = await turnoSunat(() => ejecutar({tipo,periodo:periodo.replace('-',''),ruc:c.ruc,usuario,clave}));
-   if (respuesta.codigoError) throw new Error(['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
+   if (respuesta.codigoError) throw new Error(['PADRON_INCOMPLETO','CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(respuesta.codigoError) ? respuesta.codigoError : 'CONSULTA_FALLIDA');
    if (respuesta.ruc!==c.ruc || respuesta.tipo!==tipo || respuesta.periodo!==periodo.replace('-','')) throw new Error('RESPUESTA_INVALIDA');
-   const filas=normalizarLaboral(tipo,respuesta.registros,c.ruc,periodo);
+   const registros=tipo==='TREGISTRO'?analizarPadronSol(respuesta.registros,c.ruc):respuesta.registros;
+   const filas=normalizarLaboral(tipo,registros,c.ruc,periodo);
    await db.withTenantAndEmpresa(userId,empresaId,async client=>{
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['laboral-sunat:'+empresaId]);
     for (const f of filas) await client.query(`INSERT INTO sunat_laboral_registros(empresa_id,tipo,periodo,clave,datos,contenido_hash)
@@ -125,7 +127,7 @@ export const laboralSunatService = {
    });
    return this.listar(empresaId,tipo,periodo);
   } catch(err) {
-   const codigo = err instanceof Error && ['CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','RESPUESTA_INVALIDA','RESPUESTA_DUPLICADA','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(err.message) ? err.message : 'CONSULTA_FALLIDA';
+   const codigo = tipo==='TREGISTRO' && err instanceof Error && err.message.startsWith('CONSTANCIA_')?'PADRON_INCOMPLETO':err instanceof Error && ['PADRON_INCOMPLETO','CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS','NAVEGADOR_NO_ENCONTRADO','TIEMPO_AGOTADO','RESPUESTA_INVALIDA','RESPUESTA_DUPLICADA','REPORTE_TREGISTRO_NO_DISPONIBLE','TREGISTRO_OPCION_NO_DISPONIBLE','TREGISTRO_CONTROLES_NO_DISPONIBLES','MENU_SOL_NO_CONFIRMADO','LOGIN_SOL_NO_DISPONIBLE'].includes(err.message) ? err.message : 'CONSULTA_FALLIDA';
    await db.query(`UPDATE sunat_laboral_sincronizaciones SET estado=$4,proxima_consulta=now()+CASE WHEN $4='REPORTE_TREGISTRO_NO_DISPONIBLE' THEN interval '1 minute' ELSE interval '10 minutes' END WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3`,[empresaId,tipo,periodo,codigo]);
    if(codigo==='REPORTE_TREGISTRO_NO_DISPONIBLE') return this.listar(empresaId,tipo,periodo);
    throw new Error(codigo);
@@ -191,12 +193,14 @@ export const laboralSunatService = {
   requerirPg();
   return this.conRevisionExclusiva(empresaId,registroId,userId,async()=>{
   const {rows:[r]}=await db.query(`SELECT s.* FROM sunat_laboral_registros s JOIN sunat_laboral_sincronizaciones c USING(empresa_id,tipo,periodo)
-   WHERE s.empresa_id=$1 AND s.id=$2 AND s.tipo='TREGISTRO' AND s.datos->>'fuente'='CONSTANCIA_PDF'`,[empresaId,registroId]);
+   WHERE s.empresa_id=$1 AND s.id=$2 AND s.tipo='TREGISTRO' AND (s.datos->>'fuente'='CONSTANCIA_PDF' OR (s.datos->>'fuente'='SOL' AND s.sincronizado_en>=c.consultado_en))`,[empresaId,registroId]);
   if (!r || r.contenido_hash!==hash) throw new Error('DESCARGA_CAMBIO: Actualice y revise nuevamente el registro.');
   const t=trabajador.parse(r.datos);
   const tipoDocumento=({'01':'1','04':'4','07':'7'} as const)[t.tip_doc];
   if (datos.numeroDocumento!==t.num_doc || datos.tipoDocumento!==tipoDocumento) throw new Error('DOCUMENTO_INCOMPATIBLE');
   const {rows:[existente]}=await db.query('SELECT id FROM trabajadores WHERE empresa_id=$1 AND tipo_documento=$2 AND numero_documento=$3',[empresaId,tipoDocumento,t.num_doc]);
+  if (!datos.fechaIngreso || (t.fecha_cese && t.fecha_cese < datos.fechaIngreso))
+    throw new Error('Verifique la fecha de ingreso y la fecha de baja del trabajador.');
   const payload={...datos,fechaCese:t.fecha_cese || '',activo:t.estado==='ACTIVO',motivoCese:t.fecha_cese ? 'BAJA INFORMADA EN T-REGISTRO' : ''};
   const resultado=existente ? await planillaService.actualizarTrabajador(empresaId,existente.id,payload,userId) : await planillaService.crearTrabajador(empresaId,payload,userId);
   await db.query('UPDATE sunat_laboral_registros SET revision_hash=$3 WHERE empresa_id=$1 AND id=$2 AND contenido_hash=$3',[empresaId,registroId,hash]);

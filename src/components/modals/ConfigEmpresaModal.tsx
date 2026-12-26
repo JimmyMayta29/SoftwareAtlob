@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { X, Building2 } from 'lucide-react';
 import { EmpresaCliente } from '../../types';
@@ -111,7 +112,7 @@ export const ConfigEmpresaModal: React.FC<ConfigEmpresaModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-700 font-semibold mb-1">Régimen Tributario:</label>
-              <select
+              <SelectorEmergente
                 value={regimen}
                 onChange={(e) => {
                   const val = e.target.value as any;
@@ -124,7 +125,7 @@ export const ConfigEmpresaModal: React.FC<ConfigEmpresaModalProps> = ({
                 <option value="MYPE_TRIBUTARIO">Régimen MYPE Tributario (1% Renta)</option>
                 <option value="REGIMEN_GENERAL">Régimen General (1.5% Renta)</option>
                 <option value="REGIMEN_ESPECIAL">Régimen Especial (1.5% Renta)</option>
-              </select>
+              </SelectorEmergente>
             </div>
 
             <div>

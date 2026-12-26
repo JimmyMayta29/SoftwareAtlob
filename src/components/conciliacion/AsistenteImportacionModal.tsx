@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import Decimal from 'decimal.js';
 import {
@@ -715,7 +716,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                 <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Perfil Bancario (Predefinido o Empresa)
                 </label>
-                <select
+                <SelectorEmergente
                   value={perfilSeleccionadoKey}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -740,7 +741,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                       </option>
                     );
                   })}
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="flex items-end">
@@ -792,7 +793,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Formato de Fecha
                   </label>
-                  <select
+                  <SelectorEmergente
                     value={formatoFecha}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setFormatoFecha(e.target.value)}
@@ -802,13 +803,13 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                     <option value="DD-MM-YYYY">DD-MM-YYYY</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                     <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                  </select>
+                  </SelectorEmergente>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Separador Decimal
                   </label>
-                  <select
+                  <SelectorEmergente
                     value={separadorDecimal}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setSeparadorDecimal(e.target.value as '.' | ',')}
@@ -816,7 +817,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   >
                     <option value=".">Punto (.)</option>
                     <option value=",">Coma (,)</option>
-                  </select>
+                  </SelectorEmergente>
                 </div>
               </div>
 
@@ -876,7 +877,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                     Modo de Importe
                   </label>
-                  <select
+                  <SelectorEmergente
                     value={modoMonto}
                     disabled={!ajustarMapeoManual && Boolean(perfilSeleccionado)}
                     onChange={(e) => setModoMonto(e.target.value as ModoMonto)}
@@ -884,7 +885,7 @@ export const AsistenteImportacionModal: React.FC<AsistenteImportacionModalProps>
                   >
                     <option value="ABONO_CARGO">Columnas Abono y Cargo</option>
                     <option value="COLUMNA_UNICA">Columna única (Monto)</option>
-                  </select>
+                  </SelectorEmergente>
                 </div>
 
                 {modoMonto === 'COLUMNA_UNICA' ? (

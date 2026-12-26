@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {
   CamposFicha,
   leerFicha,
@@ -235,11 +236,11 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
               </label>
               <label>
                 Existencias
-                <select className={campoInventario} value={stock} onChange={(e) => setStock(e.target.value)}>
+                <SelectorEmergente className={campoInventario} value={stock} onChange={(e) => setStock(e.target.value)}>
                   <option value="todos">Todos</option>
                   <option value="con">Con stock</option>
                   <option value="sin">Sin stock</option>
-                </select>
+                </SelectorEmergente>
               </label>
             </div>
             <TablaDensa
@@ -286,14 +287,14 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
           <>
             <label className="block max-w-lg text-[12px]">
               Producto
-              <select className={campoInventario} value={productoId} onChange={(e) => setProductoId(e.target.value)}>
+              <SelectorEmergente className={campoInventario} value={productoId} onChange={(e) => setProductoId(e.target.value)}>
                 <option value="">Seleccione producto</option>
                 {(productos.data || []).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.establecimiento} · {p.codigoProducto} · {p.descripcion}
                   </option>
                 ))}
-              </select>
+              </SelectorEmergente>
             </label>
             {producto && (
               <OperacionesInventario
@@ -452,7 +453,7 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
               </label>
               <label>
                 Tipo de existencia
-                <select name="existencia" className={campoInventario}>
+                <SelectorEmergente name="existencia" className={campoInventario}>
                   <option value="01">01 · Mercaderías</option>
                   <option value="02">02 · Productos terminados</option>
                   <option value="03">03 · Materias primas</option>
@@ -464,18 +465,18 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
                   <option value="09">09 · Subproductos</option>
                   <option value="10">10 · Desechos y desperdicios</option>
                   <option value="99">99 · Otros</option>
-                </select>
+                </SelectorEmergente>
               </label>
               <label>
                 Unidad
-                <select name="unidad" className={campoInventario}>
+                <SelectorEmergente name="unidad" className={campoInventario}>
                   <option value="NIU">Unidad</option>
                   <option value="KGM">Kilogramo</option>
                   <option value="LTR">Litro</option>
                   <option value="BX">Caja</option>
                   <option value="MTR">Metro</option>
                   <option value="MTQ">Metro cúbico</option>
-                </select>
+                </SelectorEmergente>
               </label>
               <label>
                 Código de establecimiento
@@ -525,7 +526,7 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
               <div className="grid gap-3 sm:grid-cols-3">
                 <label>
                   Operación
-                  <select
+                  <SelectorEmergente
                     className={campoInventario}
                     value={operacion}
                     onChange={(e) => setOperacion(e.target.value as Operacion)}
@@ -535,7 +536,7 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </SelectorEmergente>
                 </label>
                 <label>
                   Fecha
@@ -563,14 +564,14 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
                 {operacion === '28' && (
                   <label>
                     Sentido
-                    <select
+                    <SelectorEmergente
                       value={sentido}
                       onChange={(e) => setSentido(e.target.value as typeof sentido)}
                       className={campoInventario}
                     >
                       <option value="ENTRADA">Entrada</option>
                       <option value="SALIDA">Salida</option>
-                    </select>
+                    </SelectorEmergente>
                   </label>
                 )}
                 {['05', '06'].includes(operacion) && (

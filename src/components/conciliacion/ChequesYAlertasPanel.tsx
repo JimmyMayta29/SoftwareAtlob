@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import Decimal from 'decimal.js';
 import {
@@ -1035,7 +1036,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[12px]">
                 <label className="font-medium text-[#6E6E73]">Estado:</label>
-                <select
+                <SelectorEmergente
                   value={filtroEstadoCheque}
                   onChange={(e) =>
                     setFiltroEstadoCheque(e.target.value as EstadoChequeBancarioV2 | '')
@@ -1048,7 +1049,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       {est}
                     </option>
                   ))}
-                </select>
+                </SelectorEmergente>
               </div>
 
               {!escrituraChequesBloqueada && !mostrarFormCheque && (
@@ -1269,7 +1270,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                       <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                         Vincular Línea de Extracto Bancario (Opcional)
                       </label>
-                      <select
+                      <SelectorEmergente
                         value={extractoLineaCobroId}
                         onChange={(e) => setExtractoLineaCobroId(e.target.value)}
                         className="w-full h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] text-[12px] text-[#1D1D1F] focus:outline-none rounded-md"
@@ -1282,7 +1283,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                             {l.referencia ? ` (${l.referencia})` : ''}
                           </option>
                         ))}
-                      </select>
+                      </SelectorEmergente>
                     </div>
                   )}
 
@@ -1439,7 +1440,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                     <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                       Tipo Operación *
                     </label>
-                    <select
+                    <SelectorEmergente
                       value={tipoOpPlantilla}
                       onChange={(e) =>
                         setTipoOpPlantilla(e.target.value as TipoOperacionPlantillaV2)
@@ -1451,7 +1452,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                           {op}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
                 </div>
 
@@ -1469,7 +1470,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                         placeholder="Ej. 6391"
                         className="w-28 h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] font-mono text-[12px] text-[#1D1D1F] focus:outline-none rounded-md"
                       />
-                      <select
+                      <SelectorEmergente
                         value=""
                         onChange={(e) => {
                           if (e.target.value) setCuentaContraPlantilla(e.target.value);
@@ -1486,7 +1487,7 @@ export const ChequesYAlertasPanel: React.FC<ChequesYAlertasPanelProps> = ({
                             {pc.codigo} - {pc.nombre}
                           </option>
                         ))}
-                      </select>
+                      </SelectorEmergente>
                     </div>
                   </div>
 

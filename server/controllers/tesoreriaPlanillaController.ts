@@ -429,11 +429,11 @@ export const tesoreriaPlanillaController = {
   },
   async sincronizarLaboralSunat(req: Request, res: Response) {
     try {
-      if(req.params.tipo==='TREGISTRO') return errorResponse(res,'Importe la constancia de alta PDF en Planillas > Trabajadores.',410);
-      const tipo=z.literal('HONORARIOS').parse(req.params.tipo);
+      const tipo=z.enum(['TREGISTRO','HONORARIOS']).parse(req.params.tipo);
       return successResponse(res,await laboralSunatService.sincronizar(req.params.id,tipo,String(req.body.periodo || ''),(req as any).user.id));
     } catch(err) {
       const mensajes: Record<string,string>={
+        PADRON_INCOMPLETO:'SUNAT no entregó un padrón completo y verificable. No se importaron fichas parciales.',
         CAPTCHA_REQUERIDO:'SUNAT solicita CAPTCHA. Ingrese manualmente al portal SOL y vuelva a intentar después de 10 minutos.',
         CREDENCIALES_RECHAZADAS:'SUNAT rechazó las credenciales SOL. Revise la conexión de la empresa. Reintento disponible en 10 minutos.',
         NAVEGADOR_NO_ENCONTRADO:'Instale Microsoft Edge o Google Chrome para realizar esta consulta SOL.',
@@ -779,7 +779,8 @@ export const tesoreriaPlanillaController = {
     try {
       const empresaId = req.params.id;
       const userId = (req as any).user?.id || '00000000-0000-0000-0000-000000000001';
-      const userRole = (req as any).user?.role || (req as any).user?.rol || 'ADMINISTRADOR';
+      const userRole = req.userRolEnEmpresa || 'SIN_ACCESO';
+      res.setHeader('Cache-Control','no-store');
       const exp = await planillaService.exportarTRegistro(empresaId, userId, userRole);
       return successResponse(res, exp);
     } catch (err: any) {

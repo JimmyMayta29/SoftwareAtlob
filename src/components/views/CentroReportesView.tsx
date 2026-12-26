@@ -1,3 +1,5 @@
+import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {importeComprobanteSoles} from '../../utils/importesComprobante';
 import {useQuery} from '@tanstack/react-query';
 import {asientosApi} from '../../api/asientosApi';
@@ -568,7 +570,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
 
         {/* Filtros contextuales según tipo de reporte */}
         {tipoReporte === 'ASIENTOS' && (
-          <select
+          <SelectorEmergente
             value={filtroSubdiario}
             onChange={(e) => setFiltroSubdiario(e.target.value)}
             className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
@@ -579,24 +581,21 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                 {s.codigo} · {s.nombre}
               </option>
             ))}
-          </select>
+          </SelectorEmergente>
         )}
 
         {(tipoReporte === 'COMPRAS' || tipoReporte === 'VENTAS') && (
-          <select
+          <SelectorEmergente
             value={filtroTipoDoc}
             onChange={(e) => setFiltroTipoDoc(e.target.value)}
             className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
           >
             <option value="TODOS">Todos los comprobantes</option>
-            <option value="01">01 - Factura</option>
-            <option value="03">03 - Boleta</option>
-            <option value="07">07 - Nota de Crédito</option>
-            <option value="08">08 - Nota de Débito</option>
-          </select>
+            {TABLA_10_TIPO_COMPROBANTE.map(t=><option key={t.codigo} value={t.codigo}>{t.codigo} - {t.descripcion}</option>)}
+            </SelectorEmergente>
         )}
 
-        <select
+        <SelectorEmergente
           value={filtroEstado}
           onChange={(e) => setFiltroEstado(e.target.value)}
           className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
@@ -615,7 +614,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
               <option value="ANULADO">Anulados</option>
             </>
           )}
-        </select>
+        </SelectorEmergente>
 
         {/* Buscador */}
         <div className="relative flex-1 min-w-[200px]">

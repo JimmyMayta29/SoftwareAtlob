@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
@@ -98,7 +99,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto text-xs">
-          <select
+          <SelectorEmergente
             value={filtroRegimen}
             onChange={(e) => setFiltroRegimen(e.target.value)}
             className="bg-slate-50 border border-black/10 rounded-md px-3 py-2 text-xs text-slate-700 font-semibold cursor-pointer outline-hidden"
@@ -107,7 +108,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
             <option value="MYPE_TRIBUTARIO">Régimen MYPE Tributario</option>
             <option value="REGIMEN_GENERAL">Régimen General</option>
             <option value="REGIMEN_ESPECIAL">Régimen Especial (RER)</option>
-          </select>
+          </SelectorEmergente>
         </div>
       </div>
 

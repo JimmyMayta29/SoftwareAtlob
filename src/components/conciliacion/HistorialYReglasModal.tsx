@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -620,7 +621,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       Tipo Clasificación
                     </label>
-                    <select
+                    <SelectorEmergente
                       value={tipoClasificacion}
                       onChange={(e) =>
                         setTipoClasificacion(e.target.value as TipoClasificacionExtracto | '')
@@ -633,7 +634,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                           {t}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
                 </div>
 
@@ -642,7 +643,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                       Cuenta Contable Sugerida (Opcional)
                     </label>
-                    <select
+                    <SelectorEmergente
                       value={cuentaContableId}
                       onChange={(e) => setCuentaContableId(e.target.value)}
                       disabled={cuentasContablesQuery.isLoading}
@@ -654,7 +655,7 @@ export const HistorialYReglasModal: React.FC<HistorialYReglasModalProps> = ({
                           {pc.codigo} - {pc.nombre}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
 
                   <div className="flex items-center justify-between gap-2">

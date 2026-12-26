@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Edit3, History } from 'lucide-react';
@@ -230,7 +231,7 @@ export const ParametrosTributariosView: React.FC = () => {
             </div>
             <div>
               <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Categoría</label>
-              <select
+              <SelectorEmergente
                 value={categoria}
                 onChange={(e) => setCategoria(e.target.value as any)}
                 className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white"
@@ -240,7 +241,7 @@ export const ParametrosTributariosView: React.FC = () => {
                     {c}
                   </option>
                 ))}
-              </select>
+              </SelectorEmergente>
             </div>
           </div>
 

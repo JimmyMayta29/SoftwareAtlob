@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {importeComprobanteSoles} from '../../utils/importesComprobante';
 import React, { useState, useMemo, useEffect } from 'react';
 import { apiClient } from '../../api/client';
@@ -793,11 +794,11 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
         derecha={
           <div className="flex flex-wrap items-center gap-3 text-[12px]">
             <label className="flex items-center gap-2 text-[#6E6E73]">Vista
-              <select aria-label="Vista del PDT 621" value={paginaActiva} onChange={e=>setPaginaActiva(e.target.value as PaginaVista)} className="px-2.5 py-1.5 rounded-md border border-black/10 bg-white text-[#1D1D1F] max-w-full">
+              <SelectorEmergente aria-label="Vista del PDT 621" value={paginaActiva} onChange={e=>setPaginaActiva(e.target.value as PaginaVista)} className="px-2.5 py-1.5 rounded-md border border-black/10 bg-white text-[#1D1D1F] max-w-full">
                 <option value="COMPLETO">Declaración completa</option>
                 <option value="PAGINA_1">Página 1 · Bases</option>
                 <option value="PAGINA_2">Página 2 · Deuda</option>
-              </select>
+              </SelectorEmergente>
             </label>
 
             <span className="font-mono font-medium text-[11px] px-2 py-1 bg-black/[0.04] border border-black/[0.08] text-[#1D1D1F] rounded-md">
@@ -846,7 +847,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 text-[11px]">
               <div>
                 <label className="block text-[#6E6E73] font-medium mb-1">Régimen Tributario:</label>
-                <select
+                <SelectorEmergente
                   value={regimenSeleccionado}
                   onChange={(e) => setRegimenSeleccionado(e.target.value)}
                   disabled={estadoDeclaracion === 'PRESENTADO' || esRolAuditor}
@@ -856,7 +857,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
                   <option value="REGIMEN_GENERAL">Régimen General (Coef. / 1.5%)</option>
                   <option value="REGIMEN_ESPECIAL">Régimen Especial RER (1.5%)</option>
                   <option value="NRUS">Nuevo RUS (Cuota S/ 20 / 50)</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div>

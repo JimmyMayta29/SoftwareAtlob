@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -562,7 +563,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
               <div className="sm:col-span-3">
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Tipo Doc.</label>
-                <select
+                <SelectorEmergente
                   value={docTipo}
                   onChange={(e) => { secuenciaConsulta.current++; setDocTipo(e.target.value as any); setDocNumero(''); setRazonSocial(''); setDireccion(''); setResultadoRuc(null); setEstadoSunat('DESCONOCIDO'); setCondicionSunat('DESCONOCIDO'); }}
                   className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
@@ -571,7 +572,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                   <option value="1">1 - DNI</option>
                   <option value="4">4 - Carnet Ext.</option>
                   <option value="0">0 - Otros</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="sm:col-span-5">
@@ -681,7 +682,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Condición Domicilio
                 </label>
-                <select
+                <SelectorEmergente
                   value={condicionSunat}
                   onChange={(e) => setCondicionSunat(e.target.value)}
                   className="w-full h-9 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
@@ -689,7 +690,7 @@ export const SelectorEntidadModal: React.FC<SelectorEntidadModalProps> = ({
                   <option value="DESCONOCIDO">SIN VERIFICAR</option>
                   <option value="HABIDO">HABIDO</option>
                   <option value="NO_HABIDO">NO HABIDO</option>
-                </select>
+                </SelectorEmergente>
               </div>
             </div>
 

@@ -1,3 +1,4 @@
+import { porcentajeIgv, tasaDecimal } from '../../src/data/comprobantesRegistro';
 import { empresaRepository } from '../repositories/empresaRepository';
 import { Money } from '../utils/decimal';
 import { db } from '../config/database';
@@ -971,9 +972,9 @@ export const contabilizacionService = {
     // =========================================================================
     // ESC-C-1.07: Nota de Crédito de Compras (Tipo 07 - Descuento / Devolución)
     // =========================================================================
-    if (input.docTipo === '07') {
+    if (input.docTipo === '07' || input.docTipo === '87') {
       const baseNC = base;
-      const igvNC = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseNC.times(0.18));
+      const igvNC = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseNC.times(tasaDecimal(input.tasaIgv)));
       const totalNC = Money.add(baseNC, igvNC);
       const ctaDescuento = input.cuentaDescuentoNc || ctaCompra;
 
@@ -1056,9 +1057,9 @@ export const contabilizacionService = {
     // =========================================================================
     // ESC-C-1.08: Nota de Débito de Compras (Tipo 08 - Intereses / Mayor Valor)
     // =========================================================================
-    if (input.docTipo === '08') {
+    if (input.docTipo === '08' || input.docTipo === '88') {
       const baseND = base;
-      const igvND = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseND.times(0.18));
+      const igvND = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseND.times(tasaDecimal(input.tasaIgv)));
       const totalND = Money.add(baseND, igvND);
       const ctaND = input.cuentaCompra || (input.motivoNcNd === '03' || input.motivoNcNd === 'INTERESES' ? '67311' : ctaCompra);
 
@@ -1114,7 +1115,7 @@ export const contabilizacionService = {
     // =========================================================================
     if (input.docTipo === '04') {
       const baseLiq = base;
-      const igvLiq = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseLiq.times(0.18));
+      const igvLiq = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseLiq.times(tasaDecimal(input.tasaIgv)));
       const tasaRenta = input.tasaRetencionRenta !== undefined ? input.tasaRetencionRenta : 0.015;
       const retRenta = input.montoRetencionRenta !== undefined ? Money.create(input.montoRetencionRenta) : Money.round(baseLiq.times(tasaRenta));
       const retIgv = input.montoRetencionIgv !== undefined ? Money.create(input.montoRetencionIgv) : igvLiq;
@@ -1297,7 +1298,7 @@ export const contabilizacionService = {
       const baseND = base;
       const tasaND = input.tasaRetencionNoDomiciliado !== undefined ? input.tasaRetencionNoDomiciliado : 0.30;
       const retRentaND = input.montoRetencionNoDomiciliado !== undefined ? Money.create(input.montoRetencionNoDomiciliado) : Money.round(baseND.times(tasaND));
-      const igvUtil = input.montoIgvUtilizacionServicios !== undefined ? Money.create(input.montoIgvUtilizacionServicios) : Money.round(baseND.times(0.18));
+      const igvUtil = input.montoIgvUtilizacionServicios !== undefined ? Money.create(input.montoIgvUtilizacionServicios) : Money.round(baseND.times(tasaDecimal(input.tasaIgv)));
       const netoExterior = Money.sub(baseND, retRentaND);
       const ctaGasto = input.cuentaCompra || '63211';
 
@@ -1404,7 +1405,7 @@ export const contabilizacionService = {
     // =========================================================================
     if (input.esAnticipo) {
       const baseAnt = base;
-      const igvAnt = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseAnt.times(0.18));
+      const igvAnt = input.igv !== undefined ? Money.create(input.igv) : Money.round(baseAnt.times(tasaDecimal(input.tasaIgv)));
       const totalAnt = Money.add(baseAnt, igvAnt);
 
       lineas.push({
@@ -1455,7 +1456,7 @@ export const contabilizacionService = {
       } else if (input.tasaIgv === 14 || input.tasaIgv === 0.14) {
         igv = Money.round(base.times(0.14));
       } else {
-        igv = Money.round(base.times(0.18));
+        igv = Money.round(base.times(tasaDecimal(input.tasaIgv)));
       }
       costoCompra = base;
       totalComprobante = Money.add(base, igv);
@@ -1500,11 +1501,11 @@ export const contabilizacionService = {
         denominacionCuenta: 'IGV - Cuenta propia',
         debe: Money.toNumber(igv),
         haber: 0.00,
-        glosaLinea: `Crédito fiscal IGV ${input.tasaIgv === 10 || input.tasaIgv === 0.10 ? '10%' : (input.tasaIgv === 14 || input.tasaIgv === 0.14 ? '14%' : '18%')} compra ${input.docSerie}-${input.docNumero}`
+        glosaLinea: `Crédito fiscal IGV ${porcentajeIgv(input.tasaIgv ?? 0.18)} compra ${input.docSerie}-${input.docNumero}`
       });
     } else if (input.destino === '3') {
       // Destino 3: Sin derecho a crédito fiscal -> IGV sumado al costo en cuentaCompra (60111)
-      igv = Money.round(base.times(0.18));
+      igv = Money.round(base.times(tasaDecimal(input.tasaIgv)));
       costoCompra = Money.add(base, igv); // IGV sumado al costo
       totalComprobante = costoCompra;
 
@@ -1794,7 +1795,7 @@ export const contabilizacionService = {
     } else if (input.tasaIgv === 14 || input.tasaIgv === 0.14) {
       igv = Money.round(base.times(0.14));
     } else if (base.greaterThan(0)) {
-      igv = Money.round(base.times(0.18));
+      igv = Money.round(base.times(tasaDecimal(input.tasaIgv)));
     }
 
     const baseExonerada = Money.create(input.baseExonerada || 0);
@@ -1816,7 +1817,7 @@ export const contabilizacionService = {
     let lineaNum = 1;
 
     // Caso 1: NOTA DE CRÉDITO ('07')
-    if (docTipo === '07') {
+    if (docTipo === '07' || docTipo === '87') {
       const totalNC = Money.add(base, igv);
       if (input.descuentoFueraFactura || input.motivoNota?.includes('DESCUENTO')) {
         // Descuento concedido fuera de factura -> D: 7411 / D: 40111 / H: 1212
@@ -1902,7 +1903,7 @@ export const contabilizacionService = {
           });
         }
       }
-    } else if (docTipo === '08') {
+    } else if (docTipo === '08' || docTipo === '88') {
       // Caso 2: NOTA DE DÉBITO ('08')
       const totalND = Money.add(base, igv);
       lineas.push({
@@ -2035,7 +2036,7 @@ export const contabilizacionService = {
           denominacionCuenta: 'IGV - Cuenta propia',
           debe: 0.00,
           haber: Money.toNumber(igv),
-          glosaLinea: `Débito fiscal IGV ${input.tasaIgv === 10 || input.tasaIgv === 0.10 ? '10%' : (input.tasaIgv === 14 || input.tasaIgv === 0.14 ? '14%' : '18%')} venta ${docSerie}-${docNumero}`
+          glosaLinea: `Débito fiscal IGV ${porcentajeIgv(input.tasaIgv ?? 0.18)} venta ${docSerie}-${docNumero}`
         });
       }
 

@@ -16,6 +16,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  { name: 'Opciones de comprobantes y detracciones en Chromium',path:'src/components/ui/SelectorEmergente.dom.test.ts' },
   {name:'Libros masivos de inventarios, saldos y aislamiento',path:'server/tests/test_excel_kardex_masivo.ts'},
   {name:'Estados financieros bloqueados ante carga y error',path:'src/components/views/EstadosFinancieros.render.test.ts'},
   {name:'Vigencia de consultas actuales y comparativas',path:'server/tests/test_estado_consulta_reportes.ts'},

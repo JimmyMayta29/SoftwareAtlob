@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { EmpresaCliente } from '../../types';
 import { useActivosFijos, useRegistrarActivoFijo } from '../../hooks/useActivosKardex';
@@ -70,10 +71,10 @@ export function ActivosFijosView({ empresa, periodo }: { empresa: EmpresaCliente
         <div className="grid gap-3 sm:grid-cols-3">
           <label>Código<input required maxLength={50} name="codigo" className={campoInventario} /></label>
           <label className="sm:col-span-2">Descripción<input required maxLength={255} name="descripcion" className={campoInventario} /></label>
-          <label>Categoría<select name="categoria" className={campoInventario}>{Object.entries(categorias).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+          <label>Categoría<SelectorEmergente name="categoria" className={campoInventario}>{Object.entries(categorias).map(([v,t])=><option key={v} value={v}>{t}</option>)}</SelectorEmergente></label>
           <label>Fecha de adquisición<input required type="date" name="adquisicion" className={campoInventario} /></label>
           <label>Inicio de uso<input required type="date" name="uso" className={campoInventario} /></label>
-          <label>Moneda<select value={moneda} onChange={e=>setMoneda(e.target.value)} className={campoInventario}><option value="PEN">Soles</option><option value="USD">Dólares</option></select></label>
+          <label>Moneda<SelectorEmergente value={moneda} onChange={e=>setMoneda(e.target.value)} className={campoInventario}><option value="PEN">Soles</option><option value="USD">Dólares</option></SelectorEmergente></label>
           <label>Costo de adquisición<input required type="number" min="0.01" step="0.01" name="valor" className={campoInventario} /></label>
           {moneda === 'USD' && <label>Tipo de cambio<input required type="number" min=".0001" step=".0001" name="cambio" className={campoInventario} /></label>}
           <label>Vida útil contable (meses)<input required type="number" min="1" max="1200" name="vida" className={campoInventario} /></label>

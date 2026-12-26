@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { 
   Building2, 
@@ -128,7 +129,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-semibold">
               <Calendar className="w-3.5 h-3.5 text-amber-600" />
               <span>Periodo:</span>
-              <select
+              <SelectorEmergente
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
                 className="bg-transparent font-bold text-amber-950 outline-hidden cursor-pointer"
@@ -137,7 +138,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
                 <option value="2026-08">2026-08 (Cerrado)</option>
                 <option value="2026-07">2026-07 (Cerrado)</option>
                 <option value="2026-10">2026-10 (Próximo)</option>
-              </select>
+              </SelectorEmergente>
             </div>
 
             {isPeriodoCerrado && (
@@ -266,7 +267,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           </button>
 
           {isUserMenuOpen && (
-            <div className="absolute right-0 top-12 z-50 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 space-y-3 animate-in fade-in zoom-in-95 duration-100">
+            <div className="emergente-erp w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 space-y-3 animate-in fade-in zoom-in-95 duration-100">
               <div className="border-b border-slate-100 pb-2">
                 <span className="font-bold text-slate-900 text-xs block">{usuario.nombre}</span>
                 <span className="text-[11px] text-slate-500 font-mono block">{usuario.email}</span>

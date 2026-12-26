@@ -1,3 +1,7 @@
+import { tiposCompra, especialPorFecha, porcentajeIgv } from '../../data/comprobantesRegistro';
+import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
+import { TasaIgv } from '../ui/TasaIgv';
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   FileSpreadsheet, 
@@ -81,7 +85,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   const [proveedorObjeto, setProveedorObjeto] = useState<EntidadAnexo | null>(null);
 
   // Formulario Digitación y Asistente Completo (Teclado Primero)
-  const [formTipo, setFormTipo] = useState<'01' | '03' | '07' | '08' | '14'>('01');
+  const [formTipo, setFormTipo] = useState<string>('01');
   const [formSerie, setFormSerie] = useState('F001');
   const [formNumero, setFormNumero] = useState('');
   const [formFechaEmision, setFormFechaEmision] = useState(() => new Date().toISOString().substring(0, 10));
@@ -185,6 +189,11 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
     }
   };
 
+  const cambiarTasa = (tasa:number) => {
+    setFormTasaIgv(tasa);
+    recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, formIcbper, formOtrosTributos, tasa);
+  };
+
   const handleBaseChange = (valor: number) => {
     setFormBase(valor);
     recalcularTotales(valor, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, formIcbper, formOtrosTributos, formTasaIgv);
@@ -271,7 +280,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
           if (formTipoAdquisicion !== '3' && formTipoAdquisicion !== '4' && formIgv > 0) {
             lineas.push({
               codigoCuenta: '40111',
-              denominacion: `IGV ${(formTasaIgv * 100).toFixed(0)}% crédito fiscal`,
+              denominacion: `IGV ${porcentajeIgv(formTasaIgv)} crédito fiscal`,
               glosaLinea: `Crédito fiscal IGV compra ${formSerie}-${formNumero || '00000001'}`,
               debe: Number(formIgv.toFixed(2)),
               haber: 0
@@ -647,17 +656,13 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Tipo Comprobante</label>
-                  <select
+                  <SelectorEmergente aria-label="Tipo de comprobante"
                     value={formTipo}
-                    onChange={(e) => setFormTipo(e.target.value as any)}
+                    onChange={(e) => setFormTipo(e.target.value)}
                     className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                   >
-                    <option value="01">01 - Factura Electrónica</option>
-                    <option value="03">03 - Boleta de Venta</option>
-                    <option value="07">07 - Nota de Crédito</option>
-                    <option value="08">08 - Nota de Débito</option>
-                    <option value="14">14 - Recibo Serv. Públicos</option>
-                  </select>
+                    {tiposCompra.map(codigo=><option key={codigo} value={codigo}>{codigo} - {TABLA_10_TIPO_COMPROBANTE.find(t=>t.codigo===codigo)!.descripcion}</option>)}
+                </SelectorEmergente>
                 </div>
 
                 <div>
@@ -692,7 +697,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   <input
                     type="date"
                     value={formFechaEmision}
-                    onChange={(e) => setFormFechaEmision(e.target.value)}
+                    onChange={(e) =>  {setFormFechaEmision(e.target.value); if(formTasaIgv!==0.18 && formTasaIgv!==especialPorFecha(e.target.value)) cambiarTasa(0.18);}}
                     className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                   />
                 </div>
@@ -787,33 +792,13 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   <Coins className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.7} />
                   <span>3. Bases Imponibles y Tributos del Comprobante</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-[11px] font-medium text-[#6E6E73]">Tasa IGV:</label>
-                  <select
-                    value={formTasaIgv}
-                    onChange={(e) => {
-                      const tasa = parseFloat(e.target.value);
-                      setFormTasaIgv(tasa);
-                      recalcularTotales(formBase, formBaseDestino2, formBaseDestino3, formBaseNoGravada, formExonerado, formIsc, formIcbper, formOtrosTributos, tasa);
-                    }}
-                    className="h-8 text-[12px] font-medium px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
-                  >
-                    <option value={0.18}>18% (General: 16% IGV + 2% IPM)</option>
-                    <option value={0.10}>10% (Ley 31556 / 32219: 8% IGV + 2% IPM - Hasta 2026)</option>
-                    <option value={0.14}>14% (Ley 32219: 12% IGV + 2% IPM - Ejercicio 2027)</option>
-                  </select>
-                </div>
+                <TasaIgv fecha={formFechaEmision} valor={formTasaIgv} cambiar={cambiarTasa}/>
               </div>
 
-              {formTasaIgv === 0.10 && (
-                <AvisoBanner variante="aviso" titulo="Advertencia de Tasa Especial (Ley 31556 ampliada por Ley 32219)" className="rounded-md border border-black/[0.06]">
-                  Tasa reducida del 10% (8% IGV + 2% IPM) aplicable a micro y pequeñas empresas del rubro restaurantes, hoteles y alojamientos turísticos que califiquen según ley. Vigencia oficial: rige hasta el 31/12/2026; en 2027 será 14% y en 2028 retornará al 18%.
-                </AvisoBanner>
-              )}
-
-              {formTasaIgv === 0.14 && (
-                <AvisoBanner variante="aviso" titulo="Tasa Especial 14% (Ley 32219 - Escalonamiento 2027)" className="rounded-md border border-black/[0.06]">
-                  Tasa especial del 14% (12% IGV + 2% IPM) dispuesta por la Ley 32219 para el año fiscal 2027 (01/01/2027 al 31/12/2027). A partir del 01/01/2028 rige la tasa general del 18%.
+              {formTasaIgv !== 0.18 && (
+                <AvisoBanner variante="aviso" titulo="Tasa especial de IGV e IPM" className="rounded-md border border-black/[0.06]">
+                  La tasa de {porcentajeIgv(formTasaIgv)} incluye el IPM. Solo corresponde a MYPE de restaurantes,
+                  hoteles y alojamientos turísticos que cumplan los requisitos para la fecha de emisión.
                 </AvisoBanner>
               )}
 
@@ -1071,7 +1056,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-black/[0.06] text-xs">
                       <div className="md:col-span-2">
                         <label className="block text-[10.5px] font-medium text-[#6E6E73] mb-1">Catálogo Oficial Bien / Servicio</label>
-                        <select
+                        <SelectorEmergente aria-label="Bien o servicio sujeto a detracción"
                           value={formCodigoBienDetraccion}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -1090,7 +1075,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                               {item.codigo} - {item.descripcion} ({item.porcentaje}% {item.umbralMinimo > 0 ? `- Umbral > S/ ${item.umbralMinimo}` : '- Sin umbral'})
                             </option>
                           ))}
-                        </select>
+                        </SelectorEmergente>
                         {bajoUmbral && (
                           <span className="text-[10.5px] text-[#6E6E73] block mt-1">
                             Aviso: Importe (S/ {formTotal.toFixed(2)}) no supera el umbral oficial (S/ {itemOficial.umbralMinimo.toFixed(2)}). [SUPUESTO A VALIDAR: Verifique si aplica por acumulación].
@@ -1177,7 +1162,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 pt-2.5 mt-2 border-t border-black/[0.06] text-xs">
                     <div>
                       <label className="block text-[10.5px] font-medium text-[#6E6E73] mb-1">Tasa % Percepción</label>
-                      <select
+                      <SelectorEmergente
                         value={formPctPercepcion}
                         onChange={(e) => {
                           const p = parseFloat(e.target.value) || 2.0;
@@ -1189,7 +1174,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                         <option value={2.0}>2.0% (Ventas con agentes de percepción)</option>
                         <option value={0.5}>0.5% (Combustibles y derivados)</option>
                         <option value={1.0}>1.0% (Venta interna)</option>
-                      </select>
+                      </SelectorEmergente>
                     </div>
 
                     <div>
@@ -1353,7 +1338,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Destino Tributario SUNAT</label>
-                    <select
+                    <SelectorEmergente
                       value={formTipoAdquisicion}
                       onChange={(e) => setFormTipoAdquisicion(e.target.value as any)}
                       className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
@@ -1362,7 +1347,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                       <option value="2">2: Prorrata (Operaciones Mixtas)</option>
                       <option value="3">3: Gravada sin derecho a crédito fiscal (Al Costo)</option>
                       <option value="4">4: Adquisición No Gravada / Exonerada</option>
-                    </select>
+                    </SelectorEmergente>
                   </div>
                 </div>
               ) : (
@@ -1429,7 +1414,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                               />
                             </td>
                             <td className="py-2 px-2">
-                              <select
+                              <SelectorEmergente
                                 value={item.centroCostoId}
                                 onChange={(e) => {
                                   const val = e.target.value;
@@ -1443,7 +1428,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                                 <option value="CC-VTAS">CC-VTAS (Ventas)</option>
                                 <option value="CC-PROD">CC-PROD (Producción)</option>
                                 <option value="CC-OPER">CC-OPER (Operaciones)</option>
-                              </select>
+                              </SelectorEmergente>
                             </td>
                             <td className="py-2 px-2 text-center">
                               {lineasDesglose.length > 1 && (

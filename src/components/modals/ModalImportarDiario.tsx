@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
@@ -113,17 +114,17 @@ export function ModalImportarDiario({ empresaId, ruc, onClose }: { empresaId: st
               {resultado.periodos.length} períodos · {resultado.cuentasOrigen} cuentas y {resultado.anexosOrigen} anexos identificados en el respaldo.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1"><span>Período</span>
-                <select className={campo} value={periodo} disabled={ocupado} onChange={e => { setPeriodo(e.target.value); limpiarVista(); }}>
+                <SelectorEmergente className={campo} value={periodo} disabled={ocupado} onChange={e => { setPeriodo(e.target.value); limpiarVista(); }}>
                   <option value="">Seleccione</option>
                   {resultado.periodos.map(p => <option key={p.periodo} value={p.periodo}>{p.periodo} · {p.importables} asientos</option>)}
-                </select>
+                </SelectorEmergente>
               </label>
               <label className="block space-y-1"><span>Subdiario de destino</span>
-                <select className={campo} value={subdiarioId} disabled={ocupado} onChange={e => { setSubdiarioId(e.target.value); limpiarVista(); }}>
+                <SelectorEmergente className={campo} value={subdiarioId} disabled={ocupado} onChange={e => { setSubdiarioId(e.target.value); limpiarVista(); }}>
                   <option value="">Seleccione</option>
                   {subdiarios.data?.filter(s => s.tipoOperacion !== 'APERTURA' && s.tipoOperacion !== 'CIERRE').map(s =>
                     <option key={s.id} value={s.id}>{s.codigo} · {s.nombre}</option>)}
-                </select>
+                </SelectorEmergente>
               </label>
             </div>
             {subdiarios.isError && <p role="alert" className="text-red-700">No se pudieron cargar los subdiarios.</p>}

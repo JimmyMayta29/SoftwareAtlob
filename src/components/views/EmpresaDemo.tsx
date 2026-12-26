@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { generarAsientoCompra, generarAsientoVenta } from '../../services/accountingEngine';
 import type { Comprobante } from '../../types';
@@ -77,9 +78,9 @@ export function EmpresaDemo({ salir }: { salir: () => void }) {
         setMovimientos([...movimientos, ejemplo(tipo, centimos, movimientos.length + 1, Number(dia))]);
         setSeleccion(movimientos.length);
       }}>
-        <label>Operación<select className="block mt-1 border rounded p-2" value={tipo} onChange={e=>setTipo(e.target.value as Operacion)}>
+        <label>Operación<SelectorEmergente className="block mt-1 border rounded p-2" value={tipo} onChange={e=>setTipo(e.target.value as Operacion)}>
           <option>Compra</option><option>Venta</option>
-        </select></label>
+        </SelectorEmergente></label>
         <label>Día de septiembre<input className="block mt-1 border rounded p-2 w-28" type="number" min="1" max="30" step="1" required value={dia} onChange={e=>setDia(e.target.value)}/></label>
         <label>Base imponible (S/)<input className="block mt-1 border rounded p-2 w-40" type="number" min="0.01" max="9999999.99" step="0.01" required value={base} onChange={e=>setBase(e.target.value)}/></label>
         <span className="py-2">IGV 18%　{valido ? soles.format(Math.round(centimos * 18 / 100) / 100) : '—'}</span>

@@ -36,8 +36,6 @@ export const SelectorCuentaContable: React.FC<SelectorCuentaContableProps> = ({
 }) => {
   const [textoBusqueda, setTextoBusqueda] = useState(value || '');
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
-  const [desplegableAbierto, setDesplegableAbierto] = useState(false);
-  const [indiceSeleccionado, setIndiceSeleccionado] = useState(0);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -98,45 +96,17 @@ export const SelectorCuentaContable: React.FC<SelectorCuentaContableProps> = ({
     return catalogoCompleto.find(c => c.codigo === value) || buscarCuentaPCGE(value) || null;
   }, [value, catalogoCompleto]);
 
-  // Cuentas sugeridas según texto escrito
-  const sugerencias = useMemo(() => {
-    if (!desplegableAbierto || !textoBusqueda.trim()) return [];
-    const q = textoBusqueda.toLowerCase().trim();
-    return catalogoCompleto.filter((c) => {
-      if (filtroPrefijo && !c.codigo.startsWith(filtroPrefijo)) return false;
-      if (soloImputables && !permitirMayor && !c.permiteMovimiento) return false;
-      return (
-        c.codigo.toLowerCase().includes(q) ||
-        (c.denominacion || c.nombre || '').toLowerCase().includes(q)
-      );
-    }).slice(0, 10);
-  }, [textoBusqueda, desplegableAbierto, filtroPrefijo, soloImputables, permitirMayor, catalogoCompleto]);
-
-  // Cerrar desplegable si se hace clic fuera
-  useEffect(() => {
-    const handleClickFuera = (e: MouseEvent) => {
-      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
-        setDesplegableAbierto(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickFuera);
-    return () => document.removeEventListener('mousedown', handleClickFuera);
-  }, []);
-
   const seleccionarCuenta = (cuenta: CuentaPCGE) => {
     setTextoBusqueda(cuenta.codigo);
-    setDesplegableAbierto(false);
     onChange(cuenta.codigo, cuenta.denominacion || cuenta.nombre, cuenta);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setTextoBusqueda(val);
-    setDesplegableAbierto(true);
-    setIndiceSeleccionado(0);
 
     // Detección automática instantánea si es un código exacto
-    const exacta = PLAN_CONTABLE_PCGE.find((c) => c.codigo === val.trim());
+    const exacta = catalogoCompleto.find((c) => c.codigo === val.trim());
     if (exacta && (permitirMayor || !soloImputables || exacta.permiteMovimiento)) {
       onChange(exacta.codigo, exacta.denominacion || exacta.nombre, exacta);
     } else {
@@ -145,39 +115,16 @@ export const SelectorCuentaContable: React.FC<SelectorCuentaContableProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'F2') {
+    if (e.key==='F2'||e.key==='ArrowDown'||(e.key==='Enter'&&!cuentaActual)){
       e.preventDefault();
+      e.stopPropagation();
       setDialogoAbierto(true);
-      return;
-    }
-
-    if (!desplegableAbierto || sugerencias.length === 0) {
-      if (e.key === 'ArrowDown') {
-        setDesplegableAbierto(true);
-      }
-      return;
-    }
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setIndiceSeleccionado((prev) => Math.min(prev + 1, sugerencias.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setIndiceSeleccionado((prev) => Math.max(prev - 1, 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (sugerencias[indiceSeleccionado]) {
-        seleccionarCuenta(sugerencias[indiceSeleccionado]);
-      }
-    } else if (e.key === 'Escape') {
-      setDesplegableAbierto(false);
     }
   };
 
   const limpiarSeleccion = () => {
     setTextoBusqueda('');
     onChange('', '');
-    setDesplegableAbierto(false);
     inputRef.current?.focus();
   };
 
@@ -198,9 +145,7 @@ export const SelectorCuentaContable: React.FC<SelectorCuentaContableProps> = ({
             type="text"
             value={textoBusqueda}
             onChange={handleInputChange}
-            onFocus={() => {
-              if (textoBusqueda.trim()) setDesplegableAbierto(true);
-            }}
+
             onKeyDown={handleKeyDown}
             disabled={disabled}
             placeholder={placeholder}
@@ -253,46 +198,6 @@ export const SelectorCuentaContable: React.FC<SelectorCuentaContableProps> = ({
               Mayor
             </span>
           )}
-        </div>
-      )}
-
-      {/* Menú flotante de autocompletado en vivo */}
-      {desplegableAbierto && sugerencias.length > 0 && (
-        <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-slate-300 rounded-lg shadow-xl overflow-hidden max-h-56 overflow-y-auto divide-y divide-slate-100 font-mono text-xs">
-          {sugerencias.map((c, idx) => {
-            const isSelected = idx === indiceSeleccionado;
-            return (
-              <div
-                key={c.codigo}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  seleccionarCuenta(c);
-                }}
-                onMouseEnter={() => setIndiceSeleccionado(idx)}
-                className={`p-2 cursor-pointer flex items-center justify-between transition-colors ${
-                  isSelected ? 'bg-blue-600 text-white' : 'hover:bg-blue-50 text-slate-800'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="font-bold tracking-wider shrink-0">{c.codigo}</span>
-                  <span className="truncate font-sans text-[11px]">
-                    {c.denominacion || c.nombre}
-                  </span>
-                </div>
-                <div className="shrink-0 text-[10px] pl-2">
-                  {c.permiteMovimiento ? (
-                    <span className={`px-1 py-0.2 border rounded ${isSelected ? 'border-emerald-200 text-emerald-100' : 'border-emerald-300 text-emerald-700'}`}>
-                      Imputable
-                    </span>
-                  ) : (
-                    <span className={`px-1 py-0.2 border rounded ${isSelected ? 'border-amber-200 text-amber-100' : 'border-amber-300 text-amber-700'}`}>
-                      Nivel {c.nivel}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
         </div>
       )}
 

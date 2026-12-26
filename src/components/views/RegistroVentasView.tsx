@@ -1,3 +1,7 @@
+import { tiposVenta, especialPorFecha, porcentajeIgv } from '../../data/comprobantesRegistro';
+import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
+import { TasaIgv } from '../ui/TasaIgv';
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect } from 'react';
 import { 
   TrendingUp, 
@@ -70,7 +74,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
   const [clienteObjeto, setClienteObjeto] = useState<EntidadAnexo | null>(null);
 
   // Formulario Digitación Rápida
-  const [formTipo, setFormTipo] = useState<'01' | '03' | '07' | '08' | '12'>('01');
+  const [formTipo, setFormTipo] = useState<string>('01');
   const [formSerie, setFormSerie] = useState('F001');
   const [formNumero, setFormNumero] = useState('');
   const [formFechaEmision, setFormFechaEmision] = useState(() => new Date().toISOString().substring(0, 10));
@@ -157,6 +161,11 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
     if (formTienePercepcion) {
       setFormMontoPercepcion(Number((calcTotal * (formPctPercepcion / 100)).toFixed(2)));
     }
+  };
+
+  const cambiarTasa = (tasa:number) => {
+    setFormTasaIgv(tasa);
+    recalcularTotales(formBase, formBaseExonerada, formBaseInafecta, formBaseExportacion, formIsc, formIcbper, formOtrosTributos, tasa);
   };
 
   const handleBaseChange = (valor: number) => {
@@ -415,10 +424,10 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Tipo Comprobante</label>
-                <select
+                <SelectorEmergente aria-label="Tipo de comprobante"
                   value={formTipo}
                   onChange={(e) => {
-                    const tipo = e.target.value as any;
+                    const tipo = e.target.value;
                     setFormTipo(tipo);
                     if (tipo === '03' && !formSerie.startsWith('B')) setFormSerie('B001');
                     else if (tipo === '01' && !formSerie.startsWith('F')) setFormSerie('F001');
@@ -427,12 +436,8 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                   }}
                   className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                 >
-                  <option value="01">01 - Factura Electrónica</option>
-                  <option value="03">03 - Boleta de Venta</option>
-                  <option value="07">07 - Nota de Crédito</option>
-                  <option value="08">08 - Nota de Débito</option>
-                  <option value="12">12 - Ticket o Cinta Emitida por Máquina</option>
-                </select>
+                  {tiposVenta.map(codigo=><option key={codigo} value={codigo}>{codigo} - {TABLA_10_TIPO_COMPROBANTE.find(t=>t.codigo===codigo)!.descripcion}</option>)}
+                </SelectorEmergente>
               </div>
 
               <div>
@@ -466,7 +471,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                 <input
                   type="date"
                   value={formFechaEmision}
-                  onChange={(e) => setFormFechaEmision(e.target.value)}
+                  onChange={(e) =>  {setFormFechaEmision(e.target.value); if(formTasaIgv!==0.18 && formTasaIgv!==especialPorFecha(e.target.value)) cambiarTasa(0.18);}}
                   className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                 />
               </div>
@@ -483,14 +488,14 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
 
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Moneda</label>
-                <select
+                <SelectorEmergente
                   value={formMoneda}
                   onChange={(e) => setFormMoneda(e.target.value as any)}
                   className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                 >
                   <option value="PEN">PEN (Soles - S/)</option>
                   <option value="USD">USD (Dólares - $)</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div>
@@ -565,22 +570,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                   <Receipt className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.7} />
                   Bases Imponibles y Liquidación Tributaria (RVIE)
                 </span>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-[11px] text-[#6E6E73] font-medium">Tasa IGV:</span>
-                  <select
-                    value={formTasaIgv}
-                    onChange={(e) => {
-                      const tasa = parseFloat(e.target.value);
-                      setFormTasaIgv(tasa);
-                      recalcularTotales(formBase, formBaseExonerada, formBaseInafecta, formBaseExportacion, formIsc, formIcbper, formOtrosTributos, tasa);
-                    }}
-                    className="h-8 px-2.5 font-medium border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-[12px] outline-none"
-                  >
-                    <option value={0.18}>18% General (16% IGV + 2% IPM)</option>
-                    <option value={0.10}>10% Especial (Ley 31556 / 32219 Restaurantes/Hoteles)</option>
-                    <option value={0.14}>14% Reducida (2027 Ley 32219)</option>
-                  </select>
-                </div>
+                <TasaIgv fecha={formFechaEmision} valor={formTasaIgv} cambiar={cambiarTasa}/>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -739,7 +729,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                     <div className="mt-2.5 space-y-2 text-xs">
                       <div>
                         <span className="text-[10.5px] text-[#6E6E73] font-medium">Bien o Servicio Sujeto:</span>
-                        <select
+                        <SelectorEmergente aria-label="Bien o servicio sujeto a detracción"
                           value={formCodigoBienDetraccion}
                           onChange={(e) => {
                             const cod = e.target.value;
@@ -757,7 +747,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                               {it.codigo} - {it.descripcion} ({it.porcentaje}%)
                             </option>
                           ))}
-                        </select>
+                        </SelectorEmergente>
                       </div>
 
                       <div className="flex items-center gap-3">
@@ -820,7 +810,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                       <div className="flex items-center gap-3">
                         <div className="w-1/2">
                           <span className="text-[10.5px] text-[#6E6E73] font-medium">Tasa Percepción (%):</span>
-                          <select
+                          <SelectorEmergente
                             value={formPctPercepcion}
                             onChange={(e) => {
                               const pct = parseFloat(e.target.value) || 2.0;
@@ -831,7 +821,7 @@ export const RegistroVentasView: React.FC<RegistroVentasViewProps> = ({
                           >
                             <option value={2.0}>2% Venta Interna de Bienes</option>
                             <option value={0.5}>0.5% Combustibles y Derivados</option>
-                          </select>
+                          </SelectorEmergente>
                         </div>
                         <div className="w-1/2">
                           <span className="text-[10.5px] text-[#6E6E73] font-medium">Monto Percepción:</span>

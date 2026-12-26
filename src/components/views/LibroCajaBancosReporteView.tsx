@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   FileText,
@@ -588,7 +589,7 @@ export const LibroCajaBancosReporteView: React.FC<LibroCajaBancosReporteViewProp
         </div>
 
         <div className="flex items-center gap-2">
-          <select
+          <SelectorEmergente
             value={filtroTipo}
             onChange={(e) => setFiltroTipo(e.target.value)}
             className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white text-slate-700"
@@ -598,7 +599,7 @@ export const LibroCajaBancosReporteView: React.FC<LibroCajaBancosReporteViewProp
             <option value="EGRESO">Egresos / Giros</option>
             <option value="COMISION">Comisiones</option>
             <option value="ITF">ITF</option>
-          </select>
+          </SelectorEmergente>
 
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />

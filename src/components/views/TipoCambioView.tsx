@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tipoCambioApi, TipoCambioDTO } from '../../api/tipoCambioApi';
@@ -154,7 +155,7 @@ export const TipoCambioView: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fuente</label>
-            <select
+            <SelectorEmergente
               value={fuente}
               onChange={(e) => { if (cotizacionConsultada.current && e.target.value !== 'MANUAL') { setCompra(0); setVenta(0); cotizacionConsultada.current = null; } setFuente(e.target.value as 'SBS' | 'SUNAT' | 'MANUAL'); }}
               className="w-full px-3 py-2 border border-black/[0.12] rounded-lg bg-white text-[#1D1D1F]"
@@ -162,7 +163,7 @@ export const TipoCambioView: React.FC = () => {
               <option value="SBS">SBS · Fuente oficial BCRP, sin token</option>
               <option value="SUNAT">SUNAT</option>
               <option value="MANUAL">Manual</option>
-            </select>
+            </SelectorEmergente>
           </div>
 
           <button type="button" onClick={() => void consultar()} disabled={consultando || fuente === 'MANUAL'}

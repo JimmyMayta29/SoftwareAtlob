@@ -1,3 +1,5 @@
+import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Search, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
@@ -113,17 +115,13 @@ export const ConsultaComprobantesView: React.FC = () => {
         </div>
         <div>
           <label className="block text-[11px] text-[#6E6E73] mb-0.5">Tipo Comprobante</label>
-          <select
+          <SelectorEmergente
             value={tipoComp}
             onChange={(e) => setTipoComp(e.target.value)}
             className="w-full h-8 px-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md"
           >
-            <option value="01">01 - Factura</option>
-            <option value="03">03 - Boleta</option>
-            <option value="07">07 - Nota Crédito</option>
-            <option value="08">08 - Nota Débito</option>
-            <option value="02">02 - Recibo Honorarios</option>
-          </select>
+            {TABLA_10_TIPO_COMPROBANTE.map(t=><option key={t.codigo} value={t.codigo}>{t.codigo} - {t.descripcion}</option>)}
+            </SelectorEmergente>
         </div>
         <div>
           <label className="block text-[11px] text-[#6E6E73] mb-0.5">Serie</label>

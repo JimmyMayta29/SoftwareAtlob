@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download, Ban, RotateCcw, RefreshCw } from 'lucide-react';
@@ -140,7 +141,7 @@ export const DaotView: React.FC = () => {
         ]}
         derecha={
           <div className="flex items-center gap-2">
-            <select
+            <SelectorEmergente
               value={anio}
               onChange={(e) => setAnio(Number(e.target.value))}
               className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white font-mono"
@@ -150,8 +151,8 @@ export const DaotView: React.FC = () => {
                   Ejercicio {y}
                 </option>
               ))}
-            </select>
-            <select
+            </SelectorEmergente>
+            <SelectorEmergente
               value={filtroCondicion}
               onChange={(e) => setFiltroCondicion(e.target.value as any)}
               className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white"
@@ -159,7 +160,7 @@ export const DaotView: React.FC = () => {
               <option value="TODOS">Todos ({registros.length})</option>
               <option value="DECLARABLE">Declarables ({daot?.totalTercerosDeclarables ?? 0})</option>
               <option value="EXCLUIDO_DEPURACION">Excluidos ({daot?.totalTercerosExcluidos ?? 0})</option>
-            </select>
+            </SelectorEmergente>
           </div>
         }
       />

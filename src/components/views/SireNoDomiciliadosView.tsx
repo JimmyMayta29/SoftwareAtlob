@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Plus, Download, Edit3, Trash2, FileText, Eye, CheckCircle2, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
@@ -316,12 +317,12 @@ export const SireNoDomiciliadosView: React.FC = () => {
             <div className="p-3 overflow-y-auto grid grid-cols-3 gap-2.5 text-[11px]">
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Tipo Comprobante (Tabla 10)</label>
-                <select value={form.tipoComprobante} onChange={(e) => setForm({ ...form, tipoComprobante: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                <SelectorEmergente value={form.tipoComprobante} onChange={(e) => setForm({ ...form, tipoComprobante: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                   <option value="91">91 - Comprobante No Domiciliado</option>
                   <option value="97">97 - Nota de Crédito No Domiciliado</option>
                   <option value="98">98 - Nota de Débito No Domiciliado</option>
                   <option value="00">00 - Otros documentos autorizados</option>
-                </select>
+                </SelectorEmergente>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Serie / Prefijo</label>
@@ -339,18 +340,18 @@ export const SireNoDomiciliadosView: React.FC = () => {
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Moneda / Tipo Cambio</label>
                 <div className="flex gap-1">
-                  <select value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value as 'PEN' | 'USD' })} className="w-20 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                  <SelectorEmergente value={form.moneda} onChange={(e) => setForm({ ...form, moneda: e.target.value as 'PEN' | 'USD' })} className="w-20 h-7 px-1 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                     <option value="USD">USD</option>
                     <option value="PEN">PEN</option>
-                  </select>
+                  </SelectorEmergente>
                   <input type="number" step="0.001" value={form.tipoCambio} onChange={(e) => setForm({ ...form, tipoCambio: Number(e.target.value) })} className="flex-1 h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right font-mono tabular-nums" />
                 </div>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">País Residencia (Tabla 35)</label>
-                <select value={form.paisResidencia} onChange={(e) => setForm({ ...form, paisResidencia: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                <SelectorEmergente value={form.paisResidencia} onChange={(e) => setForm({ ...form, paisResidencia: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                   {PAISES_COMUNES.map((p) => <option key={p.codigo} value={p.codigo}>{p.label}</option>)}
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="col-span-2">
@@ -399,24 +400,24 @@ export const SireNoDomiciliadosView: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Tipo de Renta (Tabla 31)</label>
-                <select value={form.tipoRenta} onChange={(e) => setForm({ ...form, tipoRenta: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                <SelectorEmergente value={form.tipoRenta} onChange={(e) => setForm({ ...form, tipoRenta: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                   {TIPOS_RENTA.map((t) => <option key={t.codigo} value={t.codigo}>{t.label}</option>)}
-                </select>
+                </SelectorEmergente>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Convenio Doble Imposición (Tabla 25)</label>
-                <select value={form.convenioDobleImposicion} onChange={(e) => setForm({ ...form, convenioDobleImposicion: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                <SelectorEmergente value={form.convenioDobleImposicion} onChange={(e) => setForm({ ...form, convenioDobleImposicion: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                   {CONVENIOS_CDI.map((c) => <option key={c.codigo} value={c.codigo}>{c.label}</option>)}
-                </select>
+                </SelectorEmergente>
               </div>
               <div>
                 <label className="block font-bold text-[#1D1D1F] mb-0.5">Modalidad Servicio (Tabla 32)</label>
-                <select value={form.modalidadServicio} onChange={(e) => setForm({ ...form, modalidadServicio: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                <SelectorEmergente value={form.modalidadServicio} onChange={(e) => setForm({ ...form, modalidadServicio: e.target.value })} className="w-full h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                   <option value="">No aplica</option>
                   <option value="1">1 - Íntegramente en el Perú</option>
                   <option value="2">2 - Parte Perú / Parte extranjero</option>
                   <option value="3">3 - Íntegramente en el extranjero</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div>

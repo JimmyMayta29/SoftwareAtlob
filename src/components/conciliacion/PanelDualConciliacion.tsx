@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -915,7 +916,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                   placeholder="RUC (opcional)"
                   className="h-8 px-2.5 w-28 bg-[#FFFFFF] border border-black/[0.10] focus:border-[#1D1D1F] text-[12px] font-mono focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1D1D1F] rounded-md"
                 />
-                <select
+                <SelectorEmergente
                   value={tipoClasifRegla}
                   aria-label="Tipo de clasificación opcional"
                   onChange={(e) =>
@@ -929,7 +930,7 @@ export const PanelDualConciliacion: React.FC<PanelDualConciliacionProps> = ({
                       {t}
                     </option>
                   ))}
-                </select>
+                </SelectorEmergente>
               </>
             )}
           </div>

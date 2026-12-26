@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React,{useEffect,useRef,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useEmpresaPeriodo} from '../../context/EmpresaPeriodoContext';
@@ -47,7 +48,7 @@ export function NotasEstadosFinancierosView(){
    {borrador&&<form onSubmit={guardar} className="space-y-3 text-[12px]">
     <div className="grid grid-cols-[90px_1fr] gap-3"><label>Número<input type="number" required min={1} max={9999} value={borrador.numero} onChange={e=>cambiar('numero',Number(e.target.value))} className={control}/></label><label>Título<input required maxLength={160} value={borrador.titulo} onChange={e=>cambiar('titulo',e.target.value)} className={control}/></label></div>
     <label className="block">Contenido<textarea required rows={9} maxLength={30000} value={borrador.contenido} onChange={e=>cambiar('contenido',e.target.value)} className={control}/></label>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Cuentas o prefijos (opcional)<input readOnly={borrador.version===0} value={cuentasTexto} onChange={e=>{setCuentasTexto(e.target.value);setIsFormDirty(true);}} placeholder="Ej.: 10, 12, 4212" className={control}/></label><label>Presentación del saldo<select value={borrador.naturaleza} onChange={e=>cambiar('naturaleza',e.target.value)} className={control}><option value="DEUDORA">Deudor: Debe menos Haber</option><option value="ACREEDORA">Acreedor: Haber menos Debe</option></select></label></div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Cuentas o prefijos (opcional)<input readOnly={borrador.version===0} value={cuentasTexto} onChange={e=>{setCuentasTexto(e.target.value);setIsFormDirty(true);}} placeholder="Ej.: 10, 12, 4212" className={control}/></label><label>Presentación del saldo<SelectorEmergente value={borrador.naturaleza} onChange={e=>cambiar('naturaleza',e.target.value)} className={control}><option value="DEUDORA">Deudor: Debe menos Haber</option><option value="ACREEDORA">Acreedor: Haber menos Debe</option></SelectorEmergente></label></div>
     {errorFormulario&&<AvisoBanner variante="error">{errorFormulario}</AvisoBanner>}
     <div className="flex justify-end gap-2 pt-2"><button type="button" disabled={guardando} onClick={cerrar} className="px-3 py-2 border border-black/15 rounded-md">Cancelar</button><button type="submit" disabled={guardando||!puedeEditar} className="px-3 py-2 bg-[#1D1D1F] text-white rounded-md disabled:opacity-40">{guardando?'Guardando…':'Guardar nota'}</button></div>
    </form>}

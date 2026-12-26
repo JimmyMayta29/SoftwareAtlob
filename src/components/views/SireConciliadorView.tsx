@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { 
   FileCheck, 
@@ -807,7 +808,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
 
                 <div>
                   <label className="block font-medium text-[#1D1D1F] mb-1">Destino Compra (R.S. 112-2021):</label>
-                  <select
+                  <SelectorEmergente
                     value={nuevaRegla.destinoCompra}
                     onChange={(e) => setNuevaRegla({ ...nuevaRegla, destinoCompra: e.target.value as any })}
                     className="w-full px-3 py-2 border border-black/[0.10] rounded-md text-[#1D1D1F] bg-[#FFFFFF] font-normal focus:outline-none focus:border-black/[0.30]"
@@ -816,7 +817,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
                     <option value="2">Destino 2: Adquisición Destinada a Ventas Gravadas y No Gravadas (Prorrata)</option>
                     <option value="3">Destino 3: Adquisición Destinada a Ventas No Gravadas (Sin Crédito Fiscal)</option>
                     <option value="4">Destino 4: Adquisición No Gravada (Inafecta / Exonerada)</option>
-                  </select>
+                  </SelectorEmergente>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -1014,7 +1015,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-medium text-[#1D1D1F] mb-1">Tipo Comprobante:</label>
-                  <select
+                  <SelectorEmergente
                     value={nuevoAjuste.tipoComprobante}
                     onChange={(e) => setNuevoAjuste({ ...nuevoAjuste, tipoComprobante: e.target.value })}
                     className="w-full px-3 py-2 border border-black/[0.10] rounded-md text-[#1D1D1F] bg-[#FFFFFF] focus:outline-none focus:border-black/[0.30]"
@@ -1023,7 +1024,7 @@ export const SireConciliadorView: React.FC<SireConciliadorViewProps> = ({
                     <option value="03">03 - Boleta</option>
                     <option value="07">07 - Nota de Crédito</option>
                     <option value="08">08 - Nota de Débito</option>
-                  </select>
+                  </SelectorEmergente>
                 </div>
                 <div>
                   <label className="block font-medium text-[#1D1D1F] mb-1">Serie:</label>

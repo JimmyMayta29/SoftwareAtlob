@@ -1,3 +1,4 @@
+import { tiposCompra, tiposVenta, tasaDecimal, tasasRegistradas } from '../../src/data/comprobantesRegistro';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { compraService } from '../services/compraService';
@@ -13,12 +14,17 @@ import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { successResponse, errorResponse } from '../utils/response';
 
 // Esquemas de validación Zod
+const tasaRegistro = z.number().refine(
+  valor => valor === 0 || tasasRegistradas.includes(tasaDecimal(valor)),
+  'Tasa de IGV no admitida'
+);
+
 export const compraSchema = z.object({
   periodoId: z.string().min(1),
   fechaEmision: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   fechaVencimiento: z.string().nullable().optional(),
   fechaContable: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  tipoComprobante: z.enum(['01', '03', '07', '08', '14']),
+  tipoComprobante: z.enum(tiposCompra),
   serie: z.string().min(1).max(10),
   numero: z.string().min(1).max(20),
   proveedorId: z.string().min(1),
@@ -27,7 +33,7 @@ export const compraSchema = z.object({
   baseGravada: z.number().min(0),
   baseGravadaDestino2: z.number().min(0).optional().default(0),
   baseGravadaDestino3: z.number().min(0).optional().default(0),
-  tasaIgv: z.number().min(0).optional().default(0.18),
+  tasaIgv: tasaRegistro.optional().default(0.18),
   igv: z.number().min(0),
   baseNoGravada: z.number().min(0).optional().default(0),
   exonerado: z.number().min(0).optional().default(0),
@@ -73,7 +79,7 @@ export const ventaSchema = z.object({
   fechaEmision: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   fechaVencimiento: z.string().nullable().optional(),
   fechaContable: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  tipoComprobante: z.enum(['01', '03', '07', '08', '12']),
+  tipoComprobante: z.enum(tiposVenta),
   serie: z.string().min(1).max(10),
   numero: z.string().min(1).max(20),
   clienteId: z.string().min(1),
@@ -81,7 +87,7 @@ export const ventaSchema = z.object({
   tipoCambio: z.number().positive().default(1.0),
   baseGravada: z.number().min(0),
   igv: z.number().min(0),
-  tasaIgv: z.number().optional(),
+  tasaIgv: tasaRegistro.optional(),
   baseNoGravada: z.number().min(0).optional().default(0),
   exonerado: z.number().min(0).optional().default(0),
   baseExportacion: z.number().min(0).optional().default(0),

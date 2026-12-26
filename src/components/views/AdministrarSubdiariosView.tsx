@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect } from 'react';
 import { 
   FolderPlus, 
@@ -322,7 +323,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                 <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Tipo de Operación *
                 </label>
-                <select
+                <SelectorEmergente
                   value={nuevoTipo}
                   onChange={(e) => {
                     const t = e.target.value as TipoOperacionSubdiario;
@@ -338,7 +339,7 @@ export const AdministrarSubdiariosView: React.FC<AdministrarSubdiariosViewProps>
                   <option value="DIARIO">DIARIO (Asientos manuales libres)</option>
                   <option value="PROVISIONES">PROVISIONES (Provisiones varias)</option>
                   <option value="AJUSTES">AJUSTES (Ajustes de cierre / balance)</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="flex items-center gap-2 pt-1">

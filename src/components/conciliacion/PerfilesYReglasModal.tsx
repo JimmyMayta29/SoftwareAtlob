@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Copy, Edit3, Lock, Plus, Save, Trash2 } from 'lucide-react';
 import {
@@ -611,7 +612,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Formato *</label>
-                    <select
+                    <SelectorEmergente
                       value={perfilFormato}
                       onChange={(e) => setPerfilFormato(e.target.value as FormatoExtractoV2)}
                       className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
@@ -621,7 +622,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                           {fmt}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
                 </div>
 
@@ -657,14 +658,14 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Sep. Decimal</label>
-                    <select
+                    <SelectorEmergente
                       value={perfilSeparadorDecimal}
                       onChange={(e) => setPerfilSeparadorDecimal(e.target.value as '.' | ',')}
                       className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
                     >
                       <option value=".">Punto (.)</option>
                       <option value=",">Coma (,)</option>
-                    </select>
+                    </SelectorEmergente>
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Codificación</label>
@@ -838,7 +839,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Tipo Clasificación *</label>
-                    <select
+                    <SelectorEmergente
                       value={reglaTipoClasificacion}
                       onChange={(e) =>
                         setReglaTipoClasificacion(e.target.value as TipoClasificacionExtracto)
@@ -850,7 +851,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                           {t}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Prioridad (1-9999)</label>
@@ -879,7 +880,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Coincidencia</label>
-                    <select
+                    <SelectorEmergente
                       value={reglaTipoCoincidencia}
                       onChange={(e) =>
                         setReglaTipoCoincidencia(e.target.value as TipoCoincidenciaRegla)
@@ -891,12 +892,12 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                           {tc}
                         </option>
                       ))}
-                    </select>
+                    </SelectorEmergente>
                   </div>
                   <div className="flex items-end gap-2">
                     <div className="flex-1">
                       <label className="block text-[11px] font-bold text-[#1D1D1F] mb-0.5">Sentido Monto</label>
-                      <select
+                      <SelectorEmergente
                         value={reglaSentidoMonto}
                         onChange={(e) => setReglaSentidoMonto(e.target.value as SentidoMontoRegla)}
                         className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
@@ -906,7 +907,7 @@ export const PerfilesYReglasModal: React.FC<PerfilesYReglasModalProps> = ({
                             {sm}
                           </option>
                         ))}
-                      </select>
+                      </SelectorEmergente>
                     </div>
                     <button
                       type="submit"

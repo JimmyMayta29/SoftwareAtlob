@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { asientosApi } from '../../api/asientosApi';
@@ -239,7 +240,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
           {/* Filtro Subdiario */}
           <div className="flex items-center gap-1.5">
             <span className="text-[#6E6E73] font-medium">Subdiario:</span>
-            <select
+            <SelectorEmergente
               value={subdiarioFiltro}
               onChange={(e) => setSubdiarioFiltro(e.target.value)}
               className="bg-[#FFFFFF] border border-black/[0.10] rounded-md px-2.5 py-1.5 text-[#1D1D1F] cursor-pointer text-[12px] focus:outline-none focus:border-black/[0.25]"
@@ -250,7 +251,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
                   {s.codigo}: {s.descripcion}
                 </option>
               ))}
-            </select>
+            </SelectorEmergente>
           </div>
 
           {/* Rango de Vouchers */}
@@ -276,14 +277,14 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
           {/* Formato de Fecha */}
           <div className="flex items-center gap-1.5">
             <span className="text-[#6E6E73] font-medium">Fecha:</span>
-            <select
+            <SelectorEmergente
               value={formatoFecha}
               onChange={(e) => setFormatoFecha(e.target.value as any)}
               className="bg-[#FFFFFF] border border-black/[0.10] rounded-md px-2.5 py-1.5 text-[#1D1D1F] tabular-nums text-[12px] focus:outline-none focus:border-black/[0.25]"
             >
               <option value="DD/MM/AAAA">DD/MM/AAAA</option>
               <option value="AAAA-MM-DD">AAAA-MM-DD</option>
-            </select>
+            </SelectorEmergente>
           </div>
 
           {/* Opciones booleanas */}

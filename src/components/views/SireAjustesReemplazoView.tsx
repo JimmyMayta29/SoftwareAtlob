@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Download, ShieldCheck, Eye, Plus, Trash2, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
@@ -222,10 +223,10 @@ export const SireAjustesReemplazoView: React.FC = () => {
           </label>
           <label className="inline-flex items-center gap-1">
             <span>Pre-SIRE:</span>
-            <select value={oportunidadPreSire} onChange={(e) => setOportunidadPreSire(e.target.value as '04' | '05')} className="h-8 px-2.5 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+            <SelectorEmergente value={oportunidadPreSire} onChange={(e) => setOportunidadPreSire(e.target.value as '04' | '05')} className="h-8 px-2.5 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
               <option value="04">04 - General</option>
               <option value="05">05 - Simplificado</option>
-            </select>
+            </SelectorEmergente>
           </label>
           <label className="inline-flex items-center gap-1 cursor-pointer">
             <input type="checkbox" checked={sinMovimiento} onChange={(e) => setSinMovimiento(e.target.checked)} />
@@ -250,14 +251,14 @@ export const SireAjustesReemplazoView: React.FC = () => {
         ) : (
           <>
             <form onSubmit={handleGuardarAjuste} className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md grid grid-cols-6 gap-2 text-[11px]">
-              <select value={formAjuste.codigoAnexo} onChange={(e) => setFormAjuste({ ...formAjuste, codigoAnexo: e.target.value as CodigoAnexoAjuste })} className="col-span-2 h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] font-bold">
+              <SelectorEmergente value={formAjuste.codigoAnexo} onChange={(e) => setFormAjuste({ ...formAjuste, codigoAnexo: e.target.value as CodigoAnexoAjuste })} className="col-span-2 h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] font-bold">
                 <option value="RCE_ANEXO_12_1">Anexo 12.1 — RCE Ajustes SIRE (08040003)</option>
                 <option value="RCE_ANEXO_12_2">Anexo 12.2 — RCE No Dom. SIRE (08050003)</option>
                 <option value="RCE_ANEXO_13_1">Anexo 13.1 — RCE Ajustes Pre-SIRE PLE (08040004)</option>
                 <option value="RCE_ANEXO_13_2">Anexo 13.2 — RCE No Dom. Pre-SIRE PLE (08050004)</option>
                 <option value="RVIE_ANEXO_4">Anexo 4 — RVIE Ajustes SIRE (14040003)</option>
                 <option value="RVIE_ANEXO_5">Anexo 5 — RVIE Ajustes Pre-SIRE PLE (14040004)</option>
-              </select>
+              </SelectorEmergente>
               <input type="text" required placeholder="Período Ajustado (YYYY-MM)" value={formAjuste.periodoAjustado} onChange={(e) => setFormAjuste({ ...formAjuste, periodoAjustado: e.target.value })} className="h-7 px-2 font-mono border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
               <input type="text" placeholder="CAR CP a modificar (27 dígitos)" maxLength={27} value={formAjuste.carOriginal} onChange={(e) => setFormAjuste({ ...formAjuste, carOriginal: e.target.value })} className="col-span-2 h-7 px-2 font-mono border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
               <input type="date" required value={formAjuste.fechaEmision} onChange={(e) => setFormAjuste({ ...formAjuste, fechaEmision: e.target.value })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />

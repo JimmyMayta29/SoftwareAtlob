@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   UploadCloud,
@@ -799,7 +800,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="flex items-center gap-1.5 bg-[#FFFFFF] border border-black/[0.10] px-2.5 py-1.5 rounded-md">
                 <Filter className="w-3.5 h-3.5 text-[#1D1D1F]" />
-                <select
+                <SelectorEmergente
                   value={filtroEstado}
                   onChange={(e) => setFiltroEstado(e.target.value)}
                   className="bg-[#FFFFFF] text-[11px] font-semibold text-[#1D1D1F] focus:outline-none cursor-pointer"
@@ -809,7 +810,7 @@ export const ImportadorSireView: React.FC<ImportadorSireViewProps> = ({
                   <option value="CON_ADVERTENCIA">Con Advertencias</option>
                   <option value="REQUIERE_REVISION">Requieren Revisión</option>
                   <option value="YA_IMPORTADO">Ya Registrados</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <button

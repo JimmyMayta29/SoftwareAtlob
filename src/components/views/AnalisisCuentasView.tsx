@@ -1,3 +1,5 @@
+import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
@@ -269,9 +271,9 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
         {tabActiva === 'movimientos' && (
           <div className="flex flex-col gap-3.5 h-full">
             <label className="flex items-center gap-2 text-[12px] text-[#6E6E73]">Rango rápido
-              <select aria-label="Rango rápido" className="px-2.5 py-1.5 border border-black/10 rounded-md text-[#1D1D1F] bg-white" value={String(PRESETS_CUENTAS_RANGO.findIndex(c=>c.desde===cuentaFiltro&&(c.hasta===c.desde?'':c.hasta)===cuentaHasta))} onChange={e=>{const c=PRESETS_CUENTAS_RANGO[Number(e.target.value)];if(c){setCuentaFiltro(c.desde);setCuentaHasta(c.hasta===c.desde?'':c.hasta);}}}>
+              <SelectorEmergente aria-label="Rango rápido" className="px-2.5 py-1.5 border border-black/10 rounded-md text-[#1D1D1F] bg-white" value={String(PRESETS_CUENTAS_RANGO.findIndex(c=>c.desde===cuentaFiltro&&(c.hasta===c.desde?'':c.hasta)===cuentaHasta))} onChange={e=>{const c=PRESETS_CUENTAS_RANGO[Number(e.target.value)];if(c){setCuentaFiltro(c.desde);setCuentaHasta(c.hasta===c.desde?'':c.hasta);}}}>
                 <option value="-1">Personalizado</option>{PRESETS_CUENTAS_RANGO.map((c,i)=><option key={c.label} value={i}>{c.label}</option>)}
-              </select>
+              </SelectorEmergente>
             </label>
             {/* Barra de Filtro de Cuenta, Cancelación y Búsqueda */}
             <form
@@ -315,7 +317,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
 
               <div className="flex items-center gap-1.5">
                 <span className="text-[12px] font-medium text-[#6E6E73]">Partidas:</span>
-                <select
+                <SelectorEmergente
                   value={filtroCancelacion}
                   onChange={(e) => setFiltroCancelacion(e.target.value as any)}
                   className="px-2.5 py-1.5 text-[12px] font-normal border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/30"
@@ -323,23 +325,20 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                   <option value="TODOS">Todas las partidas</option>
                   <option value="PENDIENTES">Solo pendientes (con saldo)</option>
                   <option value="SALDADOS">Saldadas / compensadas</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <span className="text-[12px] font-medium text-[#6E6E73]">Doc:</span>
-                <select
+                <SelectorEmergente
                   value={filtroTipoDoc}
                   onChange={(e) => setFiltroTipoDoc(e.target.value)}
                   className="px-2.5 py-1.5 text-[12px] font-normal border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none focus:border-black/30"
                 >
                   <option value="TODOS">Todos</option>
-                  <option value="01">01 Facturas</option>
-                  <option value="03">03 Boletas</option>
-                  <option value="07">07 Notas Crédito</option>
-                  <option value="08">08 Notas Débito</option>
-                  <option value="R1">R1 Honorarios</option>
-                </select>
+                  {TABLA_10_TIPO_COMPROBANTE.map(t=><option key={t.codigo} value={t.codigo}>{t.codigo} - {t.descripcion}</option>)}
+            <option value="R1">R1 Honorarios</option>
+                </SelectorEmergente>
               </div>
 
 
@@ -503,7 +502,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
             <div className="bg-[#FFFFFF] px-3.5 py-2.5 rounded-lg border border-black/[0.08] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-[12px] font-medium text-[#6E6E73]">Cuenta de Cartera:</span>
-                <select
+                <SelectorEmergente
                   value={cuentaFiltro}
                   onChange={(e) => {
                     setCuentaFiltro(e.target.value);
@@ -515,7 +514,7 @@ export const AnalisisCuentasView: React.FC<AnalisisCuentasViewProps> = ({
                   <option value="14">14 — Cuentas por Cobrar al Personal</option>
                   <option value="16">16 — Cuentas por Cobrar Diversas</option>
                   <option value="46">46 — Cuentas por Pagar Diversas</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               {antiguedadData && (

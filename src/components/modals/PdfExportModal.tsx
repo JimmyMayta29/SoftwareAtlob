@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { 
   X, 
@@ -163,7 +164,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 <FileText className="w-3.5 h-3.5 text-blue-600" />
                 Reporte Contable a Exportar:
               </label>
-              <select
+              <SelectorEmergente
                 value={tipoReporte}
                 onChange={(e) => setTipoReporte(e.target.value as TipoReportePdf)}
                 className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-semibold cursor-pointer"
@@ -172,7 +173,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 <option value="VENTAS">Registro de Ventas (RVIE 14.4)</option>
                 <option value="DIARIO">Libro Diario Oficial (5.1)</option>
                 <option value="HONORARIOS">Honorarios Profesionales (4ta)</option>
-              </select>
+              </SelectorEmergente>
               <div className="text-[11px] text-slate-500 mt-1 font-mono">{getConteoItems()}</div>
               
               <div className="mt-2.5">

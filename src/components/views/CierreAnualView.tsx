@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Play, RotateCcw, Search } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
@@ -163,7 +164,7 @@ export const CierreAnualView: React.FC = () => {
         derecha={
           <div className="flex items-center gap-1.5">
             <label className="text-[11px] text-[#6E6E73]">Ejercicio Gravable:</label>
-            <select
+            <SelectorEmergente
               value={ejercicio}
               onChange={(e) => setEjercicio(e.target.value)}
               className="h-8 px-2.5 text-[12px] font-mono bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] rounded-md"
@@ -171,7 +172,7 @@ export const CierreAnualView: React.FC = () => {
               <option value="2026">2026</option>
               <option value="2025">2025</option>
               <option value="2024">2024</option>
-            </select>
+            </SelectorEmergente>
           </div>
         }
       />

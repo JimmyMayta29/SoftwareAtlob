@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
@@ -23,9 +24,9 @@ export const FlujoCajaProyectadoView: React.FC = () => {
   return <div className="flex flex-col h-full bg-white">
     <BarraHerramientasLocal titulo="Flujo de caja proyectado" onRefrescar={() => { void consulta.refetch(); }}
       derecha={<label className="flex items-center gap-2 text-[12px]">Moneda
-        <select className="h-8 px-2 border border-black/10 rounded-md" value={moneda} onChange={e => setMoneda(e.target.value as 'PEN'|'USD')}>
+        <SelectorEmergente className="h-8 px-2 border border-black/10 rounded-md" value={moneda} onChange={e => setMoneda(e.target.value as 'PEN'|'USD')}>
           <option value="PEN">Soles</option><option value="USD">Dólares</option>
-        </select></label>} />
+        </SelectorEmergente></label>} />
     <div className="px-3 pb-3 space-y-3 overflow-auto">
       {datos && <p className="text-[12px] text-[#6E6E73]">Desde {datos.fecha.split('-').reverse().join('/')} · {simbolo} · 4 semanas</p>}
       <TablaDensa datos={datos ? [...filas] : []} rowKey={r => r.id} cargando={consulta.isLoading}

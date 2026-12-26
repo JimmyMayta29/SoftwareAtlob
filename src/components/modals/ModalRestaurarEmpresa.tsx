@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import { useId, useState, type FormEvent } from 'react';
 import { apiClient } from '../../api/client';
 import { VentanaModal } from '../ui/VentanaModal';
@@ -119,10 +120,10 @@ export function ModalRestaurarEmpresa({ onClose, onRestaurada }: { onClose: () =
               <>
                 <label className="block space-y-1 font-medium">
                   <span>Base de destino</span>
-                  <select value={alias} disabled={ocupado} className={campo} onChange={evento => setAlias(evento.target.value)}>
+                  <SelectorEmergente value={alias} disabled={ocupado} className={campo} onChange={evento => setAlias(evento.target.value)}>
                     <option value="">Seleccione una base</option>
                     {vista.bases.map(base => <option key={base} value={base}>{base === 'AUTOMATICA' ? 'Crear base automáticamente' : base.replace(/^EMPRESA_DATABASE_URL_/, '')}</option>)}
-                  </select>
+                  </SelectorEmergente>
                 </label>
                 <label className="block space-y-1 font-medium">
                   <span>Escriba el RUC para confirmar</span>

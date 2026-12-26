@@ -122,10 +122,9 @@ export const MenuAccionesDropdown: React.FC<MenuAccionesDropdownProps> = ({
             const siguiente=e.key==='Home'?0:e.key==='End'?botones.length-1:e.key==='ArrowDown'?(actual+1)%botones.length:(actual-1+botones.length)%botones.length;
             botones[siguiente].focus();
           }}
-          className={`absolute z-50 mt-1.5 w-max min-w-[210px] max-w-[calc(100vw-32px)] max-h-[min(70vh,480px)] overflow-y-auto rounded-lg bg-[#FFFFFF] border border-black/[0.10] shadow-lg py-1 text-[12px] ${
-            alineacion === 'right' ? 'right-0' : 'left-0'
-          }`}
+          className="fixed z-[10000] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(380px,92vw)] max-h-[75dvh] overflow-y-auto rounded-xl bg-white border border-black/10 shadow-[0_0_0_100vmax_#10182860] p-2 text-[13px]"
         >
+          <div className="font-semibold px-3 py-2 border-b border-black/10">{ariaLabel||label}</div>
           {items.map((item) => {
             const ItemIcon = item.icono;
             return (

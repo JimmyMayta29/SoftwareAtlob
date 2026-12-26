@@ -1,3 +1,4 @@
+import { porcentajeIgv, tasaDecimal } from '../../src/data/comprobantesRegistro';
 import {leerComprobantesPeriodo,listarComprobantesCompletos} from '../repositories/comprobantesLecturaRepository';
 import {leerTotalesDiarioRegistro} from './cuadreRegistroService';
 import {importeComprobanteSoles} from '../../src/utils/importesComprobante';
@@ -108,7 +109,7 @@ const VENTA_LOCKS = new Set<string>();
 
 export const ventaService = {
   validarCoherencia(input: VentaInput) {
-    const esNotaCredito = input.tipoComprobante === '07';
+    const esNotaCredito = ['07','87'].includes(input.tipoComprobante);
 
     // 1. Incompatibilidad de Regímenes: Bloqueo de Retención + Percepción en el mismo comprobante
     const tieneRet = Boolean(input.tieneRetencion || (input.montoRetencion && input.montoRetencion > 0));
@@ -147,16 +148,14 @@ export const ventaService = {
       throw new Error(`COHERENCIA_SUMAS_INVALIDA: La suma de base + IGV + tributos (S/ ${sumaComponentes}) no coincide con el total (S/ ${total}).`);
     }
 
-    // 3. Verificación de cálculo de IGV con soporte a tasa 18%, 10% y 14%
+    // 3. Verificación de cálculo de IGV según la tasa seleccionada
     if (!baseGravada.isZero()) {
-      let tasa = 0.18;
-      if (input.tasaIgv === 10 || input.tasaIgv === 0.10) tasa = 0.10;
-      else if (input.tasaIgv === 14 || input.tasaIgv === 0.14) tasa = 0.14;
+      const tasa=tasaDecimal(input.tasaIgv);
       const baseNeta = descGlobal.greaterThan(0) ? Money.sub(baseGravada, descGlobal) : baseGravada;
       const igvCalculado = Money.round(baseNeta.times(tasa));
       const difIgv = Money.sub(igv, igvCalculado).abs();
       if (difIgv.greaterThan(0.05)) {
-        throw new Error(`IGV_INCOHERENTE: El IGV de venta (S/ ${igv}) difiere del ${(tasa * 100).toFixed(0)}% calculado (S/ ${igvCalculado}).`);
+        throw new Error(`IGV_INCOHERENTE: El IGV de venta (S/ ${igv}) difiere del ${porcentajeIgv(tasa)} calculado (S/ ${igvCalculado}).`);
       }
     }
 

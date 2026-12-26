@@ -47,6 +47,10 @@ export const ESPECIFICACION_COLUMNAS_PLE: Record<string, { nombre: string; total
       'FechaOperacion', 'Glosa', 'GlosaReferencial', 'Debe', 'Haber', 'LibroReferencial', 'Estado'
     ]
   },
+  '050400': {
+    nombre:'Diario Simplificado · Detalle del plan contable',totalCampos:8,
+    campos:['Periodo','CuentaContable','Denominacion','Plan','DescripcionPlan','CuentaEquivalente','NombreEquivalente','Estado']
+  },
   '060100': {
     nombre: 'Libro Mayor (Formato 6.1)',
     totalCampos: 16,
@@ -297,6 +301,9 @@ export const archivoValidadorService = {
     let sumaIgv = 0;
     let sumaTotal = 0;
 
+    const esSimplificado = layout === '050200';
+    const esPlanSimplificado = layout === '050400';
+    let saldoCentimos = 0n;
     const tipos = spec.campos.map(campo => {
       const nombre = campo.toLowerCase();
       return {
@@ -342,6 +349,41 @@ export const archivoValidadorService = {
         });
       }
 
+      if ((esSimplificado || esPlanSimplificado) && cols.length === spec.totalCampos) {
+        const revisar = (columna: number, patron: RegExp, mensaje: string) => {
+          const valor = cols[columna - 1];
+          if (!patron.test(valor)) errores.push({
+            linea: numLinea, columna, nombreCampo: spec.campos[columna - 1], valor, mensaje
+          });
+        };
+        revisar(1, /^\d{4}(0[1-9]|1[0-2])00$/, 'El período debe tener formato AAAAMM00.');
+        revisar(spec.totalCampos, /^[189]$/, 'El estado debe ser 1, 8 o 9.');
+        if (esPlanSimplificado) {
+          revisar(2, /^\d{3,24}$/, 'La cuenta debe tener entre 3 y 24 dígitos.');
+          revisar(3, /^.{1,100}$/, 'Falta la denominación o supera 100 caracteres.');
+          revisar(4, /^\d{2}$/, 'Indique el código del plan contable.');
+          if (cols[3] === '99') revisar(5, /^.{1,60}$/, 'Describa el plan contable utilizado.');
+          if (cols[5]) revisar(7, /^.{1,100}$/, 'Falta el nombre de la cuenta corporativa.');
+        } else {
+          revisar(2, /^.{1,40}$/, 'El CUO debe tener entre 1 y 40 caracteres.');
+          revisar(3, /^[AMC][A-Z0-9]{1,9}$/i, 'Correlativo de asiento inválido.');
+          revisar(4, /^\d{1,24}$/, 'Código de cuenta inválido.');
+          revisar(7, /^[A-Z]{3}$/, 'Falta el código de moneda.');
+          revisar(10, /^\d{2}$/, 'Tipo de comprobante inválido.');
+          revisar(12, /^[A-Z0-9]{1,24}$/i, 'Número de comprobante inválido.');
+          revisar(15, /^\d{2}\/\d{2}\/\d{4}$/, 'La fecha de operación debe tener formato DD/MM/AAAA.');
+          revisar(16, /^.{1,200}$/, 'Falta la glosa o supera 200 caracteres.');
+          for (const columna of [18, 19]) {
+            const importe = /^(-?)(\d{1,20})(?:\.(\d{1,2}))?$/.exec(cols[columna - 1]);
+            if (importe) {
+              const centimos = BigInt(importe[1] + importe[2] + (importe[3] || '').padEnd(2, '0'));
+              saldoCentimos += columna === 18 ? centimos : -centimos;
+            } else revisar(columna, /^-?\d{1,20}(?:\.\d{1,2})?$/, 'Revise el importe y los decimales.');
+          }
+          if (cols[19]) revisar(20, /^[A-Z0-9]{27}$/, 'El CAR debe tener 27 caracteres alfanuméricos.');
+        }
+      }
+
       // 3. Validar tipo de datos por columna
       for (let c = 0; c < Math.min(cols.length, spec.campos.length); c++) {
         const val = cols[c];
@@ -385,6 +427,10 @@ export const archivoValidadorService = {
       }
     }
 
+    if (esSimplificado && saldoCentimos !== 0n) {
+      errores.push({ linea: 0, columna: 18, nombreCampo: 'Cuadre', valor: saldoCentimos.toString(),
+        mensaje: 'El total del Debe no coincide con el Haber en el Diario Simplificado.' });
+    }
     return {
       esValido: errores.length === 0,
       tipoFormato: layout,

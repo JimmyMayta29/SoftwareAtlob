@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Landmark, 
@@ -435,7 +436,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Tipo de Operación / Modo Contable
                 </label>
-                <select
+                <SelectorEmergente
                   value={formModo}
                   onChange={(e) => setFormModo(e.target.value)}
                   className="w-full h-8 px-2.5 text-[12px] font-normal border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
@@ -470,7 +471,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       <option value="LIBERACION_DETRACCION">Liberación y traslado de fondos SPOT a cuenta operativa (10411 / 1071)</option>
                     </>
                   )}
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="sm:col-span-4">
@@ -490,14 +491,14 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Moneda</label>
-                <select
+                <SelectorEmergente
                   value={formMoneda}
                   onChange={(e) => setFormMoneda(e.target.value as any)}
                   className="w-full h-8 px-2.5 text-[12px] font-normal border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] focus:outline-none"
                 >
                   <option value="PEN">Soles (PEN)</option>
                   <option value="USD">Dólares (USD)</option>
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div>
@@ -543,7 +544,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Documento Pendiente Relacionado
                 </label>
-                <select
+                <SelectorEmergente
                   value={docSeleccionadoId}
                   onChange={(e) => {
                     setDocSeleccionadoId(e.target.value);
@@ -562,7 +563,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       {d.tipoComprobante} {d.serie}-{d.numero} (Saldo: {d.moneda === 'USD' ? '$' : 'S/'} {(d.saldoPendiente || d.total).toFixed(2)})
                     </option>
                   ))}
-                </select>
+                </SelectorEmergente>
               </div>
             </div>
 
@@ -588,7 +589,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                 {(formModo === 'PAGO_TRIBUTOS_1662' || formModo === 'PAGO_TRIBUTOS_DETRACCION') && (
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">Tributo a Cancelar</label>
-                    <select
+                    <SelectorEmergente
                       value={formTipoTributo}
                       onChange={(e) => setFormTipoTributo(e.target.value as any)}
                       className="w-full h-7 px-2 text-[11px] font-medium border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]"
@@ -597,7 +598,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                       <option value="RENTA">Impuesto a la Renta 3ra Cat (Cta 40171)</option>
                       <option value="ESSALUD">Contribución EsSalud 9% (Cta 4031)</option>
                       <option value="ONP">Sistema Nacional Pensiones ONP (Cta 4032)</option>
-                    </select>
+                    </SelectorEmergente>
                   </div>
                 )}
 
@@ -623,7 +624,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                   <div>
                     <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">Ajuste por Diferencia de Cambio</label>
                     <div className="flex items-center gap-2">
-                      <select
+                      <SelectorEmergente
                         value={formTipoDiferencia}
                         onChange={(e) => setFormTipoDiferencia(e.target.value as any)}
                         className="h-7 px-2 text-[11px] border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]"
@@ -631,7 +632,7 @@ export const CajaBancosView: React.FC<CajaBancosViewProps> = ({
                         <option value="NINGUNA">Sin diferencia</option>
                         <option value="GANANCIA">Ganancia (776)</option>
                         <option value="PERDIDA">Pérdida (676)</option>
-                      </select>
+                      </SelectorEmergente>
                       {formTipoDiferencia !== 'NINGUNA' && (
                         <input
                           type="number"

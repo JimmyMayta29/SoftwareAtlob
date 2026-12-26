@@ -413,6 +413,12 @@ const CATALOGO_MENU: MenuGroup[] = [
         label: 'PLE 5.2',
         children: [
           {
+            id: 'diario-simplificado',
+            label: 'Libro Diario de Formato Simplificado',
+            estado: 'activo',
+            vista: 'DiarioSimplificadoView'
+          },
+          {
             id: 'libros-electronicos',
             label: 'Generar libros electrónicos',
             estado: 'activo',

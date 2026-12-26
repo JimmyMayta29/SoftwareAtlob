@@ -60,7 +60,7 @@ function obtenerGrupoActivoId(activeModuleId?: string | null): string | null {
   if (['emitir-cp', 'notas-cd', 'consulta-cp', 'lector-xml-cdr'].includes(activeModuleId)) return 'facturacion';
   if (['declaracion-igv-renta', 'prorrata-igv', 'detracciones-retenciones', 'daot', 'declaracion-renta-anual', 'cronograma-vencimientos', 'parametros-tributarios', 'simulador-fiscalizacion'].includes(activeModuleId)) return 'tributos';
   if (['trabajadores', 'planilla-mensual', 'recibos-honorarios', 'boletas-pago', 'gratificaciones-cts', 'exportar-plame', 't-registro'].includes(activeModuleId)) return 'planillas';
-  if (['sire-prop-compras', 'sire-prop-ventas', 'sire-conciliador', 'sire-txt-ajustes', 'libros-electronicos', 'validar-libros-electronicos'].includes(activeModuleId)) return 'registros-electronicos';
+  if (['sire-prop-compras', 'sire-prop-ventas', 'sire-conciliador', 'sire-txt-ajustes', 'libros-electronicos','diario-simplificado', 'validar-libros-electronicos'].includes(activeModuleId)) return 'registros-electronicos';
   if (['conciliacion-bancaria', 'flujo-caja-proyectado', 'cxc', 'cxp', 'caja-chica'].includes(activeModuleId)) return 'tesoreria';
   if (['activos-kardex', 'activos-fijos', 'depreciacion-activos', 'inventario-kardex'].includes(activeModuleId)) return 'inventarios-activos';
   if (['hoja-trabajo', 'estado-situacion', 'estado-resultados','estado-cambios-patrimonio', 'flujo-efectivo', 'analisis-cuentas','notas-estados-financieros'].includes(activeModuleId)) return 'estados-financieros';
@@ -226,7 +226,14 @@ export const TopBar: React.FC<TopBarProps> = ({
         const currentGroupIndex = MENU_DATA.findIndex((g) => g.id === activeMenuId);
         if (currentGroupIndex === -1) return;
         const currentGroup = MENU_DATA[currentGroupIndex];
-        const navigableItems = currentGroup.items.filter((i) => !i.separator);
+        const padre = currentGroup.items.find(i=>i.id===activeSubmenuId);
+        const navigableItems = (padre?.children??currentGroup.items).filter((i) => !i.separator);
+        if(!navigableItems.length)return;
+        if(padre && e.key==='ArrowLeft'){
+          e.preventDefault();setActiveSubmenuId(null);
+          setFocusedItemIndex(currentGroup.items.filter(i=>!i.separator).indexOf(padre));
+          return;
+        }
 
         if (e.key === 'ArrowRight') {
           e.preventDefault();
@@ -252,7 +259,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           e.preventDefault();
           const item = navigableItems[focusedItemIndex];
           if (item.children && item.children.length > 0) {
-            setActiveSubmenuId(item.id);
+            setActiveSubmenuId(item.id);setFocusedItemIndex(0);
           } else if (item.estado === 'activo' && tienePermisoMenu(item, rolActual)) {
             onAction(`${currentGroup.label} › ${item.label}`, item.id);
             closeAllMenus();
@@ -267,7 +274,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeMenuId, focusedItemIndex, closeAllMenus, onAction, onAbrirPaletaComandos, rolActual, esAdmin, esAuditor]);
+  }, [activeMenuId, activeSubmenuId, focusedItemIndex, closeAllMenus, onAction, onAbrirPaletaComandos, rolActual, esAdmin, esAuditor]);
+
+  React.useEffect(()=>{
+    if(activeMenuId)document.querySelector('.emergente-erp [data-foco="true"]')?.scrollIntoView({block:'nearest'});
+  },[activeMenuId,activeSubmenuId,focusedItemIndex]);
 
   const handleMenuClick = (menuId: string) => {
     if (activeMenuId === menuId) {
@@ -277,14 +288,6 @@ export const TopBar: React.FC<TopBarProps> = ({
       setActiveSubmenuId(null);
       setFocusedItemIndex(0);
       setIsUserMenuOpen(false);
-    }
-  };
-
-  const handleMenuMouseEnter = (menuId: string) => {
-    if (activeMenuId !== null && activeMenuId !== menuId) {
-      setActiveMenuId(menuId);
-      setActiveSubmenuId(null);
-      setFocusedItemIndex(0);
     }
   };
 
@@ -359,11 +362,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </button>
 
                 {isPeriodoMenuOpen && (
-                  <div className="absolute left-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-2 text-xs">
+                  <div className="emergente-erp w-64 bg-white rounded-xl shadow-xl border border-slate-200 z-50 p-2 text-xs">
                     <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
                       Períodos del Ejercicio {anioActual}
                     </div>
-                    <div className="max-h-60 overflow-y-auto space-y-0.5">
+                    <div className="max-h-[65vh] overflow-y-auto space-y-0.5">
                       {esDemo && <p className="px-2 py-1 text-xs text-blue-800">{AVISO_DEMO}</p>}
                       {listaPeriodosRapidos.map((p) => {
                         const esSeleccionado = p.codigo === periodoNombre;
@@ -471,11 +474,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               <ChevronDown className="w-3.5 h-3.5 text-[#5B6675] shrink-0" strokeWidth={1.7} />
             </button>
 
-            {/* Dropdown del Usuario: Selector de Rol y Cerrar Sesión */}
+            {/* Menú del usuario · Selector de Rol y Cerrar Sesión */}
             {isUserMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1.5 w-[230px] bg-white border border-[#E3E8EF] rounded-[10px] shadow-lg py-1.5 z-50 animate-in fade-in-50 duration-100"
+                className="emergente-erp w-[270px] bg-white border border-[#E3E8EF] rounded-[10px] shadow-lg py-1.5 z-50 animate-in fade-in-50 duration-100"
               >
                 <div className="px-3 py-1.5 border-b border-black/[0.08] mb-1">
                   <p className="text-[11px] font-medium text-[#6E6E73] uppercase tracking-wider">
@@ -622,7 +625,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 aria-haspopup="true"
                 aria-expanded={isOpen}
                 onClick={() => handleMenuClick(group.id)}
-                onMouseEnter={() => handleMenuMouseEnter(group.id)}
+
                 className={`h-[40px] px-3 text-[13px] transition-colors relative flex items-center justify-center select-none focus:outline-none cursor-pointer bg-transparent border-0 ${
                   isOpen || isActiveGroup
                     ? 'text-[#1D1D1F] font-medium'
@@ -641,15 +644,17 @@ export const TopBar: React.FC<TopBarProps> = ({
                 )}
               </button>
 
-              {/* Panel Desplegable de Menú de Primer Nivel */}
+              {/* Menú de módulos */}
               {isOpen && (
                 <div
                   role="menu"
                   aria-label={group.label}
-                  className={`absolute top-full ${
-                    group.id === 'ayuda' || group.id === 'herramientas' ? 'right-0' : 'left-0'
-                  } min-w-[260px] bg-white border border-[#E3E8EF] rounded-[10px] py-1 shadow-xl z-50 animate-in fade-in-50 duration-100`}
+                  className="emergente-erp w-[min(420px,94vw)] bg-white border border-[#E3E8EF] rounded-xl py-1"
                 >
+                  <div className="flex items-center justify-between px-4 py-2 border-b border-black/10 mb-1">
+                    <strong className="text-sm">{group.label}</strong>
+                    <button type="button" aria-label="Cerrar menú" className="px-2 text-lg" onClick={closeAllMenus}>×</button>
+                  </div>
                   {group.id === 'facturacion' && (
                     <div role="menuitem" aria-disabled="true" className="p-3 text-xs text-slate-600">
                       <strong>Facturación en desarrollo</strong>
@@ -668,7 +673,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     }
 
                     navigableIdx += 1;
-                    const isKeyboardFocused = focusedItemIndex === navigableIdx;
+                    const isKeyboardFocused = !activeSubmenuId && focusedItemIndex === navigableIdx;
                     const hasChildren = Boolean(item.children && item.children.length > 0);
                     const isSubmenuOpen = activeSubmenuId === item.id;
                     const isProximamente = item.estado === 'proximamente';
@@ -679,21 +684,18 @@ export const TopBar: React.FC<TopBarProps> = ({
                       <div
                         key={item.id}
                         className="relative"
-                        onMouseEnter={() => {
-                          if (hasChildren) {
-                            setActiveSubmenuId(item.id);
-                          } else {
-                            setActiveSubmenuId(null);
-                          }
-                        }}
                       >
                         <div
                           role="menuitem"
+                          data-foco={isKeyboardFocused}
                           aria-disabled={deshabilitado}
                           aria-haspopup={hasChildren ? 'true' : undefined}
                           aria-expanded={hasChildren ? isSubmenuOpen : undefined}
                           onClick={() => {
-                            if (!hasChildren && !deshabilitado) {
+                            if (hasChildren && !deshabilitado) {
+                              setActiveSubmenuId(isSubmenuOpen?null:item.id);
+                              setFocusedItemIndex(isSubmenuOpen?group.items.filter(i=>!i.separator).indexOf(item):0);
+                            } else if (!hasChildren && !deshabilitado) {
                               handleItemActivate(item, `${group.label} › ${item.label}`);
                             }
                           }}
@@ -734,11 +736,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                           <div
                             role="menu"
                             aria-label={item.label}
-                            className={`absolute top-0 ${
-                              group.id === 'ayuda' || group.id === 'herramientas'
-                                ? 'right-full mr-0.5'
-                                : 'left-full ml-0.5'
-                            } min-w-[250px] bg-white border border-[#E3E8EF] rounded-[10px] py-1 shadow-xl z-50 animate-in fade-in-50 duration-100`}
+                            className="ml-5 mr-2 border-l-2 border-blue-200 bg-slate-50 py-1"
                           >
                             {item.children!.map((subItem: MenuItem) => {
                               if (subItem.separator) {
@@ -759,6 +757,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                                 <div
                                   key={subItem.id}
                                   role="menuitem"
+                                  data-foco={item.children!.filter(i=>!i.separator).indexOf(subItem)===focusedItemIndex}
                                   aria-disabled={subDeshabilitado}
                                   onClick={(e) => {
                                     e.stopPropagation();

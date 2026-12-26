@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
@@ -97,7 +98,7 @@ export const DetraccionesRetencionesView: React.FC = () => {
           },
         ]}
         derecha={
-          <select
+          <SelectorEmergente
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value as any)}
             className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white"
@@ -105,7 +106,7 @@ export const DetraccionesRetencionesView: React.FC = () => {
             <option value="TODOS">Todas ({detracciones.length})</option>
             <option value="PENDIENTE">Pendientes</option>
             <option value="DEPOSITADA">Depositadas</option>
-          </select>
+          </SelectorEmergente>
         }
       />
 

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useState } from 'react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useCuentasFinancieras, useCrearCuentaFinanciera } from '../../hooks/useTesoreriaPlanilla';
@@ -37,11 +38,11 @@ export function BotonCuentasFinancieras() {
         {puedeEditar && <form onSubmit={guardar} className="space-y-3 border-t border-black/10 pt-3">
           <h3 className="font-medium">Nueva cuenta</h3>
           <div className="grid grid-cols-2 gap-3">
-            <label>Tipo<select className={campo} value={tipo} onChange={e=>setTipo(e.target.value as typeof tipo)}><option value="BANCO">Banco</option><option value="CAJA">Caja</option><option value="DETRACCIONES_BN">Detracciones</option></select></label>
-            <label>Moneda<select className={campo} value={moneda} onChange={e=>setMoneda(e.target.value as typeof moneda)}><option value="PEN">Soles</option><option value="USD">Dólares</option></select></label>
+            <label>Tipo<SelectorEmergente className={campo} value={tipo} onChange={e=>setTipo(e.target.value as typeof tipo)}><option value="BANCO">Banco</option><option value="CAJA">Caja</option><option value="DETRACCIONES_BN">Detracciones</option></SelectorEmergente></label>
+            <label>Moneda<SelectorEmergente className={campo} value={moneda} onChange={e=>setMoneda(e.target.value as typeof moneda)}><option value="PEN">Soles</option><option value="USD">Dólares</option></SelectorEmergente></label>
             <label>Banco / nombre<input required maxLength={100} className={campo} value={banco} onChange={e=>setBanco(e.target.value)} /></label>
             <label>Número<input required maxLength={50} className={campo} value={numero} onChange={e=>setNumero(e.target.value)} /></label>
-            <label>Cuenta contable<select required className={campo} value={codigo} onChange={e=>setCodigo(e.target.value)}><option value="">Seleccione cuenta</option>{(contables.data || []).map(c=><option key={c.id} value={c.codigo}>{c.codigo} · {c.nombre}</option>)}</select></label>
+            <label>Cuenta contable<SelectorEmergente required className={campo} value={codigo} onChange={e=>setCodigo(e.target.value)}><option value="">Seleccione cuenta</option>{(contables.data || []).map(c=><option key={c.id} value={c.codigo}>{c.codigo} · {c.nombre}</option>)}</SelectorEmergente></label>
             <label>Saldo inicial<input required type="number" step="0.01" className={campo} value={saldo} onChange={e=>setSaldo(e.target.value)} /></label>
           </div>
           {contables.error && <AvisoBanner variante="error">No se pudo cargar el plan contable.</AvisoBanner>}

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useRef, useEffect } from 'react';
 import { Trash2, Plus } from 'lucide-react';
 import { CuentaPCGE, buscarCuentaPCGE } from '../../data/pcgeAccounts';
@@ -57,9 +58,9 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
   onOpenF2Catalogo,
   erroresValidacionPorFila,
 }) => {
-  const inputsRef = useRef<Map<string, HTMLInputElement | HTMLSelectElement>>(new Map());
+  const inputsRef = useRef<Map<string, HTMLInputElement | HTMLButtonElement>>(new Map());
 
-  const setInputRef = (key: string, el: HTMLInputElement | HTMLSelectElement | null) => {
+  const setInputRef = (key: string, el: HTMLInputElement | HTMLButtonElement | null) => {
     if (el) inputsRef.current.set(key, el);
     else inputsRef.current.delete(key);
   };
@@ -322,7 +323,7 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
 
                 {/* 6. Tipo Comprobante (Catálogo 10) */}
                 <td className="py-2 px-1">
-                  <select
+                  <SelectorEmergente aria-label="Tipo de comprobante" soloCodigo
                     ref={(el) => setInputRef(`${rIdx}_tipoComprobante`, el)}
                     value={fila.tipoComprobante || '01'}
                     onChange={(e) => onFilaChange(rIdx, 'tipoComprobante', e.target.value)}
@@ -334,12 +335,12 @@ export const VoucherGrid: React.FC<VoucherGridProps> = ({
                     }`}
                   >
                     <option value="">--</option>
-                    {TABLA_10_TIPO_COMPROBANTE.slice(0, 15).map((t) => (
+                    {TABLA_10_TIPO_COMPROBANTE.map((t) => (
                       <option key={t.codigo} value={t.codigo}>
-                        {t.codigo}
+                        {t.codigo} - {t.descripcion}
                       </option>
                     ))}
-                  </select>
+                  </SelectorEmergente>
                 </td>
 
                 {/* 7. Serie */}

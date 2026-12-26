@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../api/client';
@@ -103,11 +104,11 @@ export function CamposFicha({ f = {} }: { f?: FichaInventario }) {
       </label>
       <label>
         Control
-        <select className={campo} name="control" defaultValue={f.control}>
+        <SelectorEmergente className={campo} name="control" defaultValue={f.control}>
           <option value="LIBRE">Sin seguimiento</option>
           <option value="LOTE">Lote</option>
           <option value="SERIE">Serie individual</option>
-        </select>
+        </SelectorEmergente>
       </label>
       <label>
         Presentación adicional
@@ -248,10 +249,10 @@ export function OperacionesInventario({
                       <>
                         <label>
                           Almacén de destino
-                          <select className={campo} required name="destino">
+                          <SelectorEmergente className={campo} required name="destino">
                             <option value="">Seleccione destino</option>
                             {opciones(productos.filter((x) => x.id !== p.id && x.codigoProducto === p.codigoProducto))}
-                          </select>
+                          </SelectorEmergente>
                         </label>
                         <label>
                           Cantidad
@@ -410,11 +411,11 @@ export function ReportesInventario({ empresa, periodo }: Props) {
       />
       <label>
         Filtrar existencias
-        <select className={campo} value={filtro} onChange={(ev) => setFiltro(ev.target.value)}>
+        <SelectorEmergente className={campo} value={filtro} onChange={(ev) => setFiltro(ev.target.value)}>
           <option value="">Todos</option>
           <option>Reponer</option>
           <option>Exceso</option>
-        </select>
+        </SelectorEmergente>
       </label>
       <Tabla
         titulo="Existencias y actividad del mes"
@@ -509,11 +510,11 @@ export function DocumentosInventario({ empresa, periodo, productos, editar }: Pr
                   </div>
                   <label>
                     Destino
-                    <select className={campo} name={'p' + l.linea} required defaultValue={l.productoId}>
+                    <SelectorEmergente className={campo} name={'p' + l.linea} required defaultValue={l.productoId}>
                       <option value="">Seleccione</option>
                       <option value="servicio">Servicio</option>
                       {opciones(productos)}
-                    </select>
+                    </SelectorEmergente>
                   </label>
                   <label>
                     Lote o serie
@@ -585,14 +586,14 @@ export function OrigenDevolucion({ empresa, id, tipo }: { empresa: string; id: s
       </label>
       <label className="sm:col-span-2">
         Origen y cantidad pendiente
-        <select name="origen" required className={campo}>
+        <SelectorEmergente name="origen" required className={campo}>
           <option value="">Seleccione movimiento</option>
           {data?.map((o) => (
             <option key={o.folio} value={o.folio}>
               {o.fecha} · {o.serie}-{o.numero} · {o.tercero} {o.traza} · {o.pendiente}
             </option>
           ))}
-        </select>
+        </SelectorEmergente>
       </label>
       <Alerta error={error} />
     </>

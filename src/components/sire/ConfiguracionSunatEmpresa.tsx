@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { sireApi } from '../../api/sireApi';
@@ -62,10 +63,10 @@ export function ConfiguracionSunatEmpresa({ empresa, onGuardado }: {
       </div>
       <p className="text-[#6E6E73]">Deje ambos campos de API vacíos para conservar los ya guardados. La descarga asistida usa el conector local y el acceso SOL.</p>
       <label className="block">Modo de conexión
-        <select key={String(estado?.modoSimulado)} name="modo" defaultValue={estado?.configurado && estado.modoSimulado ? 'SIMULADO' : 'REAL'} className={inputClass}>
+        <SelectorEmergente key={String(estado?.modoSimulado)} name="modo" defaultValue={estado?.configurado && estado.modoSimulado ? 'SIMULADO' : 'REAL'} className={inputClass}>
           <option value="REAL">Real — credenciales de esta empresa</option>
           <option value="SIMULADO">Simulado — datos de demostración</option>
-        </select>
+        </SelectorEmergente>
       </label>
       <p className="text-[#6E6E73]">Guardar no descarga ni contabiliza registros. Use «Sincronizar desde SUNAT» en la importación asistida y revise la propuesta antes de confirmar.</p>
       <button type="submit" disabled={guardando} className="px-4 py-2 rounded-md bg-[#1D1D1F] text-white disabled:opacity-50">{guardando ? 'Guardando…' : 'Guardar configuración SUNAT'}</button>

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import Decimal from 'decimal.js';
 import { Calculator, X, Copy } from 'lucide-react';
@@ -192,7 +193,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
                   <label className="block text-slate-600  mb-1 font-medium">
                     Tasa SPOT SUNAT
                   </label>
-                  <select
+                  <SelectorEmergente
                     value={tasaDetraccion}
                     onChange={(e) => setTasaDetraccion(Number(e.target.value))}
                     className="w-full p-2 rounded border border-black/15  font-semibold"
@@ -201,7 +202,7 @@ export const CalculadoraContableModal: React.FC<CalculadoraContableModalProps> =
                     <option value={10}>10% - Demás servicios gravados con IGV</option>
                     <option value={12}>12% - Contratos de construcción / Intermediación</option>
                     <option value={15}>15% - Arrendamiento de bienes muebles</option>
-                  </select>
+                  </SelectorEmergente>
                 </div>
               </div>
 

@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -445,7 +446,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                 <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Plantilla de Asiento (Opcional)
                 </label>
-                <select
+                <SelectorEmergente
                   value={plantillaId}
                   onChange={(e) => handleSeleccionarPlantilla(e.target.value)}
                   className="w-full h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] focus:outline-none rounded-md"
@@ -457,14 +458,14 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                       {p.cuentaContrapartidaCodigo ? ` · PCGE ${p.cuentaContrapartidaCodigo}` : ''})
                     </option>
                   ))}
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div>
                 <label className="block text-[11px] font-bold text-[#1D1D1F] mb-1">
                   Tipo de Operación Contable *
                 </label>
-                <select
+                <SelectorEmergente
                   value={tipoOperacion}
                   onChange={(e) => {
                     setTipoOperacion(e.target.value as TipoOperacionPlantillaV2);
@@ -482,7 +483,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                       </option>
                     );
                   })}
-                </select>
+                </SelectorEmergente>
               </div>
             </div>
 
@@ -514,7 +515,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                     }
                     className="w-32 h-7 px-2 bg-[#FFFFFF] border border-black/[0.10] text-[11px] text-[#1D1D1F] font-mono focus:outline-none rounded-md"
                   />
-                  <select
+                  <SelectorEmergente
                     value=""
                     onChange={(e) => {
                       if (e.target.value) {
@@ -534,7 +535,7 @@ export const AsientoBancarioPreviewModal: React.FC<AsientoBancarioPreviewModalPr
                         {pc.codigo} - {pc.nombre}
                       </option>
                     ))}
-                  </select>
+                  </SelectorEmergente>
                 </div>
               </div>
 

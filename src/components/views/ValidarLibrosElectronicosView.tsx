@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { FileCheck2, Upload, ShieldCheck } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -8,14 +9,14 @@ import { useToast } from '../../context/ToastContext';
 
 interface HallazgoPle {
   linea?: number;
-  campo?: number;
+  columna?: number;
   severidad?: string;
   mensaje: string;
 }
 
 interface ResultadoValidacionPle {
-  valido: boolean;
-  codigoLibroDetectado?: string;
+  esValido: boolean;
+  tipoFormato?: string;
   totalLineas?: number;
   errores?: HallazgoPle[];
   advertencias?: HallazgoPle[];
@@ -56,8 +57,8 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
       });
       const data = res?.data ?? res;
       setResultado(data);
-      if (data?.valido) {
-        success('Estructura PLE 5.2 validada sin errores.');
+      if (data?.esValido) {
+        success('La estructura pasó la revisión interna del ERP.');
       } else {
         error(`Se detectaron ${(data?.errores || []).length} observación(es) en el archivo TXT.`);
       }
@@ -101,18 +102,20 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
           },
         ]}
         derecha={
-          <select
+          <SelectorEmergente
             value={codigoLibro}
-            onChange={(e) => setCodigoLibro(e.target.value)}
+            onChange={(e) => { setCodigoLibro(e.target.value); setResultado(null); }}
             className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white"
           >
             <option value="010100">010100 — Caja y Bancos Efectivo (1.1)</option>
             <option value="010200">010200 — Caja y Bancos Cta. Cte. (1.2)</option>
             <option value="050100">050100 — Libro Diario (5.1)</option>
+            <option value="050200">050200 — Libro Diario de Formato Simplificado (5.2)</option>
+            <option value="050400">050400 — Detalle del Plan Contable del Diario Simplificado (5.4)</option>
             <option value="060100">060100 — Libro Mayor (6.1)</option>
             <option value="080100">080100 — Registro de Compras (8.1)</option>
             <option value="140100">140100 — Registro de Ventas (14.1)</option>
-          </select>
+          </SelectorEmergente>
         }
       />
 
@@ -133,17 +136,17 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
         <textarea
           rows={7}
           value={contenidoTxt}
-          onChange={(e) => setContenidoTxt(e.target.value)}
-          placeholder="Pegue aquí las líneas separadas por pipe (|) del libro electrónico PLE 5.2 o cargue un archivo .txt…"
+          onChange={(e) => { setContenidoTxt(e.target.value); setResultado(null); }}
+          placeholder="Pegue aquí las líneas separadas por pipe (|) del libro electrónico o cargue un archivo .txt…"
           className="w-full p-3 border border-black/[0.12] rounded-lg font-mono text-[11px] bg-slate-50/40 text-[#1D1D1F] focus:outline-none focus:border-[#1D1D1F]"
         />
       </div>
 
       {resultado && (
         <div className="space-y-3">
-          <AvisoBanner variante={resultado.valido ? 'exito' : 'error'}>
-            {resultado.valido
-              ? `VALIDACIÓN CONFORME — ${resultado.totalLineas ?? 0} línea(s) verificadas para libro ${resultado.codigoLibroDetectado || codigoLibro}.`
+          <AvisoBanner variante={resultado.esValido ? 'exito' : 'error'}>
+            {resultado.esValido
+              ? `REVISIÓN INTERNA CONFORME — ${resultado.totalLineas ?? 0} línea(s) verificadas para libro ${resultado.tipoFormato || codigoLibro}.`
               : `VALIDACIÓN CON OBSERVACIONES — ${(resultado.errores || []).length} error(es) en ${resultado.totalLineas ?? 0} línea(s).`}
           </AvisoBanner>
 
@@ -171,12 +174,12 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
                   render: (h) => <span className="font-mono">{h.linea ?? '—'}</span>,
                 },
                 {
-                  key: 'campo',
+                  key: 'columna',
                   header: 'Campo',
                   width: '80px',
                   align: 'right',
                   numeric: true,
-                  render: (h) => <span className="font-mono">{h.campo ?? '—'}</span>,
+                  render: (h) => <span className="font-mono">{h.columna ?? '—'}</span>,
                 },
                 {
                   key: 'mensaje',

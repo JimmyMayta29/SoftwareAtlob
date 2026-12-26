@@ -313,3 +313,39 @@ main .divide-\[\#111827\] > :not([hidden]) ~ :not([hidden]) {
     display: block !important;
   }
 }
+
+/* Selección de catálogos, también sobre formularios modales. */
+button.selector-erp { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-width:0; cursor:pointer; vertical-align:middle }
+.selector-erp>span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left }
+.selector-erp>svg,.opciones-erp svg { flex:none; color:#536781 }
+.selector-erp:disabled { opacity:.55; cursor:not-allowed }
+.selector-erp[aria-invalid=true] { outline:1px solid #b91c1c }
+dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:#191a20; width:min(540px,94vw); border-radius:13px; box-shadow:0 20px 70px #14346433; font:13px/1.45 "Segoe UI",system-ui,sans-serif }
+.opciones-erp::backdrop { background:#10182860 }
+.opciones-panel { display:flex; flex-direction:column; max-height:min(80dvh,620px); overflow:hidden }
+.opciones-erp :is(header,footer,.opciones-buscar,button) { display:flex; align-items:center; gap:10px }
+.opciones-erp header,.opciones-erp footer { padding:10px 16px; justify-content:space-between }
+.opciones-erp header h2 { font:600 15px/1.35 "Segoe UI",sans-serif; margin:0; overflow-wrap:anywhere }
+.opciones-erp header button { padding:6px; border-radius:6px }
+.opciones-erp .opciones-buscar { margin:0 14px 10px; border:1px solid #c8d1de; border-radius:8px; padding:0 10px }
+.opciones-erp .opciones-buscar input { flex:1; min-width:0; border:0; outline:0; padding:9px 0; background:transparent; font:inherit; color:inherit }
+.opciones-erp .opciones-buscar:focus-within,button.selector-erp:focus-visible,.opciones-erp header button:focus-visible { outline:2px solid #006bdc; outline-offset:1px }
+.opciones-lista { overflow-y:auto; overscroll-behavior:contain; padding:4px 8px; border-block:1px solid #dce0e7 }
+.opciones-erp .opciones-lista button { text-align:left; padding:9px 10px; width:100%; border-radius:7px; white-space:normal; overflow-wrap:anywhere; color:inherit; cursor:pointer }
+.opciones-lista span { flex:1 }
+.opciones-lista b { font:600 12px monospace; min-width:3ch }
+.opciones-lista button:disabled { opacity:.5; cursor:not-allowed }
+.opciones-lista button[aria-selected=true] { color:#0059bc; font-weight:600 }
+.opciones-erp button:not(:disabled):hover,.opciones-lista button[data-foco=true] { background:#e7f1ff }
+.opciones-erp p { padding:20px; text-align:center }
+.opciones-erp footer { font-size:11px; flex-wrap:wrap; color:#59616e }
+@media(max-width:600px){.opciones-erp .opciones-buscar input{font-size:16px}.opciones-erp button{min-height:40px}}
+@media(prefers-color-scheme:dark){
+  dialog.opciones-erp{background:#191c23;color:#f5f6f9}
+  .opciones-erp button:not(:disabled):hover,.opciones-lista button[data-foco=true]{background:#233d61}
+  .opciones-lista button[aria-selected=true],.opciones-erp svg{color:#9ac7ff}
+  .opciones-erp footer{color:#ccd4df}
+}
+
+.emergente-erp { position:fixed; z-index:10001; top:50%; left:50%; transform:translate(-50%,-50%); max-width:94vw; max-height:80dvh; overflow:auto; overscroll-behavior:contain; white-space:normal; box-shadow:0 12px 48px #10182833,0 0 0 100vmax #10182855 }
+.emergente-erp [data-foco=true] { background:#e7f1ff }

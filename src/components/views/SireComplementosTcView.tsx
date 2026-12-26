@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { Plus, Download, Trash2, CheckCircle2 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
@@ -319,10 +320,10 @@ export const SireComplementosTcView: React.FC = () => {
               </div>
               <form onSubmit={guardarInex} className="p-2 bg-[#FFFFFF] border border-black/[0.10] rounded-md flex gap-1.5 text-[11px]">
                 <input type="text" required maxLength={27} placeholder="CAR SUNAT (27 caracteres)" value={formInex.carOriginal} onChange={(e) => setFormInex({ ...formInex, carOriginal: e.target.value })} className="flex-1 h-7 px-2 font-mono border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
-                <select value={formInex.tipoOperacion} onChange={(e) => setFormInex({ ...formInex, tipoOperacion: e.target.value as 'INCLUSION' | 'EXCLUSION' })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+                <SelectorEmergente value={formInex.tipoOperacion} onChange={(e) => setFormInex({ ...formInex, tipoOperacion: e.target.value as 'INCLUSION' | 'EXCLUSION' })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                   <option value="EXCLUSION">2 - Excluir</option>
                   <option value="INCLUSION">1 - Incluir</option>
-                </select>
+                </SelectorEmergente>
                 <button type="submit" className="h-7 px-2.5 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] rounded-md text-[11px] font-semibold cursor-pointer">+ Agregar</button>
               </form>
               <TablaDensa
@@ -348,10 +349,10 @@ export const SireComplementosTcView: React.FC = () => {
           <>
             <form onSubmit={guardarTc} className="p-2.5 bg-[#FFFFFF] border border-black/[0.10] rounded-md flex flex-wrap gap-2 items-center text-[11px]">
               <input type="date" required value={formTc.fechaEmision} onChange={(e) => setFormTc({ ...formTc, fechaEmision: e.target.value })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
-              <select value={formTc.moneda} onChange={(e) => setFormTc({ ...formTc, moneda: e.target.value })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
+              <SelectorEmergente value={formTc.moneda} onChange={(e) => setFormTc({ ...formTc, moneda: e.target.value })} className="h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]">
                 <option value="USD">USD</option>
                 <option value="EUR">EUR</option>
-              </select>
+              </SelectorEmergente>
               <input type="number" step="0.001" required value={formTc.tipoCambio} onChange={(e) => setFormTc({ ...formTc, tipoCambio: Number(e.target.value) })} className="w-24 h-7 px-2 border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right font-mono tabular-nums" />
               <input type="text" required maxLength={27} placeholder="CAR SUNAT (27 dígitos)" value={formTc.carOriginal} onChange={(e) => setFormTc({ ...formTc, carOriginal: e.target.value })} className="flex-1 min-w-[220px] h-7 px-2 font-mono border border-black/[0.10] rounded-md bg-[#FFFFFF] text-[#1D1D1F]" />
               <button type="submit" className="h-7 px-3 bg-[#FFFFFF] hover:bg-black/[0.04] text-[#1D1D1F] border border-black/[0.10] rounded-md text-[11px] font-semibold cursor-pointer">+ Agregar TC Manual</button>

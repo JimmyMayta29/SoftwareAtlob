@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Decimal from 'decimal.js';
 import {
@@ -734,7 +735,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           <label htmlFor="select-cuenta-v2" className="font-medium text-[#6E6E73] shrink-0">
             Cuenta bancaria:
           </label>
-          <select
+          <SelectorEmergente
             id="select-cuenta-v2"
             value={cuentaSeleccionadaId}
             onChange={(e) => setCuentaSeleccionadaId(e.target.value)}
@@ -756,7 +757,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                 </option>
               ))
             )}
-          </select>
+          </SelectorEmergente>
 
           {cuentaSeleccionada && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -890,7 +891,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Cuenta contable *
                 </label>
-                <select
+                <SelectorEmergente
                   required
                   value={cuentaContableSelectId}
                   onChange={(e) => setCuentaContableSelectId(e.target.value)}
@@ -911,7 +912,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
                       {pc.codigo} - {pc.nombre}
                     </option>
                   ))}
-                </select>
+                </SelectorEmergente>
               </div>
 
               <div className="w-56">

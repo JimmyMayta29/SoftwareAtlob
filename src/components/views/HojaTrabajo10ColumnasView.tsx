@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -581,53 +582,53 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
                   <tr className="hover:bg-black/[0.025] border-b border-black/[0.06]">
                     <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">6911 (Costo de Ventas)</td>
                     <td className="py-2.5 px-3">
-                      <select
+                      <SelectorEmergente
                         value={mapeosFuncion['6911'] || 'COSTO_VENTAS'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '6911': e.target.value as any }))}
                         className="bg-[#FFFFFF] border border-black/[0.10] rounded-md px-2.5 py-1.5 text-[11.5px] text-[#1D1D1F]"
                       >
                         <option value="COSTO_VENTAS">COSTO DE VENTAS (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
-                      </select>
+                      </SelectorEmergente>
                     </td>
                   </tr>
                   <tr className="hover:bg-black/[0.025] border-b border-black/[0.06]">
                     <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">941 (Gastos de Administración)</td>
                     <td className="py-2.5 px-3">
-                      <select
+                      <SelectorEmergente
                         value={mapeosFuncion['941'] || 'GASTOS_ADMIN'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '941': e.target.value as any }))}
                         className="bg-[#FFFFFF] border border-black/[0.10] rounded-md px-2.5 py-1.5 text-[11.5px] text-[#1D1D1F]"
                       >
                         <option value="GASTOS_ADMIN">GASTOS DE ADMINISTRACIÓN (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
-                      </select>
+                      </SelectorEmergente>
                     </td>
                   </tr>
                   <tr className="hover:bg-black/[0.025] border-b border-black/[0.06]">
                     <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">951 (Gastos de Ventas)</td>
                     <td className="py-2.5 px-3">
-                      <select
+                      <SelectorEmergente
                         value={mapeosFuncion['951'] || 'GASTOS_VENTAS'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '951': e.target.value as any }))}
                         className="bg-[#FFFFFF] border border-black/[0.10] rounded-md px-2.5 py-1.5 text-[11.5px] text-[#1D1D1F]"
                       >
                         <option value="GASTOS_VENTAS">GASTOS DE VENTAS (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
-                      </select>
+                      </SelectorEmergente>
                     </td>
                   </tr>
                   <tr className="hover:bg-black/[0.025]">
                     <td className="py-2.5 px-3 font-medium text-[#1D1D1F]">971 (Gastos Financieros)</td>
                     <td className="py-2.5 px-3">
-                      <select
+                      <SelectorEmergente
                         value={mapeosFuncion['971'] || 'GASTOS_FINANCIEROS'}
                         onChange={(e) => setMapeosFuncion(prev => ({ ...prev, '971': e.target.value as any }))}
                         className="bg-[#FFFFFF] border border-black/[0.10] rounded-md px-2.5 py-1.5 text-[11.5px] text-[#1D1D1F]"
                       >
                         <option value="GASTOS_FINANCIEROS">GASTOS FINANCIEROS (Pérdida)</option>
                         <option value="EXCLUIDO">EXCLUIR DE FUNCIÓN</option>
-                      </select>
+                      </SelectorEmergente>
                     </td>
                   </tr>
                 </tbody>

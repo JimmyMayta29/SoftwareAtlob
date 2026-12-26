@@ -64,7 +64,7 @@ router.post('/empresas/:id/planillas/cts/calcular', tesoreriaPlanillaController.
 router.post('/empresas/:id/planillas/cts/contabilizar', tesoreriaPlanillaController.contabilizarCts);
 router.get('/empresas/:id/planillas/liquidaciones-beneficios', tesoreriaPlanillaController.listarLiquidacionesBeneficios);
 router.post('/empresas/:id/planillas/liquidaciones-beneficios/calcular', tesoreriaPlanillaController.calcularLiquidacionBeneficios);
-router.get('/empresas/:id/planillas/exportar-tregistro', tesoreriaPlanillaController.exportarTRegistro);
+router.get('/empresas/:id/planillas/exportar-tregistro', requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']), tesoreriaPlanillaController.exportarTRegistro);
 
 // Flujo de Caja
 router.get('/empresas/:id/flujo-de-caja', tesoreriaPlanillaController.obtenerFlujoCaja);

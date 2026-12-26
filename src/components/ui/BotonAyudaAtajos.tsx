@@ -63,9 +63,7 @@ export const BotonAyudaAtajos: React.FC<BotonAyudaAtajosProps> = ({
         <div
           role="dialog"
           aria-label={titulo}
-          className={`absolute z-50 mt-1.5 w-72 rounded-lg bg-[#FFFFFF] border border-black/[0.10] shadow-lg p-3 text-[12px] ${
-            alineacion === 'right' ? 'right-0' : 'left-0'
-          }`}
+          className="emergente-erp w-80 rounded-lg bg-white border border-black/10 p-3 text-xs"
         >
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-black/[0.08]">
             <span className="inline-flex items-center gap-1.5 font-medium text-[#1D1D1F]">

@@ -1,3 +1,4 @@
+import { reportesPadron, type FichaPadron } from './reportesPadron';
 import crypto from 'crypto';
 import type { PoolClient } from 'pg';
 import { db } from '../config/database';
@@ -44,19 +45,9 @@ function syncPlanillaEnMemoria(planilla: PlanillaModel): PlanillaModel {
   return planilla;
 }
 
-async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> {
-  if (!db.isPostgresConnected() || !esUuidValido(empresaId)) return;
-  const res = await db.query(
-    `SELECT * FROM trabajadores WHERE empresa_id = $1 ORDER BY apellidos, nombres ASC`,
-    [empresaId]
-  );
-  for (let i = TRABAJADORES_MEMORIA.length - 1; i >= 0; i--) {
-    if (TRABAJADORES_MEMORIA[i].empresaId === empresaId) TRABAJADORES_MEMORIA.splice(i, 1);
-  }
-  for (const row of res.rows) {
-    const idStr = String(row.id);
-    const idx = TRABAJADORES_MEMORIA.findIndex(t => t.id === idStr);
-    const item: TrabajadorModel = {
+function trabajadorPersistido(row:any):TrabajadorModel {
+    const idStr=String(row.id);
+    return {
       id: idStr,
       empresaId: String(row.empresa_id),
       tipoDocumento: String(row.tipo_documento),
@@ -67,7 +58,7 @@ async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> 
       direccion: row.direccion || undefined,
       telefono: row.telefono || undefined,
       email: row.email || undefined,
-      fechaIngreso: formatFechaIso(row.fecha_ingreso) || '2026-01-01',
+      fechaIngreso: formatFechaIso(row.fecha_ingreso) || '',
       fechaCese: formatFechaIso(row.fecha_cese),
       motivoCese: row.motivo_cese || undefined,
       cargo: String(row.cargo),
@@ -96,6 +87,21 @@ async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> 
       activo: Boolean(row.activo),
       version: Number(row.version || 1)
     };
+}
+
+async function sincronizarTrabajadoresDesdePg(empresaId: string): Promise<void> {
+  if (!db.isPostgresConnected() || !esUuidValido(empresaId)) return;
+  const res = await db.query(
+    `SELECT * FROM trabajadores WHERE empresa_id = $1 ORDER BY apellidos, nombres ASC`,
+    [empresaId]
+  );
+  for (let i = TRABAJADORES_MEMORIA.length - 1; i >= 0; i--) {
+    if (TRABAJADORES_MEMORIA[i].empresaId === empresaId) TRABAJADORES_MEMORIA.splice(i, 1);
+  }
+  for (const row of res.rows) {
+    const idStr = String(row.id);
+    const idx = TRABAJADORES_MEMORIA.findIndex(t => t.id === idStr);
+    const item = trabajadorPersistido(row);
     if (idx >= 0) TRABAJADORES_MEMORIA[idx] = item;
     else TRABAJADORES_MEMORIA.push(item);
   }
@@ -777,12 +783,22 @@ function normalizarTipoDocSunat(tipo: string): string {
   return t.padStart(2, '0');
 }
 
+async function guardarMovimientoLaboral(client:import('pg').PoolClient,empresaId:string,id:string,userId:string,
+  trabajador:TrabajadorModel,tipo:'ALTA'|'BAJA'|'MODIFICACION',efectiva?:string){
+  const detalle=tipo==='BAJA'?trabajador.motivoCese||'Cese':tipo==='ALTA'?'Alta de trabajador':'Modificación de la ficha laboral';
+  await client.query(`INSERT INTO tregistro_movimientos
+    (empresa_id,trabajador_id,tipo_movimiento,fecha_efectiva,detalle_cambio,linea_estructura_txt,usuario_id)
+    VALUES($1,$2,$3,COALESCE($4::date,(now() AT TIME ZONE 'America/Lima')::date),$5,$6,
+    (SELECT id FROM usuarios_estudio WHERE id=$7))`,
+    [empresaId,id,tipo,efectiva||null,detalle,construirLineaTRegistroPer(trabajador,tipo),esUuidValido(userId)?userId:null]);
+}
+
 function construirLineaTRegistroPer(trab: TrabajadorModel, tipoMov: 'ALTA' | 'BAJA' | 'MODIFICACION'): string {
   const tDoc = normalizarTipoDocSunat(trab.tipoDocumento);
   const fInicio = trab.fechaIngreso.split('-').reverse().join('/');
   const fFin = tipoMov === 'BAJA' && trab.fechaCese ? trab.fechaCese.split('-').reverse().join('/') : '';
   const motivoFin = tipoMov === 'BAJA' ? (trab.motivoCese || '01') : '';
-  return `${tDoc}|${trab.numeroDocumento}|604|1|1|${fInicio}|${fFin}|${motivoFin}||`;
+  return `${tDoc}|${trab.numeroDocumento}|604|1|${tipoMov==='BAJA'?'2':'1'}|${fInicio}|${fFin}|${motivoFin}||`;
 }
 
 /**
@@ -1094,7 +1110,8 @@ export const planillaService = {
 
     if (db.isPostgresConnected()) {
         const uuidVal = toUuid(rawId);
-        const res = await db.query(`
+        const res = await db.withEmpresaTransaction(empresaId,async client=>{
+          const creado=await client.query(`
           INSERT INTO trabajadores (
             id, empresa_id, tipo_documento, numero_documento, nombres, apellidos,
             fecha_nacimiento, direccion, telefono, email, fecha_ingreso, fecha_cese,
@@ -1122,6 +1139,12 @@ export const planillaService = {
           Boolean(datos.afiliadoEps), datos.remuneracionesPreviasAnio || 0, datos.retencionesPrevias5taAnio || 0,
           datos.deduccionAdicional3Uit || 0, datos.activo ?? true, 1, JSON.stringify(datos.construccion || null)
         ]);
+          await guardarMovimientoLaboral(client,empresaId,creado.rows[0].id,userId,
+            {...datos,numeroDocumento:docNorm} as TrabajadorModel,'ALTA',datos.fechaIngreso);
+          if(datos.fechaCese)await guardarMovimientoLaboral(client,empresaId,creado.rows[0].id,userId,
+            {...datos,numeroDocumento:docNorm} as TrabajadorModel,'BAJA',datos.fechaCese);
+          return creado;
+        });
         if (res.rows.length > 0) {
           finalId = String(res.rows[0].id);
         }
@@ -1146,7 +1169,7 @@ export const planillaService = {
     TRABAJADORES_MEMORIA.push(nuevo);
 
     // Registrar movimiento de ALTA en T-Registro
-    TREGISTRO_MOVIMIENTOS_MEMORIA.unshift({
+    if(!db.isPostgresConnected())TREGISTRO_MOVIMIENTOS_MEMORIA.unshift({
       id: `treg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       empresaId,
       trabajadorId: nuevo.id,
@@ -1220,14 +1243,17 @@ export const planillaService = {
         construccion_json: trab.regimenLaboral === 'CONSTRUCCION' ? JSON.stringify(trab.construccion) : null, activo: trab.activo
       };
       const valores = Object.values(campos);
-      const resultado = await db.query(`UPDATE trabajadores SET ${Object.keys(campos).map((campo, i) => `${campo} = $${i + 1}`).join(', ')},
+      await db.withEmpresaTransaction(empresaId,async client=>{
+      const resultado = await client.query(`UPDATE trabajadores SET ${Object.keys(campos).map((campo, i) => `${campo} = $${i + 1}`).join(', ')},
         version = version + 1, updated_at = CURRENT_TIMESTAMP WHERE id = $${valores.length + 1} AND empresa_id = $${valores.length + 2} RETURNING id`,
         [...valores, id, empresaId]);
       if (!resultado.rows.length) throw new Error('TRABAJADOR_NO_ENCONTRADO');
+      await guardarMovimientoLaboral(client,empresaId,id,userId,trab,esBajaNueva?'BAJA':'MODIFICACION',esBajaNueva?trab.fechaCese:undefined);
+      });
     }
     Object.assign(anterior, trab);
 
-    TREGISTRO_MOVIMIENTOS_MEMORIA.unshift({
+    if(!db.isPostgresConnected())TREGISTRO_MOVIMIENTOS_MEMORIA.unshift({
       id: `treg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       empresaId,
       trabajadorId: trab.id,
@@ -3455,22 +3481,32 @@ export const planillaService = {
     return {estado:'GENERADO_OFICIAL',empresaId,planillaId,versionPlanilla:planilla.version,versionLayout:'PDT 0601 / Anexo 3',mensaje:`Archivos generados desde la planilla guardada: ${planilla.lineas.length} trabajadores y ${honorariosPeriodo.length} recibos pagados.`,normativaReferencia:'Anexo 3 de importación y Tabla 22 SUNAT',validacionPrevia,nombreBase,nombreArchivoZip,zipBase64:zip.toBuffer().toString('base64'),archivos,archivosDetalle:archivos,resumen:{periodo:planilla.mes,ruc,totalTrabajadores:planilla.lineas.length,totalHonorarios:honorariosPeriodo.length,totalRemuneracion:planilla.totalIngresos,totalDescuentos:planilla.totalDescuentos,totalAportes:planilla.totalAportesEmpleador}};
   },
 
-  async exportarTRegistro(empresaId: string, userId: string = 'system', rolUsuario: string = 'ADMINISTRADOR'): Promise<any> {
+  async exportarTRegistro(empresaId: string, userId: string = 'system', rolUsuario: string = 'ADMINISTRADOR',usarFixtures=false): Promise<any> {
     const permisos = this.obtenerPermisosPlanilla(rolUsuario);
     if (!permisos.puedeExportarPlameTRegistro) {
       throw new Error(`ACCESO_DENEGADO_RBAC: El rol ${rolUsuario} no tiene permisos para exportar archivos T-Registro.`);
     }
 
-    const trabajadores = TRABAJADORES_MEMORIA.filter(t => t.empresaId === empresaId);
-    let ruc = '20100000001';
-    let razonSocial = 'EMPRESA DEMO S.A.C.';
-    try {
-      const emp = await empresaRepository.obtenerPorId(empresaId);
-      if (emp?.ruc) ruc = emp.ruc;
-      if (emp?.razonSocial) razonSocial = emp.razonSocial;
-    } catch {
-      // Fallback
-    }
+    const pruebaAislada=usarFixtures && process.env.NODE_ENV==='test' && !db.isPostgresConnected();
+    if(!pruebaAislada && (!db.isPostgresConnected() || !esUuidValido(empresaId)))throw new Error('DATABASE_NO_DISPONIBLE');
+    const emp = await empresaRepository.obtenerPorId(empresaId);
+    if(!emp?.ruc)throw new Error('EMPRESA_NO_ENCONTRADA');
+    const ruc=emp.ruc;
+    const razonSocial=emp.razonSocial;
+    const trabajadores: FichaPadron[] = pruebaAislada ? TRABAJADORES_MEMORIA.filter(t=>t.empresaId===empresaId) :
+      (await db.query(`SELECT t.*, s.datos->>'ape_pat' AS paterno, s.datos->>'ape_mat' AS materno
+        FROM trabajadores t LEFT JOIN sunat_laboral_registros s
+          ON s.empresa_id=t.empresa_id AND s.tipo='TREGISTRO' AND s.revision_hash=s.contenido_hash
+          AND s.clave=lpad(t.tipo_documento,2,'0') || ':' || t.numero_documento
+        WHERE t.empresa_id=$1 ORDER BY t.apellidos,t.nombres,t.numero_documento`,[empresaId])).rows.map((row:any) => {
+          const ficha: FichaPadron = trabajadorPersistido(row);
+          if (row.paterno && row.materno &&
+              `${row.paterno} ${row.materno}`.toUpperCase() === ficha.apellidos.trim().toUpperCase()) {
+            ficha.apellidosRevisados = [row.paterno, row.materno];
+          }
+          return ficha;
+        });
+    const auditoria=reportesPadron(trabajadores,ruc);
 
     const observaciones: string[] = [];
     let totalErrores = 0;
@@ -3501,13 +3537,13 @@ export const planillaService = {
 
       const fIngreso = t.fechaIngreso.split('-').reverse().join('/');
       const fCese = t.fechaCese ? t.fechaCese.split('-').reverse().join('/') : '';
-      const fNac = t.fechaNacimiento ? t.fechaNacimiento.split('-').reverse().join('/') : '01/01/1990';
+      const fNac = t.fechaNacimiento ? t.fechaNacimiento.split('-').reverse().join('/') : '';
       const codRegimen = t.regimenLaboral === 'GENERAL' ? '01' : t.regimenLaboral === 'MYPE_PEQUENA' ? '17' : '16';
       const codContrato = t.tipoContrato === 'PLAZO_FIJO' ? '03' : t.tipoContrato === 'TIEMPO_PARCIAL' ? '02' : '01';
       const situacion = t.activo ? '1' : '0';
       const sueldoStr = Number(t.sueldoBase).toFixed(2);
-      const apPaterno = t.apellidos.split(' ')[0] || t.apellidos;
-      const apMaterno = t.apellidos.split(' ').slice(1).join(' ') || '.';
+      const apPaterno = t.apellidosRevisados?.[0] || t.apellidos.split(' ')[0] || t.apellidos;
+      const apMaterno = t.apellidosRevisados?.[1] || t.apellidos.split(' ').slice(1).join(' ') || '';
       const nombres = t.nombres;
 
       // Estructura 04: Datos de Identificación (.ide) - Anexo 3 R.M. N° 121-2011-TR
@@ -3547,7 +3583,10 @@ export const planillaService = {
     zip.addFile(nombrePer, Buffer.from(perContent, 'latin1'));
     zip.addFile(nombreEst, Buffer.from(estContent, 'latin1'));
 
-    const movimientosEmpresa = TREGISTRO_MOVIMIENTOS_MEMORIA.filter(m => m.empresaId === empresaId).map(m => ({
+    const movimientosEmpresa = !pruebaAislada ? (await db.query(`SELECT id,tipo_movimiento AS "tipoMovimiento",
+      fecha_efectiva::text AS "fechaEfectiva", detalle_cambio AS motivo, linea_estructura_txt AS "lineaExportacion"
+      FROM tregistro_movimientos WHERE empresa_id=$1 ORDER BY fecha_efectiva DESC,created_at DESC`,[empresaId])).rows :
+      TREGISTRO_MOVIMIENTOS_MEMORIA.filter(m => m.empresaId === empresaId).map(m => ({
       ...m,
       motivo: m.detalleCambio,
       lineaExportacion: m.lineaEstructuraTxt
@@ -3588,6 +3627,7 @@ export const planillaService = {
       razonSocial,
       validacionPrevia: validacionObj,
       validacion: validacionObj,
+      auditoria,
       nombreArchivoZip: zipNombre,
       zipBase64,
       archivos: {

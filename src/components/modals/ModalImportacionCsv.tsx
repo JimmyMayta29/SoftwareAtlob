@@ -1,3 +1,4 @@
+import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useEffect } from 'react';
 import { 
   X, 
@@ -420,25 +421,25 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                       <div>
                         <label className="block text-slate-600 mb-1 font-medium">Tratamiento de Errores:</label>
-                        <select
+                        <SelectorEmergente
                           value={modo}
                           onChange={e => setModo(e.target.value as any)}
                           className="w-full p-2 border border-slate-300 rounded-lg bg-white"
                         >
                           <option value="OMITIR_ERRORES">Omitir filas erróneas e importar las válidas</option>
                           <option value="TODO_O_NADA">Todo o Nada (Abortar si hay al menos 1 error)</option>
-                        </select>
+                        </SelectorEmergente>
                       </div>
                       <div>
                         <label className="block text-slate-600 mb-1 font-medium">Tratamiento de Duplicados:</label>
-                        <select
+                        <SelectorEmergente
                           value={duplicados}
                           onChange={e => setDuplicados(e.target.value as any)}
                           className="w-full p-2 border border-slate-300 rounded-lg bg-white"
                         >
                           <option value="OMITIR">Omitir registros ya existentes</option>
                           <option value="ACTUALIZAR">Actualizar datos de los existentes</option>
-                        </select>
+                        </SelectorEmergente>
                       </div>
                     </div>
                   </div>

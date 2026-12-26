@@ -73,6 +73,7 @@ import { SireConciliadorView } from './components/views/SireConciliadorView';
 import { SireNoDomiciliadosView } from './components/views/SireNoDomiciliadosView';
 import { SireComplementosTcView } from './components/views/SireComplementosTcView';
 import { SireAjustesReemplazoView } from './components/views/SireAjustesReemplazoView';
+import { DiarioSimplificadoView } from './components/views/DiarioSimplificadoView';
 import { LibrosElectronicosView } from './components/views/LibrosElectronicosView';
 import { ValidarLibrosElectronicosView } from './components/views/ValidarLibrosElectronicosView';
 import { ConciliacionBancariaView } from './components/views/ConciliacionBancariaView';
@@ -783,7 +784,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'boletas-pago' && <BoletasPagoView />}
               {activeModuleId === 'gratificaciones-cts' && <GratificacionesCtsView />}
               {activeModuleId === 'exportar-plame' && <ExportarPlameView onVolverPlanilla={mes=>{setPeriodo(mes);setActiveModuleId('planilla-mensual');setActiveModuleTitle('Planilla mensual');}} />}
-              {activeModuleId === 't-registro' && <TRegistroView />}
+              {activeModuleId === 't-registro' && <TRegistroView key={empresaActiva?.id} />}
 
               {/* Registros Electrónicos */}
               {(activeModuleId === 'sire-prop-compras' || activeModuleId === 'sire-propuesta-compras') && <SirePropuestaComprasView />}
@@ -798,6 +799,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'sire-no-domiciliados' && <SireNoDomiciliadosView />}
               {activeModuleId === 'sire-complementos-tc' && <SireComplementosTcView />}
               {(activeModuleId === 'sire-txt-ajustes' || activeModuleId === 'sire-ajustes-reemplazo') && <SireAjustesReemplazoView />}
+              {activeModuleId === 'diario-simplificado' && <DiarioSimplificadoView key={empresaActiva?.id}/>}
               {(activeModuleId === 'libros-electronicos' || activeModuleId === 'generar-libros-electronicos') && <LibrosElectronicosView />}
               {activeModuleId === 'validar-libros-electronicos' && <ValidarLibrosElectronicosView />}
 
