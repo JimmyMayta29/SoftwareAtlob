@@ -449,13 +449,13 @@ export const backupEmpresaService = {
       const zipPlano = this.descifrarBufferAesGcm(backupBuffer, clave);
       const zip = new AdmZip(zipPlano);
       const entradas = zip.getEntries();
-      const nombres = new Set(entradas.map(entry => entry.entryName));
-      if (nombres.size !== entradas.length || entradas.some(e => e.isDirectory) ||
+      const porNombre = new Map(entradas.map(entry => [entry.entryName, entry]));
+      if (porNombre.size !== entradas.length || entradas.some(e => e.isDirectory) ||
           entradas.reduce((total, entry) => total + entry.header.size, 0) > MAX_BYTES_RESPALDO) {
         throw new Error('CORRUPTO: El paquete contiene entradas duplicadas, directorios o supera el tamaño permitido.');
       }
 
-      const manifestEntry = zip.getEntry('manifest.json');
+      const manifestEntry = porNombre.get('manifest.json');
       if (!manifestEntry) {
         throw new Error('CORRUPTO: El backup no contiene manifest.json.');
       }
@@ -467,7 +467,7 @@ export const backupEmpresaService = {
       if (completo && manifest.esquemaVersion !== ESQUEMA_RESPALDO && !sinLotesInventario) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
       if (manifest.formatoVersion !== undefined && manifest.formatoVersion !== 2) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
       const declarados = Object.keys(manifest.archivos);
-      if (nombres.size !== declarados.length + 1 || declarados.includes('manifest.json') || !nombres.has('empresa.json')) {
+      if (porNombre.size !== declarados.length + 1 || declarados.includes('manifest.json') || !porNombre.has('empresa.json')) {
         throw new Error('CORRUPTO: El paquete contiene entradas sin declarar o carece de los datos de empresa.');
       }
       const permitidos = new Set(TABLAS_RESPALDO.map(reg => rutaTabla(reg.tabla, manifest.formatoVersion)));
@@ -491,7 +491,7 @@ export const backupEmpresaService = {
         } else if (completo && filename !== 'empresa.json' && !permitidos.has(filename)) {
           throw new Error('CORRUPTO: Tabla fuera del registro de la empresa.');
         }
-        const entry = zip.getEntry(filename);
+        const entry = porNombre.get(filename);
         if (!entry) {
           throw new Error(`CORRUPTO: Archivo faltante en el paquete: ${filename}`);
         }

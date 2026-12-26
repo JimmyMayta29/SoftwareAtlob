@@ -4,15 +4,67 @@ import { open, unlink, type FileHandle } from 'node:fs/promises';
 import { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { escapeLiteral, type PoolClient } from 'pg';
-import ZipStream from 'zip-stream';
+import { crc32, deflateRawSync } from 'node:zlib';
+import type ZipStream from 'zip-stream';
 import type { ManifestBackup } from '../services/backupEmpresaService';
 import { archivosEmpresaService } from './archivosEmpresa';
 import { REGISTRO_DATOS_EMPRESA, type RegistroTablaEmpresa } from './registroDatosEmpresa';
 
 const TAMANO_LOTE = 100;
+const MAX_TABLAS_EN_MEMORIA = 3 * 1024 * 1024;
 const TABLAS = REGISTRO_DATOS_EMPRESA.filter(reg => reg.exportar && reg.ambito !== 'control');
 type Conexion = Pick<PoolClient, 'query'>;
 type TransformarFila = (tabla: string, fila: Record<string, unknown>) => Record<string, unknown>;
+
+// ZIP32 limitado a las entradas del registro interno y al manifiesto.
+// No hay adjuntos, directorios, campos extra, comentarios ni descriptores.
+// Los tamaños y el CRC se conocen antes de escribir cada cabecera (PKWARE 4.3).
+function empaquetarTablas(entradas: { nombre: string; datos: Buffer }[]) {
+  if (entradas.length >= 0xffff) throw new Error('RESPALDO_DEMASIADAS_ENTRADAS');
+  const locales: Buffer[] = [];
+  const directorio: Buffer[] = [];
+  const ahora = new Date();
+  const hora = (ahora.getHours() << 11) | (ahora.getMinutes() << 5) | (ahora.getSeconds() >> 1);
+  const fecha = ((ahora.getFullYear() - 1980) << 9) | ((ahora.getMonth() + 1) << 5) | ahora.getDate();
+  let posicion = 0;
+  let tamanoDirectorio = 0;
+  for (const { nombre, datos } of entradas) {
+    const ruta = Buffer.from(nombre);
+    if (ruta.length > 0xffff) throw new Error('RESPALDO_NOMBRE_INVALIDO');
+    const comprimido = datos.length >= 256 ? deflateRawSync(datos, { level: 1 }) : datos;
+    const contenido = comprimido.length < datos.length ? comprimido : datos;
+    const local = Buffer.alloc(30 + ruta.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6); // UTF-8
+    local.writeUInt16LE(contenido === datos ? 0 : 8, 8); // STORE o DEFLATE
+    local.writeUInt16LE(hora, 10);
+    local.writeUInt16LE(fecha, 12);
+    local.writeUInt32LE(crc32(datos), 14);
+    local.writeUInt32LE(contenido.length, 18);
+    local.writeUInt32LE(datos.length, 22);
+    local.writeUInt16LE(ruta.length, 26);
+    ruta.copy(local, 30);
+    locales.push(local, contenido);
+
+    const central = Buffer.alloc(46 + ruta.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    local.copy(central, 6, 4, 30);
+    central.writeUInt32LE(posicion, 42);
+    ruta.copy(central, 46);
+    directorio.push(central);
+    posicion += local.length + contenido.length;
+    tamanoDirectorio += central.length;
+  }
+  const cierre = Buffer.alloc(22);
+  cierre.writeUInt32LE(0x06054b50, 0);
+  cierre.writeUInt16LE(entradas.length, 8);
+  cierre.writeUInt16LE(entradas.length, 10);
+  cierre.writeUInt32LE(tamanoDirectorio, 12);
+  cierre.writeUInt32LE(posicion, 16);
+  return Buffer.concat([...locales, ...directorio, cierre]);
+}
 
 async function escribirBloque(archivo: FileHandle, datos: Buffer, posicion: number) {
   let escritos = 0;
@@ -105,7 +157,7 @@ export async function exportarRespaldoFlujo({ client, empresa, empresaId, clave,
 }): Promise<{ manifiesto: ManifestBackup; tamanoBytes: number; hashSha256: string }> {
   const iv = randomBytes(12);
   const cifrado = createCipheriv('aes-256-gcm', clave, iv);
-  const zip = new ZipStream({ zlib: { level: 2 } });
+  let zip: ZipStream | undefined;
   const archivo = await open(destino, 'wx', 0o600);
   let escritura: Promise<void> | undefined;
   try {
@@ -124,7 +176,22 @@ export async function exportarRespaldoFlujo({ client, empresa, empresaId, clave,
         void escribirBloque(archivo, bloque, inicio).then(() => callback(), callback);
       },
     });
-    escritura = pipeline(zip, cifrado, salida);
+    const pendientes: Array<{ nombre: string; datos: Buffer }> = [];
+    async function enviar(nombre: string, fuente: Buffer | Readable) {
+      await Promise.race([new Promise<void>((resolve, reject) => zip!.entry(fuente, {
+        name: nombre, store: Buffer.isBuffer(fuente) && fuente.length < 256
+      }, error => error ? reject(error) : resolve())), escritura!]);
+    }
+
+    async function iniciarFlujo() {
+      if (zip) return;
+      const { default: Zip } = await import('zip-stream');
+      zip = new Zip({ zlib: { level: 2 } });
+      escritura = pipeline(zip, cifrado, salida);
+      for (const entrada of pendientes) await enviar(entrada.nombre, entrada.datos);
+      pendientes.length = 0;
+    }
+
     const archivos: ManifestBackup['archivos'] = {};
     let bytesSinComprimir = 0;
 
@@ -137,20 +204,43 @@ export async function exportarRespaldoFlujo({ client, empresa, empresaId, clave,
         if (bytesSinComprimir > limiteBytes) throw new Error('BACKUP_DEMASIADO_GRANDE: El respaldo excede el tamaño máximo admitido.');
         hash.update(bloque);
       }
-      if (Buffer.isBuffer(datos)) contar(datos);
-      const fuente = Buffer.isBuffer(datos) ? datos : Readable.from((async function* () {
-        for await (const bloque of datos) {
-          contar(bloque);
-          yield bloque;
+      // El primer adjunto o el límite acumulado activan la escritura por
+      // bloques. Nunca se vuelve a consultar ni transformar una fila.
+      if (nombre.startsWith('archivos/')) await iniciarFlujo();
+      if (Buffer.isBuffer(datos)) {
+        contar(datos);
+        if (bytesSinComprimir > MAX_TABLAS_EN_MEMORIA) await iniciarFlujo();
+        if (zip) await enviar(nombre, datos);
+        else pendientes.push({ nombre, datos });
+      } else {
+        const bloques: Buffer[] = [];
+        const iterador = datos[Symbol.asyncIterator]();
+        try {
+          while (!zip) {
+            const r = await iterador.next();
+            if (r.done) break;
+            contar(r.value);
+            bloques.push(r.value);
+            if (bytesSinComprimir > MAX_TABLAS_EN_MEMORIA) await iniciarFlujo();
+          }
+          if (zip) {
+            const fuente = Readable.from((async function* () {
+              yield* bloques;
+              for (;;) {
+                const r = await iterador.next();
+                if (r.done) break;
+                contar(r.value);
+                yield r.value;
+              }
+            })(), { objectMode: false });
+            try { await enviar(nombre, fuente); }
+            finally { fuente.destroy(); }
+          } else {
+            pendientes.push({ nombre, datos: Buffer.concat(bloques, bytes) });
+          }
+        } finally {
+          await iterador.return?.();
         }
-      })(), { objectMode: false });
-      try {
-        await Promise.race([new Promise<void>((resolve, reject) => zip.entry(fuente, { name: nombre, store: Buffer.isBuffer(fuente) && fuente.length < 256 }, error => {
-          if (error) reject(error);
-          else resolve();
-        })), escritura!]);
-      } finally {
-        if (!Buffer.isBuffer(fuente)) fuente.destroy();
       }
       return { sha256: hash.digest('hex'), bytes };
     }
@@ -178,8 +268,15 @@ export async function exportarRespaldoFlujo({ client, empresa, empresaId, clave,
     }
     const manifiesto = crearManifiesto(archivos);
     await agregarEntrada('manifest.json', Buffer.from(JSON.stringify(manifiesto, null, 2)));
-    zip.finalize();
-    await escritura;
+    if (zip) {
+      zip.finalize();
+      await escritura;
+    } else {
+      const paquete = empaquetarTablas(pendientes);
+      pendientes.length = 0;
+      await escribirBloque(archivo, cifrado.update(paquete), 28);
+      await escribirBloque(archivo, cifrado.final(), 28 + paquete.length);
+    }
     const tag = cifrado.getAuthTag();
     await escribirBloque(archivo, tag, iv.length);
     await archivo.sync();
@@ -190,7 +287,7 @@ export async function exportarRespaldoFlujo({ client, empresa, empresaId, clave,
     for await (const bloque of createReadStream(destino)) hash.update(bloque);
     return { manifiesto, tamanoBytes, hashSha256: hash.digest('hex') };
   } catch (error) {
-    zip.destroy();
+    zip?.destroy();
     await escritura?.catch(() => {});
     await archivo.close().catch(() => {});
     await unlink(destino);
