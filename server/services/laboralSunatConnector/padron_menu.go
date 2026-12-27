@@ -28,7 +28,7 @@ func prepararMenuSOL(ctx context.Context) error {
 	tr.Proxy = nil
 	tr.MaxConnsPerHost = 6
 	context.AfterFunc(ctx, tr.CloseIdleConnections)
-	client := &http.Client{Transport: tr, Timeout: 15 * time.Second,
+	client := &http.Client{Transport: tr, Timeout: 25 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	if err := chromedp.Listen(ctx, func(event any) {

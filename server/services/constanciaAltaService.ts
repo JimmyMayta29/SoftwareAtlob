@@ -38,7 +38,7 @@ function leerConstancia(buffer: Buffer, rucEmpresa: string, origen?:'ACTIVO'|'BA
   const nacimiento = contenido.match(/FECHA DE NACIMIENTO\s*:\s*(\d{2}\/\d{2}\/\d{4})/);
   const fecha_nacimiento = nacimiento ? fechaIso(nacimiento[1]) : undefined;
   const doc = documentos[0].split(':').slice(1).join(':').split(/Fecha de nacimiento/i)[0].trim();
-  const tip_doc = /DNI/.test(normalizar(doc)) ? '01' : /EXTRANJER|\bCE\b/.test(normalizar(doc)) ? '04' : /PASAPORTE/.test(normalizar(doc)) ? '07' : '';
+  const tip_doc = /DNI/.test(normalizar(doc)) ? '01' : /EXTRANJER|\bCE\b|\bCARNE\s+EXT\b/.test(normalizar(doc)) ? '04' : /PASAPORTE/.test(normalizar(doc)) ? '07' : '';
   const num_doc = doc.match(/-\s*([A-Z0-9]{8,15})\s*$/i)?.[1].toUpperCase();
   if (!tip_doc || !num_doc) throw new Error('CONSTANCIA_DOCUMENTO_INVALIDO');
   const nombre_completo = buscar(/^APELLIDOS Y NOMBRES:/).replace(/^[^:]+:\s*/, '').trim();
@@ -88,7 +88,7 @@ function leerConstancia(buffer: Buffer, rucEmpresa: string, origen?:'ACTIVO'|'BA
     tip_doc: tip_doc as '01' | '04' | '07', num_doc, fecha_nacimiento, ...separarNombre(nombre_completo), nombre_completo,
     fecha_ingreso: periodo.inicio, fecha_cese: periodo.fin, estado: periodo.fin ? 'CESADO' as const : 'ACTIVO' as const,
     cargo, regimen_laboral, regimen_pensionario: pension.regimen, cuspp: pension.cuspp || historico?.cuspp || '', sueldo_basico,
-    tipo_contrato: /NECES|MODALIDAD|MERCADO/.test(contrato) ? 'SUJETO_MODALIDAD' : /INDETERMINADO/.test(contrato) ? 'INDETERMINADO' : undefined,
+    tipo_contrato: /NECES|MODALIDAD|MERCADO|INICIO O INCREM/.test(contrato) ? 'SUJETO_MODALIDAD' : /INDETERMINADO/.test(contrato) ? 'INDETERMINADO' : undefined,
     aporte_sctr, fuente: origen?'SOL' as const:'CONSTANCIA_PDF' as const, advertencias
   };
 }

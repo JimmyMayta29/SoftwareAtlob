@@ -1,0 +1,11 @@
+[Unit]
+Description=Descarga individual del padrón laboral
+After=docker.service
+Requires=docker.service
+
+[Service]
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+RuntimeMaxSec=253s
+ExecStart=/usr/bin/docker run --rm --pull=never -i --network bridge --log-driver=none --init --cap-drop=ALL --security-opt=no-new-privileges --memory=440m --memory-swap=480m --cpus=0.8 --pids-limit=140 --read-only --tmpfs /tmp:rw,nosuid,nodev,size=80m,mode=1777 --env CHROME_PATH=/usr/bin/chromium --env HOME=/tmp --env SUNAT_SOL_HEADLESS=true --mount type=bind,src=/home/ubuntu/atlob-erp/app/laboral-sunat,dst=/app/laboral-sunat,readonly --entrypoint /app/laboral-sunat atlob-erp-runtime:1

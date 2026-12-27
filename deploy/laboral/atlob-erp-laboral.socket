@@ -1,0 +1,15 @@
+[Unit]
+Description=Canal local para consultar el padrón laboral
+RequiresMountsFor=/home/ubuntu/atlob-erp/app
+
+[Socket]
+ListenStream=/home/ubuntu/atlob-erp/app/laboral-sunat.sock
+Accept=yes
+SocketUser=ubuntu
+SocketGroup=ubuntu
+SocketMode=0600
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

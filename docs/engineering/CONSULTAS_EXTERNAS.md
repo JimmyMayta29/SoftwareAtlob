@@ -41,3 +41,14 @@ La verificación del paquete utiliza su app.asar real, comprueba la ausencia de 
 Contratos consultados: [RUC](https://apisperu.com/servicios/dniruc), [tipo de cambio](https://tipocambio.apisperu.com/doc).
 
 Fuente pública SBS: [catálogo de series del BCRP](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/tipo-de-cambio-nominal). La fuente devuelve septiembre como Set y puede añadir avisos HTML después de su objeto JSON; el lector admite únicamente esa cola técnica reconocida y valida todos los datos antes de utilizarlos. El portal directo SUNAT rechazó la consulta pública desde este equipo, por lo que no se utilizó para simular una cotización SUNAT.
+
+## Consulta del T-Registro en el servidor compartido
+
+El conector valida el origen del formulario SOL antes de ingresar las credenciales. Puede volver a abrir la página pública una vez si falla la navegación. Cada fila TRA se solicita con un único clic. El ERP valida RUC, documento, estado y duplicados antes de actualizar el padrón en una transacción. Las fichas quedan pendientes de revisión. El sueldo inicial no determina el importe devengado de un período.
+
+En Linux con LABORAL_SUNAT_BIN=/app/laboral-sunat se puede usar el canal local de deploy/laboral. Requiere Docker, la imagen local atlob-erp-runtime:1 con Chromium y el montaje de /home/ubuntu/atlob-erp/app en /app en modo de solo lectura. El UID web debe coincidir con el dueño del socket. El directorio y el ejecutable deben estar protegidos frente a escrituras del proceso web. El servicio arranca bajo demanda, procesa una sola solicitud por entrada estándar y devuelve el resultado por el mismo canal. No monta las bases, claves ni directorios de los estudios.
+
+1. Verificar las rutas, la imagen y el usuario en ambas unidades. Copiar las unidades de deploy/laboral a /etc/systemd/system con propietario root y permisos 0644.
+2. Ejecutar `systemctl daemon-reload` y `systemctl enable --now atlob-erp-laboral.socket`. Comprobar que el canal sea un socket con permisos 0600. Al enviar el objeto vacío y cerrar la escritura debe responder SOLICITUD_INVALIDA.
+3. Publicar el ejecutable y el servidor en el mismo directorio, preservando el socket. Si se reemplaza el directorio se debe reiniciar la unidad de socket y renovar el montaje del ERP.
+4. El motor tiene un límite de 230 segundos. La pantalla consulta el estado persistente si se corta la espera. Verificar el estado COMPLETADO y el total antes de aplicar las fichas. Para desactivar el servicio usar `systemctl disable --now atlob-erp-laboral.socket` en ausencia de consultas. Sin el socket se usa el ejecutable local y se requiere memoria suficiente para el navegador en el proceso web.

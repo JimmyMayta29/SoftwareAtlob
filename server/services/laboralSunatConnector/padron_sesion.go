@@ -58,7 +58,7 @@ func sesionPadron(parentCtx context.Context, ruc, usuarioSOL, claveSOL string, a
 	if err := prepararMenuSOL(timeoutCtx); err != nil {
 		return err
 	}
-	loginURL := tramitesYConsultasURL
+	loginURL := "https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm"
 	if err := loginSOL(timeoutCtx, loginURL, ruc, usuarioSOL, claveSOL); err != nil {
 		return err
 	}
@@ -69,9 +69,15 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 	if err := chromedp.Do(timeoutCtx); err != nil {
 		return err
 	}
-	page, cancel := context.WithTimeout(timeoutCtx, 30*time.Second)
+	page, cancel := context.WithTimeout(timeoutCtx, 38*time.Second)
 	formErr := abrirFormularioSOL(page, loginURL)
 	cancel()
+	// Reintentar exclusivamente la navegación pública, antes de ingresar credenciales.
+	if errors.Is(formErr, ErrSolMenuUnavailable) || errors.Is(formErr, context.DeadlineExceeded) {
+		fallback, stop := context.WithTimeout(timeoutCtx, 38*time.Second)
+		formErr = abrirFormularioSOL(fallback, tramitesYConsultasURL)
+		stop()
+	}
 	if formErr != nil {
 		return formErr
 	}

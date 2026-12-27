@@ -1,5 +1,7 @@
 import { turnoSunat } from './turnoSunat';
 import { createHash } from 'node:crypto';
+import { createConnection } from 'node:net';
+import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { z } from 'zod';
@@ -62,10 +64,43 @@ function validarPeriodo(tipo: TipoLaboralSunat, periodo: string) {
  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(periodo) || periodo > actual) throw new Error('PERIODO_INVALIDO');
  return periodo;
 }
+// El directorio de la aplicación se monta en modo de solo lectura. El
+// contenedor web no recibe permisos para gestionar procesos del anfitrión.
+export function consultarMotorAislado(socketPath:string, entrada:object, plazo:number):Promise<unknown> {
+ const solicitud=JSON.stringify(entrada);
+ return new Promise((resolve,reject)=>{
+  const socket=createConnection(socketPath);
+  const bloques:Buffer[]=[];
+  let total=0;
+  const cerrar=(codigo:string)=>{
+   reject(new Error(codigo));
+   socket.destroy();
+  };
+  const timer=setTimeout(()=>cerrar('TIEMPO_AGOTADO'),plazo);
+  socket.once('close',()=>clearTimeout(timer));
+  socket.once('error',()=>cerrar('MOTOR_NO_DISPONIBLE'));
+  socket.once('connect',()=>socket.end(solicitud));
+  socket.on('data',(bloque:Buffer)=>{
+   total+=bloque.length;
+   if(total>25*1024*1024) return cerrar('RESPUESTA_INVALIDA');
+   bloques.push(bloque);
+  });
+  socket.once('end',()=>{
+   try { resolve(JSON.parse(Buffer.concat(bloques).toString('utf8'))); }
+   catch { cerrar('RESPUESTA_INVALIDA'); }
+  });
+ });
+}
 export function ejecutarLaboralGo(entrada: object): Promise<any> {
+ const padron='tipo' in entrada && entrada.tipo==='TREGISTRO';
+ const timeout=padron?245000:165000;
+ const canal='/app/laboral-sunat.sock';
+ if(padron && process.platform==='linux' && process.env.LABORAL_SUNAT_BIN==='/app/laboral-sunat' && existsSync(canal)){
+  return consultarMotorAislado(canal,entrada,timeout);
+ }
  return new Promise((resolve,reject) => {
   const bin = process.env.LABORAL_SUNAT_BIN || path.resolve('desktop/generated/laboral-sunat' + (process.platform === 'win32' ? '.exe' : ''));
-  const child = execFile(bin,[],{windowsHide:true,timeout:165000,maxBuffer:25*1024*1024,env:{...process.env,SUNAT_SOL_HEADLESS:'true'}},(err,stdout) => {
+  const child = execFile(bin,[],{windowsHide:true,timeout,maxBuffer:25*1024*1024,env:{...process.env,SUNAT_SOL_HEADLESS:'true'}},(err,stdout) => {
    if (err) return reject(new Error('MOTOR_NO_DISPONIBLE: Revise el motor local SUNAT y la conexión de red.'));
    try { resolve(JSON.parse(stdout)); } catch { reject(new Error('RESPUESTA_INVALIDA')); }
   });

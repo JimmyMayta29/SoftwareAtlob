@@ -103,7 +103,11 @@ func ejecutar(in io.Reader, out io.Writer) {
 		_ = json.NewEncoder(out).Encode(respuesta{CodigoError: "SOLICITUD_INVALIDA"})
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
+	limite := 150 * time.Second
+	if s.Tipo == "TREGISTRO" {
+		limite = 230 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limite)
 	defer cancel()
 	_ = json.NewEncoder(out).Encode(consultar(ctx, s))
 }

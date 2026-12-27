@@ -49,7 +49,10 @@ const tablaRegistro = `(() => {
    const number=norm(r.cells[1].innerText).match(/([A-Z0-9]{5,15})$/)?.[1];
    if (!number) return null;
    docs.push(number);
-   if (doc && number===doc) { link.click(); return true; }
+   if (doc && number===doc) {
+     grid.querySelectorAll('[data-ficha-sol]').forEach(el=>el.removeAttribute('data-ficha-sol'));
+     link.setAttribute('data-ficha-sol','tra');
+     return true; }
  }
  if (doc==='next') {
    if(!next || hasta>=total) return false;
@@ -107,12 +110,23 @@ func recogerFichas(ctx context.Context, dir string) ([]archivoSOL, error) {
 				if err != nil || !ok {
 					return nil, errIncompleto
 				}
+				// Un único clic por trabajador. Un reintento de clic puede
+				// dejar una segunda descarga pendiente para la fila siguiente.
+				click, done := context.WithTimeout(ctx, 5*time.Second)
+				err = chromedp.Do(click, chromedp.Click(chromedp.CSS("a[data-ficha-sol=tra]")))
+				done()
+				if err != nil {
+					return nil, errIncompleto
+				}
 				b, err := esperarFicha(ctx, dir, remaining)
 				if err != nil {
 					return nil, err
 				}
 				files = append(files, archivoSOL{Nombre: state + "_" + doc + ".pdf", Bytes: b})
 				remaining -= len(b)
+				if err := chromedp.Do(ctx, chromedp.Sleep(380*time.Millisecond)); err != nil {
+					return nil, err
+				}
 			}
 			if p.Hasta == p.Total {
 				break
@@ -134,12 +148,26 @@ func recogerFichas(ctx context.Context, dir string) ([]archivoSOL, error) {
 }
 
 func esperarFicha(ctx context.Context, dir string, remaining int) ([]byte, error) {
+	return esperarPDF(ctx, dir, remaining, 35*time.Second)
+}
+
+func esperarPDF(ctx context.Context, dir string, remaining int, plazo time.Duration) ([]byte, error) {
 	limit := min(remaining, 1<<20)
-	step, cancel := context.WithTimeout(ctx, 7*time.Second)
+	step, cancel := context.WithTimeout(ctx, plazo)
 	defer cancel()
 	for step.Err() == nil {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
+			return nil, errIncompleto
+		}
+		finales := 0
+		for _, e := range entries {
+			if strings.EqualFold(filepath.Ext(e.Name()), ".pdf") {
+				finales++
+			}
+		}
+		if finales > 1 {
+			// No asociar por orden archivos simultáneos o atrasados.
 			return nil, errIncompleto
 		}
 		for _, entry := range entries {
@@ -165,8 +193,10 @@ func esperarFicha(ctx context.Context, dir string, remaining int) ([]byte, error
 			}
 			return data, nil
 		}
-		if chromedp.Do(step, chromedp.Sleep(110*time.Millisecond)) != nil {
-			break
+		select {
+		case <-step.Done():
+			return nil, errIncompleto
+		case <-time.After(110 * time.Millisecond):
 		}
 	}
 	return nil, errIncompleto

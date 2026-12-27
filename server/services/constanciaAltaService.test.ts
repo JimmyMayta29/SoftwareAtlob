@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { jsPDF } from 'jspdf';
 import { analizarConstanciaAlta, analizarPadronSol } from './constanciaAltaService';
 
-export function constanciaPrueba(ruc='20123456789', titulo='CONSTANCIA DE ALTA DEL TRABAJADOR', fechaBaja?:string) {
+export function constanciaPrueba(ruc='20123456789', titulo='CONSTANCIA DE ALTA DEL TRABAJADOR', fechaBaja?:string, documento='L.E / DNI - 08765431', contrato='POR NECES DEL MERCADO') {
   const doc=new jsPDF();
   const lineas=[titulo,'Formulario 1604-1',`Número de RUC: ${ruc} Nombre o razón social: EMPRESA DE PRUEBA`,
-    'Tipo y número de documento: L.E / DNI - 08765431 Fecha de nacimiento: 01/01/1980',
+    `Tipo y número de documento: ${documento} Fecha de nacimiento: 01/01/1980`,
     'Apellidos y nombres: DEL PINO SOTO ANA MARIA',
     'Periodos laborales:','Fecha de inicio Fecha de fin Motivo de baja','15/07/2026 -','02/10/2023 31/05/2025 RENUNCIA',
     'Tipos de trabajador:','Régimen laboral: PEQUEÑA EMPRESA Categoria ocupacional: EMPLEADO',
-    'Ocupación: ASISTENTE Tipo de contrato: POR NECES DEL MERCADO',
+    `Ocupación: ASISTENTE Tipo de contrato: ${contrato}`,
     'Tipo de pago y periodicidad de Ingreso: MENSUAL Remuneración básica inicial: 1900'];
   if(fechaBaja) lineas.push("Fecha de baja: "+fechaBaja);
   lineas.forEach((l,i)=>doc.text(l,10,15+i*7));
@@ -51,3 +51,10 @@ for (const archivos of [[], [alta, alta], [alta, baja('31/07/2026')], [{...alta,
   assert.throws(() => analizarPadronSol(archivos, empleador), /PADRON_INCOMPLETO/);
 }
 assert.throws(() => analizarPadronSol([alta], '20999999999'), /OTRA_EMPRESA/);
+
+const ce=constanciaPrueba(undefined,undefined,undefined,'CARNÉ EXT. - 001234567','POR INICIO O INCREM DE ACTIV');
+const [extranjero]=analizarPadronSol([{name:'ACTIVO_001234567.pdf',base64:ce.toString('base64')}],'20123456789');
+assert.equal(extranjero.tip_doc,'04');
+assert.equal(extranjero.num_doc,'001234567');
+assert.equal(extranjero.tipo_contrato,'SUJETO_MODALIDAD');
+assert.throws(()=>analizarPadronSol([{name:'ACTIVO_001234568.pdf',base64:ce.toString('base64')}],'20123456789'),/PADRON_INCOMPLETO/);

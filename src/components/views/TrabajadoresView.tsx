@@ -54,10 +54,13 @@ export const TrabajadoresView: React.FC = () => {
     enabled:Boolean(empresaActiva?.id),
     queryFn:async()=>{
       const r:any=await apiClient.get(`/empresas/${empresaId}/laboral-sunat/TREGISTRO`);
-      return r.data.registros as RegistroLaboralSunat[];
-    }
+      return r.data as {registros:RegistroLaboralSunat[]; consulta?:{estado:string; esperar_ms:number}};
+    },
+    refetchInterval:q=>q.state.data?.consulta?.estado==='CONSULTANDO' && Number(q.state.data.consulta.esperar_ms)>0 ? 4000 : false
   });
-  const filas=unirTrabajadores(trabajadores,constancias.data ?? []);
+  const estadoPadron=constancias.data?.consulta;
+  const consultando=estadoPadron?.estado==='CONSULTANDO' && Number(estadoPadron.esperar_ms)>0;
+  const filas=unirTrabajadores(trabajadores,constancias.data?.registros ?? []);
   const actualizarMutation = useActualizarTrabajador(empresaId);
   const queryClient=useQueryClient();
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
@@ -65,7 +68,7 @@ export const TrabajadoresView: React.FC = () => {
   const empresaActualRef=useRef(empresaId);empresaActualRef.current=empresaId;
   const sincronizarPadron=useMutation({
     mutationFn:async (id:string)=>{
-      const r:any=await apiClient.post(`/empresas/${id}/laboral-sunat/TREGISTRO/sincronizar`,{},{timeout:170000});
+      const r:any=await apiClient.post(`/empresas/${id}/laboral-sunat/TREGISTRO/sincronizar`,{},{timeout:260000});
       return r.data.consulta;
     },
     onSuccess:(consulta,id)=>{
@@ -74,7 +77,15 @@ export const TrabajadoresView: React.FC = () => {
       if(consulta?.estado==='COMPLETADO')notify(`Padrón SOL · ${consulta.total} fichas. Revise los datos antes de aplicarlos.`,'success');
       else notify('La consulta está en curso o en pausa. Revise el estado antes de reintentar.','info');
     },
-    onError:(e:any)=>notify(e.response?.data?.error||e.message||'No se pudo consultar el padrón SOL.','error')
+    onError:(e:any,id)=>{
+      queryClient.invalidateQueries({queryKey:['laboralSunat',id]});
+      if(id!==empresaActualRef.current)return;
+      if([502,504,524].includes(e.response?.status)||e.code==='ECONNABORTED'){
+        notify('Se interrumpió la espera. Verifique el estado de la consulta antes de volver a solicitarla.','info');
+        return;
+      }
+      notify(e.response?.data?.error||e.message||'No se pudo consultar el padrón SOL.','error');
+    }
   });
   const importarPdf=useMutation({mutationFn:async(file:File)=>{
     if(file.size>5*1024*1024) throw new Error('La constancia PDF no debe superar 5 MB.');
@@ -525,8 +536,8 @@ export const TrabajadoresView: React.FC = () => {
           },
           {
             id:'sincronizar-padron',
-            label:sincronizarPadron.isPending?'Consultando SOL…':'Sincronizar T-Registro',
-            icono:ActualizarPadron, disabled:sincronizarPadron.isPending||!empresaActiva?.id||importarPdf.isPending,
+            label:sincronizarPadron.isPending||consultando?'Consultando SOL…':'Sincronizar T-Registro',
+            icono:ActualizarPadron, disabled:sincronizarPadron.isPending||consultando||!empresaActiva?.id||importarPdf.isPending,
             onClick:()=>sincronizarPadron.mutate(empresaId)
           },
           {
