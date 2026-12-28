@@ -540,7 +540,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
     tc={tipoCambioGlobal?tipoCambioGlobal.fuente+' · '+tipoCambioGlobal.fecha+' · Compra '+tipoCambioGlobal.compra.toFixed(3)+' · Venta '+tipoCambioGlobal.venta.toFixed(3):'Sin cotización disponible'}/>;
   return (
     <Guia.Provider value={{destino,ir,laboral:['ADMINISTRADOR','CONTADOR','ADMIN_ESTUDIO'].includes(rolActual)}}>
-    <div className="flex flex-col h-[100dvh] w-full overflow-hidden text-[#1D1D1F] relative">
+    <div className="flex flex-col h-[100dvh] w-full overflow-hidden relative">
       <AtlobBackground />
       {/* 1. BARRA SUPERIOR COMPLETA (Título, Menubar y Barra de Herramientas) */}
       <TopBar

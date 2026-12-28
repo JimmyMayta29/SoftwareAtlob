@@ -32,7 +32,7 @@
   --color-bg-surface: #FFFFFF;
   --color-bg-subtle: #F7F7F8;
   --color-bg-workspace: #F5F5F7;
-  --color-text-primary: #1D1D1F;
+  --color-text-primary: #000000;
   --color-text-secondary: #6E6E73;
   --color-border: rgba(0, 0, 0, 0.08);
   --color-border-row: rgba(0, 0, 0, 0.06);
@@ -320,7 +320,7 @@ button.selector-erp { display:inline-flex; align-items:center; gap:6px; max-widt
 .selector-erp>svg,.opciones-erp svg { flex:none; color:#536781 }
 .selector-erp:disabled { opacity:.55; cursor:not-allowed }
 .selector-erp[aria-invalid=true] { outline:1px solid #b91c1c }
-dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:#191a20; width:min(540px,94vw); border-radius:13px; box-shadow:0 20px 70px #14346433; font:13px/1.45 "Segoe UI",system-ui,sans-serif }
+dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:var(--color-text-primary); width:min(540px,94vw); border-radius:13px; box-shadow:0 20px 70px #14346433; font:13px/1.45 "Segoe UI",system-ui,sans-serif }
 .opciones-erp::backdrop { background:#10182860 }
 .opciones-panel { display:flex; flex-direction:column; max-height:min(80dvh,620px); overflow:hidden }
 .opciones-erp :is(header,footer,.opciones-buscar,button) { display:flex; align-items:center; gap:10px }
@@ -340,21 +340,10 @@ dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:
 .opciones-erp p { padding:20px; text-align:center }
 .opciones-erp footer { font-size:11px; flex-wrap:wrap; color:#59616e }
 @media(max-width:600px){.opciones-erp .opciones-buscar input{font-size:16px}.opciones-erp button{min-height:40px}}
-@media(prefers-color-scheme:dark){
-  dialog.opciones-erp{background:#191c23;color:#f5f6f9}
-  .opciones-erp button:not(:disabled):hover,.opciones-lista button[data-foco=true]{background:#233d61}
-  .opciones-lista button[aria-selected=true],.opciones-erp svg{color:#9ac7ff}
-  .opciones-erp footer{color:#ccd4df}
-}
 
 .emergente-erp { position:fixed; z-index:10001; top:50%; left:50%; transform:translate(-50%,-50%); max-width:94vw; max-height:80dvh; overflow:auto; overscroll-behavior:contain; white-space:normal; box-shadow:0 12px 48px #10182833,0 0 0 100vmax #10182855 }
 .emergente-erp [data-foco=true] { background:#e7f1ff }
 
-/* La interfaz conserva los contrastes de los controles y el fondo institucional. */
 @media screen {
-  #root:has(.atlob-bg) > div, body > .ui-modal-overlay, dialog.opciones-erp, .emergente-erp {
-    filter: grayscale(1);
-    accent-color: #191919;
-  }
   .guia-ruta:empty { display: none }
 }
