@@ -67,6 +67,15 @@ func consultar(ctx context.Context, s solicitud) respuesta {
 		return respuesta{CodigoError: "SOLICITUD_INVALIDA"}
 	}
 	switch s.Tipo {
+	case "PLAME":
+		if !regexp.MustCompile("^20[0-9]{2}$").MatchString(s.Periodo) {
+			return respuesta{CodigoError: "PERIODO_INVALIDO"}
+		}
+		archivos, err := consultarPlame(ctx, s.RUC, s.Usuario, s.Clave, s.Periodo)
+		if err != nil {
+			return respuesta{CodigoError: clasificar(err)}
+		}
+		r.Registros = archivos
 	case "TREGISTRO":
 		archivos, err := consultarPadron(ctx, s.RUC, s.Usuario, s.Clave)
 		if err != nil {
@@ -104,7 +113,7 @@ func ejecutar(in io.Reader, out io.Writer) {
 		return
 	}
 	limite := 150 * time.Second
-	if s.Tipo == "TREGISTRO" {
+	if s.Tipo == "TREGISTRO" || s.Tipo == "PLAME" {
 		limite = 230 * time.Second
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limite)

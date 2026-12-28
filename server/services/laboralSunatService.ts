@@ -92,7 +92,7 @@ export function consultarMotorAislado(socketPath:string, entrada:object, plazo:n
  });
 }
 export function ejecutarLaboralGo(entrada: object): Promise<any> {
- const padron='tipo' in entrada && entrada.tipo==='TREGISTRO';
+ const padron='tipo' in entrada && (entrada.tipo==='TREGISTRO'||entrada.tipo==='PLAME');
  const timeout=padron?245000:165000;
  const canal='/app/laboral-sunat.sock';
  if(padron && process.platform==='linux' && process.env.LABORAL_SUNAT_BIN==='/app/laboral-sunat' && existsSync(canal)){

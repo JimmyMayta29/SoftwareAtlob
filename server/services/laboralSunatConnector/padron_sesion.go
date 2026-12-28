@@ -29,6 +29,12 @@ var (
 )
 
 func sesionPadron(parentCtx context.Context, ruc, usuarioSOL, claveSOL string, action func(context.Context, string) error) error {
+	return sesionLaboral(parentCtx, ruc, usuarioSOL, claveSOL, false, action)
+}
+
+const inicioPlame = "https://e-menu.sunat.gob.pe/cl-ti-itmenu2/MenuInternetPlataforma.htm?exe=55.1.1.1.1"
+
+func sesionLaboral(parentCtx context.Context, ruc, usuarioSOL, claveSOL string, plame bool, action func(context.Context, string) error) error {
 	execPath := findChromiumExecutable()
 	if execPath == "" {
 		return ErrSolBrowserMissing
@@ -59,6 +65,9 @@ func sesionPadron(parentCtx context.Context, ruc, usuarioSOL, claveSOL string, a
 		return err
 	}
 	loginURL := "https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm"
+	if plame {
+		loginURL = inicioPlame
+	}
 	if err := loginSOL(timeoutCtx, loginURL, ruc, usuarioSOL, claveSOL); err != nil {
 		return err
 	}
@@ -70,12 +79,12 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 		return err
 	}
 	page, cancel := context.WithTimeout(timeoutCtx, 38*time.Second)
-	formErr := abrirFormularioSOL(page, loginURL)
+	formErr := abrirFormularioSOL(page, loginURL, loginURL == inicioPlame)
 	cancel()
 	// Reintentar exclusivamente la navegación pública, antes de ingresar credenciales.
-	if errors.Is(formErr, ErrSolMenuUnavailable) || errors.Is(formErr, context.DeadlineExceeded) {
+	if loginURL != inicioPlame && (errors.Is(formErr, ErrSolMenuUnavailable) || errors.Is(formErr, context.DeadlineExceeded)) {
 		fallback, stop := context.WithTimeout(timeoutCtx, 38*time.Second)
-		formErr = abrirFormularioSOL(fallback, tramitesYConsultasURL)
+		formErr = abrirFormularioSOL(fallback, tramitesYConsultasURL, false)
 		stop()
 	}
 	if formErr != nil {
@@ -101,7 +110,7 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 		return true;
 	})()`))
 
-	if !retornoSOLListo(timeoutCtx) {
+	if !retornoSOLListo(timeoutCtx, loginURL == inicioPlame) {
 		return errors.New("SUNAT no mostró un formulario de acceso oficial.")
 	}
 	if err := chromedp.Do(timeoutCtx, chromedp.Click(chromedp.ID("btnAceptar"))); err != nil {
@@ -137,7 +146,7 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 			return '';
 		})()`))
 
-		if isSunatMenuURL(curURL) && menuDisponible(timeoutCtx) {
+		if (loginURL != inicioPlame && isSunatMenuURL(curURL) && menuDisponible(timeoutCtx)) || (loginURL == inicioPlame && strings.Split(curURL, "?")[0] == "https://e-menu.sunat.gob.pe/cl-ti-itmenu2/MenuInternetPlataforma.htm") {
 			loggedIn = true
 			break
 		}
@@ -157,7 +166,7 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 	return nil
 }
 
-func abrirFormularioSOL(page context.Context, entry string) error {
+func abrirFormularioSOL(page context.Context, entry string, plame bool) error {
 	if err := chromedp.Do(page, chromedp.Navigate(entry)); err != nil {
 		return solNavigationError(err)
 	}
@@ -174,7 +183,7 @@ func abrirFormularioSOL(page context.Context, entry string) error {
 		return errors.New("SUNAT no mostró un formulario de acceso oficial.")
 	}
 	// SUNAT completa originalUrl y state después de habilitar el botón Aceptar.
-	for !retornoSOLListo(page) {
+	for !retornoSOLListo(page, plame) {
 		if err := chromedp.Do(page, chromedp.Sleep(160*time.Millisecond)); err != nil {
 			return errors.New("SUNAT no mostró un formulario de acceso oficial.")
 		}
@@ -182,7 +191,11 @@ func abrirFormularioSOL(page context.Context, entry string) error {
 	return nil
 }
 
-func retornoSOLListo(ctx context.Context) bool {
+func retornoSOLListo(ctx context.Context, plame bool) bool {
+	retorno := "https://e-menu.sunat.gob.pe/cl-ti-itmenu/AutenticaMenuInternet.htm"
+	if plame {
+		retorno = "https://e-menu.sunat.gob.pe/cl-ti-itmenu2/AutenticaMenuInternetPlataforma.htm"
+	}
 	ready, err := chromedp.Run(ctx, chromedp.Evaluate[bool](`(() => {
 		if (location.origin !== 'https://api-seguridad.sunat.gob.pe' || document.readyState !== 'complete') return false;
 		const url = new URL(location.href);
@@ -191,7 +204,7 @@ func retornoSOLListo(ctx context.Context) bool {
 		const button = document.getElementById('btnAceptar');
 		if (!form || form.method !== 'post' || !button || button.disabled) return false;
 		const target = new URL(form.action);
-		const expected = 'https://e-menu.sunat.gob.pe/cl-ti-itmenu/AutenticaMenuInternet.htm';
+		const expected = '`+retorno+`';
 		if (target.origin !== location.origin || target.username || target.password || !target.pathname.endsWith('/oauth2/j_security_check')) return false;
 		if (back.value !== expected || url.searchParams.get('originalUrl') !== expected) return false;
 		const state = form.querySelector('input[name=state]')?.value;

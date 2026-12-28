@@ -1,3 +1,4 @@
+import {PlameSol,usePlameSol} from '../planillas/PlameSol';
 import {generarPlanillaMensualPdf,generarPlanillaMensualExcel} from '../../services/reports/formato_estandar/planillaReporte';
 import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -59,9 +60,11 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   empresaId: propEmpresaId,
   periodo: propPeriodo
 }) => {
-  const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
+  const { empresaActiva, rolEnEmpresa, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const empresaId = propEmpresaId || empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
   const [mesSeleccionado, setMesSeleccionado] = useState(propPeriodo || ctxPeriodo || '2026-09');
+  const puedeConsultar=!!empresaActiva && empresaActiva.id===empresaId && ['ADMINISTRADOR','CONTADOR'].includes(rolEnEmpresa);
+  const sol=usePlameSol(empresaId,mesSeleccionado,puedeConsultar);
   const controlContexto=useRef(crearVigenciaPlanilla());
   controlContexto.current.establecer(empresaId+':'+mesSeleccionado);
   const contextoRef=useRef('');contextoRef.current=controlContexto.current.identidad();
@@ -474,6 +477,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         titulo="Planilla mensual"
         derecha={
           <div className="flex items-center gap-2">
+            {puedeConsultar&&<PlameSol key={sol.url} datos={sol} empresa={empresaActiva?.razonSocial||''}/>}
             <label className="text-[11.5px] font-medium text-[#6E6E73]">Período:</label>
             <input
               type="month"
@@ -489,7 +493,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         ] : planillaActual && planillaEnContexto ? [
           ...(!estaContabilizada&&lineasPlanilla.length ? [{id:'editar-planilla',label:'Editar planilla',icono:Edit3,primario:true,onClick:iniciarEdicion}] : []),
           ...(lineasPlanilla.length ? [{id:'asiento-planilla',label:estaContabilizada?'Ver asiento':'Asiento contable',icono:BookOpen,onClick:abrirEditorAsiento}] : [])
-        ] : [{id:'preparar-planilla',label:'Preparar planilla',icono:Calculator,primario:true,disabled:!empresaActiva||cargandoPlanillas||errorPlanillas||calcularPlanillaMutation.isPending,onClick:()=>setModalNovedadesAbierto(true)}]}
+        ] : [{id:'preparar-planilla',label:'Preparar planilla',icono:Calculator,primario:true,disabled:!!sol.actual?.asiento||!empresaActiva||cargandoPlanillas||errorPlanillas||calcularPlanillaMutation.isPending,onClick:()=>setModalNovedadesAbierto(true)}]}
         accionesSecundarias={!modoEdicion&&planillaActual&&planillaEnContexto?[
           {id:'reporte-planilla-pdf',label:'Reporte PDF · columnas con valores',icono:FileText,onClick:()=>{void exportarReportePlanilla('pdf');}},
           {id:'reporte-planilla-excel',label:'Reporte Excel · detalle completo',icono:FileText,onClick:()=>{void exportarReportePlanilla('excel');}},

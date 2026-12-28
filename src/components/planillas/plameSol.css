@@ -1,0 +1,18 @@
+.plame-sol,.plame-abrir{font:12px/1.45 system-ui,sans-serif;color:#243953}
+.plame-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.plame-sol p{margin:8px 0}
+.plame-sol [role=alert]{color:#9a3708}
+.plame-sol button,.plame-abrir{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #c7d6e6;background:#fff;border-radius:6px;color:#175fa8;font-weight:600;cursor:pointer}
+.plame-sol button:disabled{opacity:.6;cursor:wait}
+.plame-sol button.plame-accion{background:#155eb0;border-color:#155eb0;color:white}
+.plame-sol summary{cursor:pointer;color:#155eb0}
+.plame-tabla{overflow:auto;max-height:55vh;border:1px solid #d5e0ec;border-radius:7px}
+.plame-tabla table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right;white-space:nowrap}
+.plame-tabla :is(th,td){padding:7px 9px;border-bottom:1px solid #e1e7ef}
+.plame-tabla :is(th,td):first-child{text-align:left}
+.plame-tabla :is(thead,tfoot){background:#f1f5fa;font-weight:600;position:sticky;top:0}
+.plame-tabla tfoot{top:auto;bottom:0}
+.plame-tabla tr[data-actual=true]{background:#eaf5ff}
+.plame-tabla button{padding:2px 5px;border-color:transparent;background:transparent;text-decoration:underline}
+.plame-tabla details table{font-size:11px;margin-top:6px}
+@media(max-width:720px){.plame-sol button,.plame-abrir{min-height:40px}.plame-sol .plame-tabla{max-height:48vh}}

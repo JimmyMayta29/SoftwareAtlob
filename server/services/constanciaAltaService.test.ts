@@ -56,5 +56,6 @@ const ce=constanciaPrueba(undefined,undefined,undefined,'CARNÉ EXT. - 001234567
 const [extranjero]=analizarPadronSol([{name:'ACTIVO_001234567.pdf',base64:ce.toString('base64')}],'20123456789');
 assert.equal(extranjero.tip_doc,'04');
 assert.equal(extranjero.num_doc,'001234567');
+assert.ok('tipo_contrato' in extranjero);
 assert.equal(extranjero.tipo_contrato,'SUJETO_MODALIDAD');
 assert.throws(()=>analizarPadronSol([{name:'ACTIVO_001234568.pdf',base64:ce.toString('base64')}],'20123456789'),/PADRON_INCOMPLETO/);

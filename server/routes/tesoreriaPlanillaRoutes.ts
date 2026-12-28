@@ -1,8 +1,10 @@
+import plameSolRoutes from './plameSolRoutes';
 import { Router } from 'express';
 import { tesoreriaPlanillaController } from '../controllers/tesoreriaPlanillaController';
 import { requireEmpresaMembership } from '../middlewares/auth';
 
 const router = Router();
+router.use(plameSolRoutes);
 
 // Cuentas Financieras
 router.get('/empresas/:id/cuentas-financieras', tesoreriaPlanillaController.listarCuentas);

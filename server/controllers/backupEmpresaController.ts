@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
 import { backupEmpresaService, OrigenBackup } from '../services/backupEmpresaService';
 import { restaurarEmpresaNueva, vistaPreviaRestauracionNueva } from '../services/trasladoEmpresaService';
+import { conTurno } from '../services/turnosEstudio';
 import { successResponse, errorResponse } from '../utils/response';
 import { leerProgramacionRespaldo, programarRespaldo } from '../services/respaldoProgramadoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
@@ -135,6 +136,7 @@ export const backupEmpresaController = {
   async verificar(req: Request, res: Response) {
     try {
       const { empresaId } = req.params;
+      return await conTurno('respaldo',async()=>{
       const { archivo, campos } = await leerSolicitudRespaldo(req);
       const { backupId, archivoBase64, passwordCifrado } = campos;
 
@@ -150,8 +152,9 @@ export const backupEmpresaController = {
         return errorResponse(res, 'Debe adjuntar el archivo o indicar el ID del backup a verificar.');
       }
 
-      const resultado = backupEmpresaService.verificarIntegridadBackup(buffer, passwordCifrado);
+      const resultado = await backupEmpresaService.verificarPorBloques(buffer, passwordCifrado);
       return successResponse(res, resultado);
+      });
     } catch (err: any) {
       return responderErrorRespaldo(res, err, 'Error verificando integridad del respaldo');
     }

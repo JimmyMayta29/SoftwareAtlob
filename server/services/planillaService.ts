@@ -1610,6 +1610,7 @@ export const planillaService = {
     novedades?: NovedadTrabajadorMes[],
     versionEsperada?:number
   ): Promise<PlanillaModel> {
+    if(db.isPostgresConnected()) await comprobarDevengoSol(empresaId,mes);
     // Sincronizar trabajadores y planilla previa desde PostgreSQL si está conectado
     await sincronizarTrabajadoresDesdePg(empresaId);
     const historialPlanillas=(await cargarPlanillasDesdePg(empresaId, undefined, mes.slice(0,4))) ?? PLANILLAS_MEMORIA.filter(p=>p.empresaId===empresaId&&p.mes.startsWith(mes.slice(0,4)+'-'));
@@ -2422,6 +2423,7 @@ export const planillaService = {
       throw new Error('PLANILLA_YA_CONTABILIZADA: La planilla ya se encuentra contabilizada.');
     }
 
+    if(conexion) await comprobarDevengoSol(empresaId,planilla.mes,conexion);
     const estadoPeriodo = await periodoService.obtenerEstadoPeriodo(empresaId, planilla.mes);
     if (estadoPeriodo === 'CERRADO' || estadoPeriodo === 'BLOQUEADO') {
       throw new Error(`PERIODO_CERRADO: El período ${planilla.mes} se encuentra ${estadoPeriodo}. No se puede contabilizar.`);
@@ -3653,3 +3655,14 @@ export const planillaService = {
   }
 };
 
+
+
+async function comprobarDevengoSol(empresaId:string, mes:string, cliente?:PoolClient) {
+  const consulta=`SELECT 1 FROM asientos a JOIN periodos p ON a.periodo_id=p.id AND p.empresa_id=a.empresa_id
+    JOIN subdiarios s ON s.empresa_id=a.empresa_id AND s.id=a.subdiario_id
+    WHERE a.empresa_id=$1 AND a.estado='CONTABILIZADO' AND s.codigo='07'
+    AND p.anio=$2 AND p.mes=$3 AND (a.origen='PLANILLA' OR a.glosa ILIKE '%PLAME%') LIMIT 1`;
+  const valores=[empresaId,Number(mes.slice(0,4)),Number(mes.slice(5,7))];
+  const existe=cliente?await cliente.query(consulta,valores):await db.query(consulta,valores);
+  if(existe.rowCount)throw Error('PLANILLA_YA_CONTABILIZADA: Revise el asiento existente del subdiario 07 antes de recalcular o contabilizar este mes.');
+}

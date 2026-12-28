@@ -52,3 +52,14 @@ En Linux con LABORAL_SUNAT_BIN=/app/laboral-sunat se puede usar el canal local d
 2. Ejecutar `systemctl daemon-reload` y `systemctl enable --now atlob-erp-laboral.socket`. Comprobar que el canal sea un socket con permisos 0600. Al enviar el objeto vacío y cerrar la escritura debe responder SOLICITUD_INVALIDA.
 3. Publicar el ejecutable y el servidor en el mismo directorio, preservando el socket. Si se reemplaza el directorio se debe reiniciar la unidad de socket y renovar el montaje del ERP.
 4. El motor tiene un límite de 230 segundos. La pantalla consulta el estado persistente si se corta la espera. Verificar el estado COMPLETADO y el total antes de aplicar las fichas. Para desactivar el servicio usar `systemctl disable --now atlob-erp-laboral.socket` en ausencia de consultas. Sin el socket se usa el ejecutable local y se requiere memoria suficiente para el navegador en el proceso web.
+
+## Declaraciones PLAME del formulario 0601
+
+En Planillas → Planilla mensual → PLAME SUNAT, seleccionar el ejercicio con el período de trabajo y pulsar Sincronizar. Se requiere el rol ADMINISTRADOR o CONTADOR_SENIOR en la empresa y su conexión SOL real. El servidor continúa en segundo plano aunque se cierre la ventana. La consulta es a demanda y no presenta declaraciones ni solicita envíos por correo.
+
+- El conector consulta por trimestres hasta el mes actual de Lima y descarga cada anexo en un perfil temporal. Admite hasta 60 órdenes y 10 MiB de ZIP en conjunto por consulta. Si encuentra más páginas de resultados o un formato incompatible, descarta la consulta incompleta.
+- Cada original se guarda por empresa y orden en sunat_laboral_registros. La migración schema_plame_sol.sql amplía los tipos de las dos tablas laborales existentes. Ambas integran el respaldo de la empresa. Los ZIP contienen información personal y solo deben descargarse en equipos autorizados.
+- Se validan RUC, período, conceptos, jornada e importes por trabajador de los anexos DJM, IDA, JOR y DDJ. Las declaraciones sin ese detalle quedan fuera del formato admitido. Si falta una orden anterior o cambió su contenido, se conserva el historial anterior. Una consulta completa tiene una pausa de cinco minutos y un error, de diez.
+- El historial muestra todas las órdenes. El total incluye la de fecha más reciente de cada mes. Si dos órdenes comparten la última fecha, el período queda fuera del total hasta revisar la situación. Esta selección por fecha no certifica la vigencia legal de una rectificatoria.
+- El enlace al asiento se basa en el período y la referencia de la orden en la glosa. Revisar las diferencias antes de contabilizar. La sincronización no recalcula la nómina ni crea, sustituye o anula asientos.
+- Para probar la repetición, comparar las órdenes, los archivos internos de cada ZIP y los asientos antes y después de una segunda consulta. Verificar también el respaldo cifrado sin restaurarlo sobre la empresa en uso.

@@ -1,3 +1,49 @@
+import { createInflateRaw, crc32 } from 'node:zlib';
+import { StringDecoder } from 'node:string_decoder';
+import { Readable } from 'node:stream';
+
+async function verificarEntradaPorBloques(entry:AdmZip.IZipEntry, info:ManifestBackup['archivos'][string], version?:number) {
+  const {method,size,crc}=entry.header;
+  if(![0,8].includes(method))throw Error('BACKUP_COMPRESION_INVALIDA');
+  const comprimido=entry.getCompressedData();
+  const entrada=Readable.from((function*(){
+    for(let i=0;i<comprimido.length;i+=32768)yield comprimido.subarray(i,i+32768);
+  })(),{objectMode:false});
+  const flujo=method===8?entrada.pipe(createInflateRaw({chunkSize:65536})):entrada;
+  const filas=entry.entryName.endsWith('.ndjson')&&!entry.entryName.startsWith('archivos/');
+  const hash=crypto.createHash('sha256');
+  const decoder=new StringDecoder('utf8');
+  let bytes=0,control=0,lineas=0,resto='',blancos=false;
+  function revisar(linea:string){
+    if(!linea.trim()){if(lineas)blancos=true;return;}
+    if(blancos)throw Error('BACKUP_FILA_INVALIDA');
+    const valor=JSON.parse(linea);
+    if(!valor||typeof valor!=='object'||Array.isArray(valor))throw Error('BACKUP_FILA_INVALIDA');
+    lineas++;
+  }
+  try {
+    for await(const bloque of flujo){
+      bytes+=bloque.length;
+      if(bytes>size)throw Error('BACKUP_TAMANO_INVALIDO');
+      hash.update(bloque);
+      control=crc32(bloque,control);
+      if(filas){
+        const texto=resto+decoder.write(bloque);
+        let pos=0,fin=texto.indexOf('\n');
+        while(fin>=0){
+          revisar(texto.slice(pos,fin));
+          pos=fin+1;
+          fin=texto.indexOf('\n',pos);
+        }
+        resto=texto.slice(pos);
+        if(resto.length>20*1024*1024)throw Error('BACKUP_FILA_EXCESIVA');
+      }
+    }
+    if(filas)revisar(resto+decoder.end());
+    if(bytes!==size||control!==(crc>>>0)||(version===2 && bytes!==info.bytes)||
+      hash.digest('hex')!==info.sha256||(filas?lineas:1)!==info.lineas)throw Error('BACKUP_CONTENIDO_INVALIDO');
+  } finally { entrada.destroy(); flujo.destroy(); }
+}
 import crypto from 'crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -222,7 +268,9 @@ export const backupEmpresaService = {
     try {
       const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
       decipher.setAuthTag(tag);
-      return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+      const plano=decipher.update(ciphertext);
+      const final=decipher.final();
+      return final.length ? Buffer.concat([plano,final]) : plano;
     } catch {
       throw new Error('BACKUP_CORRUPTO: Autenticación GCM fallida o paquete alterado.');
     }
@@ -440,6 +488,19 @@ export const backupEmpresaService = {
   /**
    * Verifica la integridad de un archivo de backup (descifra, valida tags GCM y hashes SHA-256)
    */
+  async verificarPorBloques(buffer:Buffer,password?:string) {
+    try {
+      const clave=this.derivarClave(password || undefined);
+      const pasos=revisarPaquete(this.descifrarBufferAesGcm(buffer,clave),true);
+      let paso=pasos.next();
+      while(!paso.done){await paso.value;paso=pasos.next();}
+      const manifest=paso.value;
+      return {valida:true,manifest,detalle:`Integridad verificada con éxito. ${Object.keys(manifest.archivos).length} archivos verificados con SHA-256.`};
+    }catch{
+      return {valida:false,manifest:{},detalle:'No se pudo verificar la integridad. Revise el archivo y su clave.'};
+    }
+  },
+
   verificarIntegridadBackup(
     backupBuffer: Buffer,
     passwordCifrado?: string
@@ -447,77 +508,7 @@ export const backupEmpresaService = {
     try {
       const clave = this.derivarClave(passwordCifrado || undefined);
       const zipPlano = this.descifrarBufferAesGcm(backupBuffer, clave);
-      const zip = new AdmZip(zipPlano);
-      const entradas = zip.getEntries();
-      const porNombre = new Map(entradas.map(entry => [entry.entryName, entry]));
-      if (porNombre.size !== entradas.length || entradas.some(e => e.isDirectory) ||
-          entradas.reduce((total, entry) => total + entry.header.size, 0) > MAX_BYTES_RESPALDO) {
-        throw new Error('CORRUPTO: El paquete contiene entradas duplicadas, directorios o supera el tamaño permitido.');
-      }
-
-      const manifestEntry = porNombre.get('manifest.json');
-      if (!manifestEntry) {
-        throw new Error('CORRUPTO: El backup no contiene manifest.json.');
-      }
-
-      const manifest: ManifestBackup = JSON.parse(manifestEntry.getData().toString('utf8'));
-      const completo = manifest.alcance?.modo === 'COMPLETO';
-      const esquemaAnterior = manifest.esquemaVersion === ESQUEMA_RESPALDO_ANTERIOR;
-      const sinLotesInventario = esquemaAnterior || manifest.esquemaVersion === ESQUEMA_CON_TRABAJADORES;
-      if (completo && manifest.esquemaVersion !== ESQUEMA_RESPALDO && !sinLotesInventario) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
-      if (manifest.formatoVersion !== undefined && manifest.formatoVersion !== 2) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
-      const declarados = Object.keys(manifest.archivos);
-      if (porNombre.size !== declarados.length + 1 || declarados.includes('manifest.json') || !porNombre.has('empresa.json')) {
-        throw new Error('CORRUPTO: El paquete contiene entradas sin declarar o carece de los datos de empresa.');
-      }
-      const permitidos = new Set(TABLAS_RESPALDO.map(reg => rutaTabla(reg.tabla, manifest.formatoVersion)));
-      if (manifest.formatoVersion === 2) {
-        for (const { tabla } of CATALOGOS_RESPALDO) permitidos.add(`catalogos/${tabla}.ndjson`);
-      }
-      const tablaIntroducida = rutaTabla('lotes_importacion_trabajadores', manifest.formatoVersion);
-      const lotesInventario = rutaTabla('lotes_importacion_articulos_kardex', manifest.formatoVersion);
-      if (completo && [...permitidos].some(nombre => !Object.hasOwn(manifest.archivos, nombre) &&
-        !(sinLotesInventario && nombre === lotesInventario) && !(esquemaAnterior && nombre === tablaIntroducida))) {
-        throw new Error('BACKUP_INCOMPLETO: Faltan tablas declaradas para la empresa.');
-      }
-
-      for (const [filename, info] of Object.entries(manifest.archivos)) {
-        if (filename.startsWith('archivos/')) {
-          const [, carpeta, nombre, ...resto] = filename.split('/');
-          if (!REGISTRO_ARCHIVOS_EMPRESA.some(reg => reg.carpeta === carpeta && reg.exportar) ||
-              !nombre || nombre === '.' || nombre === '..' || /[\\:\x00]/.test(nombre) || resto.length) {
-            throw new Error('BACKUP_RECHAZADO: El paquete contiene un archivo fuera de las carpetas exportables.');
-          }
-        } else if (completo && filename !== 'empresa.json' && !permitidos.has(filename)) {
-          throw new Error('CORRUPTO: Tabla fuera del registro de la empresa.');
-        }
-        const entry = porNombre.get(filename);
-        if (!entry) {
-          throw new Error(`CORRUPTO: Archivo faltante en el paquete: ${filename}`);
-        }
-        const data = entry.getData();
-        const sha256Calculado = crypto.createHash('sha256').update(data).digest('hex');
-        if (sha256Calculado !== info.sha256) {
-          throw new Error(`CORRUPTO_HASH: El archivo ${filename} no coincide con el hash del manifest.`);
-        }
-        if (manifest.formatoVersion === 2 && data.length !== info.bytes) throw new Error(`CORRUPTO: Tamaño inválido para ${filename}.`);
-        if (filename === 'empresa.json') {
-          const empresa = JSON.parse(data.toString('utf8'));
-          if (empresa.ruc !== manifest.ruc || info.lineas !== 1 || (completo && !UUID_REGEX.test(empresa.id))) {
-            throw new Error('CORRUPTO: La identidad de la empresa difiere del manifiesto.');
-          }
-        } else if (filename.endsWith('.ndjson') && !filename.startsWith('archivos/')) {
-          const texto = data.toString('utf8').trim();
-          const lineas = texto ? texto.split('\n') : [];
-          if (lineas.length !== info.lineas || lineas.some(linea => {
-            const fila = JSON.parse(linea);
-            return !fila || typeof fila !== 'object' || Array.isArray(fila);
-          })) throw new Error(`CORRUPTO: Filas inválidas en ${filename}.`);
-        } else if (info.lineas !== 1) {
-          throw new Error(`CORRUPTO: Conteo inválido para ${filename}.`);
-        }
-      }
-
+      const manifest = revisarPaquete(zipPlano,false).next().value as ManifestBackup;
       return {
         valida: true,
         manifest,
@@ -882,3 +873,83 @@ export const backupEmpresaService = {
     }
   }
 };
+
+function* revisarPaquete(zipPlano:Buffer,porBloques:boolean):Generator<Promise<void>,ManifestBackup> {
+      const zip = new AdmZip(zipPlano);
+      const entradas = zip.getEntries();
+      const porNombre = new Map(entradas.map(entry => [entry.entryName, entry]));
+      if (porNombre.size !== entradas.length || entradas.some(e => e.isDirectory) ||
+          entradas.reduce((total, entry) => total + entry.header.size, 0) > MAX_BYTES_RESPALDO) {
+        throw new Error('CORRUPTO: El paquete contiene entradas duplicadas, directorios o supera el tamaño permitido.');
+      }
+
+      const manifestEntry = porNombre.get('manifest.json');
+      if (!manifestEntry || manifestEntry.header.size>4*1024*1024) {
+        throw new Error('CORRUPTO: El backup no contiene manifest.json.');
+      }
+
+      const manifest: ManifestBackup = JSON.parse(manifestEntry.getData().toString('utf8'));
+      const completo = manifest.alcance?.modo === 'COMPLETO';
+      const esquemaAnterior = manifest.esquemaVersion === ESQUEMA_RESPALDO_ANTERIOR;
+      const sinLotesInventario = esquemaAnterior || manifest.esquemaVersion === ESQUEMA_CON_TRABAJADORES;
+      if (completo && manifest.esquemaVersion !== ESQUEMA_RESPALDO && !sinLotesInventario) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
+      if (manifest.formatoVersion !== undefined && manifest.formatoVersion !== 2) throw new Error('BACKUP_VERSION_NO_COMPATIBLE');
+      const declarados = Object.keys(manifest.archivos);
+      if (porNombre.size !== declarados.length + 1 || declarados.includes('manifest.json') || !porNombre.has('empresa.json')) {
+        throw new Error('CORRUPTO: El paquete contiene entradas sin declarar o carece de los datos de empresa.');
+      }
+      const permitidos = new Set(TABLAS_RESPALDO.map(reg => rutaTabla(reg.tabla, manifest.formatoVersion)));
+      if (manifest.formatoVersion === 2) {
+        for (const { tabla } of CATALOGOS_RESPALDO) permitidos.add(`catalogos/${tabla}.ndjson`);
+      }
+      const tablaIntroducida = rutaTabla('lotes_importacion_trabajadores', manifest.formatoVersion);
+      const lotesInventario = rutaTabla('lotes_importacion_articulos_kardex', manifest.formatoVersion);
+      if (completo && [...permitidos].some(nombre => !Object.hasOwn(manifest.archivos, nombre) &&
+        !(sinLotesInventario && nombre === lotesInventario) && !(esquemaAnterior && nombre === tablaIntroducida))) {
+        throw new Error('BACKUP_INCOMPLETO: Faltan tablas declaradas para la empresa.');
+      }
+
+      for (const [filename, info] of Object.entries(manifest.archivos)) {
+        if (filename.startsWith('archivos/')) {
+          const [, carpeta, nombre, ...resto] = filename.split('/');
+          if (!REGISTRO_ARCHIVOS_EMPRESA.some(reg => reg.carpeta === carpeta && reg.exportar) ||
+              !nombre || nombre === '.' || nombre === '..' || /[\\:\x00]/.test(nombre) || resto.length) {
+            throw new Error('BACKUP_RECHAZADO: El paquete contiene un archivo fuera de las carpetas exportables.');
+          }
+        } else if (completo && filename !== 'empresa.json' && !permitidos.has(filename)) {
+          throw new Error('CORRUPTO: Tabla fuera del registro de la empresa.');
+        }
+        const entry = porNombre.get(filename);
+        if (!entry) {
+          throw new Error(`CORRUPTO: Archivo faltante en el paquete: ${filename}`);
+        }
+        if(filename==='empresa.json' && entry.header.size>4*1024*1024)throw Error('BACKUP_EMPRESA_INVALIDA');
+        if(porBloques && filename!=='empresa.json' && entry.header.size>256*1024){
+          yield verificarEntradaPorBloques(entry,info,manifest.formatoVersion);
+          continue;
+        }
+        const data = entry.getData();
+        const sha256Calculado = crypto.createHash('sha256').update(data).digest('hex');
+        if (sha256Calculado !== info.sha256) {
+          throw new Error(`CORRUPTO_HASH: El archivo ${filename} no coincide con el hash del manifest.`);
+        }
+        if (manifest.formatoVersion === 2 && data.length !== info.bytes) throw new Error(`CORRUPTO: Tamaño inválido para ${filename}.`);
+        if (filename === 'empresa.json') {
+          const empresa = JSON.parse(data.toString('utf8'));
+          if (empresa.ruc !== manifest.ruc || info.lineas !== 1 || (completo && !UUID_REGEX.test(empresa.id))) {
+            throw new Error('CORRUPTO: La identidad de la empresa difiere del manifiesto.');
+          }
+        } else if (filename.endsWith('.ndjson') && !filename.startsWith('archivos/')) {
+          const texto = data.toString('utf8').trim();
+          const lineas = texto ? texto.split('\n') : [];
+          if (lineas.length !== info.lineas || lineas.some(linea => {
+            const fila = JSON.parse(linea);
+            return !fila || typeof fila !== 'object' || Array.isArray(fila);
+          })) throw new Error(`CORRUPTO: Filas inválidas en ${filename}.`);
+        } else if (info.lineas !== 1) {
+          throw new Error(`CORRUPTO: Conteo inválido para ${filename}.`);
+        }
+      }
+
+      return manifest;
+}
