@@ -1,3 +1,4 @@
+import { centroSinAsignar } from './destinoPendiente';
 import { combinarFichas, reportesPadron, type FichaPadron } from './reportesPadron';
 import crypto from 'crypto';
 import type { PoolClient } from 'pg';
@@ -933,6 +934,26 @@ export const MATRIZ_RBAC_PLANILLAS = {
   }
 } as const;
 
+function cuentaPorCentro(centro: string) {
+  const cc = centro.trim().toUpperCase();
+  if (cc === 'PENDIENTE') return '911';
+  if (/VENTA|COMERC/.test(cc)) return '951';
+  if (/PROD|OPER|PLANTA/.test(cc)) return '921';
+  return '941';
+}
+
+function destinosBeneficios<T extends { centroCosto?: string }>(filas: T[], valor: (linea: T) => ReturnType<typeof Money.create>) {
+  const importes = new Map<string, ReturnType<typeof Money.create>>();
+  for (const fila of filas) {
+    const codigo = cuentaPorCentro(fila.centroCosto || 'ADMINISTRACION');
+    importes.set(codigo, Money.add(importes.get(codigo) || 0, valor(fila)));
+  }
+  return [...importes].filter(([, monto])=>monto.gt(0)).map(([codigoCuenta, monto])=>({
+    codigoCuenta, debe:Money.toNumber(Money.round(monto)), haber:0,
+    glosa:codigoCuenta==='911' ? 'OBS: Beneficios pendientes de distribución por función' : 'Beneficios por centro de costo'
+  }));
+}
+
 export const planillaService = {
   enmascararDni,
   enmascararCuentaBancaria,
@@ -1107,10 +1128,12 @@ export const planillaService = {
 
     const rawId = `trab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let finalId = rawId;
+    let centroAlta = datos.centroCosto?.trim();
 
     if (db.isPostgresConnected()) {
         const uuidVal = toUuid(rawId);
         const res = await db.withEmpresaTransaction(empresaId,async client=>{
+          centroAlta ||= await centroSinAsignar(client, empresaId);
           const creado=await client.query(`
           INSERT INTO trabajadores (
             id, empresa_id, tipo_documento, numero_documento, nombres, apellidos,
@@ -1134,7 +1157,7 @@ export const planillaService = {
           datos.fechaInicioContrato || datos.fechaIngreso, datos.fechaFinContrato || null, datos.regimenLaboral || 'GENERAL',
           datos.sueldoBase, cargasFam, tieneAsig,
           datos.sistemaPensiones, datos.afpAdministradora || null, datos.afpTipoComision || 'FLUJO',
-          datos.cuspp || null, datos.centroCosto || 'ADMINISTRACION', null, null,
+          datos.cuspp || null, centroAlta || 'ADMINISTRACION', null, null,
           ctaCifrada || null, cciCifrado || null, datos.bancoSueldo || null,
           Boolean(datos.afiliadoEps), datos.remuneracionesPreviasAnio || 0, datos.retencionesPrevias5taAnio || 0,
           datos.deduccionAdicional3Uit || 0, datos.activo ?? true, 1, JSON.stringify(datos.construccion || null)
@@ -1161,7 +1184,7 @@ export const planillaService = {
       cciSueldoCifrado: cciCifrado,
       tipoContrato: datos.tipoContrato || 'INDETERMINADO',
       fechaInicioContrato: datos.fechaInicioContrato || datos.fechaIngreso,
-      centroCosto: datos.centroCosto || 'ADMINISTRACION',
+      centroCosto: centroAlta || 'ADMINISTRACION',
       activo: datos.activo ?? true,
       version: 1
     };
@@ -2259,11 +2282,7 @@ export const planillaService = {
       }
       const subtotalCc = Money.add(remBrutaCc, essaludCc);
       costoTotalDestino = Money.add(costoTotalDestino, subtotalCc);
-      const cuenta9 = cc.includes('VENTA') || cc.includes('COMERCIAL')
-        ? '951'
-        : cc.includes('PROD') || cc.includes('OPER') || cc.includes('PLANTA')
-          ? '921'
-          : '941';
+      const cuenta9 = cuentaPorCentro(cc);
       destinosPorCentro.push({ cc, cuenta9, monto: Money.toNumber(subtotalCc) });
     }
 
@@ -2354,7 +2373,7 @@ export const planillaService = {
           codigoCuenta: dest.cuenta9,
           debe: dest.monto,
           haber: 0,
-          glosa: `Destino de planilla a Centro de Costos ${dest.cc}`,
+          glosa: dest.cuenta9 === '911' ? 'OBS: Planilla pendiente de distribución por función' : `Destino de planilla a Centro de Costos ${dest.cc}`,
           centroCostoId: dest.cc
         });
       }
@@ -2783,7 +2802,7 @@ export const planillaService = {
     const totalNeto = Money.add(totalGratif, totalBonif);
 
     const asiento = await asientoService.crearAsiento(empresaId, {
-      periodoId: `per-${periodo}`,
+      periodoId: periodo.replace(/^per-/, ''),
       subdiario: '07',
       fecha: `${periodo}-15`,
       moneda: 'PEN',
@@ -2794,7 +2813,7 @@ export const planillaService = {
         { codigoCuenta: '6214', debe: Money.toNumber(totalGratif), haber: 0, glosa: `Gratificaciones ordinarias ${periodo}` },
         { codigoCuenta: '6221', debe: Money.toNumber(totalBonif), haber: 0, glosa: `Bonificación extraordinaria Ley 30334 (9%) ${periodo}` },
         { codigoCuenta: '4114', debe: 0, haber: Money.toNumber(totalNeto), glosa: `Gratificaciones por pagar a trabajadores ${periodo}` },
-        { codigoCuenta: '941', debe: Money.toNumber(totalNeto), haber: 0, glosa: `Destino de gratificaciones ${periodo}` },
+        ...destinosBeneficios(lineas, l => Money.add(l.gratificacionOrdinaria, l.bonificacionExtraordinaria)),
         { codigoCuenta: '791', debe: 0, haber: Money.toNumber(totalNeto), glosa: `Cargas imputables a cuenta de costos y gastos` }
       ]
     }, userId);
@@ -3017,7 +3036,7 @@ export const planillaService = {
     const totalCts = Money.round(lineas.reduce((acc, l) => Money.add(acc, Money.create(l.ctsDepositada)), Money.create(0)));
 
     const asiento = await asientoService.crearAsiento(empresaId, {
-      periodoId: `per-${periodo}`,
+      periodoId: periodo.replace(/^per-/, ''),
       subdiario: '07',
       fecha: `${periodo}-15`,
       moneda: 'PEN',
@@ -3027,7 +3046,7 @@ export const planillaService = {
       lineas: [
         { codigoCuenta: '6291', debe: Money.toNumber(totalCts), haber: 0, glosa: `Compensación por Tiempo de Servicios CTS ${periodo}` },
         { codigoCuenta: '4151', debe: 0, haber: Money.toNumber(totalCts), glosa: `CTS por depositar en entidades financieras ${periodo}` },
-        { codigoCuenta: '941', debe: Money.toNumber(totalCts), haber: 0, glosa: `Destino de CTS a gastos administrativos` },
+        ...destinosBeneficios(lineas, l => Money.create(l.ctsDepositada)),
         { codigoCuenta: '791', debe: 0, haber: Money.toNumber(totalCts), glosa: `Cargas imputables a cuenta de costos y gastos` }
       ]
     }, userId);

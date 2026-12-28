@@ -1,3 +1,4 @@
+import { completarDestino } from './destinoPendiente';
 import { db, establecerContextoEmpresa } from '../config/database';
 import type { PoolClient } from 'pg';
 import { Money } from '../utils/decimal';
@@ -770,6 +771,12 @@ export const asientoService = {
 
         if (asiento.estado === 'CONTABILIZADO') {
           throw new Error('ASIENTO_YA_CONTABILIZADO: El asiento ya se encuentra contabilizado.');
+        }
+
+        if (asiento.estado !== 'BORRADOR') throw new Error('ASIENTO_NO_EDITABLE');
+        if (!['APERTURA','CIERRE','EXTORNO','VENTA'].includes(asiento.origen)
+            && !['00','09'].includes(asiento.subdiario_codigo)) {
+          await completarDestino(client, empresaId, asientoId);
         }
 
         const mesStr = asiento.codigo_periodo.split('-')[1] || '09';

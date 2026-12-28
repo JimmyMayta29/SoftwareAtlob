@@ -490,6 +490,10 @@ export function construirEstructuraEstadoResultados(
     { id: 'er-sec-gop', concepto: 'Gastos Operacionales', actual: 0, anterior: 0, tipo: 'seccion' },
     { id: 'er-gventas', concepto: 'Gastos de ventas y distribución', actual: gVentasAct ? -Math.abs(gVentasAct) : 0, anterior: gVentasAnt ? -Math.abs(gVentasAnt) : 0, tipo: 'detalle' },
     { id: 'er-gadmin', concepto: 'Gastos administrativos', actual: gAdminAct ? -Math.abs(gAdminAct) : 0, anterior: gAdminAnt ? -Math.abs(gAdminAnt) : 0, tipo: 'detalle' },
+    ...(fAct.gastosPendientes || fAnt.gastosPendientes ? [{
+      id: 'er-pendiente', concepto: 'Gastos de operación pendientes de distribución (911)',
+      actual: -round2(Number(fAct.gastosPendientes || 0)), anterior: -round2(Number(fAnt.gastosPendientes || 0)), tipo: 'detalle' as const
+    }] : []),
     { id: 'er-oing', concepto: 'Otros ingresos', actual: 0, anterior: 0, tipo: 'detalle' },
     { id: 'er-ogas', concepto: 'Otros gastos', actual: 0, anterior: 0, tipo: 'detalle', lineaInferior: true },
     { id: 'er-uop', concepto: 'Utilidad de operación', actual: round2(Number(fAct.utilidadOperativa || 0)), anterior: round2(Number(fAnt.utilidadOperativa || 0)), tipo: 'subtotal' },

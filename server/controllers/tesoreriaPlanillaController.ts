@@ -131,7 +131,7 @@ export const trabajadorSchema = z.object({
   afpAdministradora: z.enum(['INTEGRA', 'PRIMA', 'PROFUTURO', 'HABITAT']).optional(),
   afpTipoComision: z.enum(['FLUJO', 'MIXTA']).default('FLUJO'),
   cuspp: z.string().optional(),
-  centroCosto: z.string().default('ADMINISTRACION'),
+  centroCosto: z.string().optional(),
   cuentaBancoSueldo: z.string().regex(/^[0-9 -]*$/).optional(),
   cciSueldo: z.string().regex(/^(?:[0-9]{20})?$/).optional(),
   bancoSueldo: z.string().optional(),

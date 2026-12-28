@@ -37,10 +37,12 @@ export async function registrarHonorarioPersistente(empresa:string,d:any,actor:s
   const bruto=Money.round(d.importeBruto),retencion=!suspension&&bruto.times(tc).gt(tope)?Money.round(bruto.times(tasa)):Money.create(0),neto=Money.sub(bruto,retencion);
   if(d.retencionEsperada!==undefined&&!Money.isEqual(retencion,d.retencionEsperada))throw new Error('RETENCION_DIFIERE');
   const id=randomUUID(),glosa=d.glosa||`Honorarios ${d.serie}-${d.numero}`;
-  const imputable=await c.query("SELECT 1 FROM plan_cuentas WHERE empresa_id=$1 AND codigo=$2 AND codigo LIKE '6%' AND is_active AND permite_movimiento AND NOT coalesce(es_inactiva,false)",[empresa,d.cuentaGasto||'6321']);
+  const imputable=await c.query("SELECT cuenta_destino_debe,cuenta_destino_haber FROM plan_cuentas WHERE empresa_id=$1 AND codigo=$2 AND codigo LIKE '6%' AND is_active AND permite_movimiento AND NOT coalesce(es_inactiva,false)",[empresa,d.cuentaGasto||'6321']);
   if(!imputable.rowCount)throw Error('Seleccione una cuenta de gasto activa e imputable.');
   const propuesta=await contabilizacionService.generar(empresa,'HONORARIO',{total:bruto.toNumber(),retencion:retencion.toNumber(),anexoId:proveedor.id,docSerie:d.serie,docNumero:d.numero,moneda,tipoCambio:tc,glosa,cuentaGastoHonorario:d.cuentaGasto||'6321',porcentajeAdmin:d.porcentajeAdmin,porcentajeVentas:100-(d.porcentajeAdmin??60)});
-  const asiento=await asientoService.crearAsiento(empresa,{periodoId:periodo.id,subdiario:'06',fecha:d.fechaEmision,glosa,origen:'HONORARIO',origenId:id,moneda,tipoCambio:tc,lineas:propuesta.lineas},actor,c);
+  const regla = imputable.rows[0];
+  const pendiente = d.porcentajeAdmin === undefined && regla.cuenta_destino_debe === '911' && regla.cuenta_destino_haber === '791';
+  const asiento=await asientoService.crearAsiento(empresa,{periodoId:periodo.id,subdiario:'06',fecha:d.fechaEmision,glosa,origen:'HONORARIO',origenId:id,moneda,tipoCambio:tc,lineas:pendiente ? propuesta.lineas.filter(l=>!['941','951','791'].includes(l.codigoCuenta)) : propuesta.lineas},actor,c);
   await c.query(`INSERT INTO recibos_honorarios(id,empresa_id,periodo_id,proveedor_id,serie,numero,fecha_emision,moneda,tipo_cambio,importe_bruto,aplica_retencion,tasa_retencion,retencion,neto_pagar,suspension_cuarta,numero_resolucion_suspension,vigencia_suspension_desde,vigencia_suspension_hasta,cuenta_gasto,glosa,estado,asiento_id,version,created_by)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,'REGISTRADO',$21,1,$22)`,
    [id,empresa,periodo.id,proveedor.id,d.serie,d.numero,d.fechaEmision,moneda,tc,bruto.toNumber(),retencion.gt(0),tasa*100,retencion.toNumber(),neto.toNumber(),suspension,d.numeroResolucionSuspension||null,d.vigenciaSuspensionDesde||null,d.vigenciaSuspensionHasta||null,d.cuentaGasto||'6321',glosa,asiento.id,actor]);

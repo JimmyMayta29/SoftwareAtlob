@@ -1,3 +1,4 @@
+import { centroSinAsignar } from './destinoPendiente';
 import { db } from '../config/database';
 import type { LoteImportadoRegistro } from './importacionService';
 
@@ -53,6 +54,7 @@ export async function confirmarTrabajadoresCsv(
       return resultadoLote(loteId, lote);
     }
 
+    const centroDefault = await centroSinAsignar(client, empresaId);
     let insertados = 0;
     let actualizados = 0;
     let omitidos = 0;
@@ -80,7 +82,7 @@ export async function confirmarTrabajadoresCsv(
             COALESCE($14::date,(CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date))
           ON CONFLICT (empresa_id,tipo_documento,numero_documento) DO NOTHING RETURNING id`, [
             empresaId, loteId, fila.tipodoc, fila.numerodoc, fila.nombres, apellidos,
-            fila.cargo || 'EMPLEADO', fila.centrocosto || 'ADMINISTRACION', sueldo, asignacion, asignacion ? 1 : 0,
+            fila.cargo || 'EMPLEADO', fila.centrocosto || centroDefault, sueldo, asignacion, asignacion ? 1 : 0,
             pension === 'ONP' ? 'ONP' : 'AFP', pension.startsWith('AFP_') ? pension.slice(4) : null, fila.fechaingreso || null
           ]);
         if (creado.rowCount === 1) {

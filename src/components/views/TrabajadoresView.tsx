@@ -1,3 +1,4 @@
+import { useDestinoPendiente } from '../../hooks/useDestinoPendiente';
 import { RefreshCw as ActualizarPadron } from 'lucide-react';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -48,6 +49,7 @@ export const TrabajadoresView: React.FC = () => {
   const { empresaActiva } = useEmpresaPeriodo();
   const empresaId = empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
 
+  const admitePendiente=useDestinoPendiente(empresaId);
   const { data: trabajadores = [], isLoading, isError } = useTrabajadores(empresaId);
   const constancias=useQuery({
     queryKey:['laboralSunat',empresaId,'TREGISTRO',''],
@@ -203,7 +205,7 @@ export const TrabajadoresView: React.FC = () => {
     setBancoSueldo('BCP');
     setCuentaBancoSueldo('');
     setCciSueldo('');
-    setCentroCosto('ADMINISTRACION');
+    setCentroCosto(admitePendiente === false ? 'ADMINISTRACION' : 'PENDIENTE');
     setAfiliadoEps(false);
     setRegimenGenericoAfp(true); setSctrSaludProveedor('ESSALUD'); setSctrPensionProveedor('ONP');
     setCategoriaCc('PEON'); setHijosEscolaridad('0'); setSctrSaludPct(''); setSctrPensionPct('');
@@ -623,12 +625,13 @@ export const TrabajadoresView: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Centro de Costos (62/94/95)</label>
+            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1 truncate">Centro de costos</label>
             <SelectorEmergente
               value={centroCosto}
               onChange={(e) => setCentroCosto(e.target.value)}
               className="w-full h-9 px-2.5 border border-black/[0.10] focus:border-[#1D1D1F] bg-[#FFFFFF] text-[#1D1D1F] rounded-md outline-none transition-colors"
             >
+              {(admitePendiente || centroCosto === 'PENDIENTE') && <option value="PENDIENTE">Pendiente de distribución (911)</option>}
               <option value="ADMINISTRACION">ADMINISTRACION (Cta. 941)</option>
               <option value="VENTAS">VENTAS / COMERCIAL (Cta. 951)</option>
               <option value="PRODUCCION">OPERACIONES / PRODUCCIÓN (Cta. 921)</option>

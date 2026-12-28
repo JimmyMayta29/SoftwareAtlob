@@ -1,3 +1,4 @@
+import { inicializarDestinos } from '../services/destinoPendiente';
 import { MES_DEMO } from '../../shared/periodoDemo';
 import { db, establecerContextoEmpresa, hayBasesEmpresasConfiguradas } from '../config/database';
 import { sanitizarMensaje } from '../utils/seguridadDatos';
@@ -136,6 +137,8 @@ export async function inicializarContabilidadEmpresa(client: PoolClient, empresa
     FROM plantilla_pcge
     ON CONFLICT (empresa_id, codigo) DO NOTHING;
   `, [empresaId]);
+
+  await inicializarDestinos(client, empresaId);
 
   for (const sub of SUBDIARIOS_BASE_SISTEMA) {
     await client.query(`

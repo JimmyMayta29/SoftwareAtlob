@@ -43,6 +43,9 @@ try {
           { cuentaId: 'cta-1041', debe: monto, haber: 0 }, { cuentaId: 'cta-5011', debe: 0, haber: monto },
         ],
       }, actor);
+      const regla = await db.query(`SELECT cuenta_destino_debe,cuenta_destino_haber FROM plan_cuentas
+        WHERE empresa_id=$1 AND codigo='639'`,[empresa.id]);
+      assert.deepEqual(regla.rows, [{cuenta_destino_debe:'911',cuenta_destino_haber:'791'}]);
       if (numero === 2) { await crear('2026-09', 99999); return; }
       await crear('2026-00', 1000, '00');
       await crear('2026-01', 10.1);
@@ -78,6 +81,32 @@ try {
         assert(hoja.filas.some(f => f.nombreCuenta === 'Banco personalizado de prueba'));
         assert(balance.filas.every(f => f.sumasDebe < 99999 && f.sumasHaber < 99999));
       } finally { libros.obtenerAsientosContabilizados = obtener; }
+
+      // No duplicar el destino explícito. Completar la parte sin asignar y revertir las notas de crédito.
+      const gasto = async (monto: number, asignado = 0) => {
+        const linea = (codigo:string, valor:number) => ({
+          cuentaId:'cta-'+codigo, debe:Math.max(0,valor), haber:Math.max(0,-valor)
+        });
+        return asientoService.crearAsiento(empresa.id, {
+          periodoId:'2026-11', subdiario:'08', fecha:'2026-11-30', glosa:'Destino de prueba', origen:'AJUSTE',
+          detalles:[linea('639',monto),linea('1041',-monto),
+            ...(asignado ? [linea('941',asignado),linea('791',-asignado)] : [])]
+        },actor);
+      };
+      await gasto(100.01);
+      await gasto(40,40);
+      await gasto(25,10);
+      await gasto(-5);
+      const h = await libros.generarHojaTrabajo10Columnas(empresa.id,'2026-11',{acumuladoAlMes:false});
+      assert.equal(h.resultadoEjercicio.naturaleza,-160.01);
+      assert.equal(h.resultadoEjercicio.funcion,h.resultadoEjercicio.naturaleza);
+      assert.equal(h.filas.find(f=>f.codigoCuenta==='911')?.saldoDeudor,110.01);
+      assert.equal(h.filas.find(f=>f.codigoCuenta==='791')?.saldoAcreedor,160.01);
+      const er = await libros.generarEstadoResultados(empresa.id,'2026-11',false);
+      assert.equal(er.porFuncion.gastosPendientes,110.01);
+      assert.equal(er.porFuncion.gastosAdministracion,50);
+      assert.equal(er.porFuncion.utilidadNeta,er.porNaturaleza.utilidadNeta);
+      await assert.rejects(()=>gasto(100,101),/DESTINO_INCOMPLETO/);
     });
   }
   await conContextoEmpresa(empresas[0].id, actor, async () => {

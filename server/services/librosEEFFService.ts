@@ -283,6 +283,7 @@ export interface EstadoResultadosReporte {
     utilidadBruta: number;
     gastosAdministracion: number;
     gastosVentas: number;
+    gastosPendientes: number;
     utilidadOperativa: number;
     ingresosFinancieros: number;
     gastosFinancieros: number;
@@ -665,9 +666,11 @@ export const librosEEFFService = {
           else resNatPer = sDeudor;
         } else {
           resNatPer = sDeudor;
+          resNatGan = sAcreedor;
           // Si es cuenta 69 Costo de Ventas, también es el componente base de costo en Función
           if (cta.startsWith('69')) {
             resFunPer = sDeudor;
+            resFunGan = sAcreedor;
           }
         }
       }
@@ -678,6 +681,7 @@ export const librosEEFFService = {
           // La 79 neutraliza el destino en el balance de comprobación
         } else {
           resNatGan = sAcreedor;
+          resNatPer = resFunPer = sDeudor;
           resFunGan = sAcreedor;
         }
       }
@@ -685,6 +689,7 @@ export const librosEEFFService = {
       // 3. Cuentas de Resultados por Función (Elemento 9)
       if (elemento === 9) {
         resFunPer = sDeudor;
+        resFunGan = sAcreedor;
       }
 
       totSumDebe = Money.add(totSumDebe, m.totalDebe);
@@ -873,6 +878,7 @@ export const librosEEFFService = {
     let costoVentas = 0;
     let gastosAdmin = 0;
     let gastosVentas = 0;
+    let gastosPendientes = Money.create(0);
     let gastosFinancierosFun = 0;
     let tiene97 = false;
 
@@ -882,17 +888,18 @@ export const librosEEFFService = {
       else if (c.startsWith('74')) ventasNetas -= f.saldoDeudor;
       else if (c.startsWith('60')) comprasNetas += f.saldoDeudor;
       else if (c.startsWith('61')) variacionInventarios += (f.saldoAcreedor - f.saldoDeudor);
-      else if (c.startsWith('63')) serviciosTerceros += f.saldoDeudor;
-      else if (c.startsWith('62')) cargasPersonal += f.saldoDeudor;
-      else if (c.startsWith('64') || c.startsWith('65') || c.startsWith('68')) otrosIngresosGastos -= f.saldoDeudor;
+      else if (c.startsWith('63')) serviciosTerceros += f.saldoDeudor - f.saldoAcreedor;
+      else if (c.startsWith('62')) cargasPersonal += f.saldoDeudor - f.saldoAcreedor;
+      else if (c.startsWith('64') || c.startsWith('65') || c.startsWith('68')) otrosIngresosGastos -= f.saldoDeudor - f.saldoAcreedor;
       else if (c.startsWith('75')) otrosIngresosGastos += (f.saldoAcreedor - f.saldoDeudor);
       else if (c.startsWith('77')) ingresosFinancieros += (f.saldoAcreedor - f.saldoDeudor);
       else if (c.startsWith('67')) gastosFinancierosNat += f.saldoDeudor;
 
       // Por función
       if (c.startsWith('69') || c.startsWith('92')) costoVentas += f.saldoDeudor;
-      else if (c.startsWith('94')) gastosAdmin += f.saldoDeudor;
-      else if (c.startsWith('95')) gastosVentas += f.saldoDeudor;
+      else if (c === '911') gastosPendientes = Money.add(gastosPendientes, Money.sub(f.saldoDeudor, f.saldoAcreedor));
+      else if (c.startsWith('94')) gastosAdmin += f.saldoDeudor - f.saldoAcreedor;
+      else if (c.startsWith('95')) gastosVentas += f.saldoDeudor - f.saldoAcreedor;
       else if (c.startsWith('97')) {
         gastosFinancierosFun += f.saldoDeudor;
         tiene97 = true;
@@ -914,7 +921,7 @@ export const librosEEFFService = {
     // Si no hubo 69 pero hubo margen comercial, se imputa costo de venta por inventario consumido
     const cVentasEfectivo = costoVentas > 0 ? costoVentas : Math.max(0, comprasNetas - variacionInventarios);
     const utilidadBruta = Money.toNumber(Money.sub(ventasNetas, cVentasEfectivo));
-    const utilidadOperativa = Money.toNumber(Money.sub(Money.sub(utilidadBruta, gastosAdmin), gastosVentas));
+    const utilidadOperativa = Money.toNumber(Money.sub(Money.sub(Money.sub(utilidadBruta, gastosAdmin), gastosVentas), gastosPendientes));
     const resAntesImpFun = Money.toNumber(Money.sub(Money.add(utilidadOperativa, ingresosFinancieros), gastosFinancierosFunEfectivo));
     const utilidadNetaFun = resAntesImpFun;
 
@@ -946,6 +953,7 @@ export const librosEEFFService = {
         utilidadBruta,
         gastosAdministracion: gastosAdmin,
         gastosVentas,
+        gastosPendientes: Money.toNumber(gastosPendientes),
         utilidadOperativa,
         ingresosFinancieros,
         gastosFinancieros: gastosFinancierosFunEfectivo,

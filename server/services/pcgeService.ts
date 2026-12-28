@@ -1,3 +1,4 @@
+import { nombrePendiente } from './destinoPendiente';
 import { db, establecerContextoEmpresa } from '../config/database';
 import { PLAN_CONTABLE_PCGE, buscarCuentaPCGE } from '../../src/data/pcgeAccounts';
 import fs from 'node:fs';
@@ -293,6 +294,11 @@ export const pcgeService = {
             clasificacion_eeff = EXCLUDED.clasificacion_eeff;
         `, [empresaId]);
 
+        await client.query(`UPDATE plan_cuentas SET cuenta_destino_debe='911', cuenta_destino_haber='791'
+          WHERE empresa_id=$1 AND codigo ~ '^6[234]' AND permite_movimiento
+            AND cuenta_destino_debe IS NULL AND cuenta_destino_haber IS NULL
+            AND EXISTS (SELECT 1 FROM plan_cuentas WHERE empresa_id=$1 AND codigo='911' AND nombre=$2)`,
+          [empresaId, nombrePendiente]);
         const { rows: [despues] } = await client.query('SELECT count(*)::int as total FROM plan_cuentas WHERE empresa_id = $1', [empresaId]);
         await client.query('COMMIT');
 
@@ -428,16 +434,20 @@ export const pcgeService = {
           empresa_id, codigo, nombre, nivel, tipo_cuenta,
           permite_movimiento, es_registro, clasificacion_eeff,
           naturaleza_saldo, signo_eeff, cuenta_cierre_relacionada,
-          es_correctora, es_inactiva
+          es_correctora, es_inactiva, cuenta_destino_debe, cuenta_destino_haber
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, FALSE)
+        SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, FALSE,
+               CASE WHEN aplica THEN '911' END, CASE WHEN aplica THEN '791' END
+        FROM (SELECT $14::boolean AND EXISTS (
+          SELECT 1 FROM plan_cuentas WHERE empresa_id=$1 AND codigo='911' AND nombre=$13
+        ) AS aplica) configuracion
         ON CONFLICT (empresa_id, codigo) DO UPDATE SET
           nombre = EXCLUDED.nombre,
           permite_movimiento = EXCLUDED.permite_movimiento,
           es_registro = EXCLUDED.es_registro,
           es_inactiva = FALSE
         RETURNING id;
-      `, [empresaId, cod, nom, cod.length, tipoCta, esReg, esReg, clasif, natSaldo, signoEeff, padre?.cuentaCierreRelacionada || null, esCorrectora]);
+      `, [empresaId, cod, nom, cod.length, tipoCta, esReg, esReg, clasif, natSaldo, signoEeff, padre?.cuentaCierreRelacionada || null, esCorrectora, nombrePendiente, esReg && /^6[234]/.test(cod)]);
 
       return {
         id: res.rows[0].id,

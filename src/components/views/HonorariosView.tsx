@@ -1,3 +1,4 @@
+import { useDestinoPendiente } from '../../hooks/useDestinoPendiente';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSincronizacionLaboralSunat, BotonSincronizarSunat, PaginacionLaboral, RegistroLaboralSunat } from '../planillas/SincronizacionLaboralSunat';
 import { 
@@ -87,8 +88,11 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const sincronizacion=useSincronizacionLaboralSunat(empresa.id,'HONORARIOS',periodo,
     activeSubTab==='digitacion'||isModalOpen||regHonorarioMutation.isPending);
   const esperandoSunat=!!revisionSunat&&sincronizacion.enCurso;
-  useEffect(()=>{if(soloResumen)setActiveSubTab('lista');setRevisionSunat(null);setFechaEmision(periodo+'-15');setMontoTotal(0);setNumero('');setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
+  useEffect(()=>{if(soloResumen)setActiveSubTab('lista');setRevisionSunat(null);setFechaEmision(periodo+'-15');setMontoTotal(0);setNumero('');setRepartir(false);setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
   const [cuentaGasto, setCuentaGasto] = useState('6321');
+  const admitePendiente = useDestinoPendiente(empresa.id);
+  const [repartir,setRepartir] = useState(false);
+  const pendiente = admitePendiente !== false && !repartir && /^6[234]/.test(cuentaGasto);
   const [pctAdmin, setPctAdmin] = useState<number>(60);
   const [pctVentas, setPctVentas] = useState<number>(40);
   const [glosa, setGlosa] = useState('');
@@ -171,7 +175,10 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     const montoAdmin = Number(((bruto * pctAdmin) / 100).toFixed(2));
     const montoVentas = Number((bruto - montoAdmin).toFixed(2));
 
-    if (montoAdmin > 0) {
+    if (pendiente) {
+      lineas.push({linea:num++, codigoCuenta:'911', denominacionCuenta:'Gastos de operación pendientes de distribución', debe:bruto, haber:0});
+    }
+    if (!pendiente && montoAdmin > 0) {
       lineas.push({
         linea: num++,
         codigoCuenta: '941',
@@ -181,7 +188,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       });
     }
 
-    if (montoVentas > 0) {
+    if (!pendiente && montoVentas > 0) {
       lineas.push({
         linea: num++,
         codigoCuenta: '951',
@@ -210,7 +217,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       cuadrado: Math.abs(dif) < 0.001,
       diferencia: dif
     };
-  }, [montoTotal, suspensionCuarta, cuentaGasto, pctAdmin, pctVentas,moneda,tipoCambio]);
+  }, [montoTotal, suspensionCuarta, cuentaGasto, pctAdmin, pctVentas,pendiente,moneda,tipoCambio]);
 
   const items = unirHonorarios(apiHonorarios.filter(h=>h.fechaEmision.startsWith(periodo)),sincronizacion.registros,empresa.id);
 
@@ -258,7 +265,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
         descargaSunatHash:revisionSunat?.hash,
         importeBruto: montoTotal,
         cuentaGasto: codigoGasto,
-        porcentajeAdmin:pctAdmin,
+        porcentajeAdmin:pendiente ? undefined : pctAdmin,
         glosa: glosa || `Honorarios profesionales ${serie}-${numero} - ${proveedor?.razonSocial || ''}`,
         suspensionCuarta,
         numeroResolucionSuspension: suspensionCuarta ? numResolucion : undefined,
@@ -270,6 +277,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       setRevisionSunat(null);
       setActiveSubTab('lista');
       setNumero('');
+      setRepartir(false);
       setMontoTotal(0);
       setGlosa('');
       setSuspensionCuarta(false);
@@ -493,8 +501,11 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               </div>
             </div>
 
-            {/* Distribución de Destinos (Centro de Costos) */}
-            <div className="grid grid-cols-2 gap-3">
+            {admitePendiente && /^6[234]/.test(cuentaGasto) && <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={repartir} onChange={e=>setRepartir(e.target.checked)} />
+              Distribuir entre administración y ventas
+            </label>}
+            {pendiente ? <p className="text-xs">911 · Pendiente de distribución</p> : <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   % Destino Administración (941)
@@ -530,7 +541,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   className="w-full h-8 px-2.5 text-[12px] font-mono font-medium tabular-nums text-right border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                 />
               </div>
-            </div>
+            </div>}
 
             {/* Glosa */}
             <div>

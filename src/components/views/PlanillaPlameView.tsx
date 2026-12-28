@@ -292,7 +292,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
       }
       const sub = redondear2(rem + ess);
       totalDest = redondear2(totalDest + sub);
-      const cta9 = cc.includes('VENTA') || cc.includes('COMERC') ? '951' : cc.includes('PROD') || cc.includes('OPER') || cc.includes('PLANTA') ? '921' : '941';
+      const cta9 = cc === 'PENDIENTE' ? '911' : cc.includes('VENTA') || cc.includes('COMERC') ? '951' : cc.includes('PROD') || cc.includes('OPER') || cc.includes('PLANTA') ? '921' : '941';
       dests.push({ cc, cuenta: cta9, monto: sub });
     }
     const totEss = redondear2(lineasSrc.reduce((s, x) => s + Number(x.aporteEssalud || 0), 0));
