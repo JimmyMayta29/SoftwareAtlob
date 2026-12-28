@@ -349,3 +349,12 @@ dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:
 
 .emergente-erp { position:fixed; z-index:10001; top:50%; left:50%; transform:translate(-50%,-50%); max-width:94vw; max-height:80dvh; overflow:auto; overscroll-behavior:contain; white-space:normal; box-shadow:0 12px 48px #10182833,0 0 0 100vmax #10182855 }
 .emergente-erp [data-foco=true] { background:#e7f1ff }
+
+/* La interfaz conserva los contrastes de los controles y el fondo institucional. */
+@media screen {
+  #root:has(.atlob-bg) > div, body > .ui-modal-overlay, dialog.opciones-erp, .emergente-erp {
+    filter: grayscale(1);
+    accent-color: #191919;
+  }
+  .guia-ruta:empty { display: none }
+}

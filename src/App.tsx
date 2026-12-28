@@ -127,7 +127,7 @@ const EMPRESA_SIN_SELECCION: EmpresaCliente = {
 };
 
 import './components/guia/guia.css';
-import {Guia,InicioMes,RutaTarea} from './components/guia/Guia';
+import {Guia,CentroSunat} from './components/guia/Guia';
 
 function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { empresasIniciales: EmpresaCliente[]; conectado?: boolean }) {
   const {
@@ -153,8 +153,6 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
   const cargarDatosRef = useRef<(() => Promise<void>) | null>(null);
 
   const [empresasLista, setEmpresasLista] = useState<EmpresaCliente[]>(empresasIniciales);
-  const claveModo='atlob.modo.'+usuario.id;
-  const [guiada,modo]=useState(()=>localStorage.getItem(claveModo)!=='profesional');
   const [destino,dirigir]=useState('');
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
   const [activeModuleTitle, setActiveModuleTitle] = useState<string>('');
@@ -537,11 +535,11 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
     if(!item||!tienePermisoMenu(item,rolActual))return info('Consulta al administrador del estudio para acceder a esta opción.','Acceso');
     handleTopBarAction(item.rutaCompleta,id,op);
   };
-  const inicio=(centro:boolean)=><InicioMes key={empresaActual.id} empresa={empresaActual} periodo={periodo} centro={centro}
-    conectado={conectado} admin={['ADMIN_ESTUDIO','ADMINISTRADOR'].includes(rolActual)} alternar={()=>{localStorage.setItem(claveModo,guiada?'profesional':'guiada');modo(!guiada);}}
+  const centroSunat=<CentroSunat key={empresaActual.id} empresa={empresaActual} periodo={periodo}
+    conectado={conectado} admin={['ADMIN_ESTUDIO','ADMINISTRADOR'].includes(rolActual)}
     tc={tipoCambioGlobal?tipoCambioGlobal.fuente+' · '+tipoCambioGlobal.fecha+' · Compra '+tipoCambioGlobal.compra.toFixed(3)+' · Venta '+tipoCambioGlobal.venta.toFixed(3):'Sin cotización disponible'}/>;
   return (
-    <Guia.Provider value={{guiada,destino,ir,laboral:['ADMINISTRADOR','CONTADOR','ADMIN_ESTUDIO'].includes(rolActual)}}>
+    <Guia.Provider value={{destino,ir,laboral:['ADMINISTRADOR','CONTADOR','ADMIN_ESTUDIO'].includes(rolActual)}}>
     <div className="flex flex-col h-[100dvh] w-full overflow-hidden text-[#1D1D1F] relative">
       <AtlobBackground />
       {/* 1. BARRA SUPERIOR COMPLETA (Título, Menubar y Barra de Herramientas) */}
@@ -660,8 +658,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                 <div role="status">{estadoPanel === 'error' ? 'No se pudo actualizar el periodo. Reintentando...' : 'Cargando periodo...'}</div> :
               <ModuloErrorBoundary key={[empresaActual.id,activeModuleId,destino].join("/")} moduloTitulo={activeModuleTitle}>
               <BannerPersistenciaTemporal vistaMenuId={activeModuleId} />
-              <RutaTarea id={activeModuleId}/>
-              {activeModuleId==='centro-sunat'&&inicio(true)}
+              {activeModuleId==='centro-sunat'&&centroSunat}
               {/* Archivo */}
               {activeModuleId === 'periodo-trabajo' && <PeriodosView empresaId={empresaId} />}
 
@@ -939,7 +936,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
             </div>
           </div>
         ) : (
-          inicio(false)
+          <div className="flex-1 select-none" aria-label="Escritorio principal Atlob ERP" />
         )}
       </main>
 

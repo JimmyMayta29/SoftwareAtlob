@@ -24,6 +24,10 @@ type archivoSOL struct {
 }
 
 func consultarPadron(ctx context.Context, ruc, usuario, clave string) ([]archivoSOL, error) {
+	return consultarPadronSOL(ctx, ruc, usuario, clave, "")
+}
+
+func consultarPadronSOL(ctx context.Context, ruc, usuario, clave, reporte string) ([]archivoSOL, error) {
 	var archivos []archivoSOL
 	err := sesionPadron(ctx, ruc, usuario, clave, func(ctx context.Context, profile string) error {
 		downloads := filepath.Join(profile, "padron")
@@ -43,6 +47,14 @@ func consultarPadron(ctx context.Context, ruc, usuario, clave string) ([]archivo
 		defer closePage()
 		if page == nil {
 			return errors.New("SUNAT no mostró Descarga de Información del Prestador. Revise el permiso de T-Registro del usuario SOL.")
+		}
+		if reporte != "" {
+			archivo, err := reporteOriginal(page, downloads, ruc, reporte)
+			if err != nil {
+				return err
+			}
+			archivos = []archivoSOL{archivo}
+			return nil
 		}
 		// Consultas inicializa la sesión de prestadores. El registro individual
 		// ofrece las constancias de baja que no figuran en el TRA de hoy.
@@ -78,8 +90,14 @@ const pantallaPadron = `(() => {
 		TRA: /\bTR5\b|DATOS LABORALES DEL TRABAJADOR/,
 		SSA: /\bTR6\b|DATOS DE SEGURIDAD SOCIAL/,
 	};
+	const extra = {
+		DIR:/\bTR4\b|DIRECCION/, PEN:/\bTR7\b|^PENSIONISTAS?$/, PFL:/\bTR8\b|PERSONAL EN FORMACION/,
+		TER:/\bTR9\b|PERSONAL DE TERCEROS/, SEP:/\bTR10\b|EDUCATIVA.*PENDIENTE/,
+		SET:/\bTR11\b|EDUCATIVA.*TODOS/, RPI:/\bTR12\b|INCONSISTENCIAS.*PENSION/
+	};
 	const findCriteria = doc => [...doc.querySelectorAll('select')].find(element =>
-		visible(element) && Object.values(kinds).every(kind => [...element.options].some(option => kind.test(caption(option)))));
+		visible(element) && [kinds.IDE,kinds.TRA,kinds.SSA].every(kind => [...element.options].some(option => kind.test(caption(option)))));
+	Object.assign(kinds,extra);
 	const bind = doc => ({doc, criteria:findCriteria(doc)});
 	const screens = [bind(document)];
 	for (const frame of document.querySelectorAll('iframe,frame')) {
@@ -121,7 +139,17 @@ const pantallaPadron = `(() => {
 	if (options.accion === 'descargar') {
 		const namePattern = new RegExp('^' + options.ruc + '_' + options.codigo + '_' + options.dia + '(?:_\\d{6})?\\.ZIP$', 'i');
 		const link = controls.find(element => [element.innerText, element.title, element.textContent].some(value => namePattern.test((value || '').trim())));
-		if (!link) return 'waiting';
+		if (!link) {
+			// En SOL el ticket puede mostrar solo el icono de descarga, sin nombre de archivo.
+			const ticket = row => Number((row.cells[0]?.textContent || '').trim());
+			const rows = [...doc.querySelectorAll('tr')].filter(row=>ticket(row)>0 && kinds[tipo]?.test(caption(row.cells[1]||row)));
+			const last = rows.sort((a,b)=>ticket(b)-ticket(a))[0];
+			if (!last || !/^(TERMINADO|ATENDIDO|GENERADO|DISPONIBLE|PROCESADO|CONCLUIDO)$/.test(caption(last.cells[2]||last))) return 'waiting';
+			const target = controls.find(el=>el.closest('tr')===last && el.closest('td')?.cellIndex===3 && !/CANCELAR/.test(caption(el)));
+			if (!target || target.disabled) return 'waiting';
+			target.click();
+			return 'downloaded';
+		}
 		link.click();
 		return 'downloaded';
 	}
@@ -132,15 +160,17 @@ const pantallaPadron = `(() => {
 	const selected = [...criteria.options].find(option => kinds[tipo].test(caption(option)));
 	const register = button('REGISTRAR PEDIDO');
 	if (!selected || !register) return 'no-form';
+	if (criteria.disabled || selected.disabled || register.disabled) return 'other-pending';
 	criteria.value = selected.value;
+	criteria.dispatchEvent(new Event('input', {bubbles:true}));
 	criteria.dispatchEvent(new Event('change', {bubbles:true}));
 	register.click();
 	return 'registered';
 })()`
 
 func accionPadron(ctx context.Context, accion, tipo, ruc, dia string) (string, error) {
-	var script = fmt.Sprintf(`((options) => %s)({accion:%q,tipo:%q,ruc:%q,dia:%q,codigo:%q})`,
-		pantallaPadron, accion, tipo, ruc, dia, map[string]string{"IDE": "(?:IDE|TR3)", "TRA": "(?:TRA|TR5)", "SSA": "(?:SSA|TR6)"}[tipo])
+	var script = fmt.Sprintf(`((options) => %s)({accion:%q,tipo:%q,ruc:%q,dia:%q,tr:%q,codigo:%q})`,
+		pantallaPadron, accion, tipo, ruc, dia, codigosTR[tipo], "(?:"+tipo+"|"+codigosTR[tipo]+")")
 	return chromedp.Run(ctx, chromedp.Evaluate[string](script))
 }
 

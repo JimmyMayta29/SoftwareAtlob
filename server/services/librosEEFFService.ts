@@ -1,3 +1,4 @@
+import { calcularFlujo, SQL_FLUJO, type MovimientoFlujo } from './flujoEfectivo';
 import { db, obtenerContextoActual } from '../config/database';
 import { Money } from '../utils/decimal';
 import { compararCodigoPcge } from '../utils/pcgeOrden';
@@ -347,15 +348,18 @@ async function sumarCuentasPersistentes(empresaId: string, periodo: string, acum
   const filtroPeriodo = acumulado ? 'p.codigo_periodo >= $3 AND p.codigo_periodo <= $2' : 'p.codigo_periodo = $2';
   const parametros = acumulado ? [empresaId, periodo, `${periodo.substring(0,4)}-00`] : [empresaId, periodo];
   const resultado = await db.withEmpresaTransaction(empresaId, client => client.query(`
-    SELECT c.codigo, c.nombre, sum(d.debe)::text debe, sum(d.haber)::text haber
-    FROM asientos a
-    JOIN periodos p ON p.id=a.periodo_id AND p.empresa_id=a.empresa_id
-    JOIN subdiarios s ON s.id=a.subdiario_id AND s.empresa_id=a.empresa_id
-    JOIN asiento_detalle d ON d.asiento_id=a.id AND d.empresa_id=a.empresa_id
-    JOIN plan_cuentas c ON c.id=d.cuenta_id AND c.empresa_id=d.empresa_id
-    WHERE a.empresa_id=$1 AND ${filtroPeriodo} AND ${ASIENTO_CONTABILIZADO_SQL}
-      ${incluirCierreYAjustes ? '' : "AND s.codigo NOT IN ('00','09')"}
-    GROUP BY c.codigo,c.nombre`, parametros));
+    WITH movimientos AS MATERIALIZED (
+      SELECT d.cuenta_id, sum(d.debe) debe, sum(d.haber) haber
+      FROM asientos a
+      JOIN periodos p ON p.id=a.periodo_id AND p.empresa_id=a.empresa_id
+      JOIN asiento_detalle d ON d.asiento_id=a.id AND d.empresa_id=a.empresa_id
+      ${incluirCierreYAjustes ? '' : "JOIN subdiarios s ON s.id=a.subdiario_id AND s.empresa_id=a.empresa_id"}
+      WHERE a.empresa_id=$1 AND ${filtroPeriodo} AND ${ASIENTO_CONTABILIZADO_SQL}
+        ${incluirCierreYAjustes ? '' : "AND s.codigo NOT IN ('00','09')"}
+      GROUP BY d.cuenta_id
+    )
+    SELECT c.codigo,c.nombre,m.debe::text,m.haber::text
+    FROM movimientos m JOIN plan_cuentas c ON c.id=m.cuenta_id AND c.empresa_id=$1`, parametros));
   return resultado.rows.map(fila => {
     const saldo = Money.sub(fila.debe, fila.haber);
     return { codigoCuenta: fila.codigo, nombreCuenta: fila.nombre, elemento: parseInt(fila.codigo.charAt(0),10) || 1,
@@ -953,102 +957,23 @@ export const librosEEFFService = {
     };
   },
 
-  /**
-   * Genera el Estado de Flujos de Efectivo (Método Directo conciliado con Cuenta 10)
-   */
-  async generarEstadoFlujoEfectivo(empresaId: string, periodo: string, acumulado: boolean = true): Promise<FlujoEfectivoReporte> {
-    const asientos = await this.obtenerAsientosContabilizados(empresaId, periodo, acumulado);
-    const mayor = await this.generarLibroMayor(empresaId, periodo, acumulado);
-
-    let cobranzasClientes = Money.create(0);
-    let pagosProveedores = Money.create(0);
-    let pagosRemuneraciones = Money.create(0);
-    let pagosTributos = Money.create(0);
-    let compraActivoFijo = Money.create(0);
-    let aportesCapital = Money.create(0);
-    let prestamosPagosFinancieros = Money.create(0);
-
-    for (const a of asientos) {
-      const tieneCaja = a.items.some((it: any) => it.codigoCuenta.startsWith('10'));
-      if (!tieneCaja) continue;
-
-      for (const it of a.items) {
-        const c = it.codigoCuenta;
-        if (c.startsWith('12')) {
-          // Cobranzas a clientes (Haber de 12 contra Debe de 10)
-          if (it.haber > 0) cobranzasClientes = Money.add(cobranzasClientes, it.haber);
-        } else if (c.startsWith('42')) {
-          // Pagos a proveedores (Debe de 42 contra Haber de 10)
-          if (it.debe > 0) pagosProveedores = Money.add(pagosProveedores, it.debe);
-        } else if (c.startsWith('41')) {
-          // Pagos de sueldos
-          if (it.debe > 0) pagosRemuneraciones = Money.add(pagosRemuneraciones, it.debe);
-        } else if (c.startsWith('40')) {
-          // Pagos de impuestos
-          if (it.debe > 0) pagosTributos = Money.add(pagosTributos, it.debe);
-        } else if (c.startsWith('33')) {
-          // Compra de activo fijo al contado
-          if (it.debe > 0) compraActivoFijo = Money.add(compraActivoFijo, it.debe);
-        } else if (c.startsWith('50')) {
-          // Aporte de capital en efectivo
-          if (it.haber > 0) aportesCapital = Money.add(aportesCapital, it.haber);
-        } else if (c.startsWith('45')) {
-          // Préstamos o amortización de deuda
-          if (it.haber > 0) prestamosPagosFinancieros = Money.add(prestamosPagosFinancieros, it.haber);
-          else if (it.debe > 0) prestamosPagosFinancieros = Money.sub(prestamosPagosFinancieros, it.debe);
-        }
-      }
+  async generarEstadoFlujoEfectivo(empresaId: string, periodo: string, acumulado = true) {
+    validarContextoReporte(empresaId);
+    if(!/^\d{4}-(0[0-9]|1[0-2])$/.test(periodo))throw Error('PERIODO_INVALIDO');
+    const apertura=periodo.slice(0,4)+'-00';
+    if(db.isPostgresConnected()){
+      const filas=await db.withEmpresaTransaction(empresaId, async client=>
+        (await client.query<MovimientoFlujo>(SQL_FLUJO,[empresaId,periodo,apertura,acumulado])).rows);
+      return calcularFlujo(empresaId,periodo,filas);
     }
-
-    const cobNum = Money.toNumber(cobranzasClientes);
-    const pagPrvNum = Money.toNumber(pagosProveedores);
-    const pagRemNum = Money.toNumber(pagosRemuneraciones);
-    const pagTribNum = Money.toNumber(pagosTributos);
-    const netoOperacion = Money.toNumber(Money.sub(Money.sub(Money.sub(cobNum, pagPrvNum), pagRemNum), pagTribNum));
-
-    const compActNum = Money.toNumber(compraActivoFijo);
-    const netoInversion = -compActNum;
-
-    const aportCapNum = Money.toNumber(aportesCapital);
-    const prestNum = Money.toNumber(prestamosPagosFinancieros);
-    const netoFinanciamiento = Money.toNumber(Money.add(aportCapNum, prestNum));
-
-    const variacionNetaEfectivo = Money.toNumber(Money.add(Money.add(netoOperacion, netoInversion), netoFinanciamiento));
-
-    // Saldo cuenta 10 en Mayor (sumando todas las subcuentas 10*)
-    const saldoCuenta10Mayor = Money.toNumber(
-      mayor.cuentas
-        .filter(c => c.codigoCuenta.startsWith('10'))
-        .reduce((acc, c) => Money.add(acc, Money.sub(c.saldoDeudor, c.saldoAcreedor)), Money.create(0))
-    );
-    const saldoInicialEfectivo = Money.toNumber(Money.sub(saldoCuenta10Mayor, variacionNetaEfectivo));
-    const saldoFinalEfectivo = Money.toNumber(Money.add(saldoInicialEfectivo, variacionNetaEfectivo));
-
-    return {
-      periodo,
-      empresaId,
-      saldoInicialEfectivo,
-      actividadesOperacion: {
-        cobranzasClientes: cobNum,
-        pagosProveedores: pagPrvNum,
-        pagosRemuneraciones: pagRemNum,
-        pagosTributos: pagTribNum,
-        netoOperacion
-      },
-      actividadesInversion: {
-        compraActivoFijo: compActNum,
-        netoInversion
-      },
-      actividadesFinanciamiento: {
-        aportesCapital: aportCapNum,
-        prestamosPagosFinancieros: prestNum,
-        netoFinanciamiento
-      },
-      variacionNetaEfectivo,
-      saldoFinalEfectivo,
-      saldoCuenta10Mayor,
-      estaConciliado: Math.abs(saldoFinalEfectivo - saldoCuenta10Mayor) < 0.05
-    };
+    // Solo la fuente de pruebas permitida por validarContextoReporte.
+    const asientos=await this.obtenerAsientosContabilizados(empresaId,periodo,true);
+    return calcularFlujo(empresaId,periodo,asientos.flatMap(a=>{
+      const inicial=a.origen==='APERTURA'||a.periodo===apertura||(!acumulado&&a.fecha.slice(0,7)<periodo);
+      const efectivo=a.items.some((it:any)=>it.codigoCuenta.startsWith('10'));
+      return a.items.map((it:any)=>({inicial,efectivo,cuenta:it.codigoCuenta.slice(0,2),
+        importe:Money.toNumber(Money.sub(it.haber,it.debe))}));
+    }));
   },
 
   /**

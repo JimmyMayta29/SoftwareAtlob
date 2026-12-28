@@ -731,14 +731,14 @@ export const ConciliacionBancariaV2View: React.FC = () => {
 
       <div className="guia-ruta">
         {cuentasQuery.isError?'No se pudieron cargar las cuentas. Actualiza la consulta.':cuentasQuery.isLoading?'Consultando cuentas…':
-        !cuentas.length?<span>Primero registra una cuenta bancaria en «Cuentas financieras» y vincúlala con el plan contable.</span>:
+        !cuentas.length?<span>Sin cuentas bancarias.</span>:
         !cuentaSeleccionada?'Selecciona la cuenta que quieres conciliar.':
         conciliacionCerrada?'Conciliación cerrada. Consulta el reporte del período.':
         requiereVinculacion?<><span>Vincula el banco con su cuenta del plan contable.</span>
           {puedeVincularContable&&<button onClick={()=>document.getElementById('cuenta-vinculo')?.focus()}>Ir a vinculación</button>}</>:
         !puedeOperarPartidas?'Consulta de solo lectura.':
-        !resumen?.tieneExtracto?<><span>Necesitas el extracto del período de esta cuenta.</span><button onClick={()=>setModalImportarAbierto(true)}>Importar extracto</button></>:
-        'Busca coincidencias, revisa las sugerencias y verifica las diferencias antes de cerrar. Buscar no cierra la conciliación.'}
+        !resumen?.tieneExtracto?<><span>Sin extracto.</span><button onClick={()=>setModalImportarAbierto(true)}>Importar extracto</button></>:
+        null}
       </div>
       {/* Barra selectora de cuenta bancaria + estado compacto */}
       <div className="mx-3 mb-2 px-3.5 py-2 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-md">

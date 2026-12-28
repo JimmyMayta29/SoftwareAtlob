@@ -29,7 +29,7 @@ try{
  globalThis.modoFinanciero='correcto';globalThis.liberaciones=[];
  apiClient.defaults.adapter=async c=>{llamadas.push({url:c.url,params:c.params,method:c.method});let data;const b=c.url.includes(ids.B);
   if(/estado-situacion-financiera|estado-resultados|flujo-efectivo/.test(c.url)){
-   const anterior=c.url.includes('2025-12');if(globalThis.modoFinanciero==='demora')await new Promise(r=>globalThis.liberaciones.push({anterior,resolver:r}));
+   const anterior=c.url.includes(c.url.includes('flujo-efectivo')?'2025-09':'2025-12');if(globalThis.modoFinanciero==='demora')await new Promise(r=>globalThis.liberaciones.push({anterior,resolver:r}));
    if(globalThis.modoFinanciero==='errorComparativo'&&anterior)throw Object.assign(Error('Comparativo no disponible'),{config:c,response:{status:500,data:{error:'Comparativo no disponible'}}});
    data={};return {status:200,statusText:'OK',headers:{},config:c,data:{success:true,data}};
   }

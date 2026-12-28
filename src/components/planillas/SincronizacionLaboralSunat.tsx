@@ -6,7 +6,7 @@ import { demoraSincronizacionLaboral } from './estadoSincronizacionLaboral';
 import type { RegistroLaboralSunat } from './registrosLaborales';
 export type { RegistroLaboralSunat } from './registrosLaborales';
 
-export function useSincronizacionLaboralSunat(empresaId: string,tipo:'HONORARIOS',periodo='') {
+export function useSincronizacionLaboralSunat(empresaId: string,tipo:'HONORARIOS',periodo='',pausada=false) {
  const qc=useQueryClient();
  const [ultimoIntento,setUltimoIntento]=useState(0);
  const key=['laboralSunat',empresaId,tipo,periodo];
@@ -20,7 +20,7 @@ export function useSincronizacionLaboralSunat(empresaId: string,tipo:'HONORARIOS
  },onMutate:()=>setUltimoIntento(Date.now()),onSuccess:resultado=>qc.setQueryData(resultado.key,resultado.data),onSettled:()=>qc.invalidateQueries({queryKey:['laboralSunat']})});
  useEffect(()=>{setUltimoIntento(0);sync.reset();},[empresaId,tipo,periodo]);
  useEffect(()=>{
-  if (!consulta.isSuccess || sync.isPending) return;
+  if (pausada || !consulta.isSuccess || sync.isPending) return;
   const demora=demoraSincronizacionLaboral(consulta.data?.consulta,consulta.dataUpdatedAt,ultimoIntento,Date.now());
   if(demora===null) return;
   const siguiente=Date.now()+demora;
@@ -28,7 +28,7 @@ export function useSincronizacionLaboralSunat(empresaId: string,tipo:'HONORARIOS
   const timer=setTimeout(revisar,demora);
   document.addEventListener('visibilitychange',revisar);
   return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',revisar);};
- },[consulta.data,consulta.dataUpdatedAt,consulta.isSuccess,sync.isPending,ultimoIntento]);
+ },[pausada,consulta.data,consulta.dataUpdatedAt,consulta.isSuccess,sync.isPending,ultimoIntento]);
  const mensaje=(sync.error || consulta.error) as Error | null;
  const estado=consulta.data?.consulta;
  const estados:Record<string,string>={
@@ -39,7 +39,7 @@ export function useSincronizacionLaboralSunat(empresaId: string,tipo:'HONORARIOS
  const enCurso=sync.isPending || ['CONSULTANDO','APLICANDO'].includes(estado?.estado) && Number(estado?.esperar_ms)>0;
  const aviso=mensaje?.message || (!enCurso && estado && !['COMPLETADO','CONSULTANDO','APLICANDO','SIN_CONSULTA'].includes(estado.estado)
   ? estados[estado.estado] || 'No se completó la descarga. Reintente la sincronización.' : '');
- return {registros:consulta.data?.registros || [],cargando:consulta.isLoading,enCurso,mensaje:aviso,sincronizar:()=>sync.mutate()};
+ return {registros:consulta.data?.registros || [],cargando:consulta.isLoading,enCurso,mensaje:aviso,sincronizar:()=>{if(!enCurso&&!pausada)sync.mutate()}};
 }
 
 export function BotonSincronizarSunat({sincronizacion}:{sincronizacion:ReturnType<typeof useSincronizacionLaboralSunat>}) {

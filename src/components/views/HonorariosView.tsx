@@ -66,7 +66,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const { data: apiHonorarios = [], isLoading, isError: errorHonorarios } = useHonorarios(empresa.id);
   const { data: anexos = [] } = useAnexosList(empresa.id);
 
-  const sincronizacion=useSincronizacionLaboralSunat(empresa.id,'HONORARIOS',periodo);
+
 
   // Mutations
   const regHonorarioMutation = useRegistrarHonorario(empresa.id);
@@ -84,8 +84,11 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const [moneda,setMoneda]=useState<'PEN'|'USD'>('PEN');
   const [tipoCambio,setTipoCambio]=useState(1);
   const [revisionSunat,setRevisionSunat]=useState<RegistroLaboralSunat | null>(null);
-  useEffect(()=>{if(soloResumen)setActiveSubTab('lista');setRevisionSunat(null);setMontoTotal(0);setNumero('');setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
-  const [cuentaGasto, setCuentaGasto] = useState('63211');
+  const sincronizacion=useSincronizacionLaboralSunat(empresa.id,'HONORARIOS',periodo,
+    activeSubTab==='digitacion'||isModalOpen||regHonorarioMutation.isPending);
+  const esperandoSunat=!!revisionSunat&&sincronizacion.enCurso;
+  useEffect(()=>{if(soloResumen)setActiveSubTab('lista');setRevisionSunat(null);setFechaEmision(periodo+'-15');setMontoTotal(0);setNumero('');setProveedorId('');setMoneda('PEN');setTipoCambio(1);setGlosa('');},[empresa.id,periodo]);
+  const [cuentaGasto, setCuentaGasto] = useState('6321');
   const [pctAdmin, setPctAdmin] = useState<number>(60);
   const [pctVentas, setPctVentas] = useState<number>(40);
   const [glosa, setGlosa] = useState('');
@@ -132,14 +135,14 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       '6321': 'Asesoría y consultoría administrativa'
     };
 
-    const ctaGasto5 = cuentaGasto.length === 4 ? `${cuentaGasto}1` : cuentaGasto;
+    const codigoGasto = cuentaGasto.trim();
     let num = 1;
 
     // 1. Cuenta de Gasto por Honorarios (Elemento 6)
     lineas.push({
       linea: num++,
-      codigoCuenta: ctaGasto5,
-      denominacionCuenta: denominaciones[ctaGasto5] || 'Servicios profesionales independientes',
+      codigoCuenta: codigoGasto,
+      denominacionCuenta: denominaciones[codigoGasto] || 'Servicios profesionales independientes',
       debe: bruto,
       haber: 0.00
     });
@@ -171,7 +174,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     if (montoAdmin > 0) {
       lineas.push({
         linea: num++,
-        codigoCuenta: '9411',
+        codigoCuenta: '941',
         denominacionCuenta: `Gastos de administración (${pctAdmin}%)`,
         debe: montoAdmin,
         haber: 0.00
@@ -181,7 +184,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
     if (montoVentas > 0) {
       lineas.push({
         linea: num++,
-        codigoCuenta: '9511',
+        codigoCuenta: '951',
         denominacionCuenta: `Gastos de ventas (${pctVentas}%)`,
         debe: montoVentas,
         haber: 0.00
@@ -190,7 +193,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
     lineas.push({
       linea: num++,
-      codigoCuenta: '7911',
+      codigoCuenta: '791',
       denominacionCuenta: 'Cargas imputables a cuentas de costos y gastos',
       debe: 0.00,
       haber: bruto
@@ -225,6 +228,9 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
   const handleCrear = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if(esperandoSunat||regHonorarioMutation.isPending)return;
+    if(!fechaEmision.startsWith(periodo+'-'))return error('La fecha no corresponde al período seleccionado.','Fecha de emisión');
+    if(!/^6\d{1,9}$/.test(cuentaGasto.trim()))return error('Seleccione una cuenta de gasto del elemento 6.','Cuenta de gasto');
     if (!serie || !numero || !proveedorId || montoTotal <= 0 || tipoCambio <= 0) {
       error('Complete la serie, número correlativo, prestador del servicio y monto y tipo de cambio mayores a 0.', 'Campos Requeridos');
       return;
@@ -232,13 +238,17 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
     const proveedor = anexos.find((a: any) => a.id === proveedorId);
 
+    if(!proveedor?.numeroDocumento || (revisionSunat && proveedor.numeroDocumento!==revisionSunat.datos.nro_doc_emisor)){
+      error('Seleccione al emisor del recibo.', 'Prestador incorrecto');
+      return;
+    }
     try {
-      const ctaGasto5 = cuentaGasto.length === 4 ? `${cuentaGasto}1` : cuentaGasto;
+      const codigoGasto = cuentaGasto.trim();
       await regHonorarioMutation.mutateAsync({
-        periodoId: `per-${periodo}`,
+        periodoId: periodo,
         proveedorId,
-        proveedorNombre: proveedor?.razonSocial || 'Profesional Independiente',
-        proveedorRuc: proveedor?.numeroDocumento || '10000000001',
+        proveedorNombre: proveedor.razonSocial,
+        proveedorRuc: proveedor.numeroDocumento,
         serie,
         numero,
         fechaEmision,
@@ -247,7 +257,8 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
         descargaSunatId:revisionSunat?.id,
         descargaSunatHash:revisionSunat?.hash,
         importeBruto: montoTotal,
-        cuentaGasto: ctaGasto5,
+        cuentaGasto: codigoGasto,
+        porcentajeAdmin:pctAdmin,
         glosa: glosa || `Honorarios profesionales ${serie}-${numero} - ${proveedor?.razonSocial || ''}`,
         suspensionCuarta,
         numeroResolucionSuspension: suspensionCuarta ? numResolucion : undefined,
@@ -265,7 +276,10 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       setNumResolucion('');
       success('Recibo por honorarios registrado y contabilizado en Subdiario 06 con partida doble cuadrada.', 'Asiento Generado');
     } catch (err: any) {
-      error('Error registrando recibo: ' + (err?.response?.data?.error || err.message), 'Fallo al Guardar');
+      const motivo=String(err?.response?.data?.error || err.message);
+      if(motivo.includes('CONSULTA_EN_ESPERA')){
+        error('Espere a que termine la consulta y vuelva a guardar.','Consulta en curso');
+      }else error(motivo,'No se guardó el recibo');
     }
   };
 
@@ -310,7 +324,8 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             </h2>
 
           </div>
-          <BotonSincronizarSunat sincronizacion={sincronizacion}/>
+          {activeSubTab==='lista'&&!isModalOpen&&<BotonSincronizarSunat sincronizacion={sincronizacion}/>}
+          {esperandoSunat&&<span role="status">Consultando SUNAT…</span>}
         </div>
 
       {!soloResumen && (
@@ -412,7 +427,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                 onChange={(c) => setCuentaGasto(c)}
                 filtroPrefijo="6"
                 label="Cuenta Contable de Gasto (PCGE)"
-                placeholder="Ej. 63211 o Asesoría..."
+                placeholder="Ej. 6321 o Asesoría..."
                 tamano="compacto"
               />
             </div>
@@ -482,7 +497,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
-                  % Destino Administración (9411)
+                  % Destino Administración (941)
                 </label>
                 <input
                   type="number"
@@ -490,7 +505,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   max="100"
                   value={pctAdmin}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
+                    const v = Math.min(100,Math.max(0,Number(e.target.value)));
                     setPctAdmin(v);
                     setPctVentas(Math.max(0, 100 - v));
                   }}
@@ -500,7 +515,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
 
               <div>
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
-                  % Destino Ventas (9511)
+                  % Destino Ventas (951)
                 </label>
                 <input
                   type="number"
@@ -508,7 +523,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                   max="100"
                   value={pctVentas}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
+                    const v = Math.min(100,Math.max(0,Number(e.target.value)));
                     setPctVentas(v);
                     setPctAdmin(Math.max(0, 100 - v));
                   }}
@@ -625,7 +640,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleCrear()}
-                disabled={!previsualizacion.cuadrado || previsualizacion.lineas.length === 0 || regHonorarioMutation.isPending || errorHonorarios || isLoading}
+                disabled={esperandoSunat || !previsualizacion.cuadrado || previsualizacion.lineas.length === 0 || regHonorarioMutation.isPending || errorHonorarios || isLoading}
                 className="w-full bg-[#1D1D1F] hover:bg-[#323236] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium py-2 px-3.5 rounded-md text-[12px] transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <FileCheck className="w-3.5 h-3.5" />
@@ -766,7 +781,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {h.descargaSunat ? (
-                              <button type="button" disabled={!puedeRegistrarHonorario(h.descargaSunat) || errorHonorarios || isLoading} onClick={()=>revisarDesdeSunat(h.descargaSunat!)} className="py-2 px-3 border border-black/10 rounded-md text-[11.5px] hover:bg-black/[0.04] disabled:opacity-40 whitespace-nowrap">Agregar y contabilizar</button>
+                              <button type="button" disabled={sincronizacion.enCurso || !puedeRegistrarHonorario(h.descargaSunat) || errorHonorarios || isLoading} onClick={()=>revisarDesdeSunat(h.descargaSunat!)} className="py-2 px-3 border border-black/10 rounded-md text-[11.5px] hover:bg-black/[0.04] disabled:opacity-40 whitespace-nowrap">Agregar y contabilizar</button>
                             ) : !isAnulado && (
                               <button
                                 type="button"

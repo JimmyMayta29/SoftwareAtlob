@@ -43,14 +43,7 @@ export const GuiaRapidaAtajosView: React.FC = () => {
 
       />
 
-      <div className="m-3 text-[13px] space-y-2">
-        <h2 className="font-semibold">Primer recorrido</h2>
-        <p>1. Abre una empresa y confirma el período en la cabecera. En el inicio puedes alternar entre vista guiada y profesional.</p>
-        <p>2. En Registros Electrónicos → Centro de sincronización SUNAT, revisa la conexión. Elige el origen y confirma la consulta en su pantalla.</p>
-        <p>3. En Contabilidad, revisa los documentos antes de contabilizar. En Reportes, abre el registro y comprueba el asiento.</p>
-        <p>4. Contrasta los saldos en Estudio → Control de calidad antes de cerrar. El cierre bloquea las modificaciones del mes.</p>
-        <p>Si falla una consulta, vuelve a cargarla. Si estabas guardando, busca primero el documento en su registro para evitar repetirlo.</p>
-      </div>
+
       <div className="flex-1 p-3 overflow-auto flex flex-col">
         <TablaDensa
           columnas={columnas}

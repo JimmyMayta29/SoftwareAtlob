@@ -1325,12 +1325,12 @@ export function construirDefinicionFlujoEfectivoEstandar(
   empresa: EmpresaCliente,
   dataEEFF: any,
   periodo: string,
-  opciones?: { mostrarFechaHora?: boolean; dataComparativa?: any; acumulado?: boolean }
+  opciones?: { metodo?: "directo"|"indirecto"; mostrarFechaHora?: boolean; dataComparativa?: any; acumulado?: boolean }
 ): EstandarReportDefinition {
   const mesNombre = obtenerNombreMesPeriodo(periodo);
   const anio = periodo ? periodo.split('-')[0] : '2026';
-  const efe = construirEstructuraFlujoEfectivo(dataEEFF, opciones?.dataComparativa, periodo);
-  const subtituloPeriodo = formatearCortePeriodoFinanciero(periodo, opciones?.acumulado ?? true);
+  const efe = construirEstructuraFlujoEfectivo(dataEEFF, opciones?.dataComparativa, periodo, opciones?.metodo);
+  const subtituloPeriodo = formatearCortePeriodoFinanciero(periodo, opciones?.acumulado ?? true)+(opciones?.metodo==='indirecto'?' · Método indirecto':' · Método directo');
 
   // 3 columnas calibradas exactamente a A4 Vertical (190 mm útiles, margen 10 mm)
   const columnas: ColumnaReporteEstandar[] = [
@@ -1339,30 +1339,17 @@ export function construirDefinicionFlujoEfectivoEstandar(
     { id: 'comparativo', label: efe.anioAnterior, align: 'right', isNumeric: true, sumar: true, cellWidthPdf: 34 }
   ];
 
-  const op = dataEEFF?.actividadesOperacion || {};
-  const inv = dataEEFF?.actividadesInversion || {};
-  const fin = dataEEFF?.actividadesFinanciamiento || {};
-
-  const grupos: FilaGrupoReporteEstandar[] = [
-    {
-      grupoId: 'FLUJO_OP',
-      tituloGrupo: 'Actividades de Operación',
-      filas: efe.lineas.slice(1, 5).map((l) => ({ rubro: l.concepto, importe: l.actual, comparativo: l.anterior })),
-      totalesGrupo: { importe: Number(op.netoOperacion || 0) }
-    },
-    {
-      grupoId: 'FLUJO_INV',
-      tituloGrupo: 'Actividades de Inversión',
-      filas: efe.lineas.slice(7, 8).map((l) => ({ rubro: l.concepto, importe: l.actual, comparativo: l.anterior })),
-      totalesGrupo: { importe: Number(inv.netoInversion || 0) }
-    },
-    {
-      grupoId: 'FLUJO_FIN',
-      tituloGrupo: 'Actividades de Financiamiento',
-      filas: efe.lineas.slice(10, 12).map((l) => ({ rubro: l.concepto, importe: l.actual, comparativo: l.anterior })),
-      totalesGrupo: { importe: Number(fin.netoFinanciamiento || 0) }
-    }
-  ];
+  const grupos: FilaGrupoReporteEstandar[] = ['op','inv','fin','con'].map(seccion=>{
+    const titulo=efe.lineas.find(l=>l.id==='fe-sec-'+seccion)!;
+    const filas=efe.lineas.filter(l=>seccion==='con'?['fe-var','fe-ini'].includes(l.id):
+      l.id.startsWith('fe-'+seccion+'-')&&l.tipo==='detalle');
+    const total=efe.lineas.find(l=>l.id==='fe-'+seccion+'-neto');
+    return {
+      grupoId:'FLUJO_'+seccion.toUpperCase(),tituloGrupo:titulo.concepto,
+      filas:filas.map(l=>({rubro:l.concepto,importe:l.actual,comparativo:l.anterior})),
+      totalesGrupo:total?{importe:total.actual,comparativo:total.anterior}:{} as Record<string,number>
+    };
+  });
 
   return {
     titulo: 'ESTADO DE FLUJOS DE EFECTIVO',
@@ -1757,7 +1744,7 @@ function generarEstadoFinancieroPdfDoc(
 
     const w = [53, 20, 19, 6, 53, 20, 19];
     w.forEach((cw, idx) => {
-      columnStyles[idx] = { cellWidth: cw, overflow: idx === 0 || idx === 4 ? 'linebreak' : 'ellipsize' };
+      columnStyles[idx] = { cellWidth: cw, overflow: 'ellipsize' };
     });
   } else {
     const lineas = ff.er?.lineas || ff.efe?.lineas || [];
@@ -1798,7 +1785,7 @@ function generarEstadoFinancieroPdfDoc(
     });
 
     columnStyles = {
-      0: { cellWidth: 122, overflow: 'linebreak' },
+      0: { cellWidth: 122, overflow: 'ellipsize' },
       1: { cellWidth: 34, overflow: 'ellipsize' },
       2: { cellWidth: 34, overflow: 'ellipsize' }
     };

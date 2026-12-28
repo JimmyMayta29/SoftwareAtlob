@@ -1,4 +1,4 @@
-import { reportesPadron, type FichaPadron } from './reportesPadron';
+import { combinarFichas, reportesPadron, type FichaPadron } from './reportesPadron';
 import crypto from 'crypto';
 import type { PoolClient } from 'pg';
 import { db } from '../config/database';
@@ -3495,25 +3495,34 @@ export const planillaService = {
     if(!emp?.ruc)throw new Error('EMPRESA_NO_ENCONTRADA');
     const ruc=emp.ruc;
     const razonSocial=emp.razonSocial;
-    const trabajadores: FichaPadron[] = pruebaAislada ? TRABAJADORES_MEMORIA.filter(t=>t.empresaId===empresaId) :
+    const trabajadores: (TrabajadorModel & FichaPadron)[] = pruebaAislada ? TRABAJADORES_MEMORIA.filter(t=>t.empresaId===empresaId) :
       (await db.query(`SELECT t.*, s.datos->>'ape_pat' AS paterno, s.datos->>'ape_mat' AS materno
         FROM trabajadores t LEFT JOIN sunat_laboral_registros s
           ON s.empresa_id=t.empresa_id AND s.tipo='TREGISTRO' AND s.revision_hash=s.contenido_hash
           AND s.clave=lpad(t.tipo_documento,2,'0') || ':' || t.numero_documento
         WHERE t.empresa_id=$1 ORDER BY t.apellidos,t.nombres,t.numero_documento`,[empresaId])).rows.map((row:any) => {
-          const ficha: FichaPadron = trabajadorPersistido(row);
+          const ficha: TrabajadorModel & FichaPadron = trabajadorPersistido(row);
           if (row.paterno && row.materno &&
               `${row.paterno} ${row.materno}`.toUpperCase() === ficha.apellidos.trim().toUpperCase()) {
             ficha.apellidosRevisados = [row.paterno, row.materno];
           }
           return ficha;
         });
-    const auditoria=reportesPadron(trabajadores,ruc);
+    const descargados=pruebaAislada?[]:(await db.query(
+      "SELECT s.datos FROM sunat_laboral_registros s LEFT JOIN sunat_laboral_sincronizaciones c USING(empresa_id,tipo,periodo) "+
+      "WHERE s.empresa_id=$1 AND s.tipo='TREGISTRO' AND s.periodo='' AND (s.datos->>'fuente'='CONSTANCIA_PDF' "+
+      "OR (s.datos->>'fuente'='SOL' AND s.sincronizado_en>=coalesce(c.consultado_en,s.sincronizado_en))) ORDER BY s.clave",[empresaId])).rows.map(f=>f.datos);
+    const padron=combinarFichas(trabajadores,descargados);
+    const auditoria={...reportesPadron(padron,ruc),locales:trabajadores.length,pendientes:padron.length-trabajadores.length};
 
     const observaciones: string[] = [];
     let totalErrores = 0;
     let totalAdvertencias = 0;
 
+    if(!trabajadores.length){
+      totalErrores++;
+      observaciones.push('Sin trabajadores locales para carga masiva.');
+    }
     let ideContent = '';
     let traContent = '';
     let perContent = '';

@@ -1,3 +1,4 @@
+import {usePaginaRegistro} from '../ui/PaginasRegistro';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -125,6 +126,10 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
     });
   }, [mayorPorCuenta, cuentaSeleccionada, filtroTexto]);
 
+  const pagina=usePaginaRegistro(cuentasFiltradas.reduce((total,[,d])=>total+d.movimientos.length,0),
+    JSON.stringify([empresa.id,periodo,acumuladoAlMes,cuentaSeleccionada,filtroTexto]));
+  let offset=0;
+
   return (
     <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[12px]">
       {/* Header */}
@@ -251,7 +256,7 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
         </AvisoBanner>
       )}
 
-      {/* List of Accounts */}
+      {pagina.controles}
       <div className="space-y-3">
         {cuentasFiltradas.length === 0 ? (
           <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-6 text-center text-[#6E6E73] text-[12px]">
@@ -259,6 +264,9 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
           </div>
         ) : (
           cuentasFiltradas.map(([codigo, { denominacion, movimientos }]) => {
+            const desde=Math.max(0,pagina.desde-offset),hasta=Math.min(movimientos.length,pagina.hasta-offset);
+            offset+=movimientos.length;
+            if(hasta<=desde)return null;
             const totalDebe = movimientos.reduce((a, m) => a + m.debe, 0);
             const totalHaber = movimientos.reduce((a, m) => a + m.haber, 0);
             const saldo = totalDebe - totalHaber;
@@ -299,11 +307,11 @@ export const LibroMayorView: React.FC<LibroMayorViewProps> = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {movimientos.map((m, idx) => (
+                    {movimientos.slice(desde,hasta).map((m, idx) => (
                       <tr key={`${codigo}-${idx}`} className="bg-[#FFFFFF] hover:bg-black/[0.025] border-b border-black/[0.06] text-[#1D1D1F] transition-colors">
                         <td className="px-3 py-2.5 text-[#6E6E73]">{m.fecha}</td>
                         <td className="px-3 py-2.5 font-mono font-medium text-[#1D1D1F]">{m.numeroAsiento}</td>
-                        <td className="px-3 py-2.5 text-[#1D1D1F]">{m.glosa}</td>
+                        <td title={m.glosa} className="px-3 py-2.5 text-[#1D1D1F] truncate max-w-xs">{m.glosa}</td>
                         <td className="px-3 py-2.5 text-[#6E6E73]">{m.referencia || '—'}</td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#1D1D1F]">
                           {m.debe > 0 ? m.debe.toFixed(2) : '-'}

@@ -317,7 +317,6 @@ const CATALOGO_MENU: MenuGroup[] = [
     label: 'Planillas',
     items: [
       {id:'consultar-plame',label:'Consultar PLAME presentada',vista:'PlanillaPlameView',rolesPermitidos:['ADMIN_ESTUDIO','ADMINISTRADOR','CONTADOR']},
-      {id:'sincronizar-padron',label:'Traer trabajadores de SUNAT',vista:'TrabajadoresView'},
       {
         id: 'trabajadores',
         label: 'Trabajadores',

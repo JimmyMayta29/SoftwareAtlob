@@ -69,7 +69,26 @@ const limpiar = (v: unknown) =>
     .replace(/[\x00-\x1f|]/g, ' ')
     .trim();
 
-export type FichaPadron = TrabajadorModel & { apellidosRevisados?: [string, string] };
+export type FichaPadron = Pick<TrabajadorModel,'tipoDocumento'|'numeroDocumento'|'nombres'|'apellidos'|'fechaNacimiento'|'telefono'|'email'|'fechaIngreso'|'cargo'|'activo'|'bancoSueldo'|'cuspp'|'afpAdministradora'|'afiliadoEps'> & {
+  sistemaPensiones:string;regimenLaboral:string;tipoContrato?:string;sueldoBase?:number;
+} & { apellidosRevisados?: [string, string] };
+
+export function combinarFichas(locales:FichaPadron[],sol:Record<string,any>[]){
+ const clave=(tipo:string,numero:string)=>tipo.replace(/^0+/,'')+':'+numero;
+ const resultado=new Map(locales.map(t=>[clave(t.tipoDocumento,t.numeroDocumento),t]));
+ for(const d of sol){
+   const id=clave(d.tip_doc,d.num_doc);
+   if(resultado.has(id))continue;
+   resultado.set(id,{
+    tipoDocumento:d.tip_doc,numeroDocumento:d.num_doc,nombres:d.nombres,
+    apellidos:[d.ape_pat,d.ape_mat].filter(Boolean).join(' '),apellidosRevisados:[d.ape_pat,d.ape_mat],
+    fechaNacimiento:d.fecha_nacimiento,fechaIngreso:d.fecha_ingreso,activo:d.estado==='ACTIVO',
+    cargo:d.cargo,regimenLaboral:d.regimen_laboral,tipoContrato:d.tipo_contrato,
+    sistemaPensiones:d.regimen_pensionario,cuspp:d.cuspp,sueldoBase:d.sueldo_basico,
+   });
+ }
+ return Array.from(resultado.values());
+}
 
 export function reportesPadron(trabajadores: FichaPadron[], ruc: string, ahora = new Date()) {
   if (!/^\d{11}$/.test(ruc)) throw new Error('RUC del empleador inválido.');
@@ -116,7 +135,7 @@ export function reportesPadron(trabajadores: FichaPadron[], ruc: string, ahora =
                 '',
                 t.bancoSueldo,
                 '',
-                Number(t.sueldoBase).toFixed(2),
+                t.sueldoBase==null?'':Number(t.sueldoBase).toFixed(2),
                 estado,
               ]
             : [

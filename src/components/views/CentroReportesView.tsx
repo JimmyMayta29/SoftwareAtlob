@@ -1,3 +1,4 @@
+import { usePaginaRegistro } from '../ui/PaginasRegistro';
 import {useGuia} from '../guia/Guia';
 import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
@@ -142,14 +143,14 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   }, [alcance, mesSeleccionado, fechaDesde, fechaHasta]);
 
   // Consultas reales al backend según la pestaña activa
-  const comprasQuery = useComprasList(empresa.id, {
+  const comprasQuery = useComprasList(tipoReporte==='COMPRAS'?empresa.id:'', {
     completo:true,
     ...(alcance === 'MENSUAL'
       ? { periodoId: normalizarPeriodoValido(mesSeleccionado) }
       : { fechaDesde: rangoEfectivo.inicio, fechaHasta: rangoEfectivo.fin }),
   });
 
-  const ventasQuery = useVentasList(empresa.id, {
+  const ventasQuery = useVentasList(tipoReporte==='VENTAS'?empresa.id:'', {
     completo:true,
     ...(alcance === 'MENSUAL'
       ? { periodoId: normalizarPeriodoValido(mesSeleccionado) }
@@ -157,20 +158,25 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   });
 
   const libroComprasCuadre = useRegistroComprasLibro(
-    empresa.id,
+    tipoReporte==='COMPRAS'?empresa.id:'',
     alcance === 'MENSUAL' ? normalizarPeriodoValido(mesSeleccionado) : ''
   );
   const libroVentasCuadre = useRegistroVentasLibro(
-    empresa.id,
+    tipoReporte==='VENTAS'?empresa.id:'',
     alcance === 'MENSUAL' ? normalizarPeriodoValido(mesSeleccionado) : ''
   );
 
-  const asientosQuery=useQuery({queryKey:['asientos',empresa.id,'reporte-completo',rangoEfectivo.inicio,rangoEfectivo.fin],queryFn:async()=>{
+  const asientosQuery=useQuery({enabled:tipoReporte==='ASIENTOS'&&!!empresa.id,queryKey:['asientos',empresa.id,'reporte-completo',rangoEfectivo.inicio,rangoEfectivo.fin],queryFn:async()=>{
     const meses:string[]=[];let mes=rangoEfectivo.inicio.slice(0,7);const fin=rangoEfectivo.fin.slice(0,7);
     while(mes<=fin){meses.push(mes);if(meses.length>120)throw new Error('Seleccione un rango de hasta diez años.');const [a,m]=mes.split('-').map(Number);mes=m===12?(a+1)+'-01':a+'-'+String(m+1).padStart(2,'0');}
-    const libros=await Promise.all(meses.map(periodo=>asientosApi.obtenerLibroDiario(empresa.id,{periodo})));return {items:libros.flatMap(l=>l.asientos)};
+    const items:Awaited<ReturnType<typeof asientosApi.obtenerLibroDiario>>['asientos']=[];
+    for(let i=0;i<meses.length;i+=2){
+      const libros=await Promise.all(meses.slice(i,i+2).map(periodo=>asientosApi.obtenerLibroDiario(empresa.id,{periodo})));
+      for(const libro of libros)for(const asiento of libro.asientos)items.push(asiento);
+    }
+    return {items};
   }});
-  const honorariosQuery = useHonorarios(empresa.id);
+  const honorariosQuery = useHonorarios(tipoReporte==='HONORARIOS'?empresa.id:'');
 
   const anularCompraMutation = useAnularCompra(empresa.id);
   const anularVentaMutation = useAnularVenta(empresa.id);
@@ -322,14 +328,14 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   }, [honorariosFiltrados]);
 
   const refrescarTodo = () => {
-    void comprasQuery.refetch();
-    void ventasQuery.refetch();
-    void asientosQuery.refetch();
-    void honorariosQuery.refetch();
-    if (alcance === 'MENSUAL') {
-      void libroComprasCuadre.refetch();
-      void libroVentasCuadre.refetch();
-    }
+    if(tipoReporte==='COMPRAS'){
+      void comprasQuery.refetch();
+      if(alcance==='MENSUAL')void libroComprasCuadre.refetch();
+    }else if(tipoReporte==='VENTAS'){
+      void ventasQuery.refetch();
+      if(alcance==='MENSUAL')void libroVentasCuadre.refetch();
+    }else if(tipoReporte==='ASIENTOS')void asientosQuery.refetch();
+    else void honorariosQuery.refetch();
   };
 
   const handleGenerarReporte = () => {
@@ -441,6 +447,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   };
 
   const filasActivas={COMPRAS:comprasFiltradas,VENTAS:ventasFiltradas,ASIENTOS:asientosFiltrados,HONORARIOS:honorariosFiltrados}[tipoReporte];
+  const pagina=usePaginaRegistro(filasActivas.length,JSON.stringify([empresa.id,tipoReporte,rangoEfectivo.inicio,rangoEfectivo.fin,busqueda,filtroEstado,filtroTipoDoc,filtroSubdiario]));
   const filtrado=!!busqueda.trim()||[filtroEstado,filtroTipoDoc,filtroSubdiario].some(x=>x!=='TODOS');
   const cargando =
     (tipoReporte === 'COMPRAS' && comprasQuery.isFetching) ||
@@ -637,6 +644,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
         <div className="guia-ruta">Ningún registro coincide con los filtros.
           <button onClick={()=>{setBusqueda('');setFiltroEstado('TODOS');setFiltroTipoDoc('TODOS');setFiltroSubdiario('TODOS');}}>Quitar filtros</button>
         </div>:<>
+      {pagina.controles}
       {/* 3. Banda discreta de verificación / cuadre */}
       {tipoReporte === 'COMPRAS' && (
         <AvisoBanner
@@ -765,7 +773,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  comprasFiltradas.map((c: any) => (
+                  comprasFiltradas.slice(pagina.desde,pagina.hasta).map((c: any) => (
                     <tr
                       key={c.id}
                       className={`hover:bg-black/[0.025] transition-colors ${
@@ -854,7 +862,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  ventasFiltradas.map((v: any) => (
+                  ventasFiltradas.slice(pagina.desde,pagina.hasta).map((v: any) => (
                     <tr
                       key={v.id}
                       className={`hover:bg-black/[0.025] transition-colors ${
@@ -941,7 +949,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  asientosFiltrados.map((a: any) => {
+                  asientosFiltrados.slice(pagina.desde,pagina.hasta).map((a: any) => {
                     const subCod = String(a.subdiarioCodigo || a.subdiario || a.subdiarioId || '')
                       .replace(/^sub-/, '')
                       .padStart(2, '0');
@@ -1039,7 +1047,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  honorariosFiltrados.map((h: any) => {
+                  honorariosFiltrados.slice(pagina.desde,pagina.hasta).map((h: any) => {
                     const bruto = Number(h.montoTotal || h.importeBruto || 0);
                     const ret = Number(h.montoRetencion || h.retencion || 0);
                     const neto = Number(h.montoNeto || bruto - ret);

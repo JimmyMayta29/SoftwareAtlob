@@ -16,6 +16,7 @@ import (
 )
 
 type solicitud struct {
+	Reporte         string `json:"reporte,omitempty"`
 	RenovarReportes bool   `json:"renovarReportes,omitempty"`
 	Tipo            string `json:"tipo"`
 	Periodo         string `json:"periodo"`
@@ -77,6 +78,17 @@ func consultar(ctx context.Context, s solicitud) respuesta {
 		}
 		r.Registros = archivos
 	case "TREGISTRO":
+		if s.Reporte != "" {
+			if _, ok := codigosTR[s.Reporte]; !ok {
+				return respuesta{CodigoError: "SOLICITUD_INVALIDA"}
+			}
+			files, err := consultarPadronSOL(ctx, s.RUC, s.Usuario, s.Clave, s.Reporte)
+			if err != nil {
+				return respuesta{CodigoError: clasificar(err)}
+			}
+			r.Registros = files
+			return r
+		}
 		archivos, err := consultarPadron(ctx, s.RUC, s.Usuario, s.Clave)
 		if err != nil {
 			return respuesta{CodigoError: clasificar(err)}

@@ -1,3 +1,4 @@
+import { usePaginaRegistro } from '../ui/PaginasRegistro';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -50,7 +51,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
   const libro = useQuery({
     queryKey: ['asientos', empresa.id, 'libro-diario', periodo],
     queryFn: () => asientosApi.obtenerLibroDiario(empresa.id, { periodo }),
-    enabled: persistente,
+    enabled: persistente, refetchOnWindowFocus:false,
   });
   const asientos = useMemo<AsientoContable[]>(() => {
     if (!persistente) return asientosLocal;
@@ -120,6 +121,15 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
     }
     return subs;
   }, [reporte, subdiarioFiltro, searchTerm]);
+
+  const pagina=usePaginaRegistro(subdiariosVisibles.reduce((n,s)=>n+s.vouchers.length,0),
+    JSON.stringify([empresa.id,periodo,incluirCierre,subdiarioFiltro,searchTerm,voucherDesde,voucherHasta]),40);
+  let offset=0;
+  const gruposPagina=subdiariosVisibles.flatMap(sub=>{
+    const desde=Math.max(0,pagina.desde-offset),hasta=Math.min(sub.vouchers.length,pagina.hasta-offset);
+    offset+=sub.vouchers.length;
+    return hasta>desde?[{...sub,visibles:sub.vouchers.slice(desde,hasta)}]:[];
+  });
 
   const puedeDescargarPle = persistente && !empresa.esDemo;
   const handleDescargarPle = async () => {
@@ -424,7 +434,8 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
       )}
 
       <div className="space-y-4">
-        {subdiariosVisibles.map((sub) => (
+        {pagina.controles}
+        {gruposPagina.map((sub) => (
           <div
             key={sub.codigo}
             className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg overflow-hidden"
@@ -454,7 +465,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
 
             {/* Lista de Vouchers del Subdiario */}
             <div className="divide-y divide-black/[0.06]">
-              {sub.vouchers.map((voucher) => (
+              {sub.visibles.map((voucher) => (
                 <div
                   key={voucher.numeroVoucher}
                   className="p-4 space-y-2.5 bg-[#FFFFFF] cursor-default"
@@ -506,7 +517,7 @@ export const LibroDiarioView: React.FC<LibroDiarioViewProps> = ({
                             <td className="py-2.5 px-3 font-mono font-medium text-[#1D1D1F]">
                               {linea.codigoCuenta}
                             </td>
-                            <td className="py-2.5 px-3 text-[#1D1D1F] font-normal">
+                            <td title={linea.nombreCuenta} className="py-2.5 px-3 text-[#1D1D1F] font-normal truncate max-w-xs">
                               {linea.nombreCuenta}
                             </td>
                             {!ocultarGlosa && (

@@ -298,6 +298,21 @@ export const HojaTrabajo10ColumnasView: React.FC<HojaTrabajo10ColumnasViewProps>
               : 'Se detectaron inconsistencias en las sumas o discrepancias entre Naturaleza y Función.'}
           </AvisoBanner>
 
+          {controlesCuadre.diferenciaNaturalezaFuncion>0.005&&(
+            <details className="my-2 border border-black/15 rounded p-2 text-xs">
+              <summary className="cursor-pointer">Diferencia por cuenta · Función menos naturaleza</summary>
+              <table className="w-full mt-2">
+                <thead><tr><th>Cuenta</th><th>Denominación</th><th>Importe S/</th></tr></thead>
+                <tbody>{reporte.filas.map(f=>{
+                  const diferencia=Math.round(100*(f.funcionGanancia-f.funcionPerdida-f.naturalezaGanancia+f.naturalezaPerdida));
+                  return diferencia!==0&&<tr key={f.codigoCuenta}>
+                    <td><button className="underline" onClick={()=>handleRowDoubleClick(f.codigoCuenta)}>{f.codigoCuenta}</button></td>
+                    <td>{f.nombreCuenta}</td><td className="text-right tabular-nums">{(diferencia/100).toFixed(2)}</td>
+                  </tr>
+                })}</tbody>
+              </table>
+            </details>
+          )}
           {/* Lista de alertas si hubiere descuadre */}
           {!controlesCuadre.todoCuadrado && controlesCuadre.alertas.length > 0 && (
             <div className="px-4 py-2.5 rounded-lg bg-red-500/[0.05] border border-red-500/[0.15] space-y-1">

@@ -87,7 +87,8 @@ export const reciboHonorarioSchema = z.object({
   moneda: z.enum(['PEN', 'USD']).default('PEN'),
   tipoCambio: z.number().positive().default(1.0),
   importeBruto: z.number().positive(),
-  cuentaGasto: z.string().default('6321'),
+  cuentaGasto: z.string().trim().regex(/^6\d{1,9}$/, 'Seleccione una cuenta de gasto.').default('6321'),
+  porcentajeAdmin: z.number().min(0).max(100).optional(),
   glosa: z.string().optional(),
   suspensionCuarta: z.boolean().optional().default(false),
   numeroResolucionSuspension: z.string().optional(),
@@ -773,6 +774,20 @@ export const tesoreriaPlanillaController = {
       return successResponse(res, liq, 'Liquidación de beneficios sociales emitida');
     } catch (err: any) {
       return errorResponse(res, err.message);
+    }
+  },
+
+  async descargarOriginalTR(req: Request,res:Response){
+    res.setHeader('Cache-Control','no-store');
+    if(!planillaService.obtenerPermisosPlanilla(req.userRolEnEmpresa || 'SIN_ACCESO').puedeExportarPlameTRegistro)
+      return errorResponse(res,'Sin permiso para exportar T-Registro.',403);
+    try {
+      const archivo=await laboralSunatService.reporteTR(req.params.id,(req as any).user.id,req.params.reporte);
+      return successResponse(res,archivo);
+    }catch(e:any){
+      const mensaje=String(e.message);
+      return errorResponse(res,/^(Pedido pendiente|Reporte no disponible|Consulta SOL en pausa|No se recibió)/.test(mensaje)?mensaje:
+        mensaje.startsWith('CONSULTA_EN_ESPERA')?'Hay una consulta en curso.':'No se pudo consultar el reporte en SOL.',400);
     }
   },
 

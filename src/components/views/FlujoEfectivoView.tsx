@@ -31,6 +31,7 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
   const { state } = useAppContext();
   const { empresaActiva, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const [periodo, setPeriodo] = useState(propPeriodo || ctxPeriodo || state.activePeriodo || '2026-09');
+  const [metodo,cambiarMetodo]=useState<"directo"|"indirecto">("directo");
   const [acumuladoAlMes, setAcumuladoAlMes] = useState<boolean>(true);
   const [modalEstandarOpen, setModalEstandarOpen] = useState(false);
 
@@ -47,29 +48,30 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
   }) as EmpresaCliente;
   const empresaId = empresa?.id || '';
   const { anioAnterior } = obtenerAniosComparativos(periodo);
-  const periodoAnterior = `${anioAnterior}-12`;
+  const periodoAnterior = `${anioAnterior}-${periodo.slice(5,7)}`;
 
   const flujoQuery = useQuery({
     queryKey: ['reportes', empresaId, 'flujo-efectivo', periodo, acumuladoAlMes],
     queryFn: () => reportesApi.getFlujoEfectivo(empresaId, periodo, acumuladoAlMes),
     enabled: Boolean(empresaId),
-    staleTime: 0
+    refetchOnWindowFocus:false, staleTime: 0
   });
 
   const flujoAnteriorQuery = useQuery({
-    queryKey: ['reportes', empresaId, 'flujo-efectivo', periodoAnterior, true],
-    queryFn: () => reportesApi.getFlujoEfectivo(empresaId, periodoAnterior, true),
+    queryKey: ['reportes', empresaId, 'flujo-efectivo', periodoAnterior, acumuladoAlMes],
+    queryFn: () => reportesApi.getFlujoEfectivo(empresaId, periodoAnterior, acumuladoAlMes),
     enabled: Boolean(empresaId),
     retry: false,
-    staleTime: 60_000
+    refetchOnWindowFocus:false, staleTime: 60_000
   });
 
   const efe = useMemo(
-    () => construirEstructuraFlujoEfectivo(flujoQuery.data, flujoAnteriorQuery.data, periodo),
-    [flujoQuery.data, flujoAnteriorQuery.data, periodo]
+    () => construirEstructuraFlujoEfectivo(flujoQuery.data, flujoAnteriorQuery.data, periodo,metodo),
+    [flujoQuery.data, flujoAnteriorQuery.data, periodo,metodo]
   );
 
   const flujoResumen = flujoQuery.data;
+  const faltaIndirecto=metodo==='indirecto'&&(!flujoResumen?.indirecto||!flujoAnteriorQuery.data?.indirecto);
   const subtituloCorte = formatearCortePeriodoFinanciero(periodo, acumuladoAlMes);
   const estadoConsulta = resolverEstadoConsultaReporte(empresaId, flujoQuery, flujoAnteriorQuery);
   useEffect(() => { if (!estadoConsulta.listo) setModalEstandarOpen(false); }, [estadoConsulta.listo]);
@@ -97,19 +99,25 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
             label: 'Reporte',
             icono: FileText,
             primario: true,
-            disabled: !estadoConsulta.listo,
+            disabled: !estadoConsulta.listo||faltaIndirecto,
             onClick: () => { if (estadoConsulta.listo) setModalEstandarOpen(true); },
           },
         ]}
         derecha={<FiltrosEstadoFinanciero periodo={periodo} onPeriodo={setPeriodo} acumulado={acumuladoAlMes} onAcumulado={setAcumuladoAlMes} />}
       />
 
-      {!estadoConsulta.listo ? <MensajeConsultaReporte estado={estadoConsulta} /> : <>
+      <fieldset className="flex gap-5 px-4 py-2 text-xs border-b border-black/10">
+        <legend className="sr-only">Método del flujo de efectivo</legend>
+        {(['directo','indirecto'] as const).map(m=><label key={m} className="flex items-center gap-1.5 cursor-pointer">
+          <input type="radio" name="metodo-efe" checked={metodo===m} onChange={()=>cambiarMetodo(m)} />Método {m}
+        </label>)}
+      </fieldset>
+      {!estadoConsulta.listo ? <MensajeConsultaReporte estado={estadoConsulta} /> : faltaIndirecto?<p role="alert">Método indirecto no disponible para este período.</p> : <>
       {flujoResumen && (
         <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-black/[0.08] flex flex-wrap items-center justify-between text-[12px] text-[#1D1D1F] gap-2">
           <div className="flex flex-wrap items-center gap-5">
-            <span><strong className="font-medium text-[#6E6E73]">VARIACIÓN NETA:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(flujoResumen.variacionNetaEfectivo || 0), { esTotal: true })}</span></span>
-            <span><strong className="font-medium text-[#6E6E73]">SALDO FINAL EFECTIVO:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(flujoResumen.saldoFinalEfectivo || 0), { esTotal: true })}</span></span>
+            <span><strong className="font-medium text-[#6E6E73]">VARIACIÓN NETA:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(efe.lineas.find(l=>l.id==='fe-var')?.actual ?? 0), { esTotal: true })}</span></span>
+            <span><strong className="font-medium text-[#6E6E73]">SALDO FINAL EFECTIVO:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(efe.saldoFinalActual), { esTotal: true })}</span></span>
             <span><strong className="font-medium text-[#6E6E73]">SALDO CUENTA 10 MAYOR:</strong> <span className="tabular-nums font-semibold text-[#1D1D1F]">S/ {formatearMontoFinanciero(Number(flujoResumen.saldoCuenta10Mayor || 0), { esTotal: true })}</span></span>
           </div>
           <span className={`font-medium text-[11.5px] ${flujoResumen.estaConciliado ? 'text-emerald-800' : 'text-red-700'}`}>
@@ -145,7 +153,7 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
             <h2 className="text-[15px] font-semibold tracking-tight text-[#1D1D1F] mt-1">
               ESTADO DE FLUJOS DE EFECTIVO
             </h2>
-            <p className="text-[12px] text-[#1D1D1F]">{subtituloCorte} (Método Directo)</p>
+            <p className="text-[12px] text-[#1D1D1F]">{subtituloCorte} (Método {metodo})</p>
             <p className="text-[12px] font-medium text-[#6E6E73]">(En Soles)</p>
           </div>
 
@@ -203,7 +211,7 @@ export const FlujoEfectivoView: React.FC<FlujoEfectivoViewProps> = ({
           isOpen={modalEstandarOpen}
           onClose={() => setModalEstandarOpen(false)}
           definicion={construirDefinicionFlujoEfectivoEstandar(empresa, flujoQuery.data, periodo, {
-            dataComparativa: flujoAnteriorQuery.data,
+            metodo, dataComparativa: flujoAnteriorQuery.data,
             acumulado: acumuladoAlMes
           })}
         />

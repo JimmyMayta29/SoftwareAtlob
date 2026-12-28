@@ -109,7 +109,34 @@ export function ejecutarLaboralGo(entrada: object): Promise<any> {
  });
 }
 function requerirPg() { if (!db.isPostgresConnected()) throw new Error('POSTGRESQL_REQUERIDO'); }
+async function credencialesSol(empresaId:string){
+  const {rows:[c]} = await db.query(`SELECT c.ruc,e.ruc AS ruc_empresa,c.modo_simulado,c.usuario_sol_encrypted,c.clave_sol_encrypted
+   FROM sunat_conexiones c JOIN empresas e ON e.id=c.empresa_id WHERE c.empresa_id=$1`,[empresaId]);
+  if (!c || c.modo_simulado !== false || !/^\d{11}$/.test(c.ruc) || c.ruc !== c.ruc_empresa) throw new Error('CONEXION_REAL_REQUERIDA: Configure la conexión SOL real de esta empresa.');
+  let usuario: string, clave: string;
+  try { usuario=cryptoService.descifrar(c.usuario_sol_encrypted); clave=cryptoService.descifrar(c.clave_sol_encrypted); } catch { throw new Error('CREDENCIALES_NO_DISPONIBLES'); }
+  if (!usuario || !clave) throw new Error('CREDENCIALES_NO_DISPONIBLES');
+  return {ruc:c.ruc as string,usuario,clave};
+}
+
 export const laboralSunatService = {
+ async reporteTR(empresaId:string,userId:string,reporte:string,ejecutar=ejecutarLaboralGo){
+  const tipos=['IDE','DIR','TRA','SSA','PEN','PFL','TER','SEP','SET','RPI'];
+  const numero=tipos.indexOf(reporte)+3;
+  if(numero<3)throw Error('REPORTE_INVALIDO');
+  const {ruc,usuario,clave}=await credencialesSol(empresaId);
+  return this.conRevisionExclusiva(empresaId,null,userId,async()=>{
+   const r=await turnoSunat(()=>ejecutar({tipo:'TREGISTRO',reporte,periodo:'',ruc,usuario,clave}));
+   if(r.codigoError==='REPORTE_TREGISTRO_NO_DISPONIBLE')throw Error('Pedido pendiente en SUNAT. Vuelva a consultar más tarde.');
+   if(r.codigoError==='TREGISTRO_OPCION_NO_DISPONIBLE')throw Error('Reporte no disponible en SOL para esta empresa.');
+   const file=r.registros?.[0];
+   const patron=new RegExp('^'+ruc+'_(?:'+reporte+'|TR'+numero+')_[0-9]{8}(?:_[0-9]{6})?[.]zip$','i');
+   if(r.codigoError||r.tipo!=='TREGISTRO'||r.ruc!==ruc||r.registros?.length!==1||
+      typeof file?.name!=='string'||!patron.test(file.name)||typeof file.base64!=='string'||
+      !file.base64.startsWith('UEsD')||file.base64.length>14_000_000)throw Error('No se recibió un ZIP válido de SUNAT.');
+   return {nombre:file.name,zip:file.base64,ruc};
+  });
+ },
  async listar(empresaId: string, tipo: TipoLaboralSunat, periodo: string) {
   requerirPg(); periodo = validarPeriodo(tipo,periodo);
   const registros = await db.query(`SELECT s.id,s.datos,s.contenido_hash AS hash,s.revision_hash = s.contenido_hash AS revisado,s.sincronizado_en,
@@ -129,12 +156,8 @@ export const laboralSunatService = {
  async sincronizar(empresaId: string, tipo: TipoLaboralSunat, periodo: string, userId: string, ejecutar = ejecutarLaboralGo) {
 
   requerirPg(); periodo = validarPeriodo(tipo,periodo);
-  const {rows:[c]} = await db.query(`SELECT c.ruc,e.ruc AS ruc_empresa,c.modo_simulado,c.usuario_sol_encrypted,c.clave_sol_encrypted
-   FROM sunat_conexiones c JOIN empresas e ON e.id=c.empresa_id WHERE c.empresa_id=$1`,[empresaId]);
-  if (!c || c.modo_simulado !== false || !/^\d{11}$/.test(c.ruc) || c.ruc !== c.ruc_empresa) throw new Error('CONEXION_REAL_REQUERIDA: Configure la conexión SOL real de esta empresa.');
-  let usuario: string, clave: string;
-  try { usuario=cryptoService.descifrar(c.usuario_sol_encrypted); clave=cryptoService.descifrar(c.clave_sol_encrypted); } catch { throw new Error('CREDENCIALES_NO_DISPONIBLES'); }
-  if (!usuario || !clave) throw new Error('CREDENCIALES_NO_DISPONIBLES');
+  const {ruc,usuario,clave}=await credencialesSol(empresaId);
+  const c={ruc};
   const disponible = await db.withTenantAndEmpresa(userId,empresaId,async client=>{
    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['laboral-sunat:'+empresaId]);
    const ocupado = await client.query(`SELECT 1 FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND proxima_consulta>now()
@@ -187,14 +210,20 @@ export const laboralSunatService = {
   const resultado=await this.listar(empresaId,'TREGISTRO','');
   return resultado.registros.find(r=>r.id===registroId)!;
  },
- async conRevisionExclusiva<T>(empresaId: string, registroId: string, userId: string, aplicar: ()=>Promise<T>): Promise<T> {
+ async conRevisionExclusiva<T>(empresaId: string, registroId: string|null, userId: string, aplicar: ()=>Promise<T>): Promise<T> {
   requerirPg();
   const vence=new Date(Date.now()+300000).toISOString();
   const anterior=await db.withTenantAndEmpresa(userId,empresaId,async client=>{
    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['laboral-sunat:'+empresaId]);
    const ocupado=await client.query("SELECT 1 FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND estado IN ('CONSULTANDO','APLICANDO') AND proxima_consulta>now()",[empresaId]);
    if(ocupado.rowCount) throw new Error('CONSULTA_EN_ESPERA: Hay una descarga o revisión en curso.');
-   const {rows:[r]}=await client.query(`SELECT c.* FROM sunat_laboral_sincronizaciones c JOIN sunat_laboral_registros s USING(empresa_id,tipo,periodo)
+   if(registroId===null){
+    const bloqueada=await client.query("SELECT 1 FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND estado IN ('CAPTCHA_REQUERIDO','CREDENCIALES_RECHAZADAS') AND proxima_consulta>now()",[empresaId]);
+    if(bloqueada.rowCount) throw Error('Consulta SOL en pausa.');
+    await client.query("INSERT INTO sunat_laboral_sincronizaciones(empresa_id,tipo,periodo,estado,proxima_consulta) VALUES($1,'TREGISTRO','','SIN_CONSULTA',now()) ON CONFLICT DO NOTHING",[empresaId]);
+   }
+   const {rows:[r]}=registroId===null?await client.query("SELECT * FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND tipo='TREGISTRO' AND periodo=''",[empresaId]):
+    await client.query(`SELECT c.* FROM sunat_laboral_sincronizaciones c JOIN sunat_laboral_registros s USING(empresa_id,tipo,periodo)
     WHERE s.empresa_id=$1 AND s.id=$2`,[empresaId,registroId]);
    if(!r) throw new Error('DESCARGA_NO_ENCONTRADA');
    await client.query("UPDATE sunat_laboral_sincronizaciones SET estado='APLICANDO',proxima_consulta=$4 WHERE empresa_id=$1 AND tipo=$2 AND periodo=$3",[empresaId,r.tipo,r.periodo,vence]);

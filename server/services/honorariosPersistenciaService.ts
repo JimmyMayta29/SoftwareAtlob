@@ -23,9 +23,9 @@ export async function registrarHonorarioPersistente(empresa:string,d:any,actor:s
  if(!Number.isFinite(tc)||tc<=0)throw new Error('TIPO_CAMBIO_INVALIDO');
  return db.withTenantAndEmpresa(actor,empresa,async c=>{
   await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`honorario:${empresa}:${d.proveedorId}:${d.serie}:${d.numero}`]);
-  const periodo=(await c.query('SELECT id,estado FROM periodos WHERE empresa_id=$1 AND (id::text=$2 OR codigo_periodo=$2) FOR SHARE',[empresa,d.periodoId])).rows[0];
+  const periodo=(await c.query('SELECT id,estado,codigo_periodo FROM periodos WHERE empresa_id=$1 AND (id::text=$2 OR codigo_periodo=$2) FOR SHARE',[empresa,String(d.periodoId).replace(/^per-(?=\d{4}-\d{2}$)/,'')])).rows[0];
   if(!periodo||periodo.estado!=='ABIERTO')throw new Error('PERIODO_NO_DISPONIBLE');
-  const mes=(await c.query('SELECT codigo_periodo FROM periodos WHERE empresa_id=$1 AND id=$2',[empresa,periodo.id])).rows[0].codigo_periodo;
+  const mes=periodo.codigo_periodo;
   if(!String(d.fechaEmision).startsWith(mes+'-'))throw new Error('FECHA_FUERA_DEL_PERIODO');
   const proveedor=(await c.query('SELECT id,razon_social,numero_documento FROM anexos WHERE empresa_id=$1 AND id::text=$2 AND is_active',[empresa,d.proveedorId])).rows[0];
   if(!proveedor)throw new Error('PROVEEDOR_NO_ENCONTRADO');
@@ -37,8 +37,10 @@ export async function registrarHonorarioPersistente(empresa:string,d:any,actor:s
   const bruto=Money.round(d.importeBruto),retencion=!suspension&&bruto.times(tc).gt(tope)?Money.round(bruto.times(tasa)):Money.create(0),neto=Money.sub(bruto,retencion);
   if(d.retencionEsperada!==undefined&&!Money.isEqual(retencion,d.retencionEsperada))throw new Error('RETENCION_DIFIERE');
   const id=randomUUID(),glosa=d.glosa||`Honorarios ${d.serie}-${d.numero}`;
-  const propuesta=await contabilizacionService.generar(empresa,'HONORARIO',{total:bruto.toNumber(),retencion:retencion.toNumber(),anexoId:proveedor.id,docSerie:d.serie,docNumero:d.numero,moneda,tipoCambio:tc,glosa,cuentaGastoHonorario:d.cuentaGasto||'6321'});
-  const asiento=await asientoService.crearAsiento(empresa,{periodoId:periodo.id,subdiario:'08',fecha:d.fechaEmision,glosa,origen:'HONORARIO',origenId:id,moneda,tipoCambio:tc,lineas:propuesta.lineas},actor,c);
+  const imputable=await c.query("SELECT 1 FROM plan_cuentas WHERE empresa_id=$1 AND codigo=$2 AND codigo LIKE '6%' AND is_active AND permite_movimiento AND NOT coalesce(es_inactiva,false)",[empresa,d.cuentaGasto||'6321']);
+  if(!imputable.rowCount)throw Error('Seleccione una cuenta de gasto activa e imputable.');
+  const propuesta=await contabilizacionService.generar(empresa,'HONORARIO',{total:bruto.toNumber(),retencion:retencion.toNumber(),anexoId:proveedor.id,docSerie:d.serie,docNumero:d.numero,moneda,tipoCambio:tc,glosa,cuentaGastoHonorario:d.cuentaGasto||'6321',porcentajeAdmin:d.porcentajeAdmin,porcentajeVentas:100-(d.porcentajeAdmin??60)});
+  const asiento=await asientoService.crearAsiento(empresa,{periodoId:periodo.id,subdiario:'06',fecha:d.fechaEmision,glosa,origen:'HONORARIO',origenId:id,moneda,tipoCambio:tc,lineas:propuesta.lineas},actor,c);
   await c.query(`INSERT INTO recibos_honorarios(id,empresa_id,periodo_id,proveedor_id,serie,numero,fecha_emision,moneda,tipo_cambio,importe_bruto,aplica_retencion,tasa_retencion,retencion,neto_pagar,suspension_cuarta,numero_resolucion_suspension,vigencia_suspension_desde,vigencia_suspension_hasta,cuenta_gasto,glosa,estado,asiento_id,version,created_by)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,'REGISTRADO',$21,1,$22)`,
    [id,empresa,periodo.id,proveedor.id,d.serie,d.numero,d.fechaEmision,moneda,tc,bruto.toNumber(),retencion.gt(0),tasa*100,retencion.toNumber(),neto.toNumber(),suspension,d.numeroResolucionSuspension||null,d.vigenciaSuspensionDesde||null,d.vigenciaSuspensionHasta||null,d.cuentaGasto||'6321',glosa,asiento.id,actor]);

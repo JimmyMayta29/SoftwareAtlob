@@ -518,8 +518,8 @@ export const contabilizacionService = {
         // Gasto Honorarios
         lineas.push({
           linea: lineaNum++,
-          codigoCuenta: '6321',
-          denominacionCuenta: 'Asesoría y consultoría - Administrativa',
+          codigoCuenta: datos.cuentaGastoHonorario || '6321',
+          denominacionCuenta: datos.cuentaGastoHonorario && datos.cuentaGastoHonorario!=='6321' ? 'Honorarios profesionales' : 'Asesoría y consultoría - Administrativa',
           debe: Money.toNumber(total),
           haber: 0.00,
           glosaLinea: `Gasto por honorarios profesionales ${datos.docSerie}-${datos.docNumero}`,
@@ -548,7 +548,7 @@ export const contabilizacionService = {
         const montoAdmin = Money.round(total.times(pctAdmin).dividedBy(100));
         const montoVentas = Money.sub(total, montoAdmin);
 
-        lineas.push({
+        if(montoAdmin.gt(0)) lineas.push({
           linea: lineaNum++,
           codigoCuenta: '941',
           denominacionCuenta: `Gastos de Administración (${pctAdmin}%)`,
@@ -556,7 +556,7 @@ export const contabilizacionService = {
           haber: 0.00,
           glosaLinea: `Destino administrativo honorario`
         });
-        lineas.push({
+        if(montoVentas.gt(0)) lineas.push({
           linea: lineaNum++,
           codigoCuenta: '951',
           denominacionCuenta: `Gastos de Ventas (${pctVentas}%)`,

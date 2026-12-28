@@ -1,4 +1,4 @@
-import {useGuia,PasosSire} from '../guia/Guia';
+import {useGuia} from '../guia/Guia';
 import {fechaLima,fechaEnPeriodo} from '../guia/periodo';
 import { tablaSunat } from '../../../shared/catalogoSunat';
 import { tiposCompra, especialPorFecha, porcentajeIgv } from '../../data/comprobantesRegistro';
@@ -77,8 +77,8 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   onGenerarAsientos
 }) => {
   const { success } = useToast();
-  const {guiada,destino}=useGuia();
-  const [avanzado,cambiarVista]=useState(!guiada);
+  const {destino}=useGuia();
+  const [avanzado,cambiarVista]=useState(true);
   const [activeTab, setActiveTab] = useState<'DIGITACION' | 'IMPORTAR'>(destino==='IMPORTAR'?'IMPORTAR':'DIGITACION');
   const [registradosSesion, setRegistradosSesion] = useState<number>(0);
 
@@ -632,11 +632,10 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
       {/* ========================================================================= */}
       {/* VISTA 1: ASISTENTE DE REGISTRO COMPLETO (COMPROBANTES Y ASIENTO PCGE)       */}
       {/* ========================================================================= */}
-      {activeTab==='IMPORTAR'?<PasosSire venta={false}/>:<div className="guia-campos">
-        <strong>{completo?'Registro avanzado':'Registro rápido'} · Período {periodo}</strong>
-        {!fechaValida&&<span role={formFechaContable?"alert":"status"}>Elige una fecha contable de {periodo}. La emisión puede ser de otro mes.</span>}
-        {conDetalles?<span>Hay opciones adicionales con datos.</span>:!bannerError&&<button type="button" onClick={()=>cambiarVista(!avanzado)}>
-          {avanzado?'Usar registro rápido':'Ver opciones avanzadas · otras bases, impuestos y regímenes'}</button>}
+      {activeTab==='DIGITACION'&&<div className="flex justify-end gap-3 text-xs">
+        {!fechaValida&&<span role="status">Fecha contable fuera de {periodo}</span>}
+        {!conDetalles&&!bannerError&&<button type="button" className="underline" onClick={()=>cambiarVista(!avanzado)}>
+          {avanzado?'Vista simple':'Más campos'}</button>}
       </div>}
       {activeTab === 'DIGITACION' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

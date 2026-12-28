@@ -515,7 +515,8 @@ export function construirEstructuraEstadoResultados(
 export function construirEstructuraFlujoEfectivo(
   dataActual: any,
   dataAnterior?: any,
-  periodo?: string
+  periodo?: string,
+  metodo: 'directo'|'indirecto'='directo'
 ): EstructuraFeFinanciera {
   const { anioActual, anioAnterior } = obtenerAniosComparativos(periodo || dataActual?.periodo);
   const opAct = dataActual?.actividadesOperacion || {};
@@ -528,19 +529,37 @@ export function construirEstructuraFlujoEfectivo(
 
   const neg = (v: any) => {
     const n = round2(Number(v || 0));
-    return n ? -Math.abs(n) : 0;
+    return n ? -n : 0;
   };
 
+  const ajustes=[
+    ['resultado','Resultado del período por naturaleza'],
+    ['noMonetario','Depreciación, deterioro y provisiones'],
+    ['cobrar','Variación de cuentas por cobrar y anticipos'],
+    ['existencias','Variación de inventarios'],
+    ['pagar','Variación de cuentas por pagar'],
+    ['otrosAjustes','Otros ajustes sin movimiento de efectivo'],
+  ].map(([clave,concepto]):LineaEstadoFinanciero=>({
+    id:'fe-op-'+clave,concepto,tipo:'detalle',
+    actual:round2(Number(dataActual?.indirecto?.[clave]??0)),
+    anterior:round2(Number(dataAnterior?.indirecto?.[clave]??0))
+  }));
+  const neto=(data:any)=>round2(Number((metodo==='indirecto'?data?.indirecto:data?.actividadesOperacion)?.netoOperacion??0));
+  const total=(data:any)=>round2(neto(data)+Number(data?.actividadesInversion?.netoInversion??0)+Number(data?.actividadesFinanciamiento?.netoFinanciamiento??0));
+  const cierre=(data:any)=>round2(Number(data?.saldoInicialEfectivo??0)+total(data));
   const lineas: LineaEstadoFinanciero[] = [
     { id: 'fe-sec-op', concepto: 'Actividades de Operación', actual: 0, anterior: 0, tipo: 'seccion' },
-    { id: 'fe-op-cob', concepto: 'Cobranzas de venta de bienes y prestación de servicios', actual: round2(Number(opAct.cobranzasClientes || 0)), anterior: round2(Number(opAnt.cobranzasClientes || 0)), tipo: 'detalle' },
-    { id: 'fe-op-prov', concepto: 'Pagos a proveedores por suministro de bienes y servicios', actual: neg(opAct.pagosProveedores), anterior: neg(opAnt.pagosProveedores), tipo: 'detalle' },
-    { id: 'fe-op-rem', concepto: 'Pagos de remuneraciones y beneficios sociales', actual: neg(opAct.pagosRemuneraciones), anterior: neg(opAnt.pagosRemuneraciones), tipo: 'detalle' },
-    { id: 'fe-op-trib', concepto: 'Pagos de tributos y aportes al Estado', actual: neg(opAct.pagosTributos), anterior: neg(opAnt.pagosTributos), tipo: 'detalle', lineaInferior: true },
-    { id: 'fe-op-neto', concepto: 'Flujo neto de efectivo proveniente de actividades de operación', actual: round2(Number(opAct.netoOperacion || 0)), anterior: round2(Number(opAnt.netoOperacion || 0)), tipo: 'subtotal' },
+    ...(metodo==='indirecto'?ajustes:[
+    { id: 'fe-op-cob', concepto: 'Cobranzas de venta de bienes y prestación de servicios', actual: round2(Number(opAct.cobranzasClientes || 0)), anterior: round2(Number(opAnt.cobranzasClientes || 0)), tipo: 'detalle' as const },
+    { id: 'fe-op-prov', concepto: 'Pagos a proveedores por suministro de bienes y servicios', actual: neg(opAct.pagosProveedores), anterior: neg(opAnt.pagosProveedores), tipo: 'detalle' as const },
+    { id: 'fe-op-rem', concepto: 'Pagos de remuneraciones y beneficios sociales', actual: neg(opAct.pagosRemuneraciones), anterior: neg(opAnt.pagosRemuneraciones), tipo: 'detalle' as const },
+    { id: 'fe-op-trib', concepto: 'Pagos de tributos y aportes al Estado', actual: neg(opAct.pagosTributos), anterior: neg(opAnt.pagosTributos), tipo: 'detalle' as const },
+    {id:'fe-op-otros',concepto:'Otros cobros y pagos de operación',actual:round2(Number(opAct.otros??0)),anterior:round2(Number(opAnt.otros??0)),tipo:'detalle' as const},
+    ]),
+    { id: 'fe-op-neto', concepto: 'Flujo neto de efectivo proveniente de actividades de operación', actual: neto(dataActual), anterior: neto(dataAnterior), tipo: 'subtotal' },
 
     { id: 'fe-sec-inv', concepto: 'Actividades de Inversión', actual: 0, anterior: 0, tipo: 'seccion' },
-    { id: 'fe-inv-act', concepto: 'Pagos por compra de propiedad, planta y equipo', actual: neg(invAct.compraActivoFijo), anterior: neg(invAnt.compraActivoFijo), tipo: 'detalle', lineaInferior: true },
+    { id: 'fe-inv-act', concepto: 'Cobros y pagos por activos de inversión', actual: neg(invAct.compraActivoFijo), anterior: neg(invAnt.compraActivoFijo), tipo: 'detalle', lineaInferior: true },
     { id: 'fe-inv-neto', concepto: 'Flujo neto de efectivo usado en actividades de inversión', actual: round2(Number(invAct.netoInversion || 0)), anterior: round2(Number(invAnt.netoInversion || 0)), tipo: 'subtotal' },
 
     { id: 'fe-sec-fin', concepto: 'Actividades de Financiamiento', actual: 0, anterior: 0, tipo: 'seccion' },
@@ -549,16 +568,16 @@ export function construirEstructuraFlujoEfectivo(
     { id: 'fe-fin-neto', concepto: 'Flujo neto de efectivo en actividades de financiamiento', actual: round2(Number(finAct.netoFinanciamiento || 0)), anterior: round2(Number(finAnt.netoFinanciamiento || 0)), tipo: 'subtotal' },
 
     { id: 'fe-sec-con', concepto: 'Conciliación de Efectivo y Equivalentes de Efectivo', actual: 0, anterior: 0, tipo: 'seccion' },
-    { id: 'fe-var', concepto: 'Aumento (disminución) neto de efectivo y equivalentes', actual: round2(Number(dataActual?.variacionNetaEfectivo || 0)), anterior: round2(Number(dataAnterior?.variacionNetaEfectivo || 0)), tipo: 'subtotal', lineaSuperior: true },
+    { id: 'fe-var', concepto: 'Aumento (disminución) neto de efectivo y equivalentes', actual: total(dataActual), anterior: total(dataAnterior), tipo: 'subtotal', lineaSuperior: true },
     { id: 'fe-ini', concepto: 'Saldo de efectivo y equivalentes al inicio del período', actual: round2(Number(dataActual?.saldoInicialEfectivo || 0)), anterior: round2(Number(dataAnterior?.saldoInicialEfectivo || 0)), tipo: 'detalle' },
-    { id: 'fe-fin', concepto: 'Saldo de efectivo y equivalentes al cierre del período', actual: round2(Number(dataActual?.saldoFinalEfectivo || 0)), anterior: round2(Number(dataAnterior?.saldoFinalEfectivo || 0)), tipo: 'total' }
+    { id: 'fe-fin', concepto: 'Saldo de efectivo y equivalentes al cierre del período', actual: cierre(dataActual), anterior: cierre(dataAnterior), tipo: 'total' }
   ];
 
   return {
     anioActual,
     anioAnterior,
     lineas,
-    saldoFinalActual: round2(Number(dataActual?.saldoFinalEfectivo || 0)),
-    saldoFinalAnterior: round2(Number(dataAnterior?.saldoFinalEfectivo || 0))
+    saldoFinalActual: cierre(dataActual),
+    saldoFinalAnterior: cierre(dataAnterior)
   };
 }

@@ -13,7 +13,7 @@ test('Las fechas contables siguen el período y la hora de Lima',()=>{
 });
 test('El catálogo mantiene las rutas anteriores y restringe PLAME',()=>{
   const items=obtenerItemsHojaMenu();
-  for(const id of ['reg-compras','reg-ventas','centro-sunat','consultar-plame','exportar-plame','trabajadores','sincronizar-padron','t-registro','cierre-mensual','consolidar-mes'])
+  for(const id of ['reg-compras','reg-ventas','centro-sunat','consultar-plame','exportar-plame','trabajadores','t-registro','cierre-mensual','consolidar-mes'])
     assert.equal(items.filter(x=>x.id===id).length,1,id);
   const consulta=items.find(x=>x.id==='consultar-plame')!;
   assert(!tienePermisoMenu(consulta,'ASISTENTE'));

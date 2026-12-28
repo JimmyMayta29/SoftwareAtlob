@@ -480,11 +480,11 @@ export async function generarReporteEstandarExcelBuffer(
 
       const r = ws.addRow(valores);
       if(esFilaTotal(fila))filasTotales.set(r.number,false);
-      let maxLineas = 1;
+
 
       def.columnas.forEach((col, idx) => {
         const cell = r.getCell(idx + 1);
-        const esTextoLargo = !col.isNumeric && /razon|glosa|denominacion|rubro|concepto/i.test(col.id);
+
         cell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF000000' } };
         if (esActual && filaIdx % 2 === 1) {
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_ZEBRA_BG } };
@@ -493,20 +493,18 @@ export async function generarReporteEstandarExcelBuffer(
         cell.alignment = {
           horizontal: col.align || (col.isNumeric ? 'right' : 'left'),
           vertical: 'middle',
-          wrapText: esTextoLargo
+          wrapText: false
         };
 
         if (col.isNumeric && typeof valores[idx] === 'number') {
           cell.numFmt = col.id === 'tipoCambio' ? '0.000' : '#,##0.00;-#,##0.00;0.00';
         } else if (!col.isNumeric) {
           cell.numFmt = '@';
-          if (esTextoLargo && typeof valores[idx] === 'string') {
-            maxLineas = Math.max(maxLineas, estimarLineasTexto(valores[idx] as string, anchosCols[idx]));
-          }
         }
       });
 
-      r.height = Math.max(14.5, maxLineas * 12.5);
+      // Conservar el valor íntegro en Excel aunque la impresión use una sola línea.
+      r.height = 14.5;
     });
 
     if(Object.keys(grupo.totalesGrupo).length>0){

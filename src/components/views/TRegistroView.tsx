@@ -1,5 +1,11 @@
+import {apiClient} from '../../api/client';
+const originales = [
+  ['IDE','Identificación'],['DIR','Direcciones'],['TRA','Datos laborales'],['SSA','Seguridad social'],
+  ['PEN','Pensionistas'],['PFL','Personal en formación'],['TER','Personal de terceros'],
+  ['SEP','Educación pendiente'],['SET','Situación educativa'],['RPI','Inconsistencias de pensiones']
+] as const;
 import React, { useState, useEffect } from 'react';
-import { Download, ShieldCheck, FileArchive, Eye, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Download, FileArchive, Eye, RefreshCw } from 'lucide-react';
 import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
 import { useToast } from '../../context/ToastContext';
 import { useExportarTRegistro } from '../../hooks/useTesoreriaPlanilla';
@@ -44,6 +50,7 @@ export const TRegistroView: React.FC = () => {
 
   useEffect(() => {
     cargarTRegistro();
+    return ()=>{solicitud.current++};
   }, [empresaId]);
 
   const contarLineas = (txt: string) =>
@@ -102,9 +109,27 @@ export const TRegistroView: React.FC = () => {
     success(`Archivo T-Registro ${item.nombreArchivo} descargado.`, 'T-Registro');
   };
 
-  const descargarZip = (auditoria=false) => {
-    if (!datosTRegistro?.zipBase64) return;
-    const byteChars = atob(auditoria?datosTRegistro.auditoria.zip:datosTRegistro.zipBase64);
+  const [enCurso,consultar]=useState('');
+  const descargarOriginal=async (tipo:string)=>{
+    if(enCurso)return;
+    const secuencia=solicitud.current;
+    consultar(tipo);
+    try{
+      const res=await apiClient.post('/empresas/'+empresaId+'/planillas/original-tr/'+tipo,{}, {timeout:260000});
+      if(secuencia!==solicitud.current)return;
+      if(res.data?.ruc!==ruc||!res.data.zip)throw Error('Archivo no disponible.');
+      guardarZip(res.data.zip,res.data.nombre);
+    }catch(e:any){
+      if(secuencia===solicitud.current)error(e.response?.data?.error||e.message,'T-Registro');
+    }finally{consultar('')}
+  };
+  const descargarZip=(auditoria=false)=>{
+    if(!datosTRegistro)return;
+    if(auditoria)guardarZip(datosTRegistro.auditoria.zip,datosTRegistro.auditoria.nombre);
+    else if(datosTRegistro.validacion?.esValido)guardarZip(datosTRegistro.zipBase64,datosTRegistro.nombreArchivoZip);
+  };
+  const guardarZip=(base64:string,nombre:string)=>{
+    const byteChars=atob(base64);
     const byteNums = new Array(byteChars.length);
     for (let i = 0; i < byteChars.length; i++) {
       byteNums[i] = byteChars.charCodeAt(i);
@@ -113,7 +138,7 @@ export const TRegistroView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = auditoria?datosTRegistro.auditoria.nombre:datosTRegistro.nombreArchivoZip || `RP_${ruc}.zip`;
+    a.download=nombre;
     a.click();
     URL.revokeObjectURL(url);
     success(`Paquete ${a.download} descargado.`, 'T-Registro');
@@ -121,10 +146,9 @@ export const TRegistroView: React.FC = () => {
 
   const columnasArchivos: ColumnaTablaDensa<ArchivoTRegistroItem>[] = [
     { key: 'codigo', header: 'Cód.', width: '75px', align: 'center', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.codigo}</span> },
-    { key: 'estructura', header: 'Estructura T-Registro (SUNAT Operaciones en Línea)', width: '320px', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.estructura}</span> },
-    { key: 'descripcion', header: 'Campos y contenido', render: (r) => <span className="text-[11px] text-[#6E6E73]">{r.descripcion}</span> },
+    { key: 'estructura', header: 'Reporte', width: '320px', render: (r) => <span className="font-bold text-[#1D1D1F]">{r.estructura}</span> },
     { key: 'lineas', header: 'Filas', width: '65px', align: 'center', render: (r) => <span className="font-mono font-bold tabular-nums text-[#1D1D1F]">{r.lineas}</span> },
-    { key: 'nombreArchivo', header: 'Archivo Generado', width: '195px', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.nombreArchivo}</span> },
+    { key: 'nombreArchivo', header: 'Archivo', width: '195px', render: (r) => <span className="font-mono font-bold text-[#1D1D1F]">{r.nombreArchivo}</span> },
     {
       key: 'acciones',
       header: 'Exportar',
@@ -134,7 +158,7 @@ export const TRegistroView: React.FC = () => {
         <div className="flex items-center justify-center gap-1">
           <button
             type="button"
-            onClick={() => setPreviewItem(r)}
+            disabled={!r.lineas} onClick={() => setPreviewItem(r)}
             className="h-7 px-2 text-[11px] font-semibold border border-black/[0.10] bg-[#FFFFFF] text-[#1D1D1F] hover:bg-black/[0.04] rounded-md inline-flex items-center gap-0.5 cursor-pointer"
           >
             <Eye className="w-3 h-3 text-[#1D1D1F]" strokeWidth={1.5} />
@@ -142,7 +166,7 @@ export const TRegistroView: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => descargarTxt(r)}
+            disabled={!r.lineas} onClick={() => descargarTxt(r)}
             className="h-7 px-2 bg-[#1D1D1F] hover:bg-[#323236] text-[#FFFFFF] border border-[#1D1D1F] text-[11px] font-semibold rounded-md inline-flex items-center gap-1 cursor-pointer"
           >
             <Download className="w-3 h-3" strokeWidth={1.5} />
@@ -162,7 +186,7 @@ export const TRegistroView: React.FC = () => {
         acciones={[
           {
             id: 'refrescar-treg',
-            label: 'Validar y Regenerar Archivos T-Registro',
+            label: 'Actualizar', disabled:!!enCurso||exportarMutation.isPending,
             icono: RefreshCw,
             onClick: cargarTRegistro
           },
@@ -171,45 +195,34 @@ export const TRegistroView: React.FC = () => {
             label: `Descargar Paquete RP_${ruc}.zip`,
             icono: FileArchive,
             primario: true,
-            disabled: !datosTRegistro?.zipBase64,
+            disabled: !datosTRegistro?.zipBase64||!datosTRegistro.validacion?.esValido,
             onClick: ()=>descargarZip()
           }
         ]}
       />
 
-      {datosTRegistro?.validacion && (
-        <div
-          className={`mx-3 mt-2 p-2 bg-[#FFFFFF] border text-[11px] flex items-center justify-between rounded-md ${
-            datosTRegistro.validacion.esValido
-              ? 'border-black/[0.10] text-[#1D1D1F]'
-              : 'border-[#B91C1C] text-[#B91C1C]'
-          }`}
-        >
-          <div className="flex items-center gap-1.5 font-bold">
-            <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
-            <span>
-              VALIDACIÓN T-REGISTRO:{' '}
-              {datosTRegistro.validacion.esValido ? 'ESTRUCTURAS .IDE, .TRA, .PER Y .EST CONFORMES' : 'CON OBSERVACIONES'}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 text-[#6E6E73]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#1D1D1F]" strokeWidth={1.5} />
-            <span>Exportador independiente de PDT PLAME</span>
-          </div>
-        </div>
-      )}
-
       <div className="flex-1 p-3 overflow-auto space-y-3">
+        <section>
+          <h2 className="font-semibold text-sm mb-2">Reportes originales de SUNAT · ZIP</h2>
+          <div className="grid gap-1 sm:grid-cols-2 xl:grid-cols-5">
+            {originales.map(([tipo,label],i)=><button type="button" key={tipo}
+              disabled={!empresaId||!!enCurso||exportarMutation.isPending}
+              onClick={()=>descargarOriginal(tipo)}
+              className="text-left flex gap-2 items-center text-xs border border-black/15 rounded px-2 py-2 hover:bg-black/5 disabled:opacity-50">
+              <strong>TR{i+3}</strong><span className="grow">{enCurso===tipo?'Consultando…':label}</span><Download size={13}/>
+            </button>)}
+          </div>
+        </section>
         {datosTRegistro?.auditoria&&<section className="space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="font-semibold text-sm">Padrón para auditoría · {ruc}</h2>
-            <button type="button" className="rounded-md bg-[#0059bc] text-white px-3 py-2 text-xs" onClick={()=>descargarZip(true)}>Descargar TR3, TR5 y TR6 en ZIP</button>
+            <h2 className="font-semibold text-sm">Padrón interno · {datosTRegistro.auditoria.locales} locales · {datosTRegistro.auditoria.pendientes} solo en SUNAT</h2>
+            <button type="button" disabled={!datosTRegistro.auditoria.reportes.some((r:ArchivoTRegistroItem)=>r.lineas)} className="rounded-md bg-black text-white px-3 py-2 text-xs" onClick={()=>descargarZip(true)}>Descargar TR3, TR5 y TR6 en ZIP</button>
           </div>
-          <p className="text-xs text-slate-600">Reportes internos de las fichas guardadas en Trabajadores. No sustituyen los originales de SUNAT. Si los apellidos no coinciden con una ficha revisada se conservan juntos. Los campos sin datos se dejan vacíos. El ZIP incluye fecha de corte y huellas SHA-256.</p>
           <TablaDensa columnas={columnasArchivos} datos={datosTRegistro.auditoria.reportes} rowKey={(r:ArchivoTRegistroItem)=>r.codigo}/>
         </section>}
-        <h2 className="font-semibold text-sm">Archivos de carga para revisión en PVS</h2>
-        <TablaDensa columnas={columnasArchivos} datos={archivos} rowKey={(r) => r.codigo} />
+        <h2 className="font-semibold text-sm">Carga masiva · PVS</h2>
+        {!datosTRegistro?.validacion?.esValido&&datosTRegistro&&<p role="status" className="text-xs">{datosTRegistro.validacion.observaciones[0]}</p>}
+        {!!datosTRegistro?.auditoria?.locales&&<TablaDensa columnas={columnasArchivos} datos={archivos} rowKey={(r) => r.codigo} />}
 
         {/* Bitácora de Movimientos de Altas, Bajas y Modificaciones */}
         <div className="border border-black/[0.10] bg-[#FFFFFF] rounded-md">
@@ -230,7 +243,7 @@ export const TRegistroView: React.FC = () => {
                 {movimientos.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="p-3 text-center text-[#6E6E73]">
-                      Los movimientos de alta, modificación o baja registrados en Trabajadores o Liquidaciones aparecerán aquí automáticamente.
+                      Sin movimientos.
                     </td>
                   </tr>
                 ) : (
