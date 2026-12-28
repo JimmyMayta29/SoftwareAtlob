@@ -106,7 +106,7 @@ function infoSemaforo(semaforo: SemaforoConciliacion, toleranciaMonto: string): 
     case 'SIN_EXTRACTO':
     default:
       return {
-        etiqueta: 'SIN_EXTRACTO · Falta extracto en el periodo',
+        etiqueta: 'Falta importar el extracto del período',
         clase: 'bg-black/[0.03] text-[#6E6E73] border-black/[0.08]',
       };
   }
@@ -254,7 +254,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
     const msg = extraerMensajeErrorConciliacion(err, 'Error cargando datos de Conciliación V2.');
     if (ultimoErrorReportadoRef.current !== msg) {
       ultimoErrorReportadoRef.current = msg;
-      toast.error(msg, 'Conciliación Bancaria V2');
+      toast.error(msg, 'conciliación bancaria');
     }
   }, [
     cuentasQuery.error,
@@ -303,14 +303,14 @@ export const ConciliacionBancariaV2View: React.FC = () => {
   const tooltipEjecutarMatching = !cuentaSeleccionada
     ? 'Seleccione una cuenta bancaria primero'
     : requiereVinculacion
-    ? 'Bloqueado: vincule una cuenta contable del Plan de Cuentas (cuentaContableId requerida)'
+    ? 'Bloqueado: vincule una cuenta contable del Plan de Cuentas'
     : conciliacionCerrada
     ? 'Bloqueado: el período se encuentra CERRADO'
     : !puedeOperarPartidas
     ? 'Solo lectura para rol AUDITOR'
     : !resumen?.tieneExtracto
-    ? 'Importe un extracto bancario en este período antes de ejecutar matching'
-    : 'Ejecutar motor de matching automático (Capas 1 a 4)';
+    ? 'Importe un extracto bancario en este período antes de buscar coincidencias'
+    : 'Buscar movimientos coincidentes y revisar sugerencias';
 
   const handleRefrescar = () => {
     void configQuery.refetch();
@@ -558,7 +558,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
     return (
       <div className="p-4">
         <AvisoBanner variante="info" className="rounded-md border border-black/[0.06]">
-          Seleccione una empresa activa para acceder a la Conciliación Bancaria V2.
+          Seleccione una empresa activa para acceder a la conciliación bancaria.
         </AvisoBanner>
       </div>
     );
@@ -595,7 +595,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           },
           {
             id: 'ejecutar-matching-v2',
-            label: ejecutarMatchingMutation.isPending ? 'Ejecutando…' : 'Ejecutar matching',
+            label: ejecutarMatchingMutation.isPending ? 'Ejecutando…' : 'Buscar coincidencias',
             icono: Wand2,
             disabled: !puedeEjecutarMatching || ejecutarMatchingMutation.isPending,
             title: `${tooltipEjecutarMatching} (Alt+M)`,
@@ -721,7 +721,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               atajos={[
                 { tecla: '/', descripcion: 'Buscar en extracto y libros' },
                 { tecla: 'Enter', descripcion: 'Conciliar selección manual' },
-                { tecla: 'Alt+M', descripcion: 'Ejecutar matching automático' },
+                { tecla: 'Alt+M', descripcion: 'Buscar coincidencias' },
                 { tecla: 'Esc', descripcion: 'Limpiar selección' },
               ]}
             />
@@ -729,6 +729,17 @@ export const ConciliacionBancariaV2View: React.FC = () => {
         }
       />
 
+      <div className="guia-ruta">
+        {cuentasQuery.isError?'No se pudieron cargar las cuentas. Actualiza la consulta.':cuentasQuery.isLoading?'Consultando cuentas…':
+        !cuentas.length?<span>Primero registra una cuenta bancaria en «Cuentas financieras» y vincúlala con el plan contable.</span>:
+        !cuentaSeleccionada?'Selecciona la cuenta que quieres conciliar.':
+        conciliacionCerrada?'Conciliación cerrada. Consulta el reporte del período.':
+        requiereVinculacion?<><span>Vincula el banco con su cuenta del plan contable.</span>
+          {puedeVincularContable&&<button onClick={()=>document.getElementById('cuenta-vinculo')?.focus()}>Ir a vinculación</button>}</>:
+        !puedeOperarPartidas?'Consulta de solo lectura.':
+        !resumen?.tieneExtracto?<><span>Necesitas el extracto del período de esta cuenta.</span><button onClick={()=>setModalImportarAbierto(true)}>Importar extracto</button></>:
+        'Busca coincidencias, revisa las sugerencias y verifica las diferencias antes de cerrar. Buscar no cierra la conciliación.'}
+      </div>
       {/* Barra selectora de cuenta bancaria + estado compacto */}
       <div className="mx-3 mb-2 px-3.5 py-2 bg-[#FFFFFF] border border-black/[0.08] flex flex-wrap items-center justify-between gap-2.5 text-[12px] rounded-md">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -859,7 +870,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
           >
             {extraerMensajeErrorConciliacion(
               cuentasQuery.error || resumenQuery.error,
-              'Error consultando Conciliación Bancaria V2.'
+              'Error consultando conciliación bancaria.'
             )}
           </AvisoBanner>
         </div>
@@ -886,7 +897,7 @@ export const ConciliacionBancariaV2View: React.FC = () => {
               </AvisoBanner>
             )}
 
-            <form onSubmit={handleVincularCuenta} className="flex flex-wrap items-end gap-2.5">
+            <form id="cuenta-vinculo" tabIndex={-1} onSubmit={handleVincularCuenta} className="flex flex-wrap items-end gap-2.5">
               <div className="flex-1 min-w-[260px]">
                 <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                   Cuenta contable *

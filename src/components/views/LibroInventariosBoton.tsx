@@ -19,5 +19,5 @@ export function LibroInventariosBoton({ empresaId, ruc, formato, periodo, disabl
     try { await activosKardexApi.descargarLibro(empresaId,ruc,formato,periodo); }
     catch (err) { error((err as Error).message); }
     finally { setCargando(false); }
-  }}><Download size={14} />{cargando ? 'Generando…' : `Formato ${formato} · Excel`}</button>;
+  }}><Download size={14} />{cargando ? 'Generando…' : formato==='12.1'?'12.1 · Unidades físicas · Excel':formato==='13.1'?'13.1 · Inventario valorizado · Excel':`Formato ${formato} · Excel`}</button>;
 }

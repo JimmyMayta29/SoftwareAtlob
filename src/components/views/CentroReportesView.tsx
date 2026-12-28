@@ -1,3 +1,4 @@
+import {useGuia} from '../guia/Guia';
 import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {importeComprobanteSoles} from '../../utils/importesComprobante';
@@ -66,7 +67,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   isPeriodoCerrado = false,
 }) => {
   const { success, error, warning } = useToast();
-  const [tipoReporte, setTipoReporte] = useState<TipoReporte>('COMPRAS');
+  const {destino}=useGuia();
+  const [tipoReporte,setTipoReporte]=useState<TipoReporte>(destino==='VENTAS'||destino==='HONORARIOS'?destino:'COMPRAS');
   const [alcance, setAlcance] = useState<AlcanceTemporal>('MENSUAL');
   const [mesSeleccionado, setMesSeleccionado] = useState<string>(() => normalizarPeriodoValido(periodo));
 
@@ -438,11 +440,13 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
     }
   };
 
+  const filasActivas={COMPRAS:comprasFiltradas,VENTAS:ventasFiltradas,ASIENTOS:asientosFiltrados,HONORARIOS:honorariosFiltrados}[tipoReporte];
+  const filtrado=!!busqueda.trim()||[filtroEstado,filtroTipoDoc,filtroSubdiario].some(x=>x!=='TODOS');
   const cargando =
-    (tipoReporte === 'COMPRAS' && comprasQuery.isLoading) ||
-    (tipoReporte === 'VENTAS' && ventasQuery.isLoading) ||
-    (tipoReporte === 'ASIENTOS' && asientosQuery.isLoading) ||
-    (tipoReporte === 'HONORARIOS' && honorariosQuery.isLoading);
+    (tipoReporte === 'COMPRAS' && comprasQuery.isFetching) ||
+    (tipoReporte === 'VENTAS' && ventasQuery.isFetching) ||
+    (tipoReporte === 'ASIENTOS' && asientosQuery.isFetching) ||
+    (tipoReporte === 'HONORARIOS' && honorariosQuery.isFetching);
 
   const errorLectura=tipoReporte==='COMPRAS'?comprasQuery.isError:tipoReporte==='VENTAS'?ventasQuery.isError:tipoReporte==='ASIENTOS'?asientosQuery.isError:honorariosQuery.isError;
   const cuadreCompras = libroComprasCuadre.data?.cuadreLibroDiario;
@@ -498,8 +502,8 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
           }}
           className="px-0"
           items={[
-            { id: 'COMPRAS', label: 'Registro de Compras', contador: comprasFiltradas.length },
-            { id: 'VENTAS', label: 'Registro de Ventas', contador: ventasFiltradas.length },
+            { id: 'COMPRAS', label: 'Registro de Compras', contador: comprasQuery.isSuccess&&!comprasQuery.isFetching?comprasFiltradas.length:undefined },
+            { id: 'VENTAS', label: 'Registro de Ventas', contador: ventasQuery.isSuccess&&!ventasQuery.isFetching?ventasFiltradas.length:undefined },
             { id: 'ASIENTOS', label: 'Asientos por Subdiario', contador: asientosFiltrados.length },
             { id: 'HONORARIOS', label: 'Honorarios (4ta)', contador: honorariosFiltrados.length },
           ]}
@@ -629,6 +633,10 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
         </div>
       </div>
 
+      {errorLectura?null:cargando?<p role="status">Consultando el período…</p>:!filasActivas.length&&filtrado?
+        <div className="guia-ruta">Ningún registro coincide con los filtros.
+          <button onClick={()=>{setBusqueda('');setFiltroEstado('TODOS');setFiltroTipoDoc('TODOS');setFiltroSubdiario('TODOS');}}>Quitar filtros</button>
+        </div>:<>
       {/* 3. Banda discreta de verificación / cuadre */}
       {tipoReporte === 'COMPRAS' && (
         <AvisoBanner
@@ -1067,6 +1075,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
         </div>
       </div>
 
+      </>}
       {/* Modal Confirmación Anular Comprobante */}
       <VentanaModal
         abierto={modalAnular.abierto}

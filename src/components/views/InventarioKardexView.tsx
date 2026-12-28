@@ -208,6 +208,17 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
           </div>
         }
       />
+      <div className="guia-ruta">
+        {productos.isError?<span role="alert">No se pudo leer el catálogo. Vuelve a consultar antes de registrar productos.</span>:
+         productos.isLoading?'Consultando productos…':!productos.data?.length?
+         '1. Registra un producto con su unidad y establecimiento. Después indica la cantidad inicial si ya tienes existencias.':
+         vista==='kardex'&&producto?<><span>2. Registra el saldo de apertura una sola vez o ingresa el movimiento documentado. Comprueba las cantidades y el costo en la tarjeta.</span>
+           {puedeMover&&producto.metodoValuacion==='PROMEDIO_PONDERADO'&&consulta.isSuccess&&consulta.data?.inicial===0&&!consulta.data.movimientos.length&&pagina===1&&
+             <button onClick={()=>{abrir('movimiento');setOperacion('16');}}>Registrar saldo inicial</button>}
+           <button onClick={()=>setVista('documentos')}>Revisar compras y ventas</button></>:
+         'Abre el Kardex del producto para registrar movimientos. Revisa documentos y costo de ventas antes de emitir el libro.'}
+        {responsable&&puedeMover&&!!productos.data?.length&&<button onClick={()=>abrir('costo')}>Revisar costo de ventas</button>}
+      </div>
       <PestanasTexto
         activa={vista}
         onChange={setVista}
@@ -277,7 +288,7 @@ export function InventarioKardexView({ empresa, periodo }: { empresa: EmpresaCli
                   header: 'Acciones',
                   render: (p) => (
                     <button type="button" className={botonInventario} onClick={() => tarjeta(p)}>
-                      Ver Kardex
+                      Ver Kardex y movimientos
                     </button>
                   ),
                 },

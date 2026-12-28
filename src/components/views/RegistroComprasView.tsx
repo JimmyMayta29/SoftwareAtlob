@@ -1,3 +1,5 @@
+import {useGuia,PasosSire} from '../guia/Guia';
+import {fechaLima,fechaEnPeriodo} from '../guia/periodo';
 import { tablaSunat } from '../../../shared/catalogoSunat';
 import { tiposCompra, especialPorFecha, porcentajeIgv } from '../../data/comprobantesRegistro';
 import { TABLA_10_TIPO_COMPROBANTE } from '../../data/sunatCatalogos';
@@ -75,7 +77,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   onGenerarAsientos
 }) => {
   const { success } = useToast();
-  const [activeTab, setActiveTab] = useState<'DIGITACION' | 'IMPORTAR'>('DIGITACION');
+  const {guiada,destino}=useGuia();
+  const [avanzado,cambiarVista]=useState(!guiada);
+  const [activeTab, setActiveTab] = useState<'DIGITACION' | 'IMPORTAR'>(destino==='IMPORTAR'?'IMPORTAR':'DIGITACION');
   const [registradosSesion, setRegistradosSesion] = useState<number>(0);
 
   // Hooks API (solo lo necesario para registro e importación; sin sobrecargar con consulta del libro)
@@ -89,9 +93,9 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
   const [formTipo, setFormTipo] = useState<string>('01');
   const [formSerie, setFormSerie] = useState('F001');
   const [formNumero, setFormNumero] = useState('');
-  const [formFechaEmision, setFormFechaEmision] = useState(() => new Date().toISOString().substring(0, 10));
-  const [formFechaVencimiento, setFormFechaVencimiento] = useState(() => new Date().toISOString().substring(0, 10));
-  const [formFechaContable, setFormFechaContable] = useState(() => new Date().toISOString().substring(0, 10));
+  const [formFechaEmision, setFormFechaEmision] = useState(fechaLima);
+  const [formFechaVencimiento, setFormFechaVencimiento] = useState(fechaLima);
+  const [formFechaContable, setFormFechaContable] = useState(()=>fechaEnPeriodo(fechaLima(),periodo)?fechaLima():'');
   const [formProveedorId, setFormProveedorId] = useState('');
   const [busquedaProveedor, setBusquedaProveedor] = useState('');
   const [formGlosa, setFormGlosa] = useState('');
@@ -458,7 +462,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [formTipo, formSerie, formNumero, formProveedorId, formTotal, formBase, formIgv, formTipoAdquisicion, formFormaPago, formTieneDetraccion]);
+  });
 
   const limpiarFormulario = () => {
     setFormNumero('');
@@ -490,7 +494,16 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
     setBannerError(null);
   };
 
+  const conDetalles=Boolean(formTieneDetraccion||formTienePercepcion||formTieneRetencion||formIsc||formIcbper||formOtrosTributos||formBaseDestino2||formBaseDestino3||formBaseNoGravada);
+  const completo=avanzado||conDetalles||!!bannerError;
+  const fechaValida=fechaEnPeriodo(formFechaContable,periodo);
   const handleRegistrar = async (comoBorrador = false) => {
+    if(activeTab!=='DIGITACION'||crearCompraMutation.isPending||document.querySelector('[role="dialog"][aria-modal="true"]'))return;
+    if(!fechaValida){
+      setBannerError('Elige una fecha contable del período '+periodo+' antes de guardar.');
+      document.getElementById('registro-fecha-contable')?.focus();
+      return;
+    }
     setBannerError(null);
     if (!formSerie || !formNumero) {
       setBannerError('Debe ingresar la serie y el número de comprobante.');
@@ -619,6 +632,12 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
       {/* ========================================================================= */}
       {/* VISTA 1: ASISTENTE DE REGISTRO COMPLETO (COMPROBANTES Y ASIENTO PCGE)       */}
       {/* ========================================================================= */}
+      {activeTab==='IMPORTAR'?<PasosSire venta={false}/>:<div className="guia-campos">
+        <strong>{completo?'Registro avanzado':'Registro rápido'} · Período {periodo}</strong>
+        {!fechaValida&&<span role={formFechaContable?"alert":"status"}>Elige una fecha contable de {periodo}. La emisión puede ser de otro mes.</span>}
+        {conDetalles?<span>Hay opciones adicionales con datos.</span>:!bannerError&&<button type="button" onClick={()=>cambiarVista(!avanzado)}>
+          {avanzado?'Usar registro rápido':'Ver opciones avanzadas · otras bases, impuestos y regímenes'}</button>}
+      </div>}
       {activeTab === 'DIGITACION' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Columna Izquierda: Formulario Estructurado y Completo (8 cols) */}
@@ -629,7 +648,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.7} />
                   <h3 className="font-medium text-[#1D1D1F] text-[13px] tracking-[-0.01em]">
-                    Asistente de Registro Completo de Compras
+                    {completo?'Registro completo de compras':'Registrar una compra'}
                   </h3>
                 </div>
 
@@ -720,7 +739,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Fecha Contable</label>
                   <input
                     type="date"
-                    value={formFechaContable}
+                    id="registro-fecha-contable" required aria-invalid={!!formFechaContable&&!fechaValida} aria-label="Fecha contable" value={formFechaContable}
                     onChange={(e) => setFormFechaContable(e.target.value)}
                     className="w-full h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] outline-none"
                   />
@@ -815,7 +834,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               )}
 
               {/* Fila 1: Las 4 Bases Imponibles Oficiales SUNAT */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div className={completo?"grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3":"grid gap-3"}>
                 <div className="p-2.5 rounded-md bg-[#FFFFFF] border border-black/[0.12]">
                   <label className="block text-[11px] font-medium text-[#1D1D1F] mb-0.5">
                     Base Gravada (Destino 1)
@@ -831,6 +850,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   />
                 </div>
 
+              {completo && <>
                 <div className="p-2.5 rounded-md bg-[#FFFFFF] border border-black/[0.08]">
                   <label className="block text-[11px] font-medium text-[#1D1D1F] mb-0.5">
                     Base Gravada (Destino 2)
@@ -887,6 +907,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                     className="w-full h-8 px-2 text-[12px] font-mono font-medium tabular-nums border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-[#FFFFFF] text-[#1D1D1F] text-right outline-none"
                   />
                 </div>
+              </>}
               </div>
 
               {/* Fila 2: Tributos Complementarios (IGV, ISC, ICBPER, Otros y Total) */}
@@ -905,6 +926,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   />
                 </div>
 
+              {completo && <>
                 <div>
                   <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">
                     I.S.C. (S/)
@@ -959,6 +981,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
                   />
                 </div>
 
+              </>}
                 <div className="col-span-2">
                   <label className="block text-[11px] font-medium text-[#1D1D1F] mb-1">
                     Total Comprobante (Precio con IGV)
@@ -1007,6 +1030,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               )}
             </div>
 
+              {completo && <>
             {/* 4. Regímenes de Recaudación SUNAT (SPOT, Percepción, Retención) */}
             <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4 space-y-3">
               <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-[#6E6E73] border-b border-black/[0.08] pb-2">
@@ -1310,6 +1334,7 @@ export const RegistroComprasView: React.FC<RegistroComprasViewProps> = ({
               </div>
             </div>
 
+              </>}
             {/* 5. Desglose Contable y Centros de Costo (U.Negocio) */}
             <div className="bg-[#FFFFFF] border border-black/[0.08] rounded-lg p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between border-b border-black/[0.08] pb-2 gap-2">

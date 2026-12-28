@@ -1,3 +1,4 @@
+import {useEmpresaPeriodo} from '../../context/EmpresaPeriodoContext';
 import { ConsultaRuc } from '../common/ConsultaRuc';
 import React, { useRef, useState } from 'react';
 import { Download, RefreshCw, Upload } from 'lucide-react';
@@ -28,7 +29,7 @@ interface FilaVistaRvie {
 export const SirePropuestaVentasView: React.FC = () => {
   const { state, notify } = useAppContext();
   const empresaId = state.activeEmpresa;
-  const [periodo, setPeriodo] = useState(state.activePeriodo || '2026-09');
+  const {periodo,setPeriodo}=useEmpresaPeriodo();
   const [modoVista, setModoVista] = useState<'PROPUESTA' | 'ERP'>('PROPUESTA');
   const [subiendo, setSubiendo] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -151,7 +152,7 @@ export const SirePropuestaVentasView: React.FC = () => {
             id: 'reemplazo-zip',
             label: 'Exportar Reemplazo ZIP (Anexo 3)',
             icono: Download,
-            primario: true,
+            secundaria: true,
             onClick: handleExportarReemplazoZip,
           },
           {

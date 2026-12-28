@@ -9,7 +9,7 @@ export function AtlobBackground({ sinMarca = false }: { sinMarca?: boolean }) {
       <img className="atlob-bg__mesh" src={atlobMesh} alt="" />
       <img className="atlob-bg__iso" src={atlobIso} alt="" />
       <div className="atlob-bg__stage">
-        <div className="atlob-eco">
+        <div className="atlob-eco" style={sinMarca?{display:"none"}:undefined}>
           <svg className="atlob-eco__lines" viewBox="0 0 740 540" preserveAspectRatio="none">
             <defs>
               <linearGradient id="atlobGold" x1="0" y1="0" x2="1" y2="1">
@@ -97,7 +97,7 @@ export function AtlobBackground({ sinMarca = false }: { sinMarca?: boolean }) {
             </span>
             <span className="atlob-chip__tx">
               <small>PCGE</small>
-              <b>2027</b>
+              <b>Cuentas</b>
             </span>
           </div>
         </div>

@@ -60,7 +60,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
   empresaId: propEmpresaId,
   periodo: propPeriodo
 }) => {
-  const { empresaActiva, rolEnEmpresa, periodo: ctxPeriodo } = useEmpresaPeriodo();
+  const { empresaActiva, rolEnEmpresa, setPeriodo, periodo: ctxPeriodo } = useEmpresaPeriodo();
   const empresaId = propEmpresaId || empresaActiva?.id || '00000000-0000-0000-0000-000000000001';
   const [mesSeleccionado, setMesSeleccionado] = useState(propPeriodo || ctxPeriodo || '2026-09');
   const puedeConsultar=!!empresaActiva && empresaActiva.id===empresaId && ['ADMINISTRADOR','CONTADOR'].includes(rolEnEmpresa);
@@ -482,7 +482,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             <input
               type="month"
               value={mesSeleccionado}
-              onChange={(e) => setMesSeleccionado(e.target.value)}
+              onChange={e=>{if(/^20\d{2}-(0[1-9]|1[0-2])$/.test(e.target.value)) setPeriodo(e.target.value);}}
               className="py-1.5 px-2.5 font-mono text-[11.5px] border border-black/[0.10] focus:border-black/[0.25] bg-[#FFFFFF] text-[#1D1D1F] rounded-md focus:outline-none"
             />
           </div>

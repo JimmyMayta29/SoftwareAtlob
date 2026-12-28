@@ -24,18 +24,11 @@ export class ModuloErrorBoundary extends React.Component<
     this.state = { hasError: false, errorMessage: '' };
   }
 
-  static getDerivedStateFromError(error: unknown): ModuloErrorBoundaryState {
-    const msg =
-      error instanceof Error
-        ? error.message
-        : typeof error === 'string'
-        ? error
-        : 'Error inesperado al renderizar el módulo.';
-    return { hasError: true, errorMessage: msg };
+  static getDerivedStateFromError(): ModuloErrorBoundaryState {
+    return { hasError:true,errorMessage:'VISTA-'+Date.now().toString(36).toUpperCase() };
   }
-
-  componentDidCatch(error: Error, info: React.ErrorInfo): void {
-    console.error('[ModuloErrorBoundary]', this.props.moduloTitulo || 'Módulo', error, info.componentStack);
+  componentDidCatch(): void {
+    console.error('Vista no disponible',this.props.moduloTitulo,this.state.errorMessage);
   }
 
   handleReintentar = (): void => {
@@ -56,7 +49,7 @@ export class ModuloErrorBoundary extends React.Component<
                   No se pudo mostrar {this.props.moduloTitulo || 'este módulo'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Se interceptó un error de visualización para evitar cerrar la ventana. Puede reintentar o seleccionar otro módulo desde la barra superior.
+                  Vuelve a abrir la vista. Si estabas guardando, comprueba el registro antes de repetir la operación. Si el problema continúa, indica a soporte el módulo y esta referencia.
                 </p>
               </div>
             </div>

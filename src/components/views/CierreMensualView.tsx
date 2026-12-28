@@ -20,6 +20,7 @@ export const CierreMensualView: React.FC = () => {
   const { notify } = useAppContext();
   const { empresaId, periodo: periodoActivo } = useEmpresaPeriodo();
   const [periodoSeleccionado, setPeriodo] = useState<string | null>(null);
+  const [solicitudCierre,pedirCierre]=useState<string|null>(null);
   const [solicitudReapertura, setSolicitudReapertura] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
   const [errorOperacion, setErrorOperacion] = useState<{ periodoId: string; mensaje: string } | null>(null);
@@ -90,7 +91,7 @@ export const CierreMensualView: React.FC = () => {
             icono: Lock,
             primario: estadoPeriodo === 'ABIERTO',
             disabled: procesando || estadoPeriodo !== 'ABIERTO' || !preCierre?.permisos.cerrar,
-            onClick: () => cambiarEstadoPeriodo('CERRADO'),
+            onClick: () => pedirCierre(preCierre?.id??null),
           },
           {
             id: 'reabrir',
@@ -142,6 +143,13 @@ export const CierreMensualView: React.FC = () => {
         />}
       </div>
 
+      <VentanaModal abierto={!!preCierre&&solicitudCierre===preCierre.id} onCerrar={()=>pedirCierre(null)} titulo="Confirmar cierre mensual" ancho="sm">
+        <p>Al cerrar {periodo}, se bloquearán las altas, ediciones y anulaciones de asientos. Esta acción es distinta de registrar la consolidación.</p>
+        <div className="guia-links mt-4">
+          <button onClick={()=>pedirCierre(null)}>Volver a los controles</button>
+          <button disabled={procesando||estadoPeriodo!=='ABIERTO'||!preCierre?.permisos.cerrar} onClick={()=>{pedirCierre(null);void cambiarEstadoPeriodo('CERRADO');}}>Cerrar y bloquear {periodo}</button>
+        </div>
+      </VentanaModal>
       <VentanaModal
         abierto={mostrarReapertura}
         onCerrar={cancelarReapertura}

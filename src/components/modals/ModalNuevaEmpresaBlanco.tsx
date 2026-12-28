@@ -54,6 +54,23 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
   const [guardando, setGuardando] = useState(false);
   const [empresaCreada, setEmpresaCreada] = useState<any | null>(null);
 
+  React.useEffect(()=>{
+    if(!isOpen||empresaCreada||guardando)return;
+    const anterior=document.activeElement;
+    const cerrar=(e:KeyboardEvent)=>{
+      if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('[role="listbox"]'))return;
+      const dialogos=document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if(dialogos[dialogos.length-1]?.id==='alta-empresa'){
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown',cerrar);
+    return ()=>{
+      window.removeEventListener('keydown',cerrar);
+      if(anterior instanceof HTMLElement&&!document.getElementById('alta-empresa'))anterior.focus();
+    };
+  },[isOpen,empresaCreada,guardando,onClose]);
   const formularioActual = useRef({ razonSocial, domicilioFiscal, departamento, provincia, distrito });
   formularioActual.current = { razonSocial, domicilioFiscal, departamento, provincia, distrito };
   const completarConsulta = (datos: any) => {
@@ -139,7 +156,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
 
   return (
     <div className="ui-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-6">
+      <div role="dialog" aria-modal="true" id="alta-empresa" aria-label="Registrar empresa" className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[92dvh] flex flex-col">
         
         {/* Cabecera */}
         <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
@@ -150,20 +167,21 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
             <div>
               <h3 className="font-bold text-base leading-tight">Asistente: Registrar Empresa en Blanco</h3>
               <p className="text-xs text-slate-300">
-                Inicialización limpia con Plan Contable PCGE 2019/2020 y subdiarios estándar
+                Se crearán el plan de cuentas y los subdiarios. Puedes conectar SUNAT después.
               </p>
             </div>
           </div>
           <button 
             type="button"
-            onClick={onClose}
+            aria-label="Cerrar registro de empresa" disabled={guardando} onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0">
+          <div className="p-6 space-y-5 overflow-y-auto min-h-0">
           {/* SECCIÓN 1: IDENTIFICACIÓN TRIBUTARIA */}
           <div>
             <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-1.5 border-b pb-1">
@@ -267,6 +285,7 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
                 <option value="PERIODICO">Periódico</option>
                 <option value="PERMANENTE">Permanente</option>
               </SelectorEmergente>
+              <p className="mt-1 text-xs text-slate-600">Puedes elegirlo después, antes de contabilizar compras. Periódico determina el costo al cierre. Permanente controla cada movimiento en el Kardex.</p>
             </div>
           </div>
 
@@ -394,11 +413,12 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
             </div>
           </div>
 
+          </div>
           {/* Botones de acción */}
-          <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
+          <div className="px-5 py-3 shrink-0 border-t border-slate-200 flex justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              disabled={guardando} onClick={onClose}
               className="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 cursor-pointer"
             >
               Cancelar

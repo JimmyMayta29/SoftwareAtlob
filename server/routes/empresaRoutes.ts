@@ -1,3 +1,4 @@
+import { resumenMes } from '../services/resumenMes';
 import { Router } from 'express';
 import { empresaController, crearEmpresaSchema, credencialesSunatSchema } from '../controllers/empresaController';
 import { requireAuth, requireEmpresaMembership, requireRol } from '../middlewares/auth';
@@ -11,6 +12,15 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/', empresaController.listar);
+router.get('/:id/resumen-mes', requireEmpresaMembership(), async (req,res)=>{
+  const periodo=String(req.query.periodo||'');
+  if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(periodo))return errorResponse(res,'Período inválido',400);
+  res.set('Cache-Control','no-store');
+  try {
+    const laboral=['ADMINISTRADOR','CONTADOR_SENIOR'].includes(String(req.userRolEnEmpresa));
+    return successResponse(res,await resumenMes(req.empresaId!,periodo,req.user!.id,laboral));
+  } catch {return errorResponse(res,'No se pudo cargar el resumen de la empresa.',503);}
+});
 router.get('/:id/control-calidad', requireEmpresaMembership(), async (req, res) => {
   const periodo = String(req.query.periodo || '');
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) return errorResponse(res, 'PERIODO_INVALIDO', 400);

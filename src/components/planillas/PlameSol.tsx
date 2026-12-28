@@ -1,3 +1,4 @@
+import {useGuia} from '../guia/Guia';
 import React,{useState} from 'react';
 import {useQuery,useMutation} from '@tanstack/react-query';
 import {Download,RefreshCw,ArrowLeft} from 'lucide-react';
@@ -30,7 +31,8 @@ export function usePlameSol(empresa:string,mes:string,activo:boolean){
 
 export function PlameSol({datos,empresa}:{datos:ReturnType<typeof usePlameSol>;empresa:string}){
  const {historial,url,anio,actual,mes}=datos;
- const [abierto,abrir]=useState(false);
+ const {destino}=useGuia();
+ const [abierto,abrir]=useState(destino==='PLAME');
  const [fila,elegir]=useState<Orden>();
  const [aviso,mensaje]=useState('');
  const estado=historial.data?.consulta;

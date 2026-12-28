@@ -126,6 +126,9 @@ const EMPRESA_SIN_SELECCION: EmpresaCliente = {
   vencimientoSire: '', vencimientoPlame: '', estadoDeclaracion: 'POR_VENCER', preliquidacionNotificada: false,
 };
 
+import './components/guia/guia.css';
+import {Guia,InicioMes,RutaTarea} from './components/guia/Guia';
+
 function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { empresasIniciales: EmpresaCliente[]; conectado?: boolean }) {
   const {
     empresaActiva,
@@ -150,6 +153,9 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
   const cargarDatosRef = useRef<(() => Promise<void>) | null>(null);
 
   const [empresasLista, setEmpresasLista] = useState<EmpresaCliente[]>(empresasIniciales);
+  const claveModo='atlob.modo.'+usuario.id;
+  const [guiada,modo]=useState(()=>localStorage.getItem(claveModo)!=='profesional');
+  const [destino,dirigir]=useState('');
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
   const [activeModuleTitle, setActiveModuleTitle] = useState<string>('');
   const [ultimaAccion, setUltimaAccion] = useState<string>('Listo');
@@ -402,7 +408,9 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
   // Manejador central de acciones de la barra superior (1 opción = 1 vista o modal exclusivo)
   const handleTopBarAction = useCallback(
-    (ruta: string, itemId?: string) => {
+    (ruta: string, itemId?: string, seccion='') => {
+      if(itemId==='consultar-plame'){itemId='planilla-mensual';seccion='PLAME';}
+      if(itemId==='sincronizar-padron')itemId='trabajadores';
       setUltimaAccion(ruta);
 
       if (!itemId) return;
@@ -495,6 +503,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
         info('Selecciona una empresa para abrir este módulo.');
         return;
       }
+      dirigir(seccion);
       setActiveModuleId(itemId);
       setActiveModuleTitle(ruta);
     },
@@ -523,7 +532,16 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
     success(`Empresa ${nueva.razonSocial} registrada y seleccionada como activa.`, 'Empresa Registrada');
   };
 
+  const ir=(id:string,op='')=>{
+    const item=todosItemsHoja.find(x=>x.id===id);
+    if(!item||!tienePermisoMenu(item,rolActual))return info('Consulta al administrador del estudio para acceder a esta opción.','Acceso');
+    handleTopBarAction(item.rutaCompleta,id,op);
+  };
+  const inicio=(centro:boolean)=><InicioMes key={empresaActual.id} empresa={empresaActual} periodo={periodo} centro={centro}
+    conectado={conectado} admin={['ADMIN_ESTUDIO','ADMINISTRADOR'].includes(rolActual)} alternar={()=>{localStorage.setItem(claveModo,guiada?'profesional':'guiada');modo(!guiada);}}
+    tc={tipoCambioGlobal?tipoCambioGlobal.fuente+' · '+tipoCambioGlobal.fecha+' · Compra '+tipoCambioGlobal.compra.toFixed(3)+' · Venta '+tipoCambioGlobal.venta.toFixed(3):'Sin cotización disponible'}/>;
   return (
+    <Guia.Provider value={{guiada,destino,ir,laboral:['ADMINISTRADOR','CONTADOR','ADMIN_ESTUDIO'].includes(rolActual)}}>
     <div className="flex flex-col h-[100dvh] w-full overflow-hidden text-[#1D1D1F] relative">
       <AtlobBackground />
       {/* 1. BARRA SUPERIOR COMPLETA (Título, Menubar y Barra de Herramientas) */}
@@ -640,8 +658,10 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
             <div className="flex-1 min-h-0 min-w-0 overflow-auto p-3 sm:p-4">
               {contextoPanel && estadoPanel !== contextoPanel && !isPdfExportOpen ?
                 <div role="status">{estadoPanel === 'error' ? 'No se pudo actualizar el periodo. Reintentando...' : 'Cargando periodo...'}</div> :
-              <ModuloErrorBoundary key={activeModuleId} moduloTitulo={activeModuleTitle}>
+              <ModuloErrorBoundary key={[empresaActual.id,activeModuleId,destino].join("/")} moduloTitulo={activeModuleTitle}>
               <BannerPersistenciaTemporal vistaMenuId={activeModuleId} />
+              <RutaTarea id={activeModuleId}/>
+              {activeModuleId==='centro-sunat'&&inicio(true)}
               {/* Archivo */}
               {activeModuleId === 'periodo-trabajo' && <PeriodosView empresaId={empresaId} />}
 
@@ -748,7 +768,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
 
               {/* Tributos */}
               {(activeModuleId === 'declaracion-igv-renta' || activeModuleId === 'declaracion-mensual-igv-renta') && (
-                <LiquidacionTributariaView
+                <LiquidacionTributariaView key={periodo}
                   liquidacion={liquidacion}
                   empresa={empresaActual}
                   compras={compras}
@@ -919,8 +939,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
             </div>
           </div>
         ) : (
-          /* Escritorio limpio mostrando únicamente el fondo institucional AtlobBackground */
-          <div className="flex-1 select-none" aria-label="Escritorio principal Atlob ERP" />
+          inicio(false)
         )}
       </main>
 
@@ -1115,7 +1134,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           honorarios={dataState.honorarios}
         />
       )}
-    </div>
+    </div></Guia.Provider>
   );
 }
 

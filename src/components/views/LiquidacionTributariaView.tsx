@@ -1,3 +1,5 @@
+import {useQuery} from '@tanstack/react-query';
+import {asientosApi} from '../../api/asientosApi';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import {importeComprobanteSoles} from '../../utils/importesComprobante';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -112,7 +114,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             estado: (h.estado || 'BORRADOR') as EstadoDeclaracionPdt621,
             numeroOrden: h.numeroOrden || undefined,
             fechaPresentacion: h.fechaPresentacion || undefined,
-            asientoNumero: h.asientoDeterminacionId || h.asientoNumero || undefined,
+            asientoNumero: h.asientoNumero || undefined,
             igvPorPagar: Number(h.igvPorPagar ?? h.totalDeudaIgv ?? 0),
             pagoCuentaRenta: Number(h.pagoCuentaRenta ?? 0),
             totalDeudaTributaria: Number(h.totalPagarSunat ?? h.totalDeudaTributaria ?? 0),
@@ -122,7 +124,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
           setVersionActual(Number(vigente.version || 1));
           setTipoDeclaracion(vigente.esRectificatoria ? 'RECTIFICATORIA' : 'ORIGINAL');
           setEstadoDeclaracion((vigente.estado || 'BORRADOR') as EstadoDeclaracionPdt621);
-          setAsientoDeterminacion(vigente.asientoDeterminacionId || vigente.asientoNumero || null);
+          setAsientoDeterminacion(vigente.asientoDeterminacionId || null);
           setNumeroOrdenPresentado(vigente.numeroOrden || '');
           setFechaPresentacionManual(vigente.fechaPresentacion || '');
         }
@@ -441,6 +443,16 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
     onUpdateSaldoAnterior(val);
   };
 
+  const [revisando,revisar]=useState(false);
+  const comprobacion=useQuery({
+    queryKey:['asiento-pdt621',empresa.id,periodo,asientoDeterminacion],
+    enabled:!!asientoDeterminacion && /^[a-f0-9-]{36}$/i.test(asientoDeterminacion),
+    queryFn:()=>asientosApi.obtener(asientoDeterminacion!),retry:false,gcTime:0
+  });
+  const registro=comprobacion.data;
+  const asientoReal=registro && registro.empresaId===empresa.id && registro.id===asientoDeterminacion &&
+    (registro.periodoCodigo||registro.fecha?.slice(0,7))===periodo?registro:undefined;
+  const [viendoAsiento,verAsiento]=useState(false);
   const handlePreliquidar = async () => {
     if (esRolAuditor) {
       error('PERMISO_DENEGADO: El rol AUDITOR solo tiene permisos de lectura.', 'Acceso Restringido');
@@ -462,12 +474,12 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
         porcentajeProrrataOverride: Math.min(100, Math.max(0, Number(proporcionProrrataPct) || 100)),
       });
       const data = res?.data ?? res;
-      const numeroVoucher = data?.asientoDeterminacionId || data?.asientoNumero || `06-000${versionActual}`;
+      const numeroVoucher = data?.asientoDeterminacionId || null;
       setEstadoDeclaracion('PRELIQUIDADO');
-      setAsientoDeterminacion(String(numeroVoucher));
+      setAsientoDeterminacion(numeroVoucher);
       success(
-        `Declaración PDT 621 (${periodo} v${data?.version || versionActual}) guardada y preliquidada.`,
-        'Preliquidación Persistida'
+        `Declaración PDT 621 (${periodo} v${data?.version || versionActual}) guardada. ${numeroVoucher?'Consulta el asiento vinculado.':'Referencia del asiento pendiente de verificar.'} Sin envío a SUNAT.`,
+        'Cálculo registrado'
       );
     } catch (err: any) {
       error(err?.message || 'Error al persistir la preliquidación PDT 621.', 'Error PDT 621');
@@ -526,7 +538,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
           estado: 'SUSTITUIDA',
           numeroOrden: numeroOrdenPresentado || undefined,
           fechaPresentacion: fechaPresentacionManual || undefined,
-          asientoNumero: asientoDeterminacion || undefined,
+          asientoNumero: asientoReal?.numero || undefined,
           igvPorPagar: calculo.cas188.toNumber(),
           pagoCuentaRenta: calculo.cas324.toNumber(),
           totalDeudaTributaria: calculo.totalDeudaGeneral.toNumber(),
@@ -561,7 +573,7 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
     estado: estadoDeclaracion,
     numeroOrden: numeroOrdenPresentado || null,
     fechaPresentacion: fechaPresentacionManual || null,
-    asientoNumero: asientoDeterminacion || null,
+    asientoNumero: asientoReal?.numero || null,
     totalDeudaIgv: calculo.cas188.toNumber(),
     nuevoSaldoFavorIgv: calculo.saldoFavorArrastrable.toNumber(),
     pagoCuentaRenta: calculo.cas324.toNumber(),
@@ -746,16 +758,16 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
         acciones={[
           {
             id: 'btn-preliquidar',
-            label: 'Preliquidar y Generar Asiento',
+            label: 'Revisar cálculo',
             icono: Calculator,
             primario: estadoDeclaracion === 'BORRADOR',
             secundaria: estadoDeclaracion !== 'BORRADOR',
             disabled: estadoDeclaracion !== 'BORRADOR' || esRolAuditor,
-            onClick: handlePreliquidar,
+            onClick: ()=>revisar(true),
           },
           {
             id: 'btn-presentar',
-            label: 'Registrar Presentación',
+            label: 'Registrar constancia de presentación',
             icono: FileCheck,
             primario: estadoDeclaracion === 'PRELIQUIDADO',
             secundaria: estadoDeclaracion !== 'PRELIQUIDADO',
@@ -813,15 +825,27 @@ export const LiquidacionTributariaView: React.FC<LiquidacionTributariaViewProps>
             >
               {estadoDeclaracion}
             </span>
-            {asientoDeterminacion && (
-              <span className="font-mono text-[11px] px-2 py-1 bg-[#FFFFFF] border border-black/[0.10] text-[#1D1D1F] font-medium rounded-md">
-                Voucher: {asientoDeterminacion}
-              </span>
-            )}
+            {asientoReal?.numero?<button className="text-blue-800 underline" onClick={()=>verAsiento(true)}>Ver asiento {asientoReal.numero}</button>:
+              (asientoDeterminacion||estadoDeclaracion==='PRELIQUIDADO')&&<span>Referencia pendiente de verificar</span>}
           </div>
         }
       />
 
+      <VentanaModal isOpen={revisando} onClose={()=>revisar(false)} titulo="Revisar cálculo del PDT 621">
+        <div className="p-4 space-y-3 text-sm">
+          <strong>{empresa.razonSocial} · {periodo}</strong>
+          <p>IGV a pagar S/ {calculo.cas188.toFixed(2)} · Renta S/ {calculo.cas324.toFixed(2)}</p>
+          <p>Deuda total estimada S/ {calculo.totalDeudaGeneral.toFixed(2)}</p>
+          <p>Al confirmar, el ERP recalculará con los documentos guardados y registrará la determinación en el Diario. Si cambia un asiento anterior, podrá sustituirlo. Esta acción no presenta la declaración ante SUNAT.</p>
+          <div className="guia-links"><button onClick={()=>revisar(false)}>Volver al borrador</button>
+            <button disabled={guardandoPdt||esRolAuditor||estadoDeclaracion!=='BORRADOR'} onClick={()=>{revisar(false);void handlePreliquidar();}}>Confirmar y contabilizar</button></div>
+        </div>
+      </VentanaModal>
+      <VentanaModal isOpen={viendoAsiento&&!!asientoReal} onClose={()=>verAsiento(false)} titulo={'Asiento '+(asientoReal?.numero||'')}>
+        <p>{asientoReal?.glosa} · {asientoReal?.estado}</p>
+        <table className="w-full text-sm text-left"><thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th></tr></thead>
+        <tbody>{asientoReal?.detalles?.map((x,i)=><tr key={i}><td>{x.cuentaCodigo} {x.cuentaNombre}</td><td>{Number(x.debe).toFixed(2)}</td><td>{Number(x.haber).toFixed(2)}</td></tr>)}</tbody></table>
+      </VentanaModal>
       {esRolAuditor && (
         <AvisoBanner variante="aviso">
           Modo Solo Lectura (Rol AUDITOR): Acceso de consulta sin permisos de preliquidación o presentación.

@@ -142,7 +142,7 @@ const CATALOGO_MENU: MenuGroup[] = [
         children: [
           {
             id: 'consolidar-mes',
-            label: 'Consolidar mes',
+            label: 'Registrar consolidación en el Diario',
             estado: 'activo',
             vista: 'ConsolidarMesView',
             rolesPermitidos: ['ADMIN_ESTUDIO', 'ADMINISTRADOR', 'CONTADOR']
@@ -156,7 +156,7 @@ const CATALOGO_MENU: MenuGroup[] = [
           },
           {
             id: 'cierre-mensual',
-            label: 'Cierre mensual',
+            label: 'Cerrar y bloquear período',
             estado: 'activo',
             vista: 'CierreMensualView',
             rolesPermitidos: ['ADMIN_ESTUDIO', 'ADMINISTRADOR', 'CONTADOR']
@@ -316,6 +316,8 @@ const CATALOGO_MENU: MenuGroup[] = [
     id: 'planillas',
     label: 'Planillas',
     items: [
+      {id:'consultar-plame',label:'Consultar PLAME presentada',vista:'PlanillaPlameView',rolesPermitidos:['ADMIN_ESTUDIO','ADMINISTRADOR','CONTADOR']},
+      {id:'sincronizar-padron',label:'Traer trabajadores de SUNAT',vista:'TrabajadoresView'},
       {
         id: 'trabajadores',
         label: 'Trabajadores',
@@ -366,6 +368,7 @@ const CATALOGO_MENU: MenuGroup[] = [
     id: 'registros-electronicos',
     label: 'Registros Electrónicos',
     items: [
+      {id:'centro-sunat',label:'Centro de sincronización SUNAT',vista:'InicioMes'},
       {
         id: 'sire-menu',
         label: 'SIRE',

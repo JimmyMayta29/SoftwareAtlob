@@ -327,12 +327,12 @@ export function LoginView({ onDemo, puestosNumerados, onAutenticado, nombreEstud
             </div>
 
             {puestosNumerados && <label className="block text-xs font-bold text-[#01172C]">
-              Número de usuario
+              Número de usuario · puesto asignado
               <input type="number" min="1" step="1" required value={numero}
                 onChange={event => setNumero(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               <span className="mt-1 block font-normal text-slate-600">
-                Al usar un número ocupado se cerrará la sesión anterior.
+                Si te asignaron el puesto 2, escribe 2. Si no lo conoces, consulta al administrador. Al usar un número ocupado se cerrará la sesión anterior.
               </span>
             </label>}
 
