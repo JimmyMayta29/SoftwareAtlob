@@ -159,14 +159,14 @@ export const ModalNuevaEmpresaBlanco: React.FC<ModalNuevaEmpresaBlancoProps> = (
       <div role="dialog" aria-modal="true" id="alta-empresa" aria-label="Registrar empresa" className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[92dvh] flex flex-col">
         
         {/* Cabecera */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-white text-black border-b border-black/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-indigo-500/20 border border-indigo-400/30 rounded-lg text-indigo-400">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-base leading-tight">Asistente: Registrar Empresa en Blanco</h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-black">
                 Se crearán el plan de cuentas y los subdiarios. Puedes conectar SUNAT después.
               </p>
             </div>

@@ -139,7 +139,7 @@ export const EstadoResultadosView: React.FC<EstadoResultadosViewProps> = ({
         </AvisoBanner>
       )}
 
-      <div className="flex-1 overflow-auto bg-[#F5F5F7] p-4 sm:p-6">
+      <div className="flex-1 overflow-auto bg-white p-4 sm:p-6">
         <div className="bg-[#FFFFFF] max-w-[920px] mx-auto px-7 py-6 sm:px-10 sm:py-8 border border-black/[0.08] rounded-lg shadow-xs text-[#1D1D1F]">
           <div className="mb-5">
             <div className="text-[11px] text-[#6E6E73] uppercase tracking-wide">

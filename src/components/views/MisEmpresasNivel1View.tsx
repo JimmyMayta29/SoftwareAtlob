@@ -73,7 +73,7 @@ export const MisEmpresasNivel1View: React.FC<MisEmpresasNivel1ViewProps> = ({
   }, [empresas, searchTerm, filtroRegimen]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#F7F7F8] p-4 space-y-4">
+    <div className="flex-1 overflow-y-auto bg-white p-4 space-y-4">
       <BarraHerramientasLocal titulo="Empresas" subtitulo="Seleccione una empresa para trabajar."
         acciones={[{id:'nueva-empresa',label:'Nueva empresa',icono:Plus,primario:true,onClick:onCrearEmpresa ?? (()=>setIsModalBlancoOpen(true))}]}
         accionesSecundarias={[

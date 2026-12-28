@@ -191,15 +191,15 @@ export const ModalImportacionCsv: React.FC<ModalImportacionCsvProps> = ({
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden my-6">
         
         {/* Cabecera */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-white text-black border-b border-black/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-emerald-500/20 border border-emerald-400/30 rounded-lg text-emerald-400">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-base leading-tight">Importación de datos (CSV / hoja de cálculo)</h3>
-              <p className="text-xs text-slate-300">
-                Empresa: <span className="text-white font-semibold">{empresaActiva?.razonSocial || 'Empresa Activa'}</span>
+              <p className="text-xs text-black">
+                Empresa: <span className="font-semibold">{empresaActiva?.razonSocial || 'Empresa Activa'}</span>
               </p>
             </div>
           </div>

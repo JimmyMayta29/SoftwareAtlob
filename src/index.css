@@ -139,7 +139,7 @@
 
 :is(main, .ui-modal-overlay) table:not(.reporte-imprimible table):not(.hoja-financiera):not(.boleta-r08 table):not(.planilla-fija) thead th {
   background-color: #FFFFFF;
-  color: #6E6E73;
+  color: var(--color-text-primary);
   font-weight: 500;
   padding-top: 9px;
   padding-bottom: 9px;
@@ -346,4 +346,25 @@ dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:
 
 @media screen {
   .guia-ruta:empty { display: none }
+
+  /* Solo texto de lectura. Los estados, acciones y documentos tienen su propia paleta. */
+  :where(main, .ui-modal-overlay, .emergente-erp, dialog.opciones-erp) :is(
+    .text-\[\#1D1D1F\], .text-\[\#6E6E73\], .text-\[\#111827\], .text-\[\#4B5563\],
+    .text-\[\#5B6675\], .text-\[\#01172C\], .text-\[\#1B2430\], .text-\[\#59616e\],
+    .text-\[\#475569\], .text-\[\#52525B\], .text-\[\#86868B\], .text-\[\#64748B\],
+    .text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700, .text-slate-800, .text-slate-900,
+    .text-\[\#526f8b\], .text-\[\#1e577f\], .text-secondary-condensed
+  ):not(:where(svg, svg *, button, button *, a, a *, [disabled], [aria-disabled="true"],
+    [role="alert"], [role="alert"] *, [role="status"], [role="status"] *,
+    [aria-selected="true"], [aria-selected="true"] *, .reporte-imprimible *, .hoja-financiera *,
+    .boleta-r08 *, .rounded-full)) {
+    color: var(--color-text-primary);
+  }
+
+  :where(main, .ui-modal-overlay) :is(div, section, header, footer, fieldset, textarea):where(
+    .bg-\[\#FAFAFB\], .bg-\[\#FBFBFD\], .bg-\[\#F5F7FA\], .bg-\[\#F7F7F8\],
+    .bg-\[\#F8FAFC\], .bg-slate-50, .bg-slate-50\/40, .bg-slate-50\/50
+  ):not(:where([role="alert"], [role="status"], [aria-selected], :disabled, .reporte-imprimible *)) {
+    background-color: var(--color-bg-surface);
+  }
 }
