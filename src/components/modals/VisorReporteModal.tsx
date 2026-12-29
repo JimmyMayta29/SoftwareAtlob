@@ -45,9 +45,9 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
   useEffect(()=>setPagina(1),[isOpen,definicion]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {setDropdownExportarOpen(false);return;}
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !document.querySelector('dialog[data-exportar-reporte][open]')) {
         e.stopPropagation();
         onClose();
       }
@@ -82,11 +82,11 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`Vista previa de reporte ${tituloLimpio}`}
-      className="ui-modal-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
+      className="ui-modal-overlay visor-reporte fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-2 sm:p-4 print:static print:p-0 print:bg-white"
     >
       <style>{`@media print { @page { size: A4 ${definicion.orientacion}; margin: 6mm; } }`}</style>
       <style>{`.reporte-documento,.reporte-documento *{font-family:"Arial Narrow",Arial,sans-serif!important;font-size:10pt!important;color:#000!important;background-color:#fff!important;border:0!important}.reporte-documento tbody tr{break-inside:avoid}.reporte-documento tbody td{white-space:nowrap!important}.reporte-documento td[data-descripcion]{overflow:hidden;text-overflow:ellipsis;max-width:var(--ancho-texto)}.reporte-documento th{text-align:center!important;border:.5pt solid #000!important}.reporte-documento [data-total] td{border-top:.5pt solid #000!important;border-bottom:1pt solid #000!important}.reporte-cabecera{display:block!important;text-align:center!important}.reporte-cabecera>div{text-align:center!important}`}</style>
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[calc(100dvh-1.5rem)] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
+      <div className="panel-visor-reporte bg-white rounded-xl shadow-2xl w-full max-w-[98vw] max-h-[calc(100dvh-1.5rem)] overflow-y-auto flex flex-col border border-black/[0.08] print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Barra Superior de Control sticky: siempre visible durante el scroll (No imprimible) */}
         <div className="print:hidden sticky top-0 z-30 shrink-0 flex flex-wrap items-center justify-between px-4 py-3 bg-white/95 backdrop-blur-md border-b border-black/[0.08] gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -137,7 +137,15 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
               </div>
 
               {dropdownExportarOpen && (
-                <div className="emergente-erp w-64 bg-white border border-black/[0.08] rounded-lg shadow-lg z-50 py-1 text-[12px]">
+                <dialog data-exportar-reporte aria-label="Opciones de exportación"
+                  ref={el=>{if(el&&!el.open)el.showModal()}}
+                  onCancel={e=>{e.preventDefault();setDropdownExportarOpen(false)}}
+                  onKeyDown={e=>{if(e.key==='Escape')e.stopPropagation()}}
+                  onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)setDropdownExportarOpen(false)}}}
+                  className="m-auto w-64 bg-white border rounded-lg shadow-lg p-2 text-[12px] backdrop:bg-black/30">
+                  <div className="flex items-center justify-between p-2"><strong>Exportar reporte</strong>
+                    <button type="button" aria-label="Cerrar opciones" onClick={()=>setDropdownExportarOpen(false)}><X size={15}/></button>
+                  </div>
                   <button
                     type="button"
                     onClick={handleDescargarPdf} disabled={exportacion.generando}
@@ -164,7 +172,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
                     <FileSpreadsheet className="w-4 h-4 text-[#6E6E73]" />
                     <span>Excel (.xlsx)</span>
                   </button>
-                </div>
+                </dialog>
               )}
             </div>
 
@@ -186,9 +194,9 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
         {!ff&&paginado.paginas>1&&<nav aria-label="Páginas de la vista previa" className="px-4 py-2 text-[12px] flex flex-wrap items-center gap-3 print:hidden"><span>Filas {paginado.desde}–{paginado.hasta} de {paginado.cantidad.toLocaleString('es-PE')} · Página {paginado.pagina} de {paginado.paginas}</span><button disabled={paginado.pagina===1} onClick={()=>setPagina(1)}>Primera</button><button disabled={paginado.pagina===1} onClick={()=>setPagina(p=>p-1)}>Anterior</button><button disabled={paginado.pagina===paginado.paginas} onClick={()=>setPagina(p=>p+1)}>Siguiente</button><button disabled={paginado.pagina===paginado.paginas} onClick={()=>setPagina(paginado.paginas)}>Última</button><span className="text-slate-500">Las descargas incluyen todas las filas. Para imprimir todo, descarga el PDF.</span></nav>}
 
         {/* Hoja Imprimible (A4 Horizontal o Vertical Exacto) */}
-        <div className="flex-1 p-4 sm:p-8 bg-[#F5F5F7] print:bg-white print:p-0 print:m-0 flex justify-center items-start reporte-imprimible">
+        <div className="min-w-0 min-h-0 overflow-auto flex-1 p-4 sm:p-8 bg-[#F5F5F7] print:bg-white print:p-0 print:m-0 flex justify-center items-start reporte-imprimible">
           {ff ? (
-            <div className={`reporte-documento bg-white ${colorTextoFf} w-full max-w-[210mm] shadow-lg print:shadow-none print:max-w-none px-7 py-6 sm:px-9 sm:py-8 border border-slate-300 print:border-none font-sans text-[10px] leading-snug select-text flex flex-col justify-between`}>
+            <div className={`reporte-documento min-w-0 bg-white ${colorTextoFf} w-full max-w-[210mm] shadow-lg print:shadow-none print:max-w-none px-7 py-6 sm:px-9 sm:py-8 border border-slate-300 print:border-none font-sans text-[10px] leading-snug select-text flex flex-col justify-between`}>
               <div>
                 <div className="reporte-cabecera mb-4">
                   <div className="space-y-0.5">
@@ -386,7 +394,7 @@ export const VisorReporteModal: React.FC<VisorReporteModalProps> = ({
 
             </div>
           ) : (
-          <div className={`reporte-documento bg-white text-black w-full ${esPortrait ? 'max-w-[210mm]' : 'max-w-[297mm]'} shadow-lg print:shadow-none print:max-w-none p-5 sm:p-7 border border-slate-300 print:border-none font-sans font-light text-[10px] leading-tight select-text`}>
+          <div className={`reporte-documento min-w-0 bg-white text-black w-full ${esPortrait ? 'max-w-[210mm]' : definicion.columnas.length>16 ? 'max-w-[min(100%,110rem)]' : 'max-w-[297mm]'} shadow-lg print:shadow-none print:max-w-none p-5 sm:p-7 border border-slate-300 print:border-none font-sans font-light text-[10px] leading-tight select-text`}>
             
             {/* 1. Encabezado del reporte sin asteriscos */}
             <div className="reporte-cabecera space-y-1 mb-3 pb-2">

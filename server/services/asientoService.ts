@@ -1,3 +1,4 @@
+import { centroPorGasto, resolverCentroDelAsiento } from './centroCostoGasto';
 import { completarDestino, organizarBorrador } from './destinoPendiente';
 import { db, establecerContextoEmpresa } from '../config/database';
 import type { PoolClient } from 'pg';
@@ -160,7 +161,7 @@ export const asientoService = {
         if (pcge.requiereDocumento && (!d.docTipo || (!d.docNumero && !(d as any).docNumero))) {
           throw new Error(`DOCUMENTO_REQUERIDO: La cuenta ${cod} exige comprobante de pago de referencia (tipo y número).`);
         }
-        if (pcge.requiereCentroCosto && !d.centroCostoId && !d.centroCostoCodigo) {
+        if (pcge.requiereCentroCosto && !d.centroCostoId && !d.centroCostoCodigo && !centroPorGasto(cod)) {
           throw new Error(`CENTRO_COSTO_REQUERIDO: La cuenta ${cod} exige indicar centro de costo.`);
         }
         if (pcge.requiereVencimiento && !d.fechaVencimiento) {
@@ -321,6 +322,7 @@ export const asientoService = {
         const cuentasPorCodigo=new Map(cuentasExistentes.map(c=>[c.codigo,c]));
         const detallesValidados: any[][]=[];
         // Conservar todas las validaciones antes de insertar el detalle en lotes.
+        const resolverCentro = resolverCentroDelAsiento(client, empresaId);
         for (const d of input.detalles) {
           let resolvedCuentaId: string;
           const rawCuenta = (d.cuentaCodigo || d.cuentaId || '').replace(/^cta-/, '').trim();
@@ -406,7 +408,7 @@ export const asientoService = {
           if (ctaRow.requiere_doc_ref && (!d.docTipo || (!d.docNumero && !(d as any).docNumero))) {
             throw new Error(`DOCUMENTO_REQUERIDO: La cuenta ${ctaRow.codigo} exige comprobante de pago de referencia (tipo y número).`);
           }
-          if (ctaRow.requiere_centro_costo && !d.centroCostoId && !d.centroCostoCodigo) {
+          if (ctaRow.requiere_centro_costo && !d.centroCostoId && !d.centroCostoCodigo && !centroPorGasto(ctaRow.codigo)) {
             throw new Error(`CENTRO_COSTO_REQUERIDO: La cuenta ${ctaRow.codigo} exige indicar centro de costo.`);
           }
           if (ctaRow.requiere_vencimiento && !d.fechaVencimiento) {
@@ -438,9 +440,10 @@ export const asientoService = {
               resolvedAnexoId = null;
             }
           }
-          let resolvedCentroCostoId = d.centroCostoId;
-          if (resolvedCentroCostoId && !UUID_REGEX.test(resolvedCentroCostoId)) {
-            resolvedCentroCostoId = null;
+          const resolvedCentroCostoId = await resolverCentro(d.centroCostoId || d.centroCostoCodigo,
+            ctaRow.codigo, [d.glosaLinea, input.glosa].filter(Boolean).join(' '));
+          if (ctaRow.requiere_centro_costo && !resolvedCentroCostoId) {
+            throw Error('CENTRO_COSTO_REQUERIDO: Seleccione un centro de costo para ' + ctaRow.codigo);
           }
 
           detallesValidados.push([
@@ -570,6 +573,7 @@ export const asientoService = {
 
         await client.query(`DELETE FROM asiento_detalle WHERE asiento_id = $1`, [asientoId]);
 
+        const resolverCentro = resolverCentroDelAsiento(client, empresaId);
         for (const d of input.detalles) {
           let resolvedCuentaId: string;
           const rawCuenta = (d.cuentaCodigo || d.cuentaId || '').replace(/^cta-/, '').trim();
@@ -685,9 +689,10 @@ export const asientoService = {
               resolvedAnexoId = null;
             }
           }
-          let resolvedCentroCostoId = d.centroCostoId;
-          if (resolvedCentroCostoId && !UUID_REGEX.test(resolvedCentroCostoId)) {
-            resolvedCentroCostoId = null;
+          const resolvedCentroCostoId = await resolverCentro(d.centroCostoId || d.centroCostoCodigo,
+            ctaRow.codigo, [d.glosaLinea, input.glosa].filter(Boolean).join(' '));
+          if (ctaRow.requiere_centro_costo && !resolvedCentroCostoId) {
+            throw Error('CENTRO_COSTO_REQUERIDO: Seleccione un centro de costo para ' + ctaRow.codigo);
           }
 
           await client.query(`

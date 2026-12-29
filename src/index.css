@@ -368,3 +368,12 @@ dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:
     background-color: var(--color-bg-surface);
   }
 }
+
+@media screen {
+  .ui-modal-overlay.visor-reporte > .panel-visor-reporte { overflow: hidden; min-width: 0; }
+  .visor-reporte .reporte-imprimible { scrollbar-gutter: stable both-edges; }
+}
+@media print {
+  .visor-reporte .reporte-imprimible { overflow: visible; }
+  dialog[data-exportar-reporte] { display: none; }
+}

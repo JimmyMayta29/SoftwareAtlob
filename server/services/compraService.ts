@@ -1229,14 +1229,16 @@ export const compraService = {
 
     // Cuadre contra Libro Diario (Cuenta 40111 en Debe para Subdiario 01)
     let totalDiarioIgv = 0;
+    let igvPendiente = 0;
     if (db.isPostgresConnected()) {
-      totalDiarioIgv=(await leerTotalesDiarioRegistro(empresaId,periodoId,'COMPRAS')).igv;
+      const diario=await leerTotalesDiarioRegistro(empresaId,periodoId,'COMPRAS');
+      totalDiarioIgv=diario.igv;igvPendiente=diario.pendiente;
     } else {
       totalDiarioIgv = totalIgv; // En memoria coinciden
     }
 
     const totalIgvCreditoFiscal=comprobantes.filter(c=>!['3','4'].includes(c.tipoAdquisicion)).reduce((s,c)=>Money.toNumber(Money.add(s,importeComprobanteSoles(c,c.igv))),0);
-    const diferenciaCuadre = Money.toNumber(Money.sub(totalIgvCreditoFiscal, totalDiarioIgv).abs());
+    const diferenciaCuadre = Money.toNumber(Money.sub(totalIgvCreditoFiscal, Money.add(totalDiarioIgv,igvPendiente)).abs());
     const estaCuadrado = diferenciaCuadre <= 0.05;
 
     return {
@@ -1255,10 +1257,11 @@ export const compraService = {
       cuadreLibroDiario: {
         totalIgvRegistro: totalIgvCreditoFiscal,
         totalDebeCuenta40111Diario: totalDiarioIgv,
+        igvPendienteAcreditacion: igvPendiente,
         diferencia: diferenciaCuadre,
         estaCuadrado,
         mensaje: estaCuadrado 
-          ? 'El Registro de Compras cuadra exactamente con la cuenta 40111 del Libro Diario.'
+          ? (igvPendiente ? `IGV conciliado. Cuenta 40111: S/ ${totalDiarioIgv.toFixed(2)} · Pendiente de acreditar (1673): S/ ${igvPendiente.toFixed(2)}.` : 'IGV conciliado con la cuenta 40111 del Libro Diario.')
           : `Discrepancia detectada: Diferencia de S/ ${diferenciaCuadre.toFixed(2)} entre el Registro y el Libro Diario.`
       },
       comprobantes

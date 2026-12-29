@@ -1,3 +1,4 @@
+import { centrosDelPadron } from './centroCostoGasto';
 import { createHash } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { analizarPlame } from './anexoPlame';
@@ -27,8 +28,9 @@ const observaciones: Record<string,string> = {
   '0917':'Verificar el sustento de las condiciones de trabajo.',
   '0922':'Verificar los bienes o importes sin libre disposición.'
 };
-export type LineaSol = {cuenta:string; detalle:string; debe:number; haber:number; documento?:string; nombre?:string};
-export function resumirDevengo(d:Declaracion, nombres:Map<string,string>) {
+export type LineaSol = {cuenta:string; detalle:string; debe:number; haber:number; documento?:string; nombre?:string; centro?:string};
+export function resumirDevengo(d:Declaracion, nombres:Map<string,string>, centros = new Map<string,string>()) {
+  const gastosPorCentro = new Map<string,Map<string,number>>();
   const saldos = new Map<string,number>(), conceptos = new Map<string,Set<string>>();
   const avisos = new Set<string>(), sinCuenta = new Set<string>(), personas:LineaSol[]=[];
   const acumular=(cuenta:string, valor:number, concepto:string)=>{
@@ -48,6 +50,12 @@ export function resumirDevengo(d:Declaracion, nombres:Map<string,string>) {
       if(!regla){sinCuenta.add(l.codigo);continue;}
       if(observaciones[l.codigo]) avisos.add(l.codigo+' · '+observaciones[l.codigo]);
       acumular(regla[0],grupo==='06'||grupo==='07'?-monto:monto,l.codigo);
+      if (regla[0].startsWith('62')) {
+        const centro = centros.get(t.documento) || 'PENDIENTE';
+        const grupoCentro = gastosPorCentro.get(regla[0]) || new Map<string,number>();
+        grupoCentro.set(centro,(grupoCentro.get(centro) || 0) + (grupo === '07' ? -monto : monto));
+        gastosPorCentro.set(regla[0],grupoCentro);
+      }
       if(regla[1]) acumular(regla[1],-monto,l.codigo);
     }
     if(!t.neto) continue;
@@ -66,7 +74,7 @@ export function resumirDevengo(d:Declaracion, nombres:Map<string,string>) {
   }
   lineas.push(...personas);
   exigir(personas.reduce((n,l)=>n+l.haber,0)===d.totales.neto,'El detalle por trabajador no coincide con el neto declarado.');
-  return {lineas,avisos:[...avisos]};
+  return {lineas,avisos:[...avisos],gastosPorCentro};
 }
 
 export const filtroPlanilla = `a.origen<>'DESTINO' AND NOT EXISTS (
@@ -100,27 +108,50 @@ export async function asientoDeOrden(c:PoolClient, empresa:string, anio:string, 
     WHERE a.empresa_id=$1 AND a.periodo_id=$2 AND a.estado IN ('BORRADOR','CONTABILIZADO')
       AND ${filtroPlanilla} LIMIT 1`,[empresa,p.id]);
   exigir(!asociado.rowCount,'Ya existe un asiento o borrador de planilla. Revise el mes antes de continuar.');
-  const {rows:padron}=await c.query(`SELECT datos->>'tip_doc' tipo,datos->>'num_doc' doc,datos->>'nombre_completo' nombre
+  const {rows:padron}=await c.query(`SELECT datos->>'tip_doc' tipo,datos->>'num_doc' doc,datos->>'nombre_completo' nombre,
+    datos->>'cargo' cargo, datos->>'fecha_ingreso' ingreso, datos->>'fecha_cese' cese
     FROM sunat_laboral_registros WHERE empresa_id=$1 AND tipo='TREGISTRO'`,[empresa]);
-  const {lineas,avisos}=resumirDevengo(d,new Map(padron.map(t=>[t.tipo+':'+t.doc,t.nombre])));
+  const {rows:fichas}=await c.query(`SELECT tipo_documento,numero_documento,centro_costo FROM trabajadores
+    WHERE empresa_id=$1 AND centro_costo IS NOT NULL AND fecha_ingreso<($2::date+interval '1 month')
+      AND (fecha_cese IS NULL OR fecha_cese>=$2::date) ORDER BY fecha_ingreso,id`, [empresa,mes+'-01']);
+  const centros = centrosDelPadron(padron,mes);
+  const locales = new Map<string,string>();
+  for(const f of fichas){
+    const clave=String(f.tipo_documento).padStart(2,'0')+':'+f.numero_documento;
+    const centro=f.centro_costo.trim().toUpperCase();
+    locales.set(clave, locales.has(clave) && locales.get(clave)!==centro ? 'PENDIENTE' : centro);
+  }
+  for(const [clave,centro] of locales) centros.set(clave,centro);
+  const {lineas,avisos,gastosPorCentro}=resumirDevengo(d,new Map(padron.map(t=>[t.tipo+':'+t.doc,t.nombre])),centros);
   const {rows:plan}=await c.query(`SELECT id,codigo,nombre,cuenta_destino_debe,cuenta_destino_haber FROM plan_cuentas
     WHERE empresa_id=$1 AND is_active AND NOT coalesce(es_inactiva,false) AND permite_movimiento
       AND (codigo=ANY($2::text[]) OR codigo LIKE '9%' OR codigo LIKE '79%') FOR SHARE`,
     [empresa,[...new Set(lineas.map(l=>l.cuenta))]]);
   const cuentas=new Map(plan.map(t=>[t.codigo,t]));
-  const destinos=new Map<string,number>();
+  const destinos=new Map<string,{cuenta:string; centro?:string; saldo:number}>();
+  function sumarDestino(cuenta:string, centro:string|undefined, importe:number) {
+    const clave=JSON.stringify([cuenta,centro]);
+    destinos.set(clave,{cuenta,centro,saldo:(destinos.get(clave)?.saldo??0)+importe});
+  }
   for(const l of lineas){
     const cuenta=cuentas.get(l.cuenta);
     exigir(cuenta,'Revise la cuenta '+l.cuenta+' del plan contable. Debe estar activa y admitir movimientos.');
     if(!l.cuenta.startsWith('62'))continue;
     const debe=cuenta.cuenta_destino_debe, haber=cuenta.cuenta_destino_haber;
     exigir(debe?.startsWith('9')&&haber?.startsWith('79')&&cuentas.has(debe)&&cuentas.has(haber),'Configure las cuentas de destino de '+l.cuenta+' antes de contabilizar.');
-    destinos.set(debe,(destinos.get(debe)??0)+l.debe-l.haber);
-    destinos.set(haber,(destinos.get(haber)??0)-l.debe+l.haber);
+    const reparto=gastosPorCentro.get(l.cuenta)!;
+    if(reparto.size===1) l.centro=[...reparto.keys()][0];
+    for(const [centro,importe] of reparto){
+      const porFuncion:Record<string,string>={ADMINISTRACION:'941',VENTAS:'951',PRODUCCION:'921'};
+      const funcion=debe==='911' && porFuncion[centro] ? porFuncion[centro] : debe;
+      exigir(cuentas.has(funcion),'Habilite la cuenta de destino '+funcion+' para '+centro+'.');
+      sumarDestino(funcion,centro,importe);
+    }
+    sumarDestino(haber,undefined,l.haber-l.debe);
   }
-  for(const [cuenta,saldo] of destinos){
-    if(saldo) lineas.push({cuenta,debe:Math.max(saldo,0),haber:Math.max(-saldo,0),
-      detalle:cuenta==='911'?'OBS · Pendiente de distribución por función':'Destino de planilla'});
+  for(const {cuenta,centro,saldo} of destinos.values()){
+    if(saldo) lineas.push({cuenta,centro,debe:Math.max(saldo,0),haber:Math.max(-saldo,0),
+      detalle:cuenta==='911'?'OBS · Pendiente de distribución por función':'Destino de planilla'+(centro?' · '+centro:'')});
   }
   lineas.sort((a,b)=>Number(b.debe>0)-Number(a.debe>0)||b.cuenta.localeCompare(a.cuenta));
   const total=lineas.reduce((n,l)=>n+l.debe,0);
@@ -128,15 +159,16 @@ export async function asientoDeOrden(c:PoolClient, empresa:string, anio:string, 
   const fecha=new Date(Date.UTC(Number(anio),Number(mes.slice(5)),0)).toISOString().slice(0,10);
   const detalle=lineas.map(l=>({...l,denominacion:cuentas.get(l.cuenta).nombre}));
   const revision=createHash('sha256').update(JSON.stringify([empresa,d.hash,detalle])).digest('hex');
-  const destino=detalle.filter(l=>destinos.has(l.cuenta));
-  const origen=detalle.filter(l=>!destinos.has(l.cuenta));
+  const cuentasDestino=new Set([...destinos.values()].map(v=>v.cuenta));
+  const destino=detalle.filter(l=>cuentasDestino.has(l.cuenta));
+  const origen=detalle.filter(l=>!cuentasDestino.has(l.cuenta));
   const totalDestino=destino.reduce((n,l)=>n+l.debe,0);
   exigir(totalDestino===destino.reduce((n,l)=>n+l.haber,0),'El destino debe cuadrar por separado.');
   if(!escribir)return {periodo:mes,fecha,orden,lineas:origen,destino,totalDestino,avisos,revision,total:total-totalDestino,neto:d.totales.neto};
   exigir(confirmar===revision,'Cambió la propuesta. Vuelva a revisarla antes de contabilizar.');
   const detalles:DetalleInput[]=lineas.map((l,i)=>{
     const [tipo,doc]=l.documento?.split(':')??[];
-    return {linea:i+1,cuentaId:cuentas.get(l.cuenta).id,cuentaCodigo:l.cuenta,
+    return {linea:i+1,cuentaId:cuentas.get(l.cuenta).id,cuentaCodigo:l.cuenta,centroCostoCodigo:l.centro,
       debe:l.debe/100,haber:l.haber/100,glosaLinea:l.detalle.slice(0,200),
       anexoTipoDoc:tipo ? (/^0[147]$/.test(tipo) ? tipo[1] : '0') : undefined,anexoNumero:doc,anexoNombre:l.nombre?.slice(0,200)};
   });

@@ -1,3 +1,4 @@
+import { centroPorGasto } from './centroCostoGasto';
 import { calcularFlujo, SQL_FLUJO, type MovimientoFlujo } from './flujoEfectivo';
 import { db, obtenerContextoActual } from '../config/database';
 import { Money } from '../utils/decimal';
@@ -415,12 +416,14 @@ export const librosEEFFService = {
             'debe', d.debe,
             'haber', d.haber,
             'glosa', d.glosa_linea,
+            'centroCosto', cc.codigo,
             'anexoNumero', coalesce(d.anexo_num_doc,an.numero_documento),
             'anexoNombre', coalesce(d.anexo_nombre,an.razon_social),
             'documentoReferencia', concat_ws('-', d.doc_serie, d.doc_numero)
           ) ORDER BY d.linea) as items
           FROM asiento_detalle d
           JOIN plan_cuentas c ON c.id = d.cuenta_id AND c.empresa_id = $1
+          LEFT JOIN centros_costo cc ON cc.empresa_id=d.empresa_id AND cc.id=d.centro_costo_id
           LEFT JOIN anexos an ON an.empresa_id=d.empresa_id AND an.id=d.anexo_id
           WHERE d.asiento_id = a.id AND d.empresa_id = $1
         ) detalle ON detalle.items IS NOT NULL
@@ -428,9 +431,18 @@ export const librosEEFFService = {
         ORDER BY s.codigo ASC, a.fecha ASC, a.numero ASC
       `, params);
 
+      const centrosVigentes = new Set((await db.query(
+        'SELECT codigo FROM centros_costo WHERE empresa_id=$1 AND is_active', [empresaId]
+      )).rows.map(c => c.codigo));
+      function centroDelReporte(linea: {centroCosto?:string; codigoCuenta:string; glosa?:string}, glosa:string) {
+        if (linea.centroCosto) return linea.centroCosto;
+        const codigo = centroPorGasto(linea.codigoCuenta, [linea.glosa,glosa].filter(Boolean).join(' '));
+        return codigo && centrosVigentes.has(codigo) ? codigo + ' (por regla)' : null;
+      }
       return res.rows.map(r => {
         const items = (Array.isArray(r.items) ? r.items : []).map((it: any) => ({
           ...it,
+          centroCosto: centroDelReporte(it,r.glosa),
           debe: Number(it.debe || 0),
           haber: Number(it.haber || 0)
         }));

@@ -957,16 +957,17 @@ export const ventaService = {
       totalGeneral = Money.toNumber(Money.add(totalGeneral, importeComprobanteSoles(v,v.total)));
     });
 
+    let otrasVentas = 0;
     let totalDiarioVentas = 0; // Cuenta 70 al Haber
     let totalDiarioIgv = 0; // Cuenta 40111 al Haber
     if (db.isPostgresConnected()) {
-      const diario=await leerTotalesDiarioRegistro(empresaId,periodoId,'VENTAS');totalDiarioVentas=diario.base;totalDiarioIgv=diario.igv;
+      const diario=await leerTotalesDiarioRegistro(empresaId,periodoId,'VENTAS');otrasVentas=diario.otrasVentas;totalDiarioVentas=diario.base;totalDiarioIgv=diario.igv;
     } else {
-      totalDiarioVentas = totalBaseGravada;
+      totalDiarioVentas = Money.toNumber(Money.add(totalBaseGravada,Money.add(totalExonerado,totalInafecto)));
       totalDiarioIgv = totalIgv;
     }
 
-    const difBase = Money.toNumber(Money.sub(totalBaseGravada, totalDiarioVentas).abs());
+    const difBase = Money.toNumber(Money.sub(Money.add(totalBaseGravada,Money.add(totalExonerado,totalInafecto)), Money.add(totalDiarioVentas,otrasVentas)).abs());
     const difIgv = Money.toNumber(Money.sub(totalIgv, totalDiarioIgv).abs());
     const estaCuadrado = difBase <= 0.05 && difIgv <= 0.05;
 
@@ -982,7 +983,8 @@ export const ventaService = {
         totalGeneral
       },
       cuadreLibroDiario: {
-        totalVentasRegistro: totalBaseGravada,
+        totalVentasRegistro: Money.toNumber(Money.add(totalBaseGravada,Money.add(totalExonerado,totalInafecto))),
+        otrasContrapartidasDiario: otrasVentas,
         totalHaberCuenta70Diario: totalDiarioVentas,
         diferenciaBase: difBase,
         totalIgvRegistro: totalIgv,
@@ -990,7 +992,7 @@ export const ventaService = {
         diferenciaIgv: difIgv,
         estaCuadrado,
         mensaje: estaCuadrado
-          ? 'El Registro de Ventas cuadra exactamente con las cuentas 70 y 40111 del Libro Diario.'
+          ? 'El importe neto facturado y el IGV coinciden con el Libro Diario.'
           : `Discrepancia detectada en ventas o débito fiscal contra el Libro Diario.`
       },
       comprobantes
