@@ -937,7 +937,7 @@ export const MATRIZ_RBAC_PLANILLAS = {
 
 function cuentaPorCentro(centro: string) {
   const cc = centro.trim().toUpperCase();
-  if (cc === 'PENDIENTE') return '911';
+  if (cc === 'PENDIENTE' || cc === 'COBRANZAS') return '911';
   if (/VENTA|COMERC/.test(cc)) return '951';
   if (/PROD|OPER|PLANTA/.test(cc)) return '921';
   return '941';

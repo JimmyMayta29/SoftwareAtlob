@@ -13,3 +13,6 @@ assert.equal(centrosDelPadron([ficha],'2026-01').size,0);
 assert.equal(centrosDelPadron([ficha],'2026-03').get('01:00000001'),'PRODUCCION');
 assert.equal(centrosDelPadron([ficha],'2026-05').size,0);
 assert.equal(centrosDelPadron([ficha,{...ficha,cargo:'Gerente general'}],'2026-03').get('01:00000001'),'PENDIENTE');
+
+assert.equal(centroPorGasto('6321','Supervisión de gestión de cobranza en distritos'), 'COBRANZAS');
+assert.equal(centroPorGasto('6211','Cobrador, facturas'), 'COBRANZAS');

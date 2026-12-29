@@ -4,6 +4,7 @@ export const centrosBase = [
   ['ADMINISTRACION', 'Administración y finanzas'],
   ['VENTAS', 'Ventas y gestión comercial'],
   ['PRODUCCION', 'Operaciones y producción'],
+  ['COBRANZAS', 'Cobranzas y recuperación de cartera'],
   ['PENDIENTE', 'Pendiente de distribución'],
 ] as const;
 
@@ -26,6 +27,7 @@ export function centroPorGasto(cuenta: string, detalle = '') {
   if (/^(6391|632[23])/.test(cuenta) || /\b(?:CARTA[S]? NOTARIAL(?:ES)?|ASESORIA (?:CONTABLE|TRIBUTARIA|FINANCIERA|LEGAL)|DIAGNOSTICO (?:TRIBUTARIO|LABORAL)|(?:AREA|OFICINA|COORDINACION) ADMINISTRATIVA|GEREN(?:CIA|TE) GENERAL|ADMINISTRADOR,? PERSONAL|ADMINISTRADOR DE EMPRESAS|(?:EMPLEADOS?|AUXILIAR) DE OFICINA|OFICINISTA|ABOGADO|DIRECTORIO)\b/.test(texto)) areas.add('ADMINISTRACION');
   if (/\b(?:FUERZA DE VENTAS|PERSONAL DE VENTAS|COMISION(?:ES)? (?:DE|POR) VENTAS|AREA COMERCIAL|SECRETARIA,? COMERCIAL|GERENTE DE COMERCIALIZACION|PUBLICIDAD|MARKETING)\b/.test(texto)) areas.add('VENTAS');
   if (/\b(?:LINEA DE PRODUCCION|PERSONAL DE PLANTA|AREA DE OPERACIONES|CATASTRO|EMPADRONAMIENTO|SUPERVISOR DE CAMPO|MANO DE OBRA DIRECTA|OPERARIO DE PRODUCCION)\b/.test(texto)) areas.add('PRODUCCION');
+  if (/\b(?:COBRADOR(?:A|ES)?|GESTION (?:DE )?(?:COBRANZAS?|CARTERA MOROS[AO])|RECUPERACION DE (?:CARTERA MOROS[AO]|COBRO)|SUPERVISION DE COBRANZAS?)\b/.test(texto)) areas.add('COBRANZAS');
   return areas.size === 1 ? [...areas][0] : 'PENDIENTE';
 }
 

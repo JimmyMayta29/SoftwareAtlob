@@ -634,6 +634,7 @@ export const TrabajadoresView: React.FC = () => {
               {(admitePendiente || centroCosto === 'PENDIENTE') && <option value="PENDIENTE">Pendiente de distribución (911)</option>}
               <option value="ADMINISTRACION">ADMINISTRACION (Cta. 941)</option>
               <option value="VENTAS">VENTAS / COMERCIAL (Cta. 951)</option>
+              <option value="COBRANZAS">COBRANZAS / RECUPERACIÓN DE CARTERA</option>
               <option value="PRODUCCION">OPERACIONES / PRODUCCIÓN (Cta. 921)</option>
             </SelectorEmergente>
           </div>
