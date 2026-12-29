@@ -69,7 +69,9 @@ export function resumirDevengo(d:Declaracion, nombres:Map<string,string>) {
   return {lineas,avisos:[...avisos]};
 }
 
-export const filtroPlanilla = `(s.codigo='07' OR a.origen='PLANILLA' OR a.glosa ILIKE '%PLAME%' OR a.glosa ILIKE '%planilla%')`;
+export const filtroPlanilla = `a.origen<>'DESTINO' AND NOT EXISTS (
+  SELECT 1 FROM asientos an WHERE an.empresa_id=a.empresa_id AND an.asiento_extorno_id=a.id
+) AND (s.codigo='07' OR a.origen='PLANILLA' OR a.glosa ILIKE '%PLAME%' OR a.glosa ILIKE '%planilla%')`;
 export async function asientoDeOrden(c:PoolClient, empresa:string, anio:string, orden:string, actor:string, confirmar?:string) {
   const escribir=confirmar!==undefined;
   if(escribir) await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['laboral-sunat:'+empresa]);
@@ -120,12 +122,17 @@ export async function asientoDeOrden(c:PoolClient, empresa:string, anio:string, 
     if(saldo) lineas.push({cuenta,debe:Math.max(saldo,0),haber:Math.max(-saldo,0),
       detalle:cuenta==='911'?'OBS · Pendiente de distribución por función':'Destino de planilla'});
   }
+  lineas.sort((a,b)=>Number(b.debe>0)-Number(a.debe>0)||b.cuenta.localeCompare(a.cuenta));
   const total=lineas.reduce((n,l)=>n+l.debe,0);
   exigir(total>0 && Number.isSafeInteger(total) && total===lineas.reduce((n,l)=>n+l.haber,0),'El asiento no tiene importes o no está cuadrado.');
   const fecha=new Date(Date.UTC(Number(anio),Number(mes.slice(5)),0)).toISOString().slice(0,10);
   const detalle=lineas.map(l=>({...l,denominacion:cuentas.get(l.cuenta).nombre}));
   const revision=createHash('sha256').update(JSON.stringify([empresa,d.hash,detalle])).digest('hex');
-  if(!escribir)return {periodo:mes,fecha,orden,lineas:detalle,avisos,revision,total,neto:d.totales.neto};
+  const destino=detalle.filter(l=>destinos.has(l.cuenta));
+  const origen=detalle.filter(l=>!destinos.has(l.cuenta));
+  const totalDestino=destino.reduce((n,l)=>n+l.debe,0);
+  exigir(totalDestino===destino.reduce((n,l)=>n+l.haber,0),'El destino debe cuadrar por separado.');
+  if(!escribir)return {periodo:mes,fecha,orden,lineas:origen,destino,totalDestino,avisos,revision,total:total-totalDestino,neto:d.totales.neto};
   exigir(confirmar===revision,'Cambió la propuesta. Vuelva a revisarla antes de contabilizar.');
   const detalles:DetalleInput[]=lineas.map((l,i)=>{
     const [tipo,doc]=l.documento?.split(':')??[];
@@ -137,5 +144,5 @@ export async function asientoDeOrden(c:PoolClient, empresa:string, anio:string, 
     glosa:'PLAME 0601 '+mes+' | SOL orden '+orden+' del '+d.fecha+' | '+d.trabajadores.length+' trabajadores'+(avisos.length?' | OBS Revisar conceptos declarados':''),
     origen:'PLANILLA',origenId:'PLAME-0601-'+mes+'-'+orden,detalles},actor,c);
   const asiento=await asientoService.contabilizar(borrador.id,empresa,actor,undefined,c);
-  return {numero:asiento.numero,cuo:asiento.cuo,periodo:mes,orden};
+  return {numero:asiento.numero,destinoNumero:asiento.destinoNumero,cuo:asiento.cuo,periodo:mes,orden};
 }

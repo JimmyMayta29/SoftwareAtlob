@@ -31,6 +31,7 @@ export function usePlameSol(empresa:string,mes:string,activo:boolean){
 
 type Propuesta={
  periodo:string;orden:string;fecha:string;total:number;neto:number;revision:string;avisos:string[];
+ totalDestino:number;destino:Propuesta['lineas'];
  lineas:{cuenta:string;denominacion:string;detalle:string;debe:number;haber:number}[];
 };
 
@@ -57,14 +58,16 @@ function VistaAsiento({datos}:{datos:Propuesta}){
  return <>
    <p>Subdiario 07 · {fecha(datos.fecha)} · Neto por pagar S/ {importe(datos.neto)}</p>
    {datos.avisos.map(a=><p className="plame-observacion" key={a}>{a}</p>)}
+   {[{filas:datos.lineas,total:datos.total,titulo:'Planilla · 07'},{filas:datos.destino,total:datos.totalDestino,titulo:'Destino · 10'}].map(({filas,total,titulo})=>filas?.length>0&&<section key={titulo}>
+   <strong>{titulo}</strong>
    <div className="plame-tabla"><table className="plame-detalle">
     <thead><tr><th>Cuenta</th><th>Denominación</th><th>Concepto o trabajador</th><th>Debe</th><th>Haber</th></tr></thead>
-    <tbody>{datos.lineas.map((l,i)=><tr key={i}>
+    <tbody>{filas.map((l,i)=><tr key={i}>
      <td>{l.cuenta}</td><td>{l.denominacion}</td><td>{l.detalle}</td>
      <td>{l.debe?importe(l.debe):'—'}</td><td>{l.haber?importe(l.haber):'—'}</td>
     </tr>)}</tbody>
-    <tfoot><tr><th colSpan={3}>Total S/</th><th>{importe(datos.total)}</th><th>{importe(datos.total)}</th></tr></tfoot>
-   </table></div>
+    <tfoot><tr><th colSpan={3}>Total S/</th><th>{importe(total)}</th><th>{importe(total)}</th></tr></tfoot>
+   </table></div></section>)}
  </>;
 }
 
@@ -97,7 +100,7 @@ export function PlameSol({datos,empresa}:{datos:ReturnType<typeof usePlameSol>;e
    mutationFn:async(p:Propuesta)=>(await apiClient.post(url+'/'+p.orden+'/contabilizar',{revision:p.revision})).data,
    retry:false,
    onSuccess:r=>{
-     mostrarComprobante(r.periodo+' · Asiento '+r.numero+' contabilizado'+(r.cuo?' · '+r.cuo:''));
+     mostrarComprobante(r.periodo+' · Asiento '+r.numero+' contabilizado'+(r.destinoNumero?' · Destino '+r.destinoNumero:'')+(r.cuo?' · '+r.cuo:''));
      verPropuesta(undefined);
      void historial.refetch();
      void cache.invalidateQueries({predicate:q=>q.queryKey.includes(datos.empresaId)&&q.queryKey[0]!=='plameSol'});

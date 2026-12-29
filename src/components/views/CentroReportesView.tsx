@@ -243,7 +243,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase().trim();
         return (
-          String(a.numero || a.numeroAsiento || '').toLowerCase().includes(q) ||
+          String(a.asientoNumero || a.numero || a.numeroAsiento || '').toLowerCase().includes(q) ||
           String(a.glosa || a.glosaGeneral || '').toLowerCase().includes(q) ||
           String(a.cuo || '').toLowerCase().includes(q)
         );
@@ -352,7 +352,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
       const normalizados = asientosFiltrados.map((a: any) => ({
         ...a,
         fecha: formatearFechaCorta(a.fechaContable || a.fecha),
-        numeroAsiento: a.numero || a.numeroAsiento || 'PROVISIONAL',
+        numeroAsiento: a.asientoNumero || a.numero || a.numeroAsiento || 'PROVISIONAL',
         glosaGeneral: a.glosa || a.glosaGeneral || '',
       }));
       setDefinicionReporte(
@@ -432,14 +432,14 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
       warning('No se pueden extornar asientos en un período cerrado.');
       return;
     }
-    const motivo = window.prompt(`Motivo de extorno para el asiento ${asiento.numero || asiento.id}:`);
+    const motivo = window.prompt(`Motivo de extorno para el asiento ${asiento.asientoNumero || asiento.numero || asiento.id}:`);
     if (!motivo || motivo.trim().length < 5) {
       warning('Ingrese un motivo de al menos 5 caracteres.');
       return;
     }
     try {
       await anularAsientoMutation.mutateAsync({ id: asiento.id, motivo: motivo.trim() });
-      success(`Asiento ${asiento.numero || ''} extornado correctamente.`);
+      success(`Asiento ${asiento.asientoNumero || asiento.numero || ''} extornado correctamente.`);
       void asientosQuery.refetch();
     } catch (err: any) {
       error(err?.response?.data?.message || err.message || 'Error al extornar el asiento.');
@@ -956,7 +956,7 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                     return (
                       <tr key={a.id} className="hover:bg-black/[0.025] transition-colors text-[#1D1D1F]">
                         <td className="py-2.5 px-3 font-medium whitespace-nowrap">
-                          {a.numero || a.numeroAsiento || 'PROVISIONAL'}
+                          {a.asientoNumero || a.numero || a.numeroAsiento || 'PROVISIONAL'}
                         </td>
                         <td className="py-2.5 px-2.5 text-center">
                           <span className="px-1.5 py-0.5 rounded bg-black/[0.04] text-[#1D1D1F] text-[10.5px] font-medium">
@@ -992,14 +992,10 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() =>
-                                setDefinicionReporte(
-                                  construirDefinicionVoucherContableEstandar(empresa, {
-                                    ...a,
-                                    fecha: formatearFechaCorta(a.fechaContable || a.fecha),
-                                  })
-                                )
-                              }
+                              onClick={() => {
+                                if(!a.items?.length){error('El asiento no tiene detalle disponible. Actualice el reporte.');return;}
+                                setDefinicionReporte(construirDefinicionVoucherContableEstandar(empresa,a));
+                              }}
                               title="Ver voucher contable"
                               className="p-1.5 rounded-md border border-black/[0.10] text-[#1D1D1F] hover:bg-black/[0.04] bg-transparent cursor-pointer"
                             >

@@ -1,4 +1,4 @@
-import { completarDestino } from './destinoPendiente';
+import { completarDestino, organizarBorrador } from './destinoPendiente';
 import { db, establecerContextoEmpresa } from '../config/database';
 import type { PoolClient } from 'pg';
 import { Money } from '../utils/decimal';
@@ -750,7 +750,8 @@ export const asientoService = {
    */
   async contabilizar(asientoId: string, empresaId: string, userId: string, options?: { enforceSegregacion?: boolean }, conexion?: PoolClient) {
     if (db.isPostgresConnected() || (conexion && typeof (conexion as any).query === 'function')) {
-      const persistir = async (client: PoolClient) => {
+      const persistir = async (client: PoolClient, id: string = asientoId, vinculado = false):Promise<any> => {
+        const asientoId=id;
         const aRes = await client.query({ name: 'asiento_bloqueo_v1', text: `
           SELECT a.*, p.codigo_periodo, p.estado as periodo_estado, s.codigo as subdiario_codigo
           FROM asientos a
@@ -766,7 +767,7 @@ export const asientoService = {
           throw new Error('PERIODO_CERRADO: No se puede contabilizar en un período contable cerrado.');
         }
 
-        if (options?.enforceSegregacion && asiento.created_by && asiento.created_by === userId) {
+        if (!vinculado && options?.enforceSegregacion && asiento.created_by && asiento.created_by === userId) {
           throw new Error('SEGREGACION_FUNCIONES: El usuario que registró el borrador no puede contabilizarlo (Separación obligatoria de funciones).');
         }
 
@@ -775,11 +776,13 @@ export const asientoService = {
         }
 
         if (asiento.estado !== 'BORRADOR') throw new Error('ASIENTO_NO_EDITABLE');
-        if (!['APERTURA','CIERRE','EXTORNO','VENTA'].includes(asiento.origen)
-            && !['00','09'].includes(asiento.subdiario_codigo)) {
+        const separar=!['APERTURA','CIERRE','EXTORNO','DESTINO'].includes(asiento.origen)
+            && !['00','09'].includes(asiento.subdiario_codigo);
+        if (separar && asiento.origen!=='VENTA') {
           await completarDestino(client, empresaId, asientoId);
         }
 
+        const destinoId=await organizarBorrador(client,empresaId,asientoId,userId,separar);
         const mesStr = asiento.codigo_periodo.split('-')[1] || '09';
         const cuoAuditado = asiento.cuo
           ? JSON.stringify(filtrarDetalleAuditoria('asientos', { cuo: asiento.cuo }) ?? {})
@@ -829,6 +832,12 @@ export const asientoService = {
             throw new Error('ASIENTO_DESCUADRADO: El importe total del asiento debe ser estrictamente mayor a 0.00.');
           }
           subdiarioService.validarLimiteCorrelativo(ultimo_numero);
+          if(destinoId){
+            await client.query(`UPDATE asientos SET glosa=left($3,255) WHERE empresa_id=$1 AND id=$2 AND estado='BORRADOR'`,
+              [empresaId,destinoId,'Destino de '+contabilizado.numero+' · '+asiento.glosa]);
+            const destino=await persistir(client,destinoId,true);
+            return {...contabilizado,destinoId,destinoNumero:destino.numero};
+          }
           return contabilizado;
         } catch (error) {
           if ((error as { constraint?: string }).constraint === 'uq_asiento_empresa_periodo_cuo') {
@@ -902,7 +911,8 @@ export const asientoService = {
     const extornoId = `extorno-${Date.now()}`;
 
     if (db.isPostgresConnected()) {
-      const anularEnConexion = async (client: PoolClient) => {
+      const anularEnConexion = async (client: PoolClient, id: string = asientoId, vinculado=false):Promise<any> => {
+        const asientoId=id;
         const aRes = await client.query(`SELECT a.*, a.fecha::text AS fecha_original, p.estado AS periodo_estado
           FROM asientos a JOIN periodos p ON p.empresa_id = a.empresa_id AND p.id = a.periodo_id
           WHERE a.id = $1 AND a.empresa_id = $2 FOR UPDATE OF a FOR SHARE OF p`, [asientoId, empresaId]);
@@ -931,6 +941,15 @@ export const asientoService = {
           }
         }
 
+        if(!vinculado){
+          if(original.origen==='DESTINO' && original.origen_id){
+            const padre=await client.query(`SELECT 1 FROM asientos WHERE empresa_id=$1 AND id::text=$2 AND estado='CONTABILIZADO'`,[empresaId,original.origen_id]);
+            if(padre.rowCount)throw Error('DESTINO_VINCULADO: Extorne el asiento de origen para revertir ambos.');
+          }
+          const hijos=await client.query(`SELECT id FROM asientos WHERE empresa_id=$1 AND origen='DESTINO'
+            AND origen_id=$2 AND estado='CONTABILIZADO' ORDER BY id`,[empresaId,asientoId]);
+          for(const hijo of hijos.rows)await anularEnConexion(client,hijo.id,true);
+        }
         // 1. Crear Asiento de Extorno (Invierte Debe y Haber) como BORRADOR
         const glosaExtorno = `Extorno de asiento N° ${original.numero || 'S/N'}: ${motivo}`;
         const extornoRes = await client.query(`
@@ -957,6 +976,7 @@ export const asientoService = {
             unidad_operacion, anexo_tipo_doc, anexo_num_doc, anexo_nombre, fecha_emision, correlativo_ple
           FROM asiento_detalle WHERE asiento_id = $2 AND empresa_id = $3`, [extornoAsiento.id, asientoId, empresaId]);
 
+        await organizarBorrador(client,empresaId,extornoAsiento.id,userId,false);
         // Sellar asiento de extorno a CONTABILIZADO una vez insertado el detalle
         await client.query(`UPDATE asientos SET estado = 'CONTABILIZADO' WHERE id = $1 AND empresa_id = $2`, [extornoAsiento.id, empresaId]);
 

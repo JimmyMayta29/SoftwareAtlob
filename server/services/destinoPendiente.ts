@@ -67,3 +67,52 @@ export async function centroSinAsignar(client: PoolClient, empresa: string) {
     [empresa, nombrePendiente]);
   return r.rowCount ? 'PENDIENTE' : 'ADMINISTRACION';
 }
+
+// Reordenar únicamente borradores bloqueados. La numeración temporal evita colisiones
+// con la clave (asiento_id, linea) sin borrar detalles ni cambiar sus identificadores.
+export async function organizarBorrador(c:PoolClient, empresa:string, asiento:string, usuario:string, separar:boolean) {
+  const {rows}=await c.query(`SELECT d.id,d.linea,p.codigo,d.debe>0 cargo,
+      ((d.debe-d.haber)*100)::bigint saldo
+    FROM asiento_detalle d JOIN plan_cuentas p ON p.empresa_id=d.empresa_id AND p.id=d.cuenta_id
+    WHERE d.empresa_id=$1 AND d.asiento_id=$2 ORDER BY d.linea`,[empresa,asiento]);
+  const familia=(prefijo:RegExp)=>rows.filter(r=>prefijo.test(r.codigo));
+  const ids=new Set<string>();
+  function agrupar(a:RegExp,b:RegExp,origen:RegExp){
+    if(!separar||!familia(origen).length)return;
+    const izq=familia(a),der=familia(b);
+    if(!izq.length||!der.length)return;
+    const par=[...izq,...der];
+    if(par.length===rows.length)return;
+    if(par.reduce((n,r)=>n+BigInt(r.saldo),0n)!==0n)
+      throw Error('DESTINO_INCOMPLETO: El destino debe cuadrar por separado.');
+    for(const r of par)ids.add(r.id);
+  }
+  agrupar(/^9/,/^79/,/^6[2-8]/);
+  agrupar(/^2/,/^61/,/^60/);
+  const ordenar=(destino:boolean)=>rows.filter(r=>ids.has(r.id)===destino)
+    .sort((a,b)=>Number(b.cargo)-Number(a.cargo)||b.codigo.localeCompare(a.codigo));
+  const origen=ordenar(false), destino=ordenar(true);
+  if(!destino.length && origen.every((r,i)=>r.linea===i+1))return;
+  if(rows.some(r=>r.linea<=0))throw Error('LINEA_INVALIDA: Revise la numeración del borrador.');
+  if(origen.length<2)throw Error('DESTINO_INCOMPLETO: Faltan líneas de origen.');
+  let destinoId:string|undefined;
+  if(destino.length){
+    const {rows:[creado]}=await c.query(`
+      INSERT INTO asientos(empresa_id,periodo_id,subdiario_id,fecha,numero,glosa,moneda,tipo_cambio,estado,origen,origen_id,created_by)
+      SELECT a.empresa_id,a.periodo_id,s.id,a.fecha,'D-'||left(a.id::text,16),
+        'Destino pendiente de numeración',a.moneda,a.tipo_cambio,'BORRADOR','DESTINO',a.id::text,$3
+      FROM asientos a JOIN subdiarios s ON s.empresa_id=a.empresa_id AND s.codigo='10' AND s.activo
+      WHERE a.empresa_id=$1 AND a.id=$2 AND a.estado='BORRADOR' RETURNING id`,[empresa,asiento,usuario]);
+    if(!creado)throw Error('DESTINO_SIN_DIARIO: Habilite el subdiario 10 para registrar el destino.');
+    destinoId=creado.id;
+  }
+  await c.query('UPDATE asiento_detalle SET linea=-linea WHERE empresa_id=$1 AND asiento_id=$2',[empresa,asiento]);
+  const result=await c.query(`UPDATE asiento_detalle d
+    SET linea=CASE WHEN n.pos>$4 THEN n.pos-$4 ELSE n.pos END,
+        asiento_id=CASE WHEN n.pos>$4 THEN $5::uuid ELSE d.asiento_id END
+    FROM unnest($3::uuid[]) WITH ORDINALITY n(id,pos)
+    WHERE d.empresa_id=$1 AND d.asiento_id=$2 AND d.id=n.id`,
+    [empresa,asiento,[...origen,...destino].map(r=>r.id),origen.length,destinoId||null]);
+  if(result.rowCount!==rows.length)throw Error('DETALLE_INCOMPLETO');
+  return destinoId;
+}

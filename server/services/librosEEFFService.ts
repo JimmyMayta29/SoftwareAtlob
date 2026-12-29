@@ -415,10 +415,13 @@ export const librosEEFFService = {
             'debe', d.debe,
             'haber', d.haber,
             'glosa', d.glosa_linea,
+            'anexoNumero', coalesce(d.anexo_num_doc,an.numero_documento),
+            'anexoNombre', coalesce(d.anexo_nombre,an.razon_social),
             'documentoReferencia', concat_ws('-', d.doc_serie, d.doc_numero)
           ) ORDER BY d.linea) as items
           FROM asiento_detalle d
           JOIN plan_cuentas c ON c.id = d.cuenta_id AND c.empresa_id = $1
+          LEFT JOIN anexos an ON an.empresa_id=d.empresa_id AND an.id=d.anexo_id
           WHERE d.asiento_id = a.id AND d.empresa_id = $1
         ) detalle ON detalle.items IS NOT NULL
         WHERE a.empresa_id = $1 AND ${sqlPeriodo} AND ${ASIENTO_CONTABILIZADO_SQL} ${sqlFiltroCierre}

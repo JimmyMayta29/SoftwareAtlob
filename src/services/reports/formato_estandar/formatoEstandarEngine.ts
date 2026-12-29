@@ -1493,7 +1493,7 @@ export function construirDefinicionVoucherContableEstandar(
   asiento: any,
   opciones?: { mostrarFechaHora?: boolean }
 ): EstandarReportDefinition {
-  const vouNumero = asiento.numeroAsiento || asiento.numeroVoucher || asiento.numero || 'AST-0001';
+  const vouNumero = asiento.asientoNumero || asiento.numeroAsiento || asiento.numeroVoucher || asiento.numero || asiento.cuo || 'PROVISIONAL';
   const subdiario = asiento.subdiario || asiento.subdiarioId || '05';
   const fecha = formatearFechaEstandar(asiento.fechaContable || asiento.fecha);
   const periodo = asiento.periodo || '2026-09';
@@ -1518,7 +1518,7 @@ export function construirDefinicionVoucherContableEstandar(
     { label: 'Movimientos (Soles)', colSpan: 2 }
   ];
 
-  const lineas = asiento.lineas || asiento.detalles || [];
+  const lineas = asiento.items?.length ? asiento.items : asiento.lineas || asiento.detalles || [];
   const totalesGenerales: Record<string, number> = { debe: 0, haber: 0 };
 
   const filas = lineas.map((l: any, idx: number) => {
@@ -1529,16 +1529,16 @@ export function construirDefinicionVoucherContableEstandar(
 
     const docStr = l.docSerie && l.docNumero 
       ? `${l.docSerie}-${l.docNumero}` 
-      : l.numeroComprobante || (asiento.documentoReferencia || '-');
+      : l.documentoReferencia || l.numeroComprobante || (asiento.documentoReferencia || '-');
 
     return {
       linea: l.linea || String(idx + 1),
       codigoCuenta: l.codigoCuenta || l.cuentaCodigo || l.codigo || l.cuentaId || '1011',
-      denominacion: l.denominacionCuenta || l.cuentaDenominacion || l.denominacion || 'Cuenta PCGE',
+      denominacion: l.denominacionCuenta || l.cuentaNombre || l.cuentaDenominacion || l.denominacion || 'Cuenta PCGE',
       centroCosto: l.centroCosto || '-',
       docRef: docStr,
       anexo: l.anexoNumDoc || l.anexoNumero || l.anexoId || '-',
-      glosaLinea: l.glosa || glosa,
+      glosaLinea: l.glosa || l.glosaLinea || glosa,
       debe: d,
       haber: h
     };
@@ -1560,7 +1560,7 @@ export function construirDefinicionVoucherContableEstandar(
       razonSocial: empresa.razonSocial || 'EMPRESA CONTABLE',
       ruc: empresa.ruc || '20000000001',
       direccion: empresa.direccionFiscal || 'LIMA - PERÚ',
-      periodo: `PERIODO ${periodo}`
+      periodo
     },
     moneda: 'SOLES',
     superHeaders,
