@@ -992,7 +992,9 @@ export const ventaService = {
         diferenciaIgv: difIgv,
         estaCuadrado,
         mensaje: estaCuadrado
-          ? 'El importe neto facturado y el IGV coinciden con el Libro Diario.'
+          ? (difBase || difIgv
+            ? `Dentro de la tolerancia de S/ 0.05. Diferencia de base: S/ ${difBase.toFixed(2)} · IGV: S/ ${difIgv.toFixed(2)}.`
+            : 'El importe neto facturado y el IGV coinciden con el Libro Diario.')
           : `Discrepancia detectada en ventas o débito fiscal contra el Libro Diario.`
       },
       comprobantes

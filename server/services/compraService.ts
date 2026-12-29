@@ -1227,7 +1227,7 @@ export const compraService = {
       totalGeneral = Money.toNumber(Money.add(totalGeneral, importeComprobanteSoles(c,c.total)));
     });
 
-    // Cuadre contra Libro Diario (Cuenta 40111 en Debe para Subdiario 01)
+    // Conciliar por separado el IGV acreditado y el pendiente de acreditación.
     let totalDiarioIgv = 0;
     let igvPendiente = 0;
     if (db.isPostgresConnected()) {
@@ -1261,7 +1261,7 @@ export const compraService = {
         diferencia: diferenciaCuadre,
         estaCuadrado,
         mensaje: estaCuadrado 
-          ? (igvPendiente ? `IGV conciliado. Cuenta 40111: S/ ${totalDiarioIgv.toFixed(2)} · Pendiente de acreditar (1673): S/ ${igvPendiente.toFixed(2)}.` : 'IGV conciliado con la cuenta 40111 del Libro Diario.')
+          ? (diferenciaCuadre ? `Dentro de la tolerancia de S/ 0.05. Diferencia de IGV: S/ ${diferenciaCuadre.toFixed(2)}. Pendiente de acreditar (1673): S/ ${igvPendiente.toFixed(2)}.` : igvPendiente ? `IGV conciliado. Cuenta 40111: S/ ${totalDiarioIgv.toFixed(2)} · Pendiente de acreditar (1673): S/ ${igvPendiente.toFixed(2)}.` : 'IGV conciliado con la cuenta 40111 del Libro Diario.')
           : `Discrepancia detectada: Diferencia de S/ ${diferenciaCuadre.toFixed(2)} entre el Registro y el Libro Diario.`
       },
       comprobantes
