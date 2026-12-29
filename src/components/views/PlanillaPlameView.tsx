@@ -1,4 +1,4 @@
-import {PlameSol,usePlameSol} from '../planillas/PlameSol';
+import {PlanillaDeclarada,PlameSol,usePlameSol} from '../planillas/PlameSol';
 import {generarPlanillaMensualPdf,generarPlanillaMensualExcel} from '../../services/reports/formato_estandar/planillaReporte';
 import {crearVigenciaPlanilla} from '../planillas/vigenciaPlanilla';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -493,7 +493,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         ] : planillaActual && planillaEnContexto ? [
           ...(!estaContabilizada&&lineasPlanilla.length ? [{id:'editar-planilla',label:'Editar planilla',icono:Edit3,primario:true,onClick:iniciarEdicion}] : []),
           ...(lineasPlanilla.length ? [{id:'asiento-planilla',label:estaContabilizada?'Ver asiento':'Asiento contable',icono:BookOpen,onClick:abrirEditorAsiento}] : [])
-        ] : [{id:'preparar-planilla',label:'Preparar planilla',icono:Calculator,primario:true,disabled:!!sol.actual?.asiento||!empresaActiva||cargandoPlanillas||errorPlanillas||calcularPlanillaMutation.isPending,onClick:()=>setModalNovedadesAbierto(true)}]}
+        ] : [{id:'preparar-planilla',label:'Preparar planilla',icono:Calculator,primario:true,disabled:!!sol.actual?.asiento||!!sol.actual?.conciliar||!empresaActiva||cargandoPlanillas||errorPlanillas||calcularPlanillaMutation.isPending,onClick:()=>setModalNovedadesAbierto(true)}]}
         accionesSecundarias={!modoEdicion&&planillaActual&&planillaEnContexto?[
           {id:'reporte-planilla-pdf',label:'Reporte PDF · columnas con valores',icono:FileText,onClick:()=>{void exportarReportePlanilla('pdf');}},
           {id:'reporte-planilla-excel',label:'Reporte Excel · detalle completo',icono:FileText,onClick:()=>{void exportarReportePlanilla('excel');}},
@@ -550,7 +550,9 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
         <p>Ajuste las casillas de la tabla y guarde. Cambiar días actualiza sus horas; para recalcular importes y aportes use Datos para cálculo.</p>
         <button type="button" disabled={hayAjustesPendientes||actualizarLineasMutation.isPending} title={hayAjustesPendientes?'Guarde o cancele los ajustes antes de cambiar los datos de cálculo':'Cambiar jornada, vacaciones, subsidios y conceptos del mes'} onClick={()=>setModalNovedadesAbierto(true)} className="px-3 py-1.5 border border-[#c2d4e5] rounded-md bg-white text-[#214e72] disabled:opacity-40">Datos para cálculo</button>
       </div>}
-      <DetallePlanillaMensual
+      {puedeConsultar && sol.actual && !planillaEnContexto && !cargandoPlanillas && !errorPlanillas
+        ? <div className="mx-4 overflow-auto"><PlanillaDeclarada url={sol.url} fila={sol.actual}/></div>
+        : <DetallePlanillaMensual
         lineas={lineasPlanilla} bloqueada={false} edicion={modoEdicion}
         guardando={actualizarLineasMutation.isPending} cargando={cargandoPlanillas}
         mensajeError={errorPlanillas ? 'No se pudo cargar la planilla desde el servidor. Vuelva a intentar.' : undefined}
@@ -563,7 +565,7 @@ export const PlanillaPlameView: React.FC<PlanillaPlameViewProps> = ({
             if(contexto()) setPlanillaActual((prev:any)=>prev?.id===id?actualizada:prev);
           } catch(err:any) { if(contexto()) error(err.message || 'No se pudo guardar la revisión.'); }
         }}
-      />
+      />}
 
       <VentanaModal abierto={modalNovedadesAbierto} onCerrar={()=>setModalNovedadesAbierto(false)} titulo={`Datos para cálculo · ${mesSeleccionado}`} ancho="xl"
         footer={<><button type="button" onClick={()=>setModalNovedadesAbierto(false)} className="px-3 py-2 text-[12px] border border-black/15 rounded-md">Cerrar</button><button type="button" disabled={calcularPlanillaMutation.isPending || estaContabilizada} onClick={handleCalcularPlanilla} className="px-3 py-2 text-[12px] bg-[#123755] text-white rounded-md disabled:opacity-40">{calcularPlanillaMutation.isPending?'Calculando…':'Calcular y guardar planilla'}</button></>}>

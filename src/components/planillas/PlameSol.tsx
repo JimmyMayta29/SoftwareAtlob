@@ -1,13 +1,13 @@
 import {useGuia} from '../guia/Guia';
 import React,{useState} from 'react';
-import {useQuery,useMutation} from '@tanstack/react-query';
+import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {Download,RefreshCw,ArrowLeft} from 'lucide-react';
 import {apiClient} from '../../api/client';
 import {VentanaModal} from '../ui/VentanaModal';
 import './plameSol.css';
 
 type Totales={ingresos:number;descuentos:number;neto:number;aportes:number};
-type Orden={periodo:string;fecha:string;orden:string;personas:number;totales:Totales;vigente:boolean;ambigua:boolean;asiento?:string;conciliar:boolean};
+type Orden={periodo:string;fecha:string;orden:string;personas:number;totales:Totales;vigente:boolean;ambigua:boolean;asiento?:string;local:boolean;conciliar:boolean};
 type Resumen={consulta:null|{estado:string;consultado_en?:string;espera:number;mensaje?:string};declaraciones:Orden[]};
 type Persona=Totales & {documento:string;nombre?:string;lineas:{codigo:string;devengado:number;pagado:number;base:number;importe:number}[]};
 const dinero=new Intl.NumberFormat('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -26,7 +26,46 @@ export function usePlameSol(empresa:string,mes:string,activo:boolean){
    refetchInterval:q=>q.state.data?.consulta?.estado==='CONSULTANDO'?3000:false
  });
  const actual=historial.data?.declaraciones.find(d=>d.periodo===mes&&d.vigente);
- return {historial,url,actual,anio,mes};
+ return {historial,url,actual,anio,mes,empresaId:empresa};
+}
+
+type Propuesta={
+ periodo:string;orden:string;fecha:string;total:number;neto:number;revision:string;avisos:string[];
+ lineas:{cuenta:string;denominacion:string;detalle:string;debe:number;haber:number}[];
+};
+
+export function PlanillaDeclarada({url,fila}:{url:string;fila:Orden}){
+ const detalle=useQuery<{trabajadores:Persona[]}>({queryKey:['detallePlame',url,fila.orden],
+   queryFn:async()=>(await apiClient.get(url+'/'+fila.orden)).data,retry:false,gcTime:0});
+ return <section className="plame-sol plame-mes">
+     <strong>PLAME presentada · {fila.periodo} · Orden {fila.orden} · Solo lectura</strong>
+     {detalle.isLoading&&<p>Verificando el anexo…</p>}
+     {detalle.isError&&<p role="alert">No se pudo validar el detalle de esta orden.</p>}
+     {detalle.data&&<div className="plame-tabla"><table>
+      <thead><tr><th>Trabajador y documento</th>{cabeceras}</tr></thead>
+      <tbody>{detalle.data.trabajadores.map(t=><tr key={t.documento}>
+       <td><details><summary>{t.nombre||'Sin ficha'} · {t.documento}</summary>
+       <table><thead><tr><th>Código</th><th>Devengado</th><th>Pagado</th><th>Base</th><th>Importe</th></tr></thead>
+       <tbody>{t.lineas.map(l=><tr key={l.codigo}><td>{l.codigo}</td><td>{importe(l.devengado)}</td><td>{importe(l.pagado)}</td><td>{importe(l.base)}</td><td>{importe(l.importe)}</td></tr>)}</tbody></table>
+       </details></td>{montos(t)}</tr>)}</tbody>
+       <tfoot><tr><th>Total del mes</th>{montos(fila.totales)}</tr></tfoot>
+     </table></div>}
+ </section>;
+}
+
+function VistaAsiento({datos}:{datos:Propuesta}){
+ return <>
+   <p>Subdiario 07 · {fecha(datos.fecha)} · Neto por pagar S/ {importe(datos.neto)}</p>
+   {datos.avisos.map(a=><p className="plame-observacion" key={a}>{a}</p>)}
+   <div className="plame-tabla"><table className="plame-detalle">
+    <thead><tr><th>Cuenta</th><th>Denominación</th><th>Concepto o trabajador</th><th>Debe</th><th>Haber</th></tr></thead>
+    <tbody>{datos.lineas.map((l,i)=><tr key={i}>
+     <td>{l.cuenta}</td><td>{l.denominacion}</td><td>{l.detalle}</td>
+     <td>{l.debe?importe(l.debe):'—'}</td><td>{l.haber?importe(l.haber):'—'}</td>
+    </tr>)}</tbody>
+    <tfoot><tr><th colSpan={3}>Total S/</th><th>{importe(datos.total)}</th><th>{importe(datos.total)}</th></tr></tfoot>
+   </table></div>
+ </>;
 }
 
 export function PlameSol({datos,empresa}:{datos:ReturnType<typeof usePlameSol>;empresa:string}){
@@ -46,8 +85,29 @@ export function PlameSol({datos,empresa}:{datos:ReturnType<typeof usePlameSol>;e
    },
    onError:()=>mensaje('No se pudo iniciar la sincronización. Revise la conexión.')
  });
- const detalle=useQuery<{trabajadores:Persona[]}>({queryKey:['detallePlame',url,fila?.orden],enabled:abierto&&!!fila,
-   queryFn:async()=>(await apiClient.get(url+'/'+fila!.orden)).data,retry:false,gcTime:0});
+ const [propuesta,verPropuesta]=useState<Orden>();
+ const [comprobante,mostrarComprobante]=useState('');
+ const cache=useQueryClient();
+ const asiento=useQuery<Propuesta>({
+   queryKey:['asientoPlame',url,propuesta?.orden],enabled:abierto&&!!propuesta,
+   queryFn:async()=>(await apiClient.get(url+'/'+propuesta!.orden+'/asiento')).data,
+   retry:false,gcTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false
+ });
+ const publicar=useMutation({
+   mutationFn:async(p:Propuesta)=>(await apiClient.post(url+'/'+p.orden+'/contabilizar',{revision:p.revision})).data,
+   retry:false,
+   onSuccess:r=>{
+     mostrarComprobante(r.periodo+' · Asiento '+r.numero+' contabilizado'+(r.cuo?' · '+r.cuo:''));
+     verPropuesta(undefined);
+     void historial.refetch();
+     void cache.invalidateQueries({predicate:q=>q.queryKey.includes(datos.empresaId)&&q.queryKey[0]!=='plameSol'});
+   },
+   onError:(e:Error)=>{mensaje(e.message);void historial.refetch();}
+ });
+ function volver(){
+   if(publicar.isPending)return;
+   verPropuesta(undefined);elegir(undefined);mensaje('');mostrarComprobante('');
+ }
  const ocupado=sync.isPending||estado?.estado==='CONSULTANDO';
  async function descargar(r:Orden){
    try{
@@ -60,11 +120,13 @@ export function PlameSol({datos,empresa}:{datos:ReturnType<typeof usePlameSol>;e
  }
  return <>
    <button type="button" className="plame-abrir" onClick={()=>abrir(true)}>PLAME SUNAT {ocupado?'· Consultando…':actual?.asiento?'· Asiento '+actual.asiento:actual?'· '+mes:''}</button>
-   <VentanaModal abierto={abierto} onCerrar={()=>{abrir(false);elegir(undefined);mensaje('');}} ancho="2xl"
+   <VentanaModal abierto={abierto} onCerrar={()=>{if(!publicar.isPending){volver();abrir(false);}}} ancho="2xl"
     titulo={'Planilla electrónica · Formulario 0601 · '+anio} subtitulo={empresa}>
     <section className="plame-sol">
      <div className="plame-barra">
-      {fila?<><button onClick={()=>{elegir(undefined);mensaje('');}}><ArrowLeft size={15}/> Historial</button>
+      {propuesta?<><button disabled={publicar.isPending} onClick={volver}><ArrowLeft size={15}/> Historial</button>
+      <strong>Asiento de planilla · {propuesta.periodo} · Orden {propuesta.orden}</strong></>:
+      fila?<><button onClick={volver}><ArrowLeft size={15}/> Historial</button>
       <strong>{fila.periodo} · Orden {fila.orden} · {fecha(fila.fecha)}</strong>
       <button onClick={()=>descargar(fila)}><Download size={15}/> ZIP original</button></>:
       <><button className="plame-accion" disabled={ocupado||historial.isError||historial.isLoading} onClick={()=>sync.mutate()}>
@@ -73,36 +135,42 @@ export function PlameSol({datos,empresa}:{datos:ReturnType<typeof usePlameSol>;e
        {estado?.consultado_en&&<span>Última consulta válida · {new Date(estado.consultado_en).toLocaleString('es-PE',{timeZone:'America/Lima'})}</span>}</>}
      </div>
      <div role="status">
+      {comprobante&&<p className="plame-exito">{comprobante}</p>}
       {ocupado&&<p>Puede cerrar esta ventana. Se están descargando y conciliando las declaraciones del ejercicio.</p>}
       {historial.isError&&<p role="alert">No se pudo leer el historial. Compruebe el acceso a esta empresa.</p>}
       {(aviso||estado?.mensaje)&&<p role="alert">{aviso||estado?.mensaje}</p>}
      </div>
-     {!fila?<><p>La consulta conserva cada orden y no genera asientos. El total incluye la presentación más reciente de cada mes. Las fechas empatadas requieren revisión. Importes en soles.</p>
+     {propuesta?<div>
+      {asiento.isLoading&&<p>Verificando el ZIP…</p>}
+      {asiento.error&&<p role="alert">{asiento.error.message}</p>}
+      {asiento.data&&<>
+       <VistaAsiento datos={asiento.data}/>
+       <div className="plame-confirmar">
+        <button disabled={publicar.isPending} onClick={volver}>Cancelar</button>
+        <button className="plame-accion" disabled={ocupado||publicar.isPending||!!aviso||asiento.isFetching||asiento.isError}
+          onClick={()=>publicar.mutate(asiento.data)}>
+          {publicar.isPending?'Registrando…':'Contabilizar '+propuesta.periodo}
+        </button>
+       </div>
+      </>}
+     </div>:!fila?<><p>Seleccione la orden para ver la planilla. Importes en soles.</p>
      {historial.isLoading&&<p>Cargando historial…</p>}
      {filas?.length===0&&!ocupado&&<p>{estado?.estado==='COMPLETADO'?'SUNAT no devolvió declaraciones para este ejercicio.':'Sin declaraciones guardadas para este ejercicio.'}</p>}
-     {!!filas?.length&&<div className="plame-tabla"><table>
-       <thead><tr><th>Período</th><th>Presentación</th><th>Orden</th><th>Personas</th>{cabeceras}<th>Estado</th><th>Original</th></tr></thead>
+     {!!filas?.length&&<div className="plame-tabla"><table className="plame-historial">
+       <thead><tr><th>Período</th><th>Presentación</th><th>Orden</th><th>Personas</th>{cabeceras}<th>Estado</th><th>Acciones</th></tr></thead>
        <tbody>{filas.map(r=><tr key={r.orden} data-actual={r.periodo===mes&&r.vigente}>
         <td>{r.periodo}</td><td>{fecha(r.fecha)}</td><td><button onClick={()=>elegir(r)} aria-label={'Ver detalle de la orden '+r.orden}>{r.orden}</button></td>
         <td>{r.personas}</td>{montos(r.totales)}
-        <td>{r.ambigua?'Revisar fecha':!r.vigente?'Anterior':r.conciliar?'Conciliar asiento':r.asiento?'Asiento '+r.asiento:'Sin asiento vinculado'}</td>
-        <td><button onClick={()=>descargar(r)} aria-label={'Descargar ZIP '+r.orden}>ZIP</button></td>
+        <td>{r.ambigua?'Revisar fecha':!r.vigente?'Anterior':r.asiento?'Asiento '+r.asiento:r.conciliar?'Conciliar':r.local?'Planilla local':'Pendiente'}</td>
+        <td><button onClick={()=>descargar(r)} aria-label={'Descargar ZIP '+r.orden}>ZIP</button>
+         {r.vigente&&!r.asiento&&!r.conciliar&&!r.local&&<button className="plame-accion" disabled={ocupado||historial.isFetching}
+          aria-label={'Generar asiento '+r.periodo} onClick={()=>{volver();verPropuesta(r);}}>Generar asiento</button>}
+        </td>
        </tr>)}</tbody>
        <tfoot><tr><th colSpan={4}>{vigentes?.length} períodos incluidos</th>{campos.map(k=><th key={k}>{importe(vigentes!.reduce((a,r)=>a+r.totales[k],0))}</th>)}<th colSpan={2}/></tr></tfoot>
      </table></div>}
      </>:<>
-     <p>Seleccione un trabajador para revisar sus conceptos declarados. Los nombres proceden del T-Registro. Importes en soles.</p>
-     {detalle.isLoading&&<p>Verificando el anexo…</p>}
-     {detalle.isError&&<p role="alert">No se pudo validar el detalle de esta orden.</p>}
-     {detalle.data&&<div className="plame-tabla"><table>
-      <thead><tr><th>Trabajador y documento</th>{cabeceras}</tr></thead>
-      <tbody>{detalle.data.trabajadores.map(t=><tr key={t.documento}>
-       <td><details><summary>{t.nombre||'Sin ficha'} · {t.documento}</summary>
-       <table><thead><tr><th>Código</th><th>Devengado</th><th>Pagado</th><th>Base</th><th>Importe</th></tr></thead>
-       <tbody>{t.lineas.map(l=><tr key={l.codigo}><td>{l.codigo}</td><td>{importe(l.devengado)}</td><td>{importe(l.pagado)}</td><td>{importe(l.base)}</td><td>{importe(l.importe)}</td></tr>)}</tbody></table>
-       </details></td>{montos(t)}</tr>)}</tbody>
-       <tfoot><tr><th>Total del mes</th>{montos(fila.totales)}</tr></tfoot>
-     </table></div>}
+     <PlanillaDeclarada url={url} fila={fila}/>
      </>}
     </section>
    </VentanaModal>

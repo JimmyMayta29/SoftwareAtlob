@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import {asientoDeOrden, ErrorPlame, filtroPlanilla} from '../services/asientoPlameSol';
+import { Router, type Request, type Response } from 'express';
 import { db, conContextoEmpresa } from '../config/database';
 import { requireEmpresaMembership } from '../middlewares/auth';
 import { successResponse, errorResponse } from '../utils/response';
@@ -101,16 +102,17 @@ rutas.get(base,permiso,async(req,res)=>{
       FROM sunat_laboral_sincronizaciones WHERE empresa_id=$1 AND tipo='PLAME' AND periodo=$2`,[id,anio]);
     const {rows}=await db.query(`SELECT periodo,clave AS orden,datos->>'fecha' fecha,datos->'totales' totales,datos->'personas' personas
       FROM sunat_laboral_registros WHERE empresa_id=$1 AND tipo='PLAME' AND left(periodo,4)=$2 ORDER BY periodo,fecha DESC,clave DESC`,[id,anio]);
-    const {rows:asientos}=await db.query(`SELECT p.mes,a.numero,a.glosa FROM asientos a JOIN periodos p ON p.id=a.periodo_id AND p.empresa_id=a.empresa_id
-      JOIN subdiarios d ON d.id=a.subdiario_id AND d.empresa_id=a.empresa_id
-      WHERE a.empresa_id=$1 AND p.anio=$2 AND a.estado='CONTABILIZADO' AND (d.codigo='07' OR a.glosa ILIKE '%PLAME%')`,[id,Number(anio)]);
+    const {rows:asientos}=await db.query(`SELECT p.mes,a.numero,a.glosa,a.estado,a.origen_id FROM asientos a JOIN periodos p ON p.id=a.periodo_id AND p.empresa_id=a.empresa_id
+      JOIN subdiarios s ON s.id=a.subdiario_id AND s.empresa_id=a.empresa_id
+      WHERE a.empresa_id=$1 AND p.anio=$2 AND a.estado IN ('CONTABILIZADO','BORRADOR') AND ${filtroPlanilla}`,[id,Number(anio)]);
+    const {rows:locales}=await db.query('SELECT mes FROM planillas WHERE empresa_id=$1 AND left(mes,4)=$2',[id,anio]);
     const declaraciones=rows.map(r=>{
       const grupo=rows.filter(x=>x.periodo===r.periodo);
       const ultima=grupo[0].fecha===r.fecha;
       const ambigua=ultima && grupo.filter(x=>x.fecha===r.fecha).length>1;
       const relacionados=asientos.filter(a=>Number(a.mes)===Number(r.periodo.slice(5)));
-      const confirmado=relacionados.find(a=>a.glosa.includes('PLAME 0601 '+r.periodo+' | SOL orden '+r.orden+' '));
-      return {...r,vigente:ultima&&!ambigua,ambigua,asiento:confirmado?.numero,conciliar:relacionados.length>(confirmado?1:0)};
+      const confirmado=relacionados.find(a=>a.estado==='CONTABILIZADO' && (a.origen_id==='PLAME-0601-'+r.periodo+'-'+r.orden || a.glosa.includes('PLAME 0601 '+r.periodo+' | SOL orden '+r.orden+' ')));
+      return {...r,local:locales.some(l=>l.mes===r.periodo),vigente:ultima&&!ambigua,ambigua,asiento:confirmado?.numero,conciliar:relacionados.length>(confirmado?1:0)};
     });
     const estado=s?.estado==='CONSULTANDO' && !s.espera?'TIEMPO_AGOTADO':s?.estado;
     res.set('Cache-Control','no-store');
@@ -135,4 +137,25 @@ rutas.get(base+'/:orden',permiso,async(req,res)=>{
     return successResponse(res,{...detalle,trabajadores:detalle.trabajadores.map(t=>({...t,nombre:nombres.get(t.documento)}))});
   }catch{return errorResponse(res,'No se pudo verificar el anexo de esta empresa.',422);}
 });
+async function procesarOrden(req:Request,res:Response){
+  const {id,anio,orden}=req.params;
+  if(!valido(anio)||!/^\d{7,16}$/.test(orden))return errorResponse(res,'Orden inválida.');
+  const publicar=req.method==='POST';
+  const revision=publicar?req.body?.revision:undefined;
+  if(publicar && (typeof revision!=='string'||!/^[0-9a-f]{64}$/.test(revision)||Object.keys(req.body).length!==1)){
+    return errorResponse(res,'Revise la propuesta antes de contabilizar.',400);
+  }
+  res.set('Cache-Control','no-store');
+  try{
+    const user=(req as any).user.id;
+    const resultado=await db.withTenantAndEmpresa(user,id,c=>asientoDeOrden(c,id,anio,orden,user,revision));
+    return successResponse(res,resultado);
+  }catch(e){
+    if(e instanceof ErrorPlame)return errorResponse(res,e.message,409);
+    if(e instanceof Error && e.message==='PLAME_ANEXO_INVALIDO')return errorResponse(res,mensajes.PLAME_ANEXO_INVALIDO,422);
+    return errorResponse(res,'No se pudo procesar la orden. Revise el período, el ZIP y las cuentas de planilla.',422);
+  }
+}
+rutas.get(base+'/:orden/asiento',permiso,procesarOrden);
+rutas.post(base+'/:orden/contabilizar',permiso,procesarOrden);
 export default rutas;

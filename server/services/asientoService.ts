@@ -420,7 +420,8 @@ export const asientoService = {
           let resolvedAnexoId = d.anexoId;
           const numDocAnexo = (d.anexoNumero || d.anexoNumDoc || '').trim();
           if (!resolvedAnexoId || !UUID_REGEX.test(resolvedAnexoId)) {
-            if (numDocAnexo) {
+            // El documento laboral proviene de la declaración, sin vincular terceros comerciales por coincidencia numérica.
+            if (numDocAnexo && !(resolvedOrigen === 'PLANILLA' && input.origenId?.startsWith('PLAME-0601-'))) {
               const anexoCheck = await client.query(
                 `SELECT id, tipo_documento, razon_social FROM anexos WHERE empresa_id = $1 AND numero_documento = $2 LIMIT 1`,
                 [empresaId, numDocAnexo]
@@ -1064,7 +1065,7 @@ export const asientoService = {
 
       const sqlDetalle = `
         SELECT d.*, c.codigo as "cuentaCodigo", c.nombre as "cuentaNombre",
-               an.numero_documento as "anexoNumero", an.razon_social as "anexoRazonSocial"
+               coalesce(d.anexo_num_doc,an.numero_documento) as "anexoNumero", coalesce(d.anexo_nombre,an.razon_social) as "anexoRazonSocial"
         FROM asiento_detalle d
         JOIN plan_cuentas c ON c.id = d.cuenta_id
         LEFT JOIN anexos an ON an.id = d.anexo_id

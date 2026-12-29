@@ -16,3 +16,17 @@
 .plame-tabla button{padding:2px 5px;border-color:transparent;background:transparent;text-decoration:underline}
 .plame-tabla details table{font-size:11px;margin-top:6px}
 @media(max-width:720px){.plame-sol button,.plame-abrir{min-height:40px}.plame-sol .plame-tabla{max-height:48vh}}
+
+.plame-sol{color:#111;background:#fff}
+.plame-mes>.plame-tabla{margin-top:10px}
+.plame-historial :is(th,td){padding:6px 4px}
+.plame-historial tbody td:last-child{position:sticky;right:0;background:#fff}
+.plame-historial tr[data-actual=true] td:last-child{background:#eaf5ff}
+.plame-historial :is(thead,tfoot){z-index:1}
+.plame-historial button.plame-accion{margin-left:4px;text-decoration:none;font-size:11px}
+.plame-sol button:enabled:hover{border-color:#155eb0}
+.plame-sol button.plame-accion:enabled:hover{background:#104c90}
+.plame-confirmar{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.plame-detalle :is(th,td):nth-child(-n+3):not(tfoot *){text-align:left;white-space:normal}
+.plame-exito{color:#146540}
+.plame-observacion{color:#89430a}

@@ -269,6 +269,7 @@ async function persistirPlanillaEnPg(planilla: PlanillaModel, userId: string, ve
   await db.withTenantAndEmpresa(userId, planilla.empresaId, async client => {
   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[planilla.empresaId+':'+planilla.mes]);
   const {rows:[vigente]}=await client.query('SELECT id,version,estado FROM planillas WHERE empresa_id=$1 AND mes=$2 FOR UPDATE',[planilla.empresaId,planilla.mes]);
+  if(!vigente) await comprobarDevengoSol(planilla.empresaId,planilla.mes,client);
   comprobar(vigente?{...vigente,version:Number(vigente.version)}:undefined);
   const asientoUuid = esUuidValido(planilla.asientoId) ? planilla.asientoId! : null;
   const userUuid = esUuidValido(userId) ? userId : null;

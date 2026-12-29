@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import AdmZip from 'adm-zip';
 import {analizarPlame} from './anexoPlame';
 
+import {resumirDevengo} from './asientoPlameSol';
+
 const ruc='20123456789';
 function ejemplo(neto='900.00',repetir=false){
  const zip=new AdmZip();
@@ -29,4 +31,30 @@ test('Rechaza otro RUC, mes, ejercicio, archivo incompleto, conceptos repetidos 
  }
  assert.throws(()=>analizarPlame(a,'20999999999','2026'));
  assert.throws(()=>analizarPlame(a,ruc,'2025'));
+});
+
+test('El neto va a 4111 por documento y los gastos y aportes se consolidan por cuenta',()=>{
+ const d=analizarPlame(ejemplo(),ruc,'2026');
+ const t=d.trabajadores[0];
+ d.trabajadores.push({...t,documento:'04:00000001'},{...t,documento:'01:00000002',ingresos:0,pagado:0,neto:0,descuentos:0,aportes:0,lineas:[]});
+ d.totales={ingresos:200100,pagado:200100,descuentos:20100,neto:180000,aportes:18010};
+ const {lineas}=resumirDevengo(d,new Map([['01:00000001','Persona A'],['04:00000001','Persona B']]));
+ assert.deepEqual(lineas.filter(l=>l.cuenta==='4111').map(l=>[l.documento,l.nombre,l.haber]),[
+   ['01:00000001','Persona A',90000],['04:00000001','Persona B',90000]
+ ]);
+ assert.deepEqual(lineas.filter(l=>l.cuenta!=='4111').map(l=>[l.cuenta,l.debe-l.haber]),[
+   ['4031',-18010],['417',-20100],['6211',200100],['6271',18010]
+ ]);
+ assert.equal(lineas.reduce((n,l)=>n+l.debe-l.haber,0),0);
+});
+test('Impide conceptos sin cuenta, netos alterados y diferencias entre devengado y pagado',()=>{
+ const d=analizarPlame(ejemplo(),ruc,'2026');
+ const generar=()=>resumirDevengo(d,new Map());
+ d.totales.neto++;
+ assert.throws(generar,/neto declarado/);
+ d.totales.neto--;
+ d.trabajadores[0].lineas[0].codigo='9999';
+ assert.throws(generar,/9999/);
+ d.trabajadores[0].pagado--;
+ assert.throws(generar,/devengado/);
 });
