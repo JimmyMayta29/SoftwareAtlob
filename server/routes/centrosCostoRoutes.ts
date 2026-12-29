@@ -73,10 +73,11 @@ router.get('/',requireEmpresaMembership(),async(req,res)=>{
 });
 router.get('/movimientos',requireEmpresaMembership(),async(req,res)=>{
   try{
-    const {anio,centro,offset}=z.object({anio:z.string().regex(/^\d{4}$/),centro:z.string().uuid().optional(),
+    const {anio,centro,offset,mes,area,grupo}=z.object({anio:z.string().regex(/^\d{4}$/),centro:z.string().uuid().optional(),
+      mes:z.string().regex(/^(0[1-9]|1[0-2])$/).optional(),area:z.string().max(20).optional(),grupo:z.string().max(20).optional(),
       offset:z.coerce.number().int().min(0).default(0)}).parse(req.query);
     return successResponse(res,await db.withTenantAndEmpresa(req.user!.id,req.params.empresaId,
-      c=>movimientosCentro(c,req.params.empresaId,anio,centro||null,offset)));
+      c=>movimientosCentro(c,req.params.empresaId,anio,centro||null,offset,{mes,area,grupo})));
   }catch(e:any){return errorResponse(res,e.message,400);}
 });
 router.post('/',requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR','ASISTENTE_CONTABLE']),guardar);

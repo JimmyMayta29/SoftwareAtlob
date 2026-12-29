@@ -40,6 +40,7 @@ import { VouchersView } from './components/views/VouchersView';
 import { SubdiariosView } from './components/views/SubdiariosView';
 import { AdministrarSubdiariosView } from './components/views/AdministrarSubdiariosView';
 import { PlanCuentasView } from './components/views/PlanCuentasView';
+import { ReporteCentrosCostoView } from './components/views/ReporteCentrosCostoView';
 import { CentrosCostoView } from './components/views/CentrosCostoView';
 import { LibroDiarioView } from './components/views/LibroDiarioView';
 import { LibroMayorView } from './components/views/LibroMayorView';
@@ -691,6 +692,7 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
                 />
               )}
               {activeModuleId === 'plan-cuentas' && <PlanCuentasView rolUsuario={rolActual} esAdmin={esAdmin} />}
+              {activeModuleId === 'reportes-centros-costo' && <ReporteCentrosCostoView />}
               {activeModuleId === 'centros-costo' && <CentrosCostoView />}
               {activeModuleId === 'libro-diario' && (
                 <LibroDiarioView

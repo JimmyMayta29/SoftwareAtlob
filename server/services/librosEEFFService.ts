@@ -1,4 +1,3 @@
-import { centroPorGasto } from './centroCostoGasto';
 import { calcularFlujo, SQL_FLUJO, type MovimientoFlujo } from './flujoEfectivo';
 import { db, obtenerContextoActual } from '../config/database';
 import { Money } from '../utils/decimal';
@@ -440,18 +439,17 @@ export const librosEEFFService = {
         FROM jsonb_to_recordset($2::jsonb) k(cuenta text,origen text)
         CROSS JOIN LATERAL subcodigo_gasto($1,k.cuenta,k.origen) s`,[empresaId,JSON.stringify([...claves.values()])])).rows : [];
       const porCuenta = new Map(clasificaciones.map(k=>[k.origen+':'+k.cuenta,k.codigo]));
-      const centrosVigentes = new Set((await db.query(
-        'SELECT codigo FROM centros_costo WHERE empresa_id=$1 AND is_active', [empresaId]
-      )).rows.map(c => c.codigo));
-      function centroDelReporte(linea: {centroCosto?:string; codigoCuenta:string; glosa?:string}, glosa:string) {
-        if (linea.centroCosto) return linea.centroCosto;
-        const codigo = centroPorGasto(linea.codigoCuenta, [linea.glosa,glosa].filter(Boolean).join(' '));
-        return codigo && centrosVigentes.has(codigo) ? codigo + ' (por regla)' : null;
+      const areas = new Map((await db.query(
+        "SELECT codigo,coalesce(codigo_visible,codigo) visible,descripcion,is_active FROM centros_costo WHERE empresa_id=$1 AND tipo_centro='AREA'",[empresaId]
+      )).rows.map(c=>[String(c.codigo),c]));
+      function centroDelReporte(linea:{centroCosto?:string;codigoCuenta:string},subcodigo?:string) {
+        const area=linea.centroCosto || (subcodigo ? areas.get('PENDIENTE')?.visible : null);
+        return [area,subcodigo].filter(Boolean).join('.');
       }
       return res.rows.map(r => {
         const items = (Array.isArray(r.items) ? r.items : []).map((it: any) => ({
           ...it,
-          centroCosto: [porCuenta.get(r.origenAnalitico+':'+it.codigoCuenta),centroDelReporte(it,r.glosa)].filter(Boolean).join(' · '),
+          centroCosto: centroDelReporte(it,porCuenta.get(r.origenAnalitico+':'+it.codigoCuenta)),
           debe: Number(it.debe || 0),
           haber: Number(it.haber || 0)
         }));

@@ -182,6 +182,7 @@ const CATALOGO_MENU: MenuGroup[] = [
         estado: 'activo',
         vista: 'CentroReportesView'
       },
+      { id:'reportes-centros-costo', label:'Reportes por centro de costos', estado:'activo', vista:'ReporteCentrosCostoView' },
       { id: 'sep-rep-1', label: '—', separator: true },
       {
         id: 'libro-diario',

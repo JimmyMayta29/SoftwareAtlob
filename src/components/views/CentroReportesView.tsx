@@ -27,7 +27,7 @@ import {
 } from '../../hooks/useOperaciones';
 import { useAsientosList, useAnularAsiento } from '../../hooks/useAsientos';
 import { useHonorarios } from '../../hooks/useTesoreriaPlanilla';
-import { subdiariosApi, SubdiarioItem } from '../../api/subdiariosApi';
+import { subdiariosApi } from '../../api/subdiariosApi';
 import { obtenerRangoMesPeriodo } from '../../utils/periodoFecha';
 import {
   construirDefinicionRegistroComprasEstandar,
@@ -38,7 +38,6 @@ import {
 } from '../../services/reports/formato_estandar/formatoEstandarEngine';
 import { VisorReporteModal } from '../modals/VisorReporteModal';
 import { AvisoBanner } from '../ui/AvisoBanner';
-import { PestanasTexto } from '../ui/PestanasTexto';
 import { VentanaModal } from '../ui/VentanaModal';
 import { useToast } from '../../context/ToastContext';
 
@@ -82,7 +81,11 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
   const [filtroEstado, setFiltroEstado] = useState<string>('TODOS');
   const [filtroTipoDoc, setFiltroTipoDoc] = useState<string>('TODOS');
   const [filtroSubdiario, setFiltroSubdiario] = useState<string>('TODOS');
-  const [subdiarios, setSubdiarios] = useState<SubdiarioItem[]>([]);
+  const catalogoSubdiarios = useQuery({
+    queryKey: ['subdiarios-reporte', empresa.id],
+    enabled: !!empresa.id,
+    queryFn: () => subdiariosApi.listar(empresa.id),
+  });
 
   // Modales de visor y anulación
   const [definicionReporte, setDefinicionReporte] = useState<EstandarReportDefinition | null>(null);
@@ -101,14 +104,6 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
     setFechaDesde(r.fechaInicio);
     setFechaHasta(r.fechaFin);
   }, [periodo]);
-
-  useEffect(() => {
-    if (!empresa?.id) return;
-    subdiariosApi
-      .listar(empresa.id, { soloActivos: true })
-      .then((res) => setSubdiarios(Array.isArray(res) ? res : []))
-      .catch(() => setSubdiarios([]));
-  }, [empresa?.id]);
 
   // Rango efectivo calculado según el alcance elegido (Mensual / Acumulado / Rango)
   const rangoEfectivo = useMemo(() => {
@@ -496,25 +491,33 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
           </div>
         </div>
 
-        {/* Pestañas de reporte en texto plano */}
-        <PestanasTexto
-          ariaLabel="Tipo de reporte a verificar"
-          activa={tipoReporte}
-          onChange={(id) => {
-            setTipoReporte(id as TipoReporte);
-            setFiltroEstado('TODOS');
-            setFiltroTipoDoc('TODOS');
-            setFiltroSubdiario('TODOS');
-            setBusqueda('');
-          }}
-          className="px-0"
-          items={[
-            { id: 'COMPRAS', label: 'Registro de Compras', contador: comprasQuery.isSuccess&&!comprasQuery.isFetching?comprasFiltradas.length:undefined },
-            { id: 'VENTAS', label: 'Registro de Ventas', contador: ventasQuery.isSuccess&&!ventasQuery.isFetching?ventasFiltradas.length:undefined },
-            { id: 'ASIENTOS', label: 'Asientos por Subdiario', contador: asientosFiltrados.length },
-            { id: 'HONORARIOS', label: 'Honorarios (4ta)', contador: honorariosFiltrados.length },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="elegir-libro-reporte" className="text-sm font-semibold">Elegir libro</label>
+          <SelectorEmergente
+            id="elegir-libro-reporte"
+            disabled={catalogoSubdiarios.isLoading}
+            aria-label="Elegir libro o subdiario"
+            value={tipoReporte === 'ASIENTOS' ? 'ASIENTOS:' + filtroSubdiario : tipoReporte}
+            onChange={(e) => {
+              const [libro, subdiario] = e.target.value.split(':');
+              setTipoReporte(libro as TipoReporte);
+              setFiltroSubdiario(subdiario || 'TODOS');
+              setFiltroTipoDoc('TODOS');
+              setFiltroEstado('TODOS');
+              setBusqueda('');
+            }}
+            className="selector-libro-reporte"
+          >
+            <option value="COMPRAS">Registro de Compras</option>
+            <option value="VENTAS">Registro de Ventas</option>
+            <option value="HONORARIOS">Registro de Honorarios (4ta)</option>
+            <option value="ASIENTOS:TODOS">Asientos de todos los subdiarios</option>
+            {catalogoSubdiarios.data?.map((s) => (
+              <option key={s.id} value={'ASIENTOS:' + s.codigo}>{s.codigo} · Asientos de {s.nombre}</option>
+            ))}
+          </SelectorEmergente>
+          {catalogoSubdiarios.isError && <button type="button" className="underline" onClick={() => void catalogoSubdiarios.refetch()}>Reintentar carga de subdiarios</button>}
+        </div>
       </div>
 
       {/* 2. Barra de Alcance Temporal (Mensual / Acumulado / Rango de Fechas) + Filtros */}
@@ -580,21 +583,6 @@ export const CentroReportesView: React.FC<CentroReportesViewProps> = ({
         )}
 
         {/* Filtros contextuales según tipo de reporte */}
-        {tipoReporte === 'ASIENTOS' && (
-          <SelectorEmergente
-            value={filtroSubdiario}
-            onChange={(e) => setFiltroSubdiario(e.target.value)}
-            className="h-8 px-2.5 text-[12px] border border-black/[0.10] focus:border-[#1D1D1F] rounded-md bg-white text-[#1D1D1F] outline-none"
-          >
-            <option value="TODOS">Todos los subdiarios</option>
-            {subdiarios.map((s) => (
-              <option key={s.id} value={s.codigo}>
-                {s.codigo} · {s.nombre}
-              </option>
-            ))}
-          </SelectorEmergente>
-        )}
-
         {(tipoReporte === 'COMPRAS' || tipoReporte === 'VENTAS') && (
           <SelectorEmergente
             value={filtroTipoDoc}

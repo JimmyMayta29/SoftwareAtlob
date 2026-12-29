@@ -152,6 +152,8 @@ export const honorariosService = {
       moneda?: 'PEN' | 'USD';
       tipoCambio?: number;
       importeBruto: number;
+      descargaSunatId?: string;
+      descargaSunatHash?: string;
       retencionEsperada?: number;
       cuentaGasto?: string;
       glosa?: string;

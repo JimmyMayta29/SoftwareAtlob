@@ -70,7 +70,7 @@ try{
   const reglasCentro = await db.query(`SELECT x.cuenta,x.origen,s.codigo FROM (VALUES
     ('6321','HONORARIO'),('6321','COMPRA'),('6391','COMPRA'),('6211','PLANILLA')) x(cuenta,origen)
     CROSS JOIN LATERAL subcodigo_gasto($1,x.cuenta,x.origen) s ORDER BY x.cuenta,x.origen`,[e]);
-  assert.deepEqual(reglasCentro.rows.map(r=>r.codigo),['10.01','40.01','20.01','30.01']);
+  assert.deepEqual(reglasCentro.rows.map(r=>r.codigo),['01.01','04.01','02.01','03.01']);
   const {movimientosCentro}=await import('../../services/movimientosCentro');
   // El mayor es paginado. Filtrar la categoría localiza el recibo aunque haya más de cien compras.
   const {rows:[sub]}=await db.query("SELECT id FROM subcodigo_gasto($1,'6321','HONORARIO')",[e]);
@@ -78,7 +78,7 @@ try{
   assert.equal(honorariosCentro.cantidad,1);
   assert.equal(honorariosCentro.movimientos[0].asiento_id,rh.asientoId);
   assert.equal(Number(honorariosCentro.neto),2000);
-  assert.equal(honorariosCentro.movimientos[0].subcodigo,'20.01');
+  assert.equal(honorariosCentro.movimientos[0].subcodigo,'02.01');
   assert.equal(rh.netoPagar,1840);assert(rh.cuentaPorPagarId);
   const pago=await tesoreriaService.registrarMovimiento(e,{periodoId:'2026-09',fecha:'2026-09-13',cuentaFinancieraId:banco.id,tipo:'EGRESO',medioPago:'003',moneda:'PEN',tipoCambio:1,importe:1840,glosa:'Pago de honorario de prueba',aplicaciones:[{documentoId:rh.cuentaPorPagarId!,importeAplicado:1840}]},actor);
   assert.equal((await db.query('SELECT estado FROM recibos_honorarios WHERE empresa_id=$1 AND id=$2',[e,rh.id])).rows[0].estado,'PAGADO');
@@ -123,6 +123,17 @@ try{
   assert(controles.controles.find(c=>c.id==='diario')!.detalle.includes('0 descuadrados'));
   assert(controles.controles.find(c=>c.id==='documentos')!.detalle.includes('0 registrados sin asiento válido'));
   assert.equal(controles.controles.find(c=>c.id==='pdt621')!.estado,'PENDIENTE');
+  const datoSol={empresa_ruc:'20991212001',periodo:'202609',fecha_emision:'2026-09-16',tipo_doc:'RH',serie:'E001',numero:'48',
+    nro_doc_emisor:'20991212010',razon_emisor:'Contraparte de prueba',estado:'VIGENTE',moneda:'PEN',renta_bruta:2100,
+    impuesto_renta:0,renta_neta:2100,descripcion:'Servicios profesionales',es_anulado:false};
+  await db.query("INSERT INTO sunat_laboral_sincronizaciones(empresa_id,tipo,periodo,estado,consultado_en,proxima_consulta) VALUES($1,'HONORARIOS','2026-09','CONSULTADO',now(),now())",[e]);
+  const {rows:[fuente]}=await db.query("INSERT INTO sunat_laboral_registros(empresa_id,tipo,periodo,clave,datos,contenido_hash) VALUES($1,'HONORARIOS','2026-09','rh-prueba',$2,'hash-prueba') RETURNING id",[e,datoSol]);
+  const datosSol={periodoId:'2026-09',fechaEmision:datoSol.fecha_emision,proveedorId:tercero.id,serie:'E001',numero:'48',importeBruto:2100,moneda:'PEN' as const,tipoCambio:1,
+    descargaSunatId:fuente.id,descargaSunatHash:'hash-prueba'};
+  await assert.rejects(()=>honorariosService.registrarRecibo(e,{...datosSol,descargaSunatHash:'obsoleto'},actor),/DESCARGA_CAMBIO/);
+  const recibido=await honorariosService.registrarRecibo(e,datosSol,actor);
+  assert.equal(recibido.retencion,0);assert.equal(recibido.netoPagar,2100);assert.equal(recibido.suspensionCuarta,false);
+  await assert.rejects(()=>honorariosService.registrarRecibo(e,{...datosSol,numero:'0048'},actor),/DUPLICADO/);
   console.log('Control de calidad: lecturas persistentes del período, sin aprobaciones ficticias y con contexto aislado.');
  });
  console.log('CORRECCIONES_OPERATIVAS_PG=APROBADO');

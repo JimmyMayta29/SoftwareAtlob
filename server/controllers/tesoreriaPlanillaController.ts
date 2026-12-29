@@ -486,9 +486,8 @@ export const tesoreriaPlanillaController = {
       const data = reciboHonorarioSchema.parse(req.body);
       const registroId=req.body.descargaSunatId ? z.string().uuid().parse(req.body.descargaSunatId) : undefined;
       const recibo = registroId ? await laboralSunatService.conRevisionExclusiva(empresaId,registroId,userId,async()=>{
-        const retencionEsperada=await laboralSunatService.validarHonorario(empresaId,
-          registroId,z.string().regex(/^[a-f0-9]{64}$/).parse(req.body.descargaSunatHash),data);
-        return honorariosService.registrarRecibo(empresaId,{...data,retencionEsperada} as any,userId);
+        const descargaSunatHash=z.string().regex(/^[a-f0-9]{64}$/).parse(req.body.descargaSunatHash);
+        return honorariosService.registrarRecibo(empresaId,{...data,descargaSunatId:registroId,descargaSunatHash},userId);
       }) : await honorariosService.registrarRecibo(empresaId,data as any,userId);
       return successResponse(res, recibo, 'Recibo por honorarios registrado y contabilizado', 201);
     } catch (err: any) {

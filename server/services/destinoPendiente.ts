@@ -7,6 +7,7 @@ export const nombrePendiente = 'Gastos de operación pendientes de distribución
 export async function inicializarDestinos(client: PoolClient, empresa: string) {
   await crearCentrosBase(client, empresa);
   await client.query('SELECT inicializar_estructura_centros($1)', [empresa]);
+  await client.query('SELECT numerar_centros_por_area($1)', [empresa]);
   await client.query(`
     INSERT INTO plan_cuentas (empresa_id,codigo,nombre,nivel,tipo_cuenta,permite_movimiento,es_registro)
     VALUES ($1,'911',$2,2,'FUNCION',true,true),
@@ -14,14 +15,14 @@ export async function inicializarDestinos(client: PoolClient, empresa: string) {
     ON CONFLICT (empresa_id,codigo) DO NOTHING`, [empresa, nombrePendiente]);
   await client.query(`
     UPDATE plan_cuentas SET cuenta_destino_debe='911', cuenta_destino_haber='791'
-    WHERE empresa_id=$1 AND codigo ~ '^6[234]' AND permite_movimiento
+    WHERE empresa_id=$1 AND codigo ~ '^6[2345]' AND permite_movimiento
       AND cuenta_destino_debe IS NULL AND cuenta_destino_haber IS NULL`, [empresa]);
 }
 
 // El asiento está bloqueado y sigue en borrador. Los destinos explícitos tienen prioridad.
 // Se conserva el signo de las notas de crédito y la moneda original.
 export async function completarDestino(client: PoolClient, empresa: string, asiento: string) {
-  const {rows:[r]} = await client.query({name:'destino_pendiente_v2', text:`
+  const {rows:[r]} = await client.query({name:'destino_pendiente_v3', text:`
     WITH lineas AS MATERIALIZED (
       SELECT d.linea,d.centro_costo_id,c.codigo,d.debe-d.haber AS saldo,coalesce(d.debe_me,0)-coalesce(d.haber_me,0) AS me,
         c.cuenta_destino_debe='911' AND c.cuenta_destino_haber='791' AS pendiente
@@ -29,12 +30,12 @@ export async function completarDestino(client: PoolClient, empresa: string, asie
       WHERE d.empresa_id=$1 AND d.asiento_id=$2
     ), totales AS (
       SELECT max(linea) ultima,
-        sum(saldo) FILTER (WHERE codigo ~ '^6[234]' AND pendiente) gasto,
-        sum(me) FILTER (WHERE codigo ~ '^6[234]' AND pendiente) gasto_me,
+        sum(saldo) FILTER (WHERE codigo ~ '^6[2345]' AND pendiente) gasto,
+        sum(me) FILTER (WHERE codigo ~ '^6[2345]' AND pendiente) gasto_me,
         coalesce(sum(saldo) FILTER (WHERE codigo LIKE '9%'),0) asignado,
         coalesce(sum(me) FILTER (WHERE codigo LIKE '9%'),0) asignado_me,
         coalesce(sum(-saldo) FILTER (WHERE codigo LIKE '79%'),0) enlace,
-        bool_or(codigo ~ '^6[234]' AND NOT coalesce(pendiente,false)) AS mixto
+        bool_or(codigo ~ '^6[2345]' AND NOT coalesce(pendiente,false)) AS mixto
       FROM lineas
     ), faltante AS (
       SELECT *,gasto-asignado AS monto,gasto_me-asignado_me AS moneda
@@ -50,7 +51,7 @@ export async function completarDestino(client: PoolClient, empresa: string, asie
         AND (asignado=0 OR (NOT mixto AND sign(monto)=sign(gasto) AND sign(asignado)=sign(gasto)))
     ), por_centro AS (
       SELECT centro_costo_id, sum(saldo) monto, sum(me) moneda
-      FROM lineas WHERE pendiente AND codigo ~ '^6[234]' GROUP BY centro_costo_id
+      FROM lineas WHERE pendiente AND codigo ~ '^6[2345]' GROUP BY centro_costo_id
     ), distribucion AS (
       SELECT p.ultima,p.destino,p.contra,c.monto,c.moneda,c.centro_costo_id
       FROM pares p CROSS JOIN por_centro c

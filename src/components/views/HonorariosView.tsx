@@ -106,7 +106,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
   const topeRetencionParam = 1500.00;
 
   // Cálculo en vivo
-  const retencionCalculada = !suspensionCuarta && montoTotal * (moneda==='USD'?tipoCambio:1) > topeRetencionParam
+  const retencionCalculada = revisionSunat ? Number(revisionSunat.datos.impuesto_renta) : !suspensionCuarta && montoTotal * (moneda==='USD'?tipoCambio:1) > topeRetencionParam
     ? Number((montoTotal * tasaRetencionParam).toFixed(2))
     : 0;
   const netoPagar = Number((montoTotal - retencionCalculada).toFixed(2));
@@ -125,9 +125,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       return { lineas: [], totalDebe: 0, totalHaber: 0, cuadrado: false, diferencia: 0 };
     }
 
-    const retencion = (!suspensionCuarta && bruto * (moneda==='USD'?tipoCambio:1) > topeRetencionParam)
-      ? Number((bruto * tasaRetencionParam).toFixed(2))
-      : 0;
+    const retencion = retencionCalculada;
     const neto = Number((bruto - retencion).toFixed(2));
 
     const denominaciones: Record<string, string> = {
@@ -217,7 +215,7 @@ export const HonorariosView: React.FC<HonorariosViewProps> = ({
       cuadrado: Math.abs(dif) < 0.001,
       diferencia: dif
     };
-  }, [montoTotal, suspensionCuarta, cuentaGasto, pctAdmin, pctVentas,pendiente,moneda,tipoCambio]);
+  }, [montoTotal, retencionCalculada, cuentaGasto, pctAdmin, pctVentas,pendiente,moneda,tipoCambio]);
 
   const items = unirHonorarios(apiHonorarios.filter(h=>h.fechaEmision.startsWith(periodo)),sincronizacion.registros,empresa.id);
 

@@ -318,6 +318,13 @@ main .divide-\[\#111827\] > :not([hidden]) ~ :not([hidden]) {
 button.selector-erp { display:inline-flex; align-items:center; gap:6px; max-width:100%; min-width:0; cursor:pointer; vertical-align:middle }
 .selector-erp>span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left }
 .selector-erp>svg,.opciones-erp svg { flex:none; color:#536781 }
+button.selector-erp.selector-libro-reporte {
+  min-height: 36px; padding: 0 14px; gap: 14px; border: 1px solid #1d1d1f;
+  border-radius: 6px; background: #1d1d1f; color: white; font-size: 13px; font-weight: 600;
+}
+button.selector-libro-reporte:hover { background: #343438 }
+button.selector-libro-reporte > svg { color: currentColor }
+button.selector-libro-reporte:focus-visible { outline: 2px solid #176bcd; outline-offset: 2px }
 .selector-erp:disabled { opacity:.55; cursor:not-allowed }
 .selector-erp[aria-invalid=true] { outline:1px solid #b91c1c }
 dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:var(--color-text-primary); width:min(540px,94vw); border-radius:13px; box-shadow:0 20px 70px #14346433; font:13px/1.45 "Segoe UI",system-ui,sans-serif }
