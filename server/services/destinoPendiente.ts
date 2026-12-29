@@ -6,6 +6,7 @@ export const nombrePendiente = 'Gastos de operación pendientes de distribución
 // Solo para la inicialización de una empresa. No sustituir reglas específicas.
 export async function inicializarDestinos(client: PoolClient, empresa: string) {
   await crearCentrosBase(client, empresa);
+  await client.query('SELECT inicializar_estructura_centros($1)', [empresa]);
   await client.query(`
     INSERT INTO plan_cuentas (empresa_id,codigo,nombre,nivel,tipo_cuenta,permite_movimiento,es_registro)
     VALUES ($1,'911',$2,2,'FUNCION',true,true),

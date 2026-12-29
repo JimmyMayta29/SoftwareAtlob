@@ -400,10 +400,11 @@ export const librosEEFFService = {
       // Agrupar por asiento evita releer períodos y subdiarios por cada detalle bajo RLS.
       const res = await db.query(`
         SELECT a.id, a.empresa_id as "empresaId", a.numero as "asientoNumero",
-               a.fecha, a.glosa, a.moneda, a.tipo_cambio as "tipoCambio", a.cuo, a.origen, a.estado,
+               a.fecha, a.glosa, a.moneda, a.tipo_cambio as "tipoCambio", a.cuo, a.origen, a.estado, coalesce(rev.origen,a.origen) AS "origenAnalitico",
                p.codigo_periodo as "periodo", s.codigo as "subdiario",
                COALESCE(s.nombre,s.descripcion) as "subdiarioNombre", detalle.items, detalle."totalDebe", detalle."totalHaber"
         FROM asientos a
+        LEFT JOIN asientos rev ON rev.empresa_id=a.empresa_id AND rev.asiento_extorno_id=a.id
         JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = $1
         JOIN subdiarios s ON s.id = a.subdiario_id AND s.empresa_id = $1
         JOIN LATERAL (
@@ -416,7 +417,7 @@ export const librosEEFFService = {
             'debe', d.debe,
             'haber', d.haber,
             'glosa', d.glosa_linea,
-            'centroCosto', cc.codigo,
+            'centroCosto', coalesce(cc.codigo_visible,cc.codigo),
             'anexoNumero', coalesce(d.anexo_num_doc,an.numero_documento),
             'anexoNombre', coalesce(d.anexo_nombre,an.razon_social),
             'documentoReferencia', concat_ws('-', d.doc_serie, d.doc_numero)
@@ -431,6 +432,14 @@ export const librosEEFFService = {
         ORDER BY s.codigo ASC, a.fecha ASC, a.numero ASC
       `, params);
 
+      const claves = new Map<string,{cuenta:string;origen:string}>();
+      for(const a of res.rows) for(const linea of a.items) {
+        if(/^6[2-8]/.test(linea.codigoCuenta)) claves.set(a.origenAnalitico+':'+linea.codigoCuenta,{cuenta:linea.codigoCuenta,origen:a.origenAnalitico});
+      }
+      const clasificaciones = claves.size ? (await db.query(`SELECT k.cuenta,k.origen,s.codigo
+        FROM jsonb_to_recordset($2::jsonb) k(cuenta text,origen text)
+        CROSS JOIN LATERAL subcodigo_gasto($1,k.cuenta,k.origen) s`,[empresaId,JSON.stringify([...claves.values()])])).rows : [];
+      const porCuenta = new Map(clasificaciones.map(k=>[k.origen+':'+k.cuenta,k.codigo]));
       const centrosVigentes = new Set((await db.query(
         'SELECT codigo FROM centros_costo WHERE empresa_id=$1 AND is_active', [empresaId]
       )).rows.map(c => c.codigo));
@@ -442,7 +451,7 @@ export const librosEEFFService = {
       return res.rows.map(r => {
         const items = (Array.isArray(r.items) ? r.items : []).map((it: any) => ({
           ...it,
-          centroCosto: centroDelReporte(it,r.glosa),
+          centroCosto: [porCuenta.get(r.origenAnalitico+':'+it.codigoCuenta),centroDelReporte(it,r.glosa)].filter(Boolean).join(' · '),
           debe: Number(it.debe || 0),
           haber: Number(it.haber || 0)
         }));

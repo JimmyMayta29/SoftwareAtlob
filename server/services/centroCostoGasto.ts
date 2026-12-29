@@ -37,7 +37,7 @@ export function resolverCentroDelAsiento(client: PoolClient, empresa: string) {
     const codigo = referencia?.trim() || centroPorGasto(cuenta, detalle);
     if (!codigo) return null;
     if (!catalogo) {
-      const cargar = () => client.query('SELECT id,codigo,is_active FROM centros_costo WHERE empresa_id=$1', [empresa]);
+      const cargar = () => client.query("SELECT id,codigo,is_active,codigo_visible FROM centros_costo WHERE empresa_id=$1 AND tipo_centro='AREA'", [empresa]);
       let {rows} = await cargar();
       if (centrosBase.some(([base]) => !rows.some(c => c.codigo.toUpperCase() === base))) {
         await crearCentrosBase(client, empresa);
@@ -47,6 +47,7 @@ export function resolverCentroDelAsiento(client: PoolClient, empresa: string) {
       for (const c of rows.filter(c => c.is_active)) {
         catalogo.set(c.id.toUpperCase(), c.id);
         catalogo.set(c.codigo.toUpperCase(), c.id);
+        if(c.codigo_visible) catalogo.set(c.codigo_visible.toUpperCase(),c.id);
       }
     }
     // Catálogos personalizados conservan sus centros. Se exige selección si falta el sugerido.

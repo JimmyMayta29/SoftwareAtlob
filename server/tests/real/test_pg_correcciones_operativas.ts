@@ -67,6 +67,18 @@ try{
   assert.equal((await ventaService.obtenerRegistroVentas(e,'2026-09')).cuadreLibroDiario.estaCuadrado,true);
   console.log('Notas: crédito, débito, duplicado rechazado, extorno y saldos persistentes.');
   const rh=await honorariosService.registrarRecibo(e,{periodoId:'2026-09',proveedorId:tercero.id,serie:'E001',numero:'1',fechaEmision:'2026-09-12',moneda:'PEN',tipoCambio:1,importeBruto:2000,cuentaGasto:'6321'},actor);
+  const reglasCentro = await db.query(`SELECT x.cuenta,x.origen,s.codigo FROM (VALUES
+    ('6321','HONORARIO'),('6321','COMPRA'),('6391','COMPRA'),('6211','PLANILLA')) x(cuenta,origen)
+    CROSS JOIN LATERAL subcodigo_gasto($1,x.cuenta,x.origen) s ORDER BY x.cuenta,x.origen`,[e]);
+  assert.deepEqual(reglasCentro.rows.map(r=>r.codigo),['10.01','40.01','20.01','30.01']);
+  const {movimientosCentro}=await import('../../services/movimientosCentro');
+  // El mayor es paginado. Filtrar la categoría localiza el recibo aunque haya más de cien compras.
+  const {rows:[sub]}=await db.query("SELECT id FROM subcodigo_gasto($1,'6321','HONORARIO')",[e]);
+  const honorariosCentro=await db.withTenantAndEmpresa(actor,e,c=>movimientosCentro(c,e,'2026',sub.id,0));
+  assert.equal(honorariosCentro.cantidad,1);
+  assert.equal(honorariosCentro.movimientos[0].asiento_id,rh.asientoId);
+  assert.equal(Number(honorariosCentro.neto),2000);
+  assert.equal(honorariosCentro.movimientos[0].subcodigo,'20.01');
   assert.equal(rh.netoPagar,1840);assert(rh.cuentaPorPagarId);
   const pago=await tesoreriaService.registrarMovimiento(e,{periodoId:'2026-09',fecha:'2026-09-13',cuentaFinancieraId:banco.id,tipo:'EGRESO',medioPago:'003',moneda:'PEN',tipoCambio:1,importe:1840,glosa:'Pago de honorario de prueba',aplicaciones:[{documentoId:rh.cuentaPorPagarId!,importeAplicado:1840}]},actor);
   assert.equal((await db.query('SELECT estado FROM recibos_honorarios WHERE empresa_id=$1 AND id=$2',[e,rh.id])).rows[0].estado,'PAGADO');

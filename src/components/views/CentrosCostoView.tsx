@@ -1,217 +1,113 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
-import { apiClient } from '../../api/client';
-import { useEmpresaPeriodo } from '../../context/EmpresaPeriodoContext';
-import { BarraHerramientasLocal } from '../ui/BarraHerramientasLocal';
-import { TablaDensa } from '../ui/TablaDensa';
-import { VentanaModal } from '../ui/VentanaModal';
-import { useToast } from '../../context/ToastContext';
+import React, {useState} from 'react';
+import {useQuery, useQueryClient} from '@tanstack/react-query';
+import {Pencil, List} from 'lucide-react';
+import {apiClient} from '../../api/client';
+import {useEmpresaPeriodo} from '../../context/EmpresaPeriodoContext';
+import {BarraHerramientasLocal} from '../ui/BarraHerramientasLocal';
+import {TablaDensa} from '../ui/TablaDensa';
+import {VentanaModal} from '../ui/VentanaModal';
+import {SelectorEmergente} from '../ui/SelectorEmergente';
+import {useToast} from '../../context/ToastContext';
 
-interface CentroCostoDto {
-  id: string;
-  empresaId: string;
-  codigo: string;
-  descripcion: string;
-  isActive: boolean;
-  createdAt: string;
+type Tipo='AREA'|'GRUPO'|'DETALLE';
+interface Centro {
+  id:string; codigo:string; descripcion:string; tipo:Tipo; superiorId:string|null; padre:string|null;
+  cuentas:string; origen:string; destino:string|null; isActive:boolean;
 }
+interface Movimiento {
+  id:string; periodo:string; numero:string; cuenta:string; nombre:string; subcodigo:string|null;
+  descripcion:string|null; area:string|null; amarre:string|null; debe:number; haber:number; glosa:string;
+}
+interface Mayor { cantidad:number; neto:string; sin_regla:number; movimientos:Movimiento[] }
+const nuevo:Centro={id:'',codigo:'',descripcion:'',tipo:'AREA',superiorId:null,padre:null,cuentas:'',origen:'TODOS',destino:null,isActive:true};
+const niveles={AREA:'Área',GRUPO:'Grupo general',DETALLE:'Subcódigo'};
+const origenes:Record<string,string>={TODOS:'Todos',PLANILLA:'Planillas',HONORARIO:'Honorarios',COMPRA:'Compras'};
+const campo='block w-full mt-1 px-2.5 py-2 border border-black/15 rounded-md bg-white';
+const boton='px-3 py-1.5 border border-black/15 rounded-md bg-white hover:bg-gray-50 disabled:opacity-40';
+const dinero=(valor:number|string)=>Number(valor).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mensaje=(e:any)=>e?.response?.data?.error||e?.message||'No se pudo completar la operación.';
+async function leer<T>(ruta:string):Promise<T>{const r=await apiClient.get(ruta);return r.data.data??r.data;}
 
-export const CentrosCostoView: React.FC = () => {
-  const { success, error } = useToast();
-  const { empresaId } = useEmpresaPeriodo();
-  const queryClient = useQueryClient();
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [codigo, setCodigo] = useState('');
-  const [descripcion, setDescripcion] = useState('');
-
-  const { data: centros = [], isLoading, refetch } = useQuery<CentroCostoDto[]>({
-    queryKey: ['centrosCosto', empresaId],
-    queryFn: async () => {
-      const res: any = await apiClient.get(`/empresas/${empresaId}/centros-costo`);
-      const data = res?.data?.data ?? res?.data ?? [];
-      return Array.isArray(data) ? data : [];
-    },
-    enabled: Boolean(empresaId),
-  });
-
-  const crearMutation = useMutation({
-    mutationFn: async (payload: { codigo: string; descripcion: string }) => {
-      const res: any = await apiClient.post(`/empresas/${empresaId}/centros-costo`, payload);
-      return res?.data?.data ?? res?.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['centrosCosto', empresaId] });
-    },
-  });
-
-  const toggleEstadoMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
-      const res: any = await apiClient.put(`/empresas/${empresaId}/centros-costo/${id}`, { isActive });
-      return res?.data?.data ?? res?.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['centrosCosto', empresaId] });
-    },
-  });
-
-  const eliminarMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res: any = await apiClient.delete(`/empresas/${empresaId}/centros-costo/${id}`);
-      return res?.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['centrosCosto', empresaId] });
-    },
-  });
-
-  const handleCrear = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!codigo.trim() || !descripcion.trim()) return;
-    try {
-      await crearMutation.mutateAsync({
-        codigo: codigo.trim().toUpperCase(),
-        descripcion: descripcion.trim(),
-      });
-      setModalOpen(false);
-      setCodigo('');
-      setDescripcion('');
-      success(`Centro de costo ${codigo.trim().toUpperCase()} guardado.`);
-    } catch (err: any) {
-      error(err?.response?.data?.error || err?.message || 'No se pudo crear el centro de costo.');
-    }
-  };
-
-  return (
-    <div className="space-y-3 bg-[#FFFFFF] text-[#1D1D1F] text-[12px]">
-      <BarraHerramientasLocal
-        tituloModulo="Centros de costo"
-        subtitulo={
-          isLoading
-            ? 'Cargando centros de costo…'
-            : `${centros.length} centros de costo registrados`
-        }
-        onNuevo={() => setModalOpen(true)}
-        labelNuevo="Nuevo Centro de Costo"
-        onRefrescar={() => {
-          void refetch();
-        }}
-      />
-
-      <TablaDensa
-        datos={centros}
-        rowKey={(c) => c.id}
-        columnas={[
-          {
-            key: 'codigo',
-            header: 'Código',
-            width: '130px',
-            render: (c) => <span className="font-mono font-semibold">{c.codigo}</span>,
-          },
-          {
-            key: 'descripcion',
-            header: 'Descripción del Centro de Costo',
-            render: (c) => <span className="font-medium text-[#1D1D1F]">{c.descripcion}</span>,
-          },
-          {
-            key: 'isActive',
-            header: 'Estado',
-            width: '120px',
-            align: 'center',
-            render: (c) => (
-              <button
-                type="button"
-                onClick={() =>
-                  toggleEstadoMutation.mutate({ id: c.id, isActive: !c.isActive })
-                }
-                className={`px-2 py-0.5 rounded text-[11px] font-medium border cursor-pointer ${
-                  c.isActive
-                    ? 'border-emerald-500/30 bg-emerald-500/[0.08] text-emerald-800'
-                    : 'border-black/[0.12] bg-black/[0.04] text-[#6E6E73]'
-                }`}
-              >
-                {c.isActive ? 'ACTIVO' : 'INACTIVO'}
-              </button>
-            ),
-          },
-          {
-            key: 'acciones',
-            header: 'Acciones',
-            width: '90px',
-            align: 'center',
-            render: (c) => (
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await eliminarMutation.mutateAsync(c.id);
-                    success(`Centro de costo ${c.codigo} actualizado.`);
-                  } catch (err: any) {
-                    error(err?.response?.data?.error || err?.message || 'Error eliminando centro de costo');
-                  }
-                }}
-                className="p-1.5 rounded hover:bg-red-50 text-[#6E6E73] hover:text-red-700 cursor-pointer"
-                title="Eliminar o desactivar centro de costo"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            ),
-          },
-        ]}
-      />
-
-      <VentanaModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        titulo="Registrar Centro de Costo"
-        ancho="sm"
-      >
-        <form onSubmit={handleCrear} className="space-y-3 text-[12px]">
-          <div>
-            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Código (ej. CC-100)</label>
-            <input
-              type="text"
-              required
-              maxLength={20}
-              value={codigo}
-              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-              placeholder="CC-100"
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg font-mono uppercase text-[#1D1D1F]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-medium text-[#6E6E73] mb-1">Descripción</label>
-            <input
-              type="text"
-              required
-              maxLength={120}
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-              placeholder="Administración General y Finanzas"
-              className="w-full px-3 py-2 border border-black/[0.12] rounded-lg text-[#1D1D1F]"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-black/[0.08]">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="px-3.5 py-2 rounded-lg border border-black/[0.12] bg-white hover:bg-black/[0.04] text-[#1D1D1F] cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={crearMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-[#1D1D1F] hover:bg-[#323236] text-white font-medium disabled:opacity-50 cursor-pointer"
-            >
-              {crearMutation.isPending ? 'Guardando…' : 'Guardar Centro'}
-            </button>
-          </div>
-        </form>
-      </VentanaModal>
-    </div>
-  );
-};
+export function CentrosCostoView(){
+  const {empresaId,periodo}=useEmpresaPeriodo();
+  return empresaId ? <Catalogo key={empresaId} empresa={empresaId} anio={periodo.slice(0,4)}/> : null;
+}
+function Catalogo({empresa,anio}:{empresa:string;anio:string}){
+  const qc=useQueryClient(), toast=useToast();
+  const ruta='/empresas/'+empresa+'/centros-costo';
+  const [ficha,editar]=useState<Centro|null>(null),[guardando,guardarEstado]=useState(false);
+  const [vista,cambiarVista]=useState<'catalogo'|'movimientos'>('catalogo');
+  const [filtro,filtrar]=useState(''),[offset,paginar]=useState(0);
+  const centros=useQuery({queryKey:['centrosCosto',empresa],queryFn:()=>leer<Centro[]>(ruta)});
+  const mayor=useQuery({queryKey:['mayorCentros',empresa,anio,filtro,offset],enabled:vista==='movimientos',
+    queryFn:()=>leer<Mayor>(ruta+'/movimientos?anio='+anio+'&offset='+offset+(filtro?'&centro='+filtro:''))});
+  const items=centros.data||[];
+  function movimientos(id=''){filtrar(id);paginar(0);cambiarVista('movimientos');}
+  function actualizar(k:Partial<Centro>){editar(f=>f?{...f,...k}:null);}
+  async function guardar(e:React.FormEvent){
+    e.preventDefault();if(!ficha||guardando)return;guardarEstado(true);
+    const {codigo,descripcion,tipo,superiorId,cuentas,origen,isActive}=ficha;
+    try{
+      const datos={codigo,descripcion,tipo,superiorId,cuentas,origen,isActive};
+      if(ficha.id)await apiClient.put(ruta+'/'+ficha.id,datos);else await apiClient.post(ruta,datos);
+      await Promise.all([qc.invalidateQueries({queryKey:['centrosCosto',empresa]}),qc.invalidateQueries({queryKey:['mayorCentros',empresa]}),
+        qc.invalidateQueries({predicate:q=>q.queryKey.includes(empresa)&&q.queryKey.some(k=>typeof k==='string'&&/asiento|reporte|diario/i.test(k))})]);
+      editar(null);toast.success('Centro guardado.');
+    }catch(err){toast.error(mensaje(err));}finally{guardarEstado(false);}
+  }
+  return <div className="space-y-3 bg-white text-black text-xs">
+    <BarraHerramientasLocal tituloModulo="Centros de costo" onNuevo={()=>editar({...nuevo})} labelNuevo="Nuevo centro"
+      onRefrescar={()=>{void centros.refetch();if(vista==='movimientos')void mayor.refetch();}}/>
+    <nav className="flex gap-2" aria-label="Centros de costo">
+      <button className={boton} aria-pressed={vista==='catalogo'} onClick={()=>cambiarVista('catalogo')}>Catálogo</button>
+      <button className={boton} aria-pressed={vista==='movimientos'} onClick={()=>movimientos()}>Contabilidad registrada · {anio}</button>
+    </nav>
+    {vista==='catalogo'?<TablaDensa datos={items} rowKey={c=>c.id} cargando={centros.isLoading} mensajeError={centros.error?mensaje(centros.error):null}
+      columnas={[
+        {key:'codigo',header:'Código',render:c=><strong className={'font-mono '+(c.tipo==='DETALLE'?'pl-4':'')}>{c.codigo}</strong>},
+        {key:'descripcion',header:'Centro de costo',render:c=>c.descripcion},
+        {key:'tipo',header:'Nivel',render:c=>niveles[c.tipo]},
+        {key:'cuentas',header:'Cuentas de origen',render:c=><span className="font-mono">{c.cuentas||'—'}</span>},
+        {key:'origen',header:'Registro',render:c=>c.tipo==='DETALLE'?origenes[c.origen]:'—'},
+        {key:'destino',header:'Destino del plan (Debe / Haber)',render:c=>c.tipo==='DETALLE'?c.destino||'Sin par configurado':'—'},
+        {key:'isActive',header:'Estado',render:c=>c.isActive?'Activo':'Inactivo'},
+        {key:'acciones',header:'Acciones',render:c=><div className="flex gap-3">
+          <button title={'Editar '+c.codigo} aria-label={'Editar '+c.codigo} onClick={()=>editar({...c})}><Pencil size={15}/></button>
+          <button title={'Movimientos de '+c.codigo} aria-label={'Movimientos de '+c.codigo} onClick={()=>movimientos(c.id)}><List size={16}/></button>
+        </div>}
+      ]}/>:<>
+      <div className="flex gap-3 items-center"><SelectorEmergente aria-label="Filtrar por centro" className={boton} value={filtro} onChange={e=>movimientos(e.target.value)}>
+        <option value="">Todos los centros</option>{items.map(c=><option key={c.id} value={c.id}>{c.codigo} · {c.descripcion}</option>)}</SelectorEmergente>
+        {mayor.data&&<span>{mayor.data.cantidad} líneas · Gasto neto S/ {dinero(mayor.data.neto)} · {mayor.data.sin_regla} sin subcódigo</span>}</div>
+      <TablaDensa datos={mayor.data?.movimientos||[]} rowKey={m=>m.id} cargando={mayor.isLoading} mensajeError={mayor.error?mensaje(mayor.error):null} columnas={[
+        {key:'periodo',header:'Período',render:m=>m.periodo},{key:'numero',header:'Asiento',render:m=>m.numero},
+        {key:'cuenta',header:'Cuenta de origen',render:m=>m.cuenta+' · '+m.nombre},
+        {key:'subcodigo',header:'Subcódigo aplicado',render:m=>m.subcodigo?m.subcodigo+' · '+m.descripcion:'Sin regla'},
+        {key:'area',header:'Área registrada',render:m=>m.area||'—'},
+        {key:'debe',header:'Debe S/',align:'right',render:m=>dinero(m.debe)},{key:'haber',header:'Haber S/',align:'right',render:m=>dinero(m.haber)},
+        {key:'amarre',header:'Destino contabilizado (cuenta · asiento)',render:m=>m.amarre||'Sin destino vinculado'},
+      ]}/>
+      <div className="flex gap-3 items-center"><button className={boton} disabled={!offset} onClick={()=>paginar(Math.max(0,offset-100))}>Anterior</button>
+        <span>Página {1+offset/100}</span><button className={boton} disabled={!mayor.data||offset+100>=mayor.data.cantidad} onClick={()=>paginar(offset+100)}>Siguiente</button></div>
+    </>}
+    <VentanaModal isOpen={!!ficha} onClose={()=>{if(!guardando)editar(null);}} titulo={ficha?.id?'Editar centro de costo':'Nuevo centro de costo'} ancho="md">
+      {ficha&&<form onSubmit={guardar} className="space-y-3 text-xs">
+        <label className="block">Nivel<SelectorEmergente className={campo} value={ficha.tipo} disabled={!!ficha.id} onChange={e=>actualizar({tipo:e.target.value as Tipo,superiorId:null,cuentas:'',origen:'TODOS',codigo:''})}>
+          {Object.entries(niveles).map(([k,v])=><option key={k} value={k}>{v}</option>)}</SelectorEmergente></label>
+        {ficha.tipo==='DETALLE'&&<label className="block">Grupo superior<SelectorEmergente value={ficha.superiorId||''} className={campo}
+          onChange={e=>{const p=items.find(c=>c.id===e.target.value);actualizar({superiorId:p?.id||null,codigo:p?p.codigo+'.'+(ficha.codigo.split('.')[1]||''):''});}}>
+          <option value="">Seleccione un grupo</option>{items.filter(c=>c.tipo==='GRUPO').map(c=><option key={c.id} value={c.id}>{c.codigo} · {c.descripcion}</option>)}</SelectorEmergente></label>}
+        <div className="grid grid-cols-[1fr_2fr] gap-2"><label>Código<input required maxLength={20} className={campo} value={ficha.codigo} onChange={e=>actualizar({codigo:e.target.value.toUpperCase()})}/></label>
+          <label>Descripción<input required maxLength={120} className={campo} value={ficha.descripcion} onChange={e=>actualizar({descripcion:e.target.value})}/></label></div>
+        {ficha.tipo==='DETALLE'&&<>
+          <label className="block">Cuentas o prefijos PCGE<input required className={campo} placeholder="Ej. 6211, 6212" value={ficha.cuentas} onChange={e=>actualizar({cuentas:e.target.value})}/></label>
+          <label className="block">Registro de origen<SelectorEmergente className={campo} value={ficha.origen} onChange={e=>actualizar({origen:e.target.value})}>
+            {Object.entries(origenes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</SelectorEmergente></label>
+        </>}
+        <label className="flex items-center gap-2"><input type="checkbox" checked={ficha.isActive} onChange={e=>actualizar({isActive:e.target.checked})}/>Activo</label>
+        <div className="flex justify-end gap-2"><button type="button" className={boton} onClick={()=>editar(null)} disabled={guardando}>Cancelar</button>
+          <button className="px-4 py-2 rounded-md bg-black text-white" disabled={guardando}>{guardando?'Guardando…':'Guardar'}</button></div>
+      </form>}
+    </VentanaModal>
+  </div>;
+}
