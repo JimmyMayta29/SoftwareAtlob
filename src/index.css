@@ -384,3 +384,10 @@ dialog.opciones-erp { margin:auto; padding:0; border:0; background:white; color:
   .visor-reporte .reporte-imprimible { overflow: visible; }
   dialog[data-exportar-reporte] { display: none; }
 }
+
+.avisos-sistema[popover] {
+  position: fixed; inset: auto 16px 16px auto; margin: 0;
+  border: 0; background: transparent; overflow: visible; z-index: 2147483647;
+}
+.avisos-sistema[popover]:not(:popover-open) { display: none }
+.avisos-sistema::backdrop { pointer-events: none; background: transparent }

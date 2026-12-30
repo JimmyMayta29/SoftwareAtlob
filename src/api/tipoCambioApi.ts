@@ -1,3 +1,4 @@
+import { codigoError } from '../utils/mensajeUsuario';
 import { apiClient } from './client';
 
 export interface TipoCambioDTO {
@@ -21,7 +22,7 @@ export async function consultarIndicador(fecha: string, consultar = () => tipoCa
         !Number.isFinite(tc.venta) || tc.compra <= 0 || tc.venta <= 0) throw new Error('CONSULTA_TC_RESPUESTA_INVALIDA');
     return tc;
   } catch (error) {
-    if (guardado && guardado.fecha < fecha && error instanceof Error && error.message.includes('CONSULTA_TC_NO_ENCONTRADO')) return guardado;
+    if (guardado && guardado.fecha < fecha && error instanceof Error && codigoError(error).includes('CONSULTA_TC_NO_ENCONTRADO')) return guardado;
     throw error;
   }
 }

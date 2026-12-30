@@ -1,4 +1,5 @@
 import React from 'react';
+import { mensajeUsuario } from '../../utils/mensajeUsuario';
 
 export interface ColumnaTablaDensa<T> {
   key: string;
@@ -66,7 +67,7 @@ export function TablaDensa<T>({
           ) : mensajeError ? (
             <tr>
               <td colSpan={columnas.length} className="text-center py-6 text-[12px] text-red-700 font-medium">
-                Error: {mensajeError}
+                {mensajeUsuario(mensajeError)}
               </td>
             </tr>
           ) : datos.length === 0 ? (

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { mensajeUsuario } from '../utils/mensajeUsuario';
 import { guardarSesion, limpiarSesion, obtenerAccessToken, obtenerRefreshToken } from './session';
 
 // Soporte para cliente web y aplicación de escritorio
@@ -62,7 +63,8 @@ apiClient.interceptors.response.use(
         errorMsg = `${errorMsg} (${issuesStr})`;
       }
     }
-    error.message = typeof errorMsg === 'string' ? errorMsg : 'Error de red o servidor';
+    error.mensajeOriginal = typeof errorMsg === 'string' ? errorMsg : '';
+    error.message = mensajeUsuario(error.mensajeOriginal);
     return Promise.reject(error);
   }
 );

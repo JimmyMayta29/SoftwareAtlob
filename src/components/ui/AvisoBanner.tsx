@@ -1,4 +1,5 @@
 import React from 'react';
+import { mensajeUsuario } from '../../utils/mensajeUsuario';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 
 export type VarianteAvisoBanner = 'info' | 'aviso' | 'error' | 'exito';
@@ -54,8 +55,8 @@ export const AvisoBanner: React.FC<AvisoBannerProps> = ({
       <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
         <Icono className="w-4 h-4 shrink-0 opacity-80 mt-0.5 sm:mt-0" strokeWidth={1.7} />
         <div className="min-w-0">
-          {titulo && <span className="font-medium mr-1.5">{titulo}:</span>}
-          <span className="font-normal">{children}</span>
+          {titulo && <span className="font-medium mr-1.5">{mensajeUsuario(titulo)}</span>}
+          <span className="font-normal">{React.Children.map(children, child => typeof child === 'string' ? mensajeUsuario(child) : child)}</span>
         </div>
       </div>
       {accion && <div className="shrink-0 flex items-center gap-2">{accion}</div>}

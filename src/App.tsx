@@ -1,3 +1,4 @@
+import { codigoError } from './utils/mensajeUsuario';
 import {cargarFuentesPdf} from './services/reports/exportacionAsincrona';
 /**
  * Atlob Consultores ERP - Sistema de Gestión Contable y Tributaria
@@ -567,8 +568,8 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
           tipoCambioGlobal
             ? `TC ${tipoCambioGlobal.fuente} ${tipoCambioGlobal.fecha} · ${tipoCambioGlobal.compra.toFixed(3)} / ${tipoCambioGlobal.venta.toFixed(3)}`
             : indicador.isLoading ? 'TC: Consultando…'
-            : indicador.error?.message.includes('CONSULTA_TC_CUOTA') ? 'TC: Límite de consultas'
-            : indicador.error?.message.includes('CONSULTA_TC_NO_ENCONTRADO') ? 'TC: Sin publicación'
+            : codigoError(indicador.error).includes('CONSULTA_TC_CUOTA') ? 'TC: Límite de consultas'
+            : codigoError(indicador.error).includes('CONSULTA_TC_NO_ENCONTRADO') ? 'TC: Sin publicación'
             : 'TC: Consulta no disponible'
         }
         onAbrirTipoCambio={() => setIsModalTcGlobalOpen(true)}

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useLayoutEffect, useRef } from 'react';
+import { mensajeUsuario } from '../utils/mensajeUsuario';
 import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -31,7 +32,15 @@ export const toast = {
 };
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const avisos = useRef<HTMLDivElement>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  useLayoutEffect(() => {
+    const panel = avisos.current;
+    if (!panel || !toasts.length || !panel.showPopover) return;
+    panel.hidePopover();
+    panel.showPopover();
+  }, [toasts]);
 
   const removeToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
@@ -39,10 +48,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const showToast = useCallback((message: string, type: ToastType = 'info', title?: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    setToasts(prev => [...prev.slice(-4), { id, message, type, title }]);
-    setTimeout(() => {
-      removeToast(id);
-    }, 5000);
+    setToasts(prev => [...prev.slice(-4), { id, message: mensajeUsuario(message), type, title: title ? mensajeUsuario(title) : undefined }]);
+    if (type === 'success' || type === 'info') setTimeout(() => removeToast(id), 8000);
   }, [removeToast]);
 
   globalShowToast = showToast;
@@ -56,10 +63,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast, success, error, warning, info }}>
       {children}
       {/* Toast Render Container */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none p-2">
+      <div ref={avisos} popover="manual" className="avisos-sistema fixed bottom-4 right-4 flex flex-col gap-2 max-w-md w-full pointer-events-none p-2">
         {toasts.map(t => (
           <div
             key={t.id}
+            role={t.type === 'error' || t.type === 'warning' ? 'alert' : 'status'}
+            aria-atomic="true"
             className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl shadow-lg border backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-2 ${
               t.type === 'success'
                 ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100'
@@ -78,9 +87,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             </div>
             <div className="flex-1 text-xs leading-relaxed">
               {t.title && <div className="font-bold mb-0.5 text-[11px] uppercase tracking-wider">{t.title}</div>}
-              <div>{t.message}</div>
+              <div className="whitespace-pre-wrap break-words">{t.message}</div>
             </div>
             <button
+              aria-label="Cerrar aviso"
               onClick={() => removeToast(t.id)}
               className="shrink-0 p-1 hover:bg-white/10 rounded-md transition text-slate-400 hover:text-white"
             >
