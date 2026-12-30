@@ -55,6 +55,21 @@ test('Impide conceptos sin cuenta, netos alterados y diferencias entre devengado
  d.totales.neto--;
  d.trabajadores[0].lineas[0].codigo='9999';
  assert.throws(generar,/9999/);
- d.trabajadores[0].pagado--;
- assert.throws(generar,/devengado/);
+  d.trabajadores[0].pagado--;
+  assert.throws(generar,/devengado/);
+});
+
+test('Acepta neto acotado a cero por SUNAT cuando los descuentos superan lo pagado e impide contabilizarlo sin rectificar',()=>{
+ const zip=new AdmZip();
+ const fila=(s:string)=>'0601|'+ruc+'|202510|'+s+'|\r\n';
+ const persona='1|1|01|70546797|';
+ const tablas={
+   DJM:fila('0'),JOR:fila('||||||||01|70546797'),
+   DDJ:fila(persona+'31|1130|1130|0|1483|15||1130|0'),
+   IDA:fila(persona+'0121|1130|1130||')+fila(persona+'0606|||1130|1370')+fila(persona+'0608|||1130|113')+fila(persona+'0811||||15')
+ };
+ for(const [nombre,datos] of Object.entries(tablas))zip.addFile('ejemplo.'+nombre,Buffer.from(datos));
+ const d=analizarPlame({name:'202510|1160957802|21/11/2025',base64:zip.toBuffer().toString('base64')},ruc,'2025');
+ assert.deepEqual(d.totales,{ingresos:113000,pagado:113000,descuentos:148300,neto:0,aportes:1500});
+ assert.throws(()=>resumirDevengo(d,new Map()),/descuentos declarados/);
 });

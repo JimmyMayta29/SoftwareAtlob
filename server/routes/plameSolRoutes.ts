@@ -18,6 +18,7 @@ const mensajes:Record<string,string>={
   PLAME_ANEXO_INVALIDO:'Un anexo no coincide con su declaración o sus totales. Se conserva la última consulta válida.',
   TIEMPO_AGOTADO:'SUNAT no completó la consulta a tiempo. Intente más tarde.',
   RESPUESTA_INVALIDA:'La consulta del formulario 0601 quedó incompleta. Se conserva la información anterior.',
+  MENU_SOL_NO_CONFIRMADO:'No se pudo confirmar el ingreso al Menú SOL de SUNAT. Intente nuevamente.',
   MOTOR_NO_DISPONIBLE:'El conector laboral está ocupado o no está disponible.',
   CONSULTA_FALLIDA:'No se pudo completar la consulta de PLAME. Se conservan los datos anteriores.'
 };

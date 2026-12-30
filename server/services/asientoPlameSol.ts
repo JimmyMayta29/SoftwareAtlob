@@ -42,6 +42,7 @@ export function resumirDevengo(d:Declaracion, nombres:Map<string,string>, centro
   };
   for (const t of d.trabajadores) {
     exigir(t.ingresos===t.pagado && t.neto>=0,'Hay diferencias entre lo devengado y lo pagado por trabajador. Revise los saldos antes de contabilizar.');
+    exigir(t.pagado>=t.descuentos,'Los descuentos declarados superan lo pagado en un trabajador. Revise o rectifique el período antes de contabilizar.');
     for (const l of t.lineas) {
       const grupo=l.codigo.slice(0,2);
       const monto=grupo==='06'||grupo==='08'?l.importe:grupo==='07'?l.pagado:l.devengado;

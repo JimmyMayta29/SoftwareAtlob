@@ -120,6 +120,7 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 	// 2. Esperar llegada a Menú SOL, detección de CAPTCHA o rechazo de credenciales
 	loginDeadline := time.Now().Add(28 * time.Second)
 	loggedIn := false
+	omitioCodigo := false
 	for time.Now().Before(loginDeadline) {
 		if timeoutCtx.Err() != nil {
 			return fmt.Errorf("tiempo de espera agotado durante login SOL: %w", timeoutCtx.Err())
@@ -128,6 +129,19 @@ func loginSOL(timeoutCtx context.Context, loginURL, ruc, usuarioSOL, claveSOL st
 		curURL, _ := chromedp.Run(timeoutCtx, chromedp.Location())
 		if strings.HasPrefix(curURL, "chrome-error:") {
 			return ErrSolMenuUnavailable
+		}
+		if !omitioCodigo && esSeleccionMetodoSOL(curURL) {
+			ok, _ := chromedp.Run(timeoutCtx, chromedp.Evaluate[bool](`(() => {
+				const btn = document.getElementById('btnWithOutCode');
+				if (!btn || btn.disabled || btn.offsetParent === null) return false;
+				btn.click();
+				return true;
+			})()`))
+			if ok {
+				omitioCodigo = true
+				time.Sleep(500 * time.Millisecond)
+				continue
+			}
 		}
 		captchaVisible, _ := chromedp.Run(timeoutCtx, chromedp.Evaluate[bool](`(() => {
 			const el = document.getElementById('txtCaptcha');
@@ -234,6 +248,13 @@ func isOfficialSolLogin(raw string) bool {
 	}
 	return strings.EqualFold(u.Hostname(), "api-seguridad.sunat.gob.pe") ||
 		strings.EqualFold(u.Hostname(), "e-menu.sunat.gob.pe")
+}
+
+func esSeleccionMetodoSOL(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "https" && u.User == nil && (u.Port() == "" || u.Port() == "443") &&
+		strings.EqualFold(u.Hostname(), "api-seguridad.sunat.gob.pe") &&
+		strings.Contains(u.Path, "/oauth2/proceso-seguridad")
 }
 
 func isSunatMenuURL(raw string) bool {

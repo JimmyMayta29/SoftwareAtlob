@@ -75,7 +75,7 @@ export function analizarPlame(archivo:{name:string;base64:string}, ruc:string, a
       else {suma.ingresos+=devengado; suma.pagado+=pagado;}
       return {codigo,devengado,pagado,base,importe};
     });
-    suma.neto=suma.pagado-suma.descuentos;
+    suma.neto=Math.max(0,suma.pagado-suma.descuentos);
     validar(centimos(r[8])===suma.ingresos && centimos(r[9])===suma.pagado &&
       centimos(r[10])+centimos(r[11])===suma.descuentos && centimos(r[12])===suma.aportes && centimos(r[15])===suma.neto);
     for(const k of Object.keys(totales) as (keyof TotalesPlame)[]){

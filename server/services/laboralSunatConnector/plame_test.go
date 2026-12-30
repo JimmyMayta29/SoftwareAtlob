@@ -37,3 +37,20 @@ func TestLimitesDeDescargaPlame(t *testing.T) {
 		}
 	}
 }
+
+func TestSeleccionMetodoSOL(t *testing.T) {
+	valida := "https://api-seguridad.sunat.gob.pe/v1/clientessol/59d39217-c025-4de5-b342-393b0f4630ab/oauth2/proceso-seguridad?originalUrl=https://e-menu.sunat.gob.pe/cl-ti-itmenu2/AutenticaMenuInternetPlataforma.htm"
+	if !esSeleccionMetodoSOL(valida) {
+		t.Fatal("No se reconoció la URL oficial de selección de método SOL")
+	}
+	for _, mala := range []string{
+		"http://api-seguridad.sunat.gob.pe/v1/clientessol/x/oauth2/proceso-seguridad",
+		"https://api-seguridad.sunat.gob.pe/v1/clientessol/x/oauth2/loginMenuSol",
+		"https://ejemplo.com/v1/clientessol/x/oauth2/proceso-seguridad",
+		"https://api-seguridad.sunat.gob.pe:8443/v1/clientessol/x/oauth2/proceso-seguridad",
+	} {
+		if esSeleccionMetodoSOL(mala) {
+			t.Fatalf("Se aceptó una URL inválida de selección de método SOL: %s", mala)
+		}
+	}
+}
