@@ -1,5 +1,7 @@
 # Procedimiento de Actualización, Respaldo y Recuperación — ATLOB ERP
 
+Los comandos PowerShell de este documento corresponden a la instalación LAN en Windows. La configuración del servicio HTTPS administrado se describe en [Acceso comercial por estudio](../engineering/ACCESO_ESTUDIOS.md).
+
 **Objetivos operativos piloto:** `RPO ≤ 24 horas` · `RTO ≤ 60 minutos`  
 **Métricas medidas en el equipo servidor (14/11/2026):**
 - Generación + verificación SHA-256 real sobre PostgreSQL (`sistema_contable`, RUC `10722364002`): **`666.41 ms`** (`86,637` bytes, `61` archivos verificados).
@@ -9,9 +11,9 @@
 
 ## 1. Política de Respaldos (Alcance y Exclusiones)
 
-De las **84 tablas reales** del esquema `public` en PostgreSQL (`server/storage/registroDatosEmpresa.ts`):
-- Se respaldan en cada paquete cifrado `.atlob.bak` por empresa **las 60 tablas exportables de ámbito `empresa`** + fila de `empresas` (`61` archivos verificados en manifest) y las **5 carpetas de documentos exportables** (`adjuntos`, `xml`, `cdr`, `pdf`, `txt`).
-- Se excluyen por seguridad **4 tablas de credenciales SUNAT** (`credenciales_sunat`, `sunat_conexiones`, `sunat_empresa_keys`, `sunat_tokens`), **12 tablas de control/identidad/migraciones** (`usuarios_estudio`, `roles`, `permisos`, `membresias`, `refresh_tokens`, etc.) y carpetas temporales.
+El alcance se obtiene exclusivamente de `server/storage/registroDatosEmpresa.ts` y se comprueba contra el catálogo real de PostgreSQL:
+- Se respaldan las tablas de empresa, los catálogos y los archivos declarados exportables, junto con la identidad de la empresa. El manifiesto conserva sus cantidades y huellas.
+- Se excluyen credenciales y tokens SUNAT, usuarios, roles, membresías, sesiones y demás datos de control declarados no exportables, además de temporales y respaldos recursivos.
 - Cada archivo `.atlob.bak` se cifra con **AES-256-GCM** (etiqueta de autenticación de 16 bytes) y verifica hash **SHA-256** de cada archivo en `manifest.json` y del paquete completo (`.sha256`).
 - **Únicamente el rol `ADMINISTRADOR`** puede generar o restaurar respaldos desde la interfaz o en el equipo servidor.
 
@@ -31,8 +33,8 @@ npx tsx scripts/ejecutar-respaldo-cli.ts --verificar "storage\respaldos\2026-11-
 ```
 Cualquier alteración de 1 bit en el paquete cifrado o en un NDJSON interno es rechazada determinísticamente.
 
-### Respaldo físico complementario de PostgreSQL completo (incluye usuarios/roles del estudio):
-Se recomienda copiar semanalmente el directorio `storage\respaldos\` a un disco externo/USB cifrado y realizar un respaldo de la base completa con `pg_dump.exe --format=custom`.
+### Copia externa con las mismas exclusiones:
+Copiar los paquetes cifrados y verificados a un soporte externo protegido. Conservar las claves por un canal separado. La copia externa mantiene las exclusiones de credenciales SUNAT e identidades; una exportación completa sin filtrar de PostgreSQL no cumple esta política.
 
 ---
 
@@ -47,7 +49,7 @@ El script ejecuta estrictamente en orden:
 2. Registra el commit estable previo en `storage\instancia\ultimo-commit-estable.txt`.
 3. Descarga cambios con `git pull --ff-only` (y ejecuta `npm ci` solo si cambió `package-lock.json`).
 4. Detiene **únicamente el PID registrado** en `atlob-lan.pid` (`detener-servidor-lan.ps1`).
-5. Ejecuta migraciones idempotentes (`server/db/migrate.ts`), verificación TypeScript (`npm run lint`) y compilación (`npm run build`).
+5. Actualiza los esquemas mediante `actualizarEsquemasInstalacion`, bajo mantenimiento exclusivo: comprueba primero las migraciones previas y después aplica las pendientes a control y bases de empresa. Ejecuta también TypeScript (`npm run lint`) y compilación (`npm run build`).
 6. Inicia el servidor LAN (`iniciar-servidor-lan.ps1`) y confirma `/api/health`.
 
 ---

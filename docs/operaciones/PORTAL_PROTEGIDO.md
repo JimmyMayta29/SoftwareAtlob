@@ -1,5 +1,7 @@
 # Operación del portal de clientes
 
+Este procedimiento corresponde al modo con certificados de equipo. Para el servicio HTTPS administrado mediante la entrada local, seguir [Acceso comercial por estudio](../engineering/ACCESO_ESTUDIOS.md); ese modo utiliza un selector explícito y conserva el perfil central de concurrencia, licencia y persistencia.
+
 La publicación permanece cerrada. El cliente conectado requiere internet. El instalador local y el portátil quedan fuera de esta distribución.
 
 ## 1. Acceso web
