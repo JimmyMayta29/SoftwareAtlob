@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'path';
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
-import { alertar, opcionesTLS, protegerWeb } from './server/services/accesoWeb';
+import { alertar, opcionesTLS, protegerWeb, configuracionServidorAdministrado, protegerServidorAdministrado } from './server/services/accesoWeb';
 import { priorizarEscrituras } from './server/services/turnosEstudio';
 import { comprimirLecturas } from './server/middlewares/comprimirLecturas';
 import { apiRoutes } from './server/routes';
@@ -50,11 +50,13 @@ async function verificarBaseEscritorio() {
 }
 
 async function startServer() {
-  const pilotoWeb = process.env.ATLOB_PILOTO_WEB === '1';
+  const origenAdministrado = configuracionServidorAdministrado();
+  const portalProtegido = process.env.ATLOB_PILOTO_WEB === '1' && !origenAdministrado;
+  const pilotoWeb = portalProtegido || Boolean(origenAdministrado);
   if (!pilotoWeb && !escritorio && env.NODE_ENV === 'production' &&
       process.env.ALLOW_WEB_UI === '1' && process.env.LAN_ONLY !== '1')
     throw Error('PORTAL_REQUIERE_TLS_MUTUO');
-  const tlsWeb = pilotoWeb ? opcionesTLS() : undefined;
+  const tlsWeb = portalProtegido ? opcionesTLS() : undefined;
   if (pilotoWeb && (escritorio || env.NODE_ENV !== 'production' || process.env.ALLOW_WEB_UI !== '1' ||
       process.env.ATLOB_BLOQUEAR_MEMORIA !== '1' || !process.env.EMPRESA_STORAGE_ROOT ||
       !process.env.EMPRESA_DATABASE_PROVISION_URL?.trim() || !process.env.LICENCIA_ARCHIVO || !process.env.LICENCIA_CLAVE_PUBLICA)) {
@@ -87,7 +89,7 @@ async function startServer() {
 
   if (pilotoWeb) {
     app.disable('x-powered-by');
-    app.use(protegerWeb(async () => {
+    app.use(origenAdministrado ? protegerServidorAdministrado(origenAdministrado) : protegerWeb(async () => {
       const licencia = await licenciaService.obtenerLicencia();
       if (licencia && licenciaService.estaVigente(licencia) &&
           await licenciaService.usuariosActivos() <= licencia.maxUsuarios) return licencia.id;
@@ -99,10 +101,10 @@ async function startServer() {
     });
     app.use('/api', (req, res, next) => {
       res.set('Cache-Control', 'no-store');
-      req.headers['x-forwarded-for'] = req.socket.remoteAddress;
+      if (!origenAdministrado) req.headers['x-forwarded-for'] = req.socket.remoteAddress;
       next();
     });
-    app.use('/api/usuarios/mfa', (_req, res) => res.sendStatus(403));
+    if (portalProtegido) app.use('/api/usuarios/mfa', (_req, res) => res.sendStatus(403));
     app.use('/api/setup', (req, res, next) => {
       if (req.method === 'GET' && req.path === '/status') return next();
       return res.sendStatus(403);

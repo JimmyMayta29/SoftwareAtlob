@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { TLSSocket } from 'node:tls';
+import { isIP } from 'node:net';
 import type { RequestHandler } from 'express';
 
 interface Equipo {
@@ -12,7 +13,38 @@ interface Equipo {
   descarga: boolean;
 }
 export const equipoWeb = new AsyncLocalStorage<Equipo>();
-export const esWeb = () => process.env.ATLOB_PILOTO_WEB === '1';
+export const esWeb = () => process.env.ATLOB_PILOTO_WEB === '1' && process.env.ATLOB_SERVIDOR_ADMINISTRADO !== '1';
+
+/** El servicio administrado termina HTTPS en la entrada y solo acepta su conexión local. */
+export function configuracionServidorAdministrado(config: NodeJS.ProcessEnv = process.env): string | undefined {
+  if (config.ATLOB_SERVIDOR_ADMINISTRADO !== '1') return;
+  let origen: URL;
+  try { origen = new URL(config.WEB_ORIGEN || ''); }
+  catch { throw Error('SERVIDOR_ADMINISTRADO_CONFIGURACION_INVALIDA'); }
+  if (config.ATLOB_PILOTO_WEB !== '1' || config.NODE_ENV !== 'production' || config.HOST !== '127.0.0.1' ||
+      origen.protocol !== 'https:' || origen.origin !== config.WEB_ORIGEN || origen.username || origen.password)
+    throw Error('SERVIDOR_ADMINISTRADO_CONFIGURACION_INVALIDA');
+  return origen.origin;
+}
+
+export function protegerServidorAdministrado(origen: string): RequestHandler {
+  const host = new URL(origen).host.toLowerCase();
+  return (req, res, next) => {
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '');
+    const saludLocal = ['GET', 'HEAD'].includes(req.method) && req.path === '/api/health' &&
+      /^127\.0\.0\.1:\d+$/.test(req.headers.host || '');
+    if (!local || ((req.headers.host || '').toLowerCase() !== host && !saludLocal) ||
+        (req.headers.origin !== undefined && req.headers.origin !== origen)) return void res.sendStatus(403);
+    res.set({ 'Cache-Control': 'private, no-store', 'Strict-Transport-Security': 'max-age=31536000',
+      'Content-Security-Policy': "frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff' });
+    // La entrada local es el único salto permitido. Descartar direcciones reenviadas arbitrarias.
+    const cliente = req.headers['cf-connecting-ip'];
+    delete req.headers['x-forwarded-for'];
+    delete req.headers['cf-connecting-ip'];
+    if (typeof cliente === 'string' && isIP(cliente)) req.headers['x-forwarded-for'] = cliente;
+    next();
+  };
+}
 
 export function opcionesTLS() {
   const { SSL_KEY_PATH, SSL_CERT_PATH, WEB_CA_EQUIPOS, WEB_EQUIPOS, WEB_ORIGEN } = process.env;

@@ -14,7 +14,7 @@
     "store:web": "node desktop/store/tienda.mjs web",
     "store:test": "node --test desktop/store/tienda.test.mjs",
     "dist:portal": "node desktop/empaquetar-portal.cjs",
-    "test:portal": "tsx --test server/tests/portal.test.ts",
+    "test:portal": "tsx --test server/tests/portal.test.ts server/tests/administrado.test.ts",
     "dist:win": "tsx desktop/prepare.ts --win",
     "dist:portable": "tsx desktop/prepare.ts --portable",
     "consultas:escritorio": "electron scripts/configurar-consultas-escritorio.cjs",

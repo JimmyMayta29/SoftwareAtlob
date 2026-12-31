@@ -4,6 +4,10 @@ La edición 1.0.0 usa un solo origen HTTPS. El instalador se genera con `npm run
 
 ## Operación en el servidor
 
+Para la entrada HTTPS administrada usar `ATLOB_SERVIDOR_ADMINISTRADO=1`, `ATLOB_PILOTO_WEB=1`, `HOST=127.0.0.1` y `WEB_ORIGEN` igual al origen HTTPS público, sin barra final. El perfil central conserva sus límites de concurrencia y conexiones, producción, persistencia, licencia y bases. El backend rechaza conexiones que no sean locales, otro Host u otro Origin; la entrada conserva el Host público. La comprobación local de `/api/health` admite su dirección de bucle local. El ingreso conserva contraseña, MFA cuando esté configurado, puestos, licencia y permisos de empresa.
+
+El portal con certificados de equipo usa `ATLOB_PILOTO_WEB=1` y `ATLOB_SERVIDOR_ADMINISTRADO=0` o ausente; mantiene sus requisitos de TLS mutuo. El selector administrado elige un solo transporte. La configuración administrada no habilita puertos HTTP públicos ni sustituye el transporte HTTPS exterior.
+
 Cada estudio dispone de una base de control, un rol de conexión sin permisos sobre las otras bases, un rol de aprovisionamiento, un directorio de datos, claves de sesión y de cifrado independientes y su propia licencia. Cada empresa conserva su base. El alta se completa en un proceso privado sin exposición al túnel. Solo se incorpora al acceso comercial tras arrancar con el asistente de configuración bloqueado y comprobar el estado de la licencia.
 
 El túnel entrega las solicitudes a `scripts/entrada-estudios.mjs` en la interfaz de bucle local. `PORT` define la entrada y `ERP_DIRECTORIO` señala un archivo JSON privado montado en solo lectura. El archivo contiene el puerto `principal` y la lista `usuarios`. Por cada cuenta de estudio adicional se incluye un objeto con `correo`, `id` de usuario y `puerto` numérico del proceso local. No se incluyen contraseñas ni claves. Los puestos de un mismo titular comparten una entrada.
