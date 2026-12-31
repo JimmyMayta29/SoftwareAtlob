@@ -134,14 +134,19 @@ export async function probarAnulacionCartera(
   assert.equal((await saldoCobro()).estado, 'PENDIENTE');
   assert.equal(await saldoBanco(), 0);
   const extornos = (await db.query(`SELECT m.estado, a.id AS original, a.asiento_extorno_id AS extorno, ex.estado AS estado_extorno,
-      (SELECT bool_and(r.debe=o.haber AND r.haber=o.debe AND r.debe_me=o.haber_me AND r.haber_me=o.debe_me)
-       FROM asiento_detalle o JOIN asiento_detalle r ON r.empresa_id=o.empresa_id AND r.linea=o.linea
-       WHERE o.empresa_id=m.empresa_id AND o.asiento_id=a.id AND r.asiento_id=ex.id) AS lineas_invertidas
+      ((SELECT count(*) FROM asiento_detalle WHERE empresa_id=m.empresa_id AND asiento_id=a.id)
+       =(SELECT count(*) FROM asiento_detalle WHERE empresa_id=m.empresa_id AND asiento_id=ex.id)
+       AND NOT EXISTS (
+         (SELECT cuenta_id,anexo_id,centro_costo_id,doc_tipo,doc_serie,doc_numero,debe,haber,debe_me,haber_me
+          FROM asiento_detalle WHERE empresa_id=m.empresa_id AND asiento_id=a.id)
+         EXCEPT ALL
+         (SELECT cuenta_id,anexo_id,centro_costo_id,doc_tipo,doc_serie,doc_numero,haber,debe,haber_me,debe_me
+          FROM asiento_detalle WHERE empresa_id=m.empresa_id AND asiento_id=ex.id))) AS lineas_invertidas
     FROM movimientos_tesoreria m JOIN asientos a ON a.empresa_id=m.empresa_id AND a.id=m.asiento_id
     JOIN asientos ex ON ex.empresa_id=a.empresa_id AND ex.id=a.asiento_extorno_id
     WHERE m.empresa_id=$1 AND m.id=ANY($2::uuid[])`, [empresaId, [pago.movimiento, ...cobro.movimientos]])).rows;
   assert.equal(new Set(extornos.map(e => e.extorno)).size, 3);
-  assert.ok(extornos.every(e => e.estado === 'ANULADO' && e.estado_extorno === 'CONTABILIZADO' && e.lineas_invertidas));
+  assert.ok(extornos.every(e => e.estado === 'ANULADO' && e.estado_extorno === 'CONTABILIZADO' && e.lineas_invertidas),JSON.stringify(extornos));
   const diario = await librosEEFFService.obtenerAsientosContabilizados(empresaId, '2026-03');
   for (const { original, extorno } of extornos) {
     assert.equal(diario.filter(a => a.id === original || a.id === extorno).length, 2,

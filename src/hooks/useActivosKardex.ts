@@ -9,6 +9,28 @@ export function useActivosFijos(empresaId: string) {
   });
 }
 
+export function useRegistroActivosDiario(empresaId: string, periodo: string) {
+  return useQuery({
+    queryKey: ['registro-activos-diario',empresaId,periodo],
+    queryFn: () => activosKardexApi.registroActivosDesdeDiario(empresaId,periodo),
+    enabled: Boolean(empresaId && /^\d{4}-(0\d|1[0-3])$/.test(periodo)), staleTime: 0,
+  });
+}
+
+export function useActualizarActivoFijo(empresaId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, datos }: {id: string; datos: Parameters<typeof activosKardexApi.actualizarActivo>[2]}) => activosKardexApi.actualizarActivo(empresaId,id,datos),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({queryKey:['activos-fijos',empresaId]}),
+        qc.invalidateQueries({queryKey:['registro-activos-diario',empresaId]}),
+        qc.invalidateQueries({queryKey:['depreciacion-periodo',empresaId]}),
+      ]);
+    },
+  });
+}
+
 export function useRegistrarActivoFijo(empresaId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -16,6 +38,7 @@ export function useRegistrarActivoFijo(empresaId: string) {
     onSuccess: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['activos-fijos',empresaId] }),
+        qc.invalidateQueries({ queryKey: ['registro-activos-diario',empresaId] }),
         qc.invalidateQueries({ queryKey: ['depreciacion-periodo',empresaId] })
       ]);
     }
@@ -36,6 +59,7 @@ export function useGenerarAsientoDepreciacion(empresaId: string) {
     mutationFn: (periodo: string) => activosKardexApi.generarAsientoDepreciacion(empresaId, periodo),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activos-fijos'] });
+      queryClient.invalidateQueries({ queryKey: ['registro-activos-diario',empresaId] });
       queryClient.invalidateQueries({ queryKey: ['depreciacion-periodo'] });
       queryClient.invalidateQueries({ queryKey: ['asientos'] });
     }

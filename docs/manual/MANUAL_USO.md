@@ -2,11 +2,11 @@
 
 ATLOB ERP, versión 1.0.0
 
-Edición del 20 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
+Edición del 31 de diciembre de 2026. Distribución contable; consulte la identificación del ejecutable y las pruebas de esta entrega en el informe de lanzamiento.
 
 Este manual explica cómo preparar una empresa, registrar operaciones, revisar sus vínculos contables y obtener reportes. Utilice primero una empresa de prácticas. La aplicación contiene funciones operativas, funciones sujetas a conexión externa y opciones todavía no disponibles; cada caso se identifica en su apartado.
 
-El manual cubre las 80 opciones publicadas del menú contable. La emisión y validación oficial de comprobantes se realizan mediante un facturador externo; sus accesos no disponibles se han retirado del menú, la búsqueda y los atajos. Control de calidad consulta información persistente de la empresa seleccionada. Las integraciones externas requieren configuración y comprobación de su respuesta en el entorno autorizado.
+El manual cubre las 86 opciones publicadas del menú contable. La emisión y validación oficial de comprobantes se realizan mediante un facturador externo; sus accesos no disponibles se han retirado del menú, la búsqueda y los atajos. Control de calidad consulta información persistente de la empresa seleccionada. Las integraciones externas requieren configuración y comprobación de su respuesta en el entorno autorizado.
 
 Los importes de los ejemplos son didácticos. Los parámetros tributarios y laborales aplicables deben ser revisados por el contador responsable antes de calcular o presentar obligaciones. Generar un archivo o un PDF no acredita su presentación o aceptación ante SUNAT.
 
@@ -170,7 +170,9 @@ Una cuenta de título no debe recibir movimientos. Las cuentas o centros que ya 
 Los códigos de ejemplos, plantillas o empresas de práctica no sustituyen los códigos configurados para la empresa activa. No elimine un subdiario con asientos. Los borradores y la contabilización tienen comportamientos diferentes respecto al correlativo.
 
 ### 3.4 Tipos de comprobante, bancos y unidades
-<!-- opciones: tbl-tipos-cp,tbl-bancos,tbl-unidades-medida -->
+<!-- opciones: tbl-tipos-cp,tbl-bancos,tbl-unidades-medida,tbl-sunat -->
+
+Tablas SUNAT permite seleccionar la fuente, el anexo y la tabla, y buscar códigos o descripciones. Es una consulta del catálogo incorporado; no modifica automáticamente los parámetros de la empresa.
 
 **Ruta:** Herramientas > Tablas maestras.
 
@@ -302,7 +304,9 @@ Si un registro no aparece, compruebe empresa, período, estado y filtros antes d
 La importación de movimientos externos guarda borradores según el flujo implementado. Revise su contabilización posterior; no asuma que el libro importado quedó aprobado. No importe otra vez operaciones que ya estén registradas individualmente. La acción de regenerar asientos automáticos requiere revisión del contador y comprobación de duplicados y vínculos.
 
 ### 5.2 Libro Mayor y Caja y Bancos
-<!-- opciones: libro-mayor,caja-bancos -->
+<!-- opciones: libro-mayor,caja-bancos,reportes-centros-costo -->
+
+Reportes por centro de costos permite revisar el ejercicio por mes, área y grupo. Puede pasar del resumen a los movimientos y preparar el reporte con los filtros seleccionados.
 
 **Ruta:** Reportes > Libro Mayor; Reportes > Libro Caja y Bancos.
 
@@ -397,7 +401,9 @@ En la revisión tributaria, consulte los hallazgos y el detalle de los documento
 Una baja en la ficha del ERP no acredita que se haya comunicado la baja en el sistema oficial. Revise los parámetros laborales y las particularidades del trabajador antes de calcular la planilla.
 
 ### 8.2 Preparar la planilla mensual
-<!-- opciones: planilla-mensual -->
+<!-- opciones: planilla-mensual,consultar-plame -->
+
+Consultar PLAME presentada abre la consulta de la declaración recuperada. Compruebe empresa, período y detalle declarado; preparar una planilla local no acredita una presentación ante SUNAT.
 
 **Ruta:** Planillas > Planilla mensual.
 
@@ -503,7 +509,9 @@ La contabilización del beneficio no realiza un depósito bancario. No vuelva a 
 ## 9. SIRE y libros electrónicos
 
 ### 9.1 Configurar la conexión y comprobar su alcance
-<!-- opciones: estado-conexion-sunat -->
+<!-- opciones: estado-conexion-sunat,centro-sunat -->
+
+El Centro de sincronización SUNAT reúne los accesos de compras, ventas y personal de la empresa. Revise el estado de conexión y los permisos antes de abrir cada operación.
 
 **Ruta:** Ayuda > Estado de conexión SUNAT; también Configurar SUNAT desde la empresa.
 
@@ -559,9 +567,11 @@ No suponga éxito oficial por un mensaje de preparación local, un ZIP generado 
 Las opciones de tipo de renta, convenio, retención o código de país no sustituyen una evaluación tributaria. No use una tasa solo porque aparece en una lista: debe corresponder al supuesto y vigencia aplicables.
 
 ### 9.5 Generar y validar libros electrónicos
-<!-- opciones: libros-electronicos,validar-libros-electronicos -->
+<!-- opciones: libros-electronicos,validar-libros-electronicos,diario-simplificado,reportes-ple -->
 
-**Ruta:** Registros Electrónicos > PLE 5.2 > Generar libros electrónicos; Validar estructura TXT.
+PLE 5.2 abre el Libro Diario de Formato Simplificado. Seleccione el período, revise el archivo y ejecute la validación antes de utilizarlo; confirme con el responsable que ese formato corresponde a la empresa.
+
+**Ruta:** Registros Electrónicos > PLE 5.2 > Generar libros electrónicos; Validar estructura TXT. También Reportes > Libros electrónicos (PLE).
 
 1. Seleccione empresa, período y libro del catálogo disponible.
 2. Compruebe que sus operaciones estén registradas y contabilizadas según el alcance del libro.
@@ -569,6 +579,8 @@ Las opciones de tipo de renta, convenio, retención o código de país no sustit
 4. Abra Validar estructura TXT y cargue o pegue el contenido cuando corresponda.
 5. Corrija los errores en los datos de origen y genere una nueva versión; no altere columnas a ciegas en el archivo final.
 6. Complete la validación y presentación en el programa o canal oficial, y conserve su resultado.
+
+El catálogo reúne 47 formatos. Use Verificar para revisar columnas, origen y avisos; PDF y Excel generan sus reportes. El TXT automático se ofrece para los libros habilitados con datos de la contabilidad. Cuando corresponda una fuente complementaria, use Cargar TXT complementario y revise su validación; no se inventan filas para completar información ausente. Distinga Consultar contabilidad de Consultar TXT guardado antes de comparar saldos.
 
 En empresas de demostración algunas descargas oficiales pueden estar inhabilitadas. No retire esa condición para presentar información de prueba.
 
@@ -656,12 +668,14 @@ Respete el método de inventario configurado para la empresa. No duplique una en
 
 **Ruta:** Inventarios y Activos > Activos fijos; Depreciación.
 
-1. Registre el activo con código, descripción, categoría, fechas, costo y los demás datos requeridos.
-2. Revise su cuenta, valor residual, vida o tasa y condiciones aplicables con el contador.
-3. Guarde y confirme que el activo aparece en el registro correcto.
-4. En Depreciación, seleccione el período y revise el cálculo por activo y su acumulado.
-5. Use Revisar asiento y después Contabilizar depreciación cuando corresponda; verifique el asiento en el Diario.
-6. Compare registro de activos, gasto y depreciación acumulada con los estados financieros.
+1. Seleccione la empresa y el período. En Cuentas del Diario aparecen automáticamente los movimientos contabilizados de la cuenta 33 y su depreciación asociada, incluida la apertura del ejercicio.
+2. Use Configurar en la cuenta para completar una ficha. Si ya existen fichas, seleccione la correspondiente para editarla o elija Nueva ficha para detallar otro bien.
+3. Revise las cuentas y complete código, descripción, fechas reales, costo, vida útil, tasa, centro de costo, marca, modelo y serie. Los terrenos y las obras pendientes se proponen sin cálculo de depreciación.
+4. Si la contabilidad ya incluye depreciación, revise los saldos iniciales contable y tributario e indique su corte de fin de mes. El saldo del Diario es contable; el tributario requiere revisión propia. El cálculo comienza después del corte inicial.
+5. Guarde y vuelva a abrir la ficha. Actualizar la pantalla no crea fichas ni repite asientos. Una cuenta compartida de depreciación se identifica para revisión, sin distribuirla arbitrariamente.
+6. En Depreciación, seleccione el período, revise el cálculo por activo y use Revisar asiento antes de Contabilizar depreciación. Compruebe el asiento en el Diario.
+7. Descargue el Formato 7.1 en Excel. La hoja principal contiene las fichas físicas; Control por cuenta muestra los saldos del Diario y el costo pendiente de detallar.
+8. Compare registro, gasto y depreciación acumulada con los estados financieros. Una ficha con depreciaciones registradas conserva costo, cuentas y fechas de origen; los cambios de vida o tasa se aplican a cálculos siguientes.
 
 Registrar un activo no autoriza a depreciarlo desde una fecha arbitraria. No vuelva a contabilizar un mes sin consultar su registro previo. Los tratamientos contable y tributario pueden requerir revisión separada.
 
@@ -670,7 +684,7 @@ Registrar un activo no autoriza a depreciarlo desde una fecha arbitraria. No vue
 ### 12.1 Consolidación y diferencia de cambio
 <!-- opciones: consolidar-mes,dif-cambio -->
 
-**Ruta:** Contabilidad > Ajustes y cierres > Consolidar mes o Diferencia de cambio.
+**Ruta:** Contabilidad > Ajustes y cierres > Registrar consolidación en el Diario o Diferencia de cambio.
 
 Para consolidar, confirme período abierto, método de inventario y datos del mes. Calcule la propuesta, revise sus cuentas y contabilice solo cuando corresponda. Consulte si ya existe una consolidación para evitar duplicarla. Si necesita corregirla, use el extorno con motivo y compruebe la reversión.
 
@@ -952,7 +966,7 @@ Para el responsable de infraestructura: la documentación oficial de [PostgreSQL
 
 ## Anexo A. Cobertura de opciones del menú
 
-La matriz de esta edición relaciona cada una de las 80 opciones publicadas con el apartado que la documenta. Los límites del alcance contable se explican en los apartados correspondientes.
+La matriz de esta edición relaciona cada una de las 86 opciones publicadas con el apartado que la documenta. Los límites del alcance contable se explican en los apartados correspondientes.
 
 | Opción del menú | Estado en menú | Apartado del manual |
 | --- | --- | --- |
@@ -970,14 +984,16 @@ La matriz de esta edición relaciona cada una de las 80 opciones publicadas con 
 | Contabilidad › Administrar subdiarios | Activa | 3.3 Subdiarios de registro |
 | Contabilidad › Plan de cuentas | Activa | 3.2 Plan de cuentas y centros de costo |
 | Contabilidad › Centros de costo | Activa | 3.2 Plan de cuentas y centros de costo |
-| Contabilidad › Ajustes y cierres › Consolidar mes | Activa | 12.1 Consolidación y diferencia de cambio |
+| Contabilidad › Ajustes y cierres › Registrar consolidación en el Diario | Activa | 12.1 Consolidación y diferencia de cambio |
 | Contabilidad › Ajustes y cierres › Diferencia de cambio | Activa | 12.1 Consolidación y diferencia de cambio |
-| Contabilidad › Ajustes y cierres › Cierre mensual | Activa | 12.7 Cierre mensual, reapertura y cierre anual |
+| Contabilidad › Ajustes y cierres › Cerrar y bloquear período | Activa | 12.7 Cierre mensual, reapertura y cierre anual |
 | Contabilidad › Ajustes y cierres › Cierre anual | Activa | 12.7 Cierre mensual, reapertura y cierre anual |
 | Reportes › Verificación de registros y reportes | Activa | 4.5 Verificar registros y reportes |
 | Reportes › Libro Diario | Activa | 5.1 Libro Diario e importación de movimientos |
 | Reportes › Libro Mayor | Activa | 5.2 Libro Mayor y Caja y Bancos |
 | Reportes › Libro Caja y Bancos | Activa | 5.2 Libro Mayor y Caja y Bancos |
+| Reportes › Libros electrónicos (PLE) | Activa | 9.5 Generar y validar libros electrónicos |
+| Reportes › Reportes por centro de costos | Activa | 5.2 Libro Mayor y Caja y Bancos |
 | Tributos › Declaración mensual IGV-Renta | Activa | 7.1 Declaración mensual IGV-Renta |
 | Tributos › Prorrata del IGV | Activa | 7.2 Prorrata, detracciones y retenciones |
 | Tributos › Detracciones y retenciones | Activa | 7.2 Prorrata, detracciones y retenciones |
@@ -993,6 +1009,7 @@ La matriz de esta edición relaciona cada una de las 80 opciones publicadas con 
 | Planillas › Gratificaciones y CTS | Activa | 8.9 Gratificaciones, CTS y liquidación por cese |
 | Planillas › Exportar PLAME | Activa | 8.6 Exportar PLAME |
 | Planillas › T-Registro | Activa | 8.7 T-Registro |
+| Planillas › Consultar PLAME presentada | Activa | 8.2 Preparar la planilla mensual |
 | Registros Electrónicos › SIRE › Propuesta de compras RCE | Activa | 9.2 Propuestas de compras y ventas |
 | Registros Electrónicos › SIRE › Propuesta de ventas RVIE | Activa | 9.2 Propuestas de compras y ventas |
 | Registros Electrónicos › SIRE › Conciliador SIRE vs registro | Activa | 9.3 Conciliar, aceptar y revisar tickets |
@@ -1001,6 +1018,8 @@ La matriz de esta edición relaciona cada una de las 80 opciones publicadas con 
 | Registros Electrónicos › SIRE › Ajustes y reemplazo TXT | Activa | 9.4 No domiciliados, complementos y ajustes |
 | Registros Electrónicos › PLE 5.2 › Generar libros electrónicos | Activa | 9.5 Generar y validar libros electrónicos |
 | Registros Electrónicos › PLE 5.2 › Validar estructura TXT | Activa | 9.5 Generar y validar libros electrónicos |
+| Registros Electrónicos › Centro de sincronización SUNAT | Activa | 9.1 Configurar la conexión y comprobar su alcance |
+| Registros Electrónicos › PLE 5.2 › Libro Diario de Formato Simplificado | Activa | 9.5 Generar y validar libros electrónicos |
 | Tesorería › Conciliación bancaria | Activa | 10.3 Conciliación bancaria |
 | Tesorería › Flujo de caja proyectado | Activa | 10.5 Flujo de caja proyectado y letras |
 | Tesorería › Cuentas por cobrar | Activa | 10.2 Cobrar a clientes y pagar a proveedores |
@@ -1032,6 +1051,7 @@ La matriz de esta edición relaciona cada una de las 80 opciones publicadas con 
 | Herramientas › Auditoría del sistema | Activa | 13.4 Auditoría del sistema y demostración |
 | Herramientas › Estilo de reporte › Formato estándar Atlob | Activa | 13.3 Calculadora, estilo y ayuda |
 | Herramientas › Estilo de reporte › Formato corporativo | Activa | 13.3 Calculadora, estilo y ayuda |
+| Herramientas › Tablas maestras › Tablas SUNAT | Activa | 3.4 Tipos de comprobante, bancos y unidades |
 | Ayuda › Manual de uso | Activa | 13.3 Calculadora, estilo y ayuda |
 | Ayuda › Guía rápida y atajos | Activa | 13.3 Calculadora, estilo y ayuda |
 | Ayuda › Estado de conexión SUNAT | Activa | 9.1 Configurar la conexión y comprobar su alcance |

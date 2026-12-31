@@ -141,6 +141,7 @@ async function main() {
       ['07', 'Planilla', 'PLANILLA'],
       ['08', 'Diario / Ajustes', 'DESTINO'],
       ['09', 'Cierre Anual', 'CIERRE'],
+      ['10', 'Destino de gastos', 'DESTINO'],
       ['11', 'Destinos Automaticos', 'DESTINO'],
     ];
     for (const [cod, desc, tipo] of subdiariosBase) {

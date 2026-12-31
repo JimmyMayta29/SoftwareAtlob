@@ -1,5 +1,15 @@
 # Revisión de la edición del manual
 
+## Actualización del 31 de diciembre de 2026
+
+La edición cubre las 86 opciones activas y documenta la carga de activos desde el Diario, sus cuentas de depreciación, la configuración de fichas y el corte de depreciación inicial. La verificación documental comprobó cobertura completa del menú, 89 títulos, 102 bloques de numeración independientes y las huellas de los tres formatos.
+
+El PDF final de 35 páginas se exportó con LibreOffice Writer en un perfil privado. Se renderizaron e inspeccionaron las 35 páginas, incluidas las dos últimas juntas. Se comprobaron índice, márgenes, listas, continuaciones de tablas, legibilidad, numeración y cierre. No se observaron recortes ni superposiciones. Se conservan Arial Narrow y negro sobre blanco; el espacio al final de los capítulos es intencional.
+
+Esta comprobación corresponde al manual. La disponibilidad del nuevo flujo en el servicio administrado depende de publicar el servidor y su migración, conforme al informe de la entrega de activos.
+
+La integración de los 47 formatos electrónicos conserva 35 páginas y amplía la cobertura a 86 opciones. Se renderizó de nuevo el PDF: 30 páginas coinciden byte a byte con las imágenes ya revisadas. Se inspeccionaron las cinco modificadas (1, 19 y 32–34) y las dos últimas juntas; no se observaron recortes ni superposiciones.
+
 ## Actualización del 17 de diciembre de 2026
 
 La edición actual cubre las 80 opciones activas. Facturación figura en desarrollo y el alta de trabajadores desde T-Registro usa la constancia PDF. Se verificaron la cobertura del menú, los 89 títulos y la estructura del PDF de 34 páginas. La inspección visual descrita abajo corresponde a la edición anterior.

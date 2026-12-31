@@ -48,4 +48,6 @@ export const MIGRATION_FILES = [
   'schema_plame_sol.sql',
   'schema_centros_estructura.sql',
   'schema_centros_area.sql',
+  'schema_activos_configuracion.sql',
+  'schema_centros_integridad.sql',
 ] as const;

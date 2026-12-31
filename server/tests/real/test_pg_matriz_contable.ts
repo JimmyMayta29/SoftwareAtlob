@@ -1288,6 +1288,7 @@ async function ejecutar() {
       numero: '999',
       fechaEmision: '2026-11-15',
       importeBruto: 2000.00,
+      cuentaGasto: '63211',
       glosa: 'Honorarios Asesoria Test PG'
     }, adminUserId);
     assert(rh.id, 'Recibo honorarios debe tener ID');

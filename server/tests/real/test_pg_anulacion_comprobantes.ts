@@ -62,8 +62,9 @@ export async function probarAnulacionComprobantes(empresaId: string, usuarioId: 
     const primero = diario.find(a => a.id === documento.asientoId);
     const extorno = diario.find(a => a.id === actual.extorno);
     assert.ok(primero && extorno, 'El Diario debe incluir las dos mitades de la reversión');
-    assert.deepEqual(extorno.items.map((l: any) => [l.codigoCuenta, l.debe, l.haber]),
-      primero.items.map((l: any) => [l.codigoCuenta, l.haber, l.debe]));
+    // El extorno ordena cargos antes que abonos; se compara el conjunto completo, con sus repeticiones.
+    assert.deepEqual(extorno.items.map((l: any) => JSON.stringify([l.codigoCuenta, l.debe, l.haber])).sort(),
+      primero.items.map((l: any) => JSON.stringify([l.codigoCuenta, l.haber, l.debe])).sort());
     await assert.rejects(asientoService.anular(actual.extorno, motivo, usuarioId, empresaId), /EXTORNO_INMUTABLE/);
   }
   console.log('✅ Anulación de compras y ventas: cartera, extorno, Diario, concurrencia y rollback verificados.');

@@ -30,6 +30,8 @@ export const MODULOS_SOLO_MEMORIA: ModuloSoloMemoria[] = [];
  * No almacenan tablas transaccionales de negocio en arreglos *_MEMORIA.
  */
 export const HELPERS_SIN_PERSISTENCIA: readonly HelperServicioCatalogado[] = [
+  { servicio: 'anexoPlame.ts', categoria: 'validacion', descripcion: 'Valida y concilia archivos de declaración laboral suministrados por el usuario, sin almacenamiento propio.' },
+  { servicio: 'flujoEfectivo.ts', categoria: 'utilitario', descripcion: 'Define la consulta y calcula el flujo desde filas persistentes autorizadas que obtiene librosEEFFService, sin almacenamiento propio.' },
   { servicio: 'reportesPadron.ts', categoria: 'utilitario', descripcion: 'Serializa el padrón persistido de la empresa para revisión laboral, sin almacenamiento propio.' },
   { servicio: 'excelInventario.ts', categoria: 'utilitario', descripcion: 'Escribe libros de inventarios a partir de un cursor autorizado, sin almacenamiento propio.' },
   { servicio: 'lecturasSimultaneas.ts', categoria: 'utilitario', descripcion: 'Agrupa solicitudes pendientes y descarta su clave antes de iniciar la consulta.' },

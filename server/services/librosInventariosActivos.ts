@@ -4,6 +4,7 @@ import Decimal from 'decimal.js';
 import { db, obtenerContextoActual, estaEnTransaccionActiva } from '../config/database';
 import { agruparLecturas } from './lecturasSimultaneas';
 import { finMes } from './periodoInventario';
+import { consultarRegistroActivosDiario } from './registroActivosDiarioService';
 
 type Libro = '7.1' | '12.1' | '13.1';
 type Identidad = { id: string; ruc: string; razonSocial: string };
@@ -127,7 +128,7 @@ async function registroAnual(libro: ExcelJS.Workbook, empresa: Identidad, anio: 
       null,
       fecha(r.adquirido),
       fecha(r.inicio),
-      'Línea recta',
+      r.depreciable === false ? 'No aplica' : 'Línea recta',
       '',
       Number(r.tasa_depreciacion_tributaria_anual),
       historicoCompleto ? Number(r.anterior) : null,
@@ -146,6 +147,20 @@ async function registroAnual(libro: ExcelJS.Workbook, empresa: Identidad, anio: 
   );
   for (const col of [7, 8, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 23, 24, 25, 26])
     hoja.getColumn(col).numFmt = dinero;
+  const registro = await consultarRegistroActivosDiario(empresa.id,`${anio}-12`);
+  const control = formatoHoja(libro,'Control por cuenta','Activos y depreciación según el Diario',[
+    `Ejercicio ${anio} · RUC ${empresa.ruc} · ${empresa.razonSocial}`,
+    'El formato 7.1 contiene fichas físicas; este control incluye también cuentas pendientes de detallar.',
+  ],[14,44,30,20,20,20,14,20,20]);
+  cabecera(control,['Cuenta','Denominación','Cuentas de depreciación','Costo contable','Depreciación contable','Neto contable','Fichas','Costo en fichas','Por detallar']);
+  for (const c of registro.cuentas) control.addRow([c.grupo,c.nombre,c.cuentasDepreciacion.map(d=>d.codigo).join(', '),
+    c.costoContable,c.depreciacionContable,c.netoContable,c.cantidadFichas,c.costoEnFichas,c.diferenciaCosto]);
+  if (registro.depreciacionesSinAsignar.length) {
+    control.addRow(['','Depreciaciones pendientes de vincular']);
+    for (const c of registro.depreciacionesSinAsignar) control.addRow([c.codigo,c.nombre,'',null,c.saldo]);
+  }
+  control.addRow(['TOTAL CONTABLE','','',registro.totales.costo,registro.totales.depreciacion,registro.totales.neto]);
+  for (const columna of [4,5,6,8,9]) control.getColumn(columna).numFmt = dinero;
 }
 
 function totales(hoja: ExcelJS.Worksheet, inicio: number, columnas: number[]) {

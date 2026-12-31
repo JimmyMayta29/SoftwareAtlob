@@ -102,7 +102,8 @@ async function probar() {
           );
           await c.query(
             `INSERT INTO subdiarios(empresa_id,codigo,descripcion,tipo,is_active)
-            VALUES($1,'01','Compras','COMPRAS',true),($1,'02','Ventas','VENTAS',true),($1,'11','Cierre','CIERRE',true)`,
+            VALUES($1,'01','Compras','COMPRAS',true),($1,'02','Ventas','VENTAS',true),
+              ($1,'10','Destino de gastos','DESTINO',true),($1,'11','Cierre','CIERRE',true)`,
             [e],
           );
           for (const id of usuarios) {

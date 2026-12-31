@@ -461,14 +461,15 @@ async function ejecutar() {
     const controlActualizacion = new Pool({ connectionString: url(origen) });
     const bloqueoActualizacion = await controlActualizacion.connect();
     try {
-      // Reproducir el esquema inmediatamente anterior a la revisión documental.
+      // Reproducir el esquema inmediatamente anterior a esta entrega, con un historial que sea prefijo válido.
       await baseAnterior.query("SELECT set_config('app.empresa_id',$1,false)",[empresaB.id]);
       assert.equal(Number((await baseAnterior.query("SELECT count(*) total FROM notas_estados_financieros")).rows[0].total),0);
-      await baseAnterior.query(`ALTER TABLE comprobantes_compra DROP COLUMN revision_inventario;
-        ALTER TABLE comprobantes_venta DROP COLUMN revision_inventario;
-        DROP INDEX xml_kardex_documento,kardex_saldo_reciente;
-        ALTER TABLE comprobantes_compra DROP COLUMN clasificacion_bienes;
-        DELETE FROM schema_migrations WHERE nombre IN ('schema_revision_inventario.sql','schema_clasificacion_compras.sql')`);
+      await baseAnterior.query(`ALTER TABLE activos_fijos DROP COLUMN depreciable,
+          DROP COLUMN fecha_corte_depreciacion_inicial,DROP COLUMN version;
+        ALTER TABLE centros_costo DROP CONSTRAINT centros_costo_superior_id_fkey,
+          ADD CONSTRAINT centros_costo_superior_id_fkey FOREIGN KEY(superior_id) REFERENCES centros_costo(id) ON DELETE RESTRICT;
+        ALTER TABLE centros_costo DROP CONSTRAINT centros_costo_empresa_superior_key;
+        DELETE FROM schema_migrations WHERE nombre IN ('schema_activos_configuracion.sql','schema_centros_integridad.sql')`);
       await assert.rejects(initializeDatabase(), { code: 'MIGRATIONS_PENDING' });
       await bloqueoActualizacion.query('SELECT pg_advisory_lock_shared($1)', [BLOQUEO_MANTENIMIENTO_EMPRESAS]);
       await assert.rejects(actualizarEsquemasInstalacion(), /MIGRACION_REQUIERE_SERVIDOR_DETENIDO/);

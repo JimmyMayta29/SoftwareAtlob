@@ -12,11 +12,12 @@ export const SQL_FLUJO = `
     WHERE c.empresa_id=$1 AND c.codigo LIKE '10%'
   )
   SELECT left(c.codigo,2) cuenta, sum(d.haber-d.debe)::text importe,
-    (p.codigo_periodo=$3 OR coalesce(a.origen='APERTURA',false)
+    (p.codigo_periodo=$3 OR coalesce(a.origen='APERTURA',false) OR s.codigo='00'
       OR (NOT $4::boolean AND p.codigo_periodo<$2)) inicial,
     caja.asiento_id IS NOT NULL efectivo
   FROM asientos a
     JOIN periodos p ON p.empresa_id=a.empresa_id AND p.id=a.periodo_id
+    JOIN subdiarios s ON s.empresa_id=a.empresa_id AND s.id=a.subdiario_id
     JOIN asiento_detalle d ON d.empresa_id=a.empresa_id AND d.asiento_id=a.id
     JOIN plan_cuentas c ON c.empresa_id=d.empresa_id AND c.id=d.cuenta_id
     LEFT JOIN caja ON caja.asiento_id=a.id

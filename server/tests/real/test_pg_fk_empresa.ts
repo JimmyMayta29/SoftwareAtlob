@@ -115,7 +115,9 @@ export async function prepararPruebaClavesEmpresa(client: PoolClient) {
       VALUES ($1, $2, 'VENTA', 'Regla de prueba')`, [regla, empresa]);
     await client.query(`INSERT INTO sire_propuestas (id, empresa_id, tipo, periodo, hash_archivo)
       VALUES ($1, $2, 'COMPRAS', '2026-11', 'hash-de-prueba')`, [propuesta, empresa]);
-    return { empresa, periodo, subdiario, cuenta, anexo, banco, trabajador, planilla, regla, propuesta };
+    const {rows:[centro]}=await client.query(`INSERT INTO centros_costo(empresa_id,codigo,descripcion,tipo_centro)
+      VALUES($1,'GRUPO-FK','Grupo de prueba','GRUPO') RETURNING id`,[empresa]);
+    return { empresa, periodo, subdiario, cuenta, anexo, banco, trabajador, planilla, regla, propuesta, centro:centro.id as string };
   }
 
   const a = await insertarMaestros('20000000001');
@@ -158,6 +160,11 @@ export async function probarClavesEmpresa(
     VALUES ($1, $2, $3, DATE '2026-11-15', DATE '2026-11-15', '01', 'F001', '1', 1) RETURNING id`;
   const { rows: [compraB] } = await client.query(compra, [b.empresa, b.periodo, b.anexo]);
   await contexto(client, a.empresa);
+  const centroDetalle=`INSERT INTO centros_costo(empresa_id,codigo,descripcion,tipo_centro,superior_id)
+    VALUES($1,'DETALLE-FK','Detalle de prueba','DETALLE',$2)`;
+  await rechazar(client,'centros_costo_superior_id_fkey',centroDetalle,[a.empresa,b.centro]);
+  await client.query(centroDetalle,[a.empresa,a.centro]);
+  await rechazar(client,'centros_costo_superior_id_fkey','DELETE FROM centros_costo WHERE id=$1',[a.centro]);
   await rechazar(client, 'asientos_periodo_id_fkey', `INSERT INTO asientos (empresa_id, periodo_id, subdiario_id, fecha, glosa)
     VALUES ($1, $2, $3, DATE '2026-11-15', 'Asiento de prueba')`, [a.empresa, b.periodo, a.subdiario]);
   await rechazar(client, 'asiento_detalle_asiento_id_fkey', `INSERT INTO asiento_detalle

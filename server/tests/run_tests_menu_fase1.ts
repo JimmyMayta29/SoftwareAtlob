@@ -56,6 +56,7 @@ const vistasActivasUsadas = new Map<string, string>();
 const accionesSistema = new Set([
   'AccionCerrarSesion',
   'AccionSalirSistema',
+  'AccionConsultarPlame',
   'AccionRestaurarDemo',
   'AccionFormatoEstandar',
   'AccionFormatoCorporativo',
@@ -79,10 +80,13 @@ for (const leaf of hojas) {
     if (!accionesSistema.has(leaf.vista)) {
       const rutaView = path.resolve(process.cwd(), 'src/components/views', `${leaf.vista}.tsx`);
       const rutaModal = path.resolve(process.cwd(), 'src/components/modals', `${leaf.vista}.tsx`);
-      const existe = fs.existsSync(rutaView) || fs.existsSync(rutaModal);
+      const rutaCentroSunat = path.resolve(process.cwd(), 'src/components/guia/Guia.tsx');
+      const centroCompartido = leaf.vista === 'CentroSunat' && fs.existsSync(rutaCentroSunat)
+        && /export function CentroSunat\b/.test(fs.readFileSync(rutaCentroSunat,'utf8'));
+      const existe = fs.existsSync(rutaView) || fs.existsSync(rutaModal) || centroCompartido;
       assert.ok(
         existe,
-        `El componente "${leaf.vista}.tsx" para la opción activa "${leaf.rutaCompleta}" no existe en src/components/views ni en src/components/modals`
+        `El componente "${leaf.vista}.tsx" para la opción activa "${leaf.rutaCompleta}" no existe en views, modals ni guia`
       );
     }
   } else {

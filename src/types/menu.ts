@@ -318,7 +318,7 @@ const CATALOGO_MENU: MenuGroup[] = [
     id: 'planillas',
     label: 'Planillas',
     items: [
-      {id:'consultar-plame',label:'Consultar PLAME presentada',vista:'PlanillaPlameView',rolesPermitidos:['ADMIN_ESTUDIO','ADMINISTRADOR','CONTADOR']},
+      {id:'consultar-plame',label:'Consultar PLAME presentada',vista:'AccionConsultarPlame',rolesPermitidos:['ADMIN_ESTUDIO','ADMINISTRADOR','CONTADOR']},
       {
         id: 'trabajadores',
         label: 'Trabajadores',
@@ -369,7 +369,7 @@ const CATALOGO_MENU: MenuGroup[] = [
     id: 'registros-electronicos',
     label: 'Registros Electrónicos',
     items: [
-      {id:'centro-sunat',label:'Centro de sincronización SUNAT',vista:'InicioMes'},
+      {id:'centro-sunat',label:'Centro de sincronización SUNAT',vista:'CentroSunat'},
       {
         id: 'sire-menu',
         label: 'SIRE',

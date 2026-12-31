@@ -1,6 +1,6 @@
 # Manual de uso
 
-Edición de referencia: 20 de diciembre de 2026, aplicación 1.0.0.
+Edición de referencia: 31 de diciembre de 2026, aplicación 1.0.0.
 
 - [PDF para consulta y distribución](MANUAL_USO.pdf).
 - [Word editable](MANUAL_USO.docx).
@@ -9,7 +9,7 @@ Edición de referencia: 20 de diciembre de 2026, aplicación 1.0.0.
 - [Evaluación inicial de despliegue](../informes/ESTADO_DESPLIEGUE_20261214.md).
 - [Revisión de la edición y aceptación pendiente](REVISION_EDICION.md).
 
-El manual cubre las 80 opciones publicadas del menú contable y distingue procedimientos, comprobaciones y límites. La emisión se realiza mediante un facturador externo; los accesos no disponibles se ocultan también en la búsqueda y los atajos. Control de calidad consulta datos persistentes de la empresa y el mes seleccionados. La documentación acompaña la validación del programa y las prácticas de aceptación del usuario.
+El manual cubre las 86 opciones publicadas del menú contable y distingue procedimientos, comprobaciones y límites. La emisión se realiza mediante un facturador externo; los accesos no disponibles se ocultan también en la búsqueda y los atajos. Control de calidad consulta datos persistentes de la empresa y el mes seleccionados. La documentación acompaña la validación del programa y las prácticas de aceptación del usuario.
 
 ## Mantener una edición
 

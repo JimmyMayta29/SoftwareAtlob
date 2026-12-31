@@ -16,6 +16,7 @@ interface SuitePrueba {
 }
 
 const suites: SuitePrueba[] = [
+  {name:'Activos desde el Diario y configuración de fichas',path:'src/components/views/ActivosFijosView.dom.test.ts'},
   { name: 'Destino de importaciones SIRE', path: 'server/tests/test_sire_destino.ts' },
   { name: 'Tablas SUNAT por anexo y validación cruzada de códigos', path: 'server/tests/test_tablas_sunat.ts' },
   { name: 'Período contable, navegación y demo guiada', path:'src/components/guia/Guia.test.ts' },

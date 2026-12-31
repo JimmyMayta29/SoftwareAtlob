@@ -27,7 +27,7 @@ for (const nombre of ['BalanceGeneralView', 'EstadoResultadosView', 'FlujoEfecti
     const html = renderToStaticMarkup(React.createElement(modulo.exports[nombre], { empresa, periodo: '2026-09' }));
     assert(/<button[^>]*disabled=""[^>]*>[\s\S]*?Reporte/.test(html), `${nombre}: reporte bloqueado ante ${caso}`);
     assert(!html.includes('<table'), `${nombre}: no muestra cifras previas o ceros ante ${caso}`);
-    if (caso === 'fallo comparativo') assert(html.includes('comparativo') && html.includes('FALLO_COMPARATIVO'));
+    if (caso === 'fallo comparativo') assert(html.includes('comparativo') && html.includes('role="alert"') && !html.includes('FALLO_COMPARATIVO'));
   }
 }
 delete (globalThis as any).consultas;

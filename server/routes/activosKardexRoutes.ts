@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db } from '../config/database';
 import { generarLibroInventariosActivos } from '../services/librosInventariosActivos';
 import { activosFijosService } from '../services/activosFijosService';
+import { consultarRegistroActivosDiario } from '../services/registroActivosDiarioService';
 import { kardexService } from '../services/kardexService';
 import { prorrataIgvService } from '../services/prorrataIgvService';
 import { empresaRepository } from '../repositories/empresaRepository';
@@ -30,7 +31,11 @@ const cuenta = z
   .trim()
   .regex(/^\d{2,20}$/);
 const texto = (max: number) => z.string().trim().min(1).max(max);
-const activoInput = z.object({
+const textoOpcional = (max: number) => z.preprocess(
+  valor => valor === null || (typeof valor === 'string' && !valor.trim()) ? undefined : valor,
+  texto(max).optional(),
+);
+export const activoInput = z.object({
   codigoActivo: texto(50),
   descripcion: texto(255),
   categoria: z.enum(['EDIFICIOS', 'VEHICULOS', 'MAQUINARIA', 'EQUIPOS_COMPUTO', 'MUEBLES_ENSERES', 'OTROS']),
@@ -41,9 +46,16 @@ const activoInput = z.object({
   tipoCambio: z.number().positive().max(9999).optional(),
   vidaUtilMesesFinanciera: z.number().int().min(1).max(1200),
   tasaDepreciacionTributariaAnual: z.number().min(0).max(100).optional(),
-  marca: texto(80).optional(),
-  modelo: texto(80).optional(),
-  seriePlaca: texto(80).optional(),
+  marca: textoOpcional(80),
+  modelo: textoOpcional(80),
+  seriePlaca: textoOpcional(80),
+  cuentaActivoPCGE: cuenta.regex(/^33/).optional(),
+  cuentaDepreciacionPCGE: cuenta.regex(/^39/).optional(),
+  centroCosto: textoOpcional(50),
+  depreciable: z.boolean().optional(),
+  depreciacionInicialFinanciera: z.number().nonnegative().max(999999999999.99).optional(),
+  depreciacionInicialTributaria: z.number().nonnegative().max(999999999999.99).optional(),
+  fechaCorteDepreciacionInicial: fecha.nullable().optional(),
 });
 const cantidad = z.number().min(0).max(9999999999).multipleOf(0.0001);
 const ficha = z
@@ -148,6 +160,18 @@ function manejar(handler: (req: Request, res: Response) => Promise<unknown>) {
 activosKardexRoutes.get(
   base + '/activos-fijos',
   manejar(async (req, res) => res.json(await activosFijosService.listarActivos(req.params.empresaId))),
+);
+activosKardexRoutes.get(
+  base + '/activos-fijos/registro-contable',
+  manejar(async (req,res) => res.json(await consultarRegistroActivosDiario(req.params.empresaId,
+    z.string().regex(/^\d{4}-(0\d|1[0-3])$/).parse(req.query.periodo)))),
+);
+activosKardexRoutes.put(
+  base + '/activos-fijos/:activoId', responsable,
+  manejar(async (req,res) => {
+    const { version, ...datos } = activoInput.extend({ version: z.number().int().positive() }).parse(req.body);
+    res.json(await activosFijosService.actualizarActivo(req.params.empresaId,z.uuid().parse(req.params.activoId),datos,version,req.user!.id));
+  }),
 );
 activosKardexRoutes.post(
   base + '/activos-fijos',

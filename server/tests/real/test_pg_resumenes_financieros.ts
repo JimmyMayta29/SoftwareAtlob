@@ -46,7 +46,14 @@ try {
       const regla = await db.query(`SELECT cuenta_destino_debe,cuenta_destino_haber FROM plan_cuentas
         WHERE empresa_id=$1 AND codigo='639'`,[empresa.id]);
       assert.deepEqual(regla.rows, [{cuenta_destino_debe:'911',cuenta_destino_haber:'791'}]);
-      if (numero === 2) { await crear('2026-09', 99999); return; }
+      if (numero === 2) {
+        await crear('2026-09', 99999, '00');
+        const flujo=await libros.generarEstadoFlujoEfectivo(empresa.id,'2026-09');
+        assert.equal(flujo.saldoInicialEfectivo,99999,'La apertura de un mes intermedio no es un cobro operativo');
+        assert.equal(flujo.actividadesFinanciamiento.aportesCapital,0);
+        assert.equal(flujo.estaConciliado,true);
+        return;
+      }
       await crear('2026-00', 1000, '00');
       await crear('2026-01', 10.1);
       for (const monto of [0.2, 0.3, 12.31]) await crear('2026-09', monto);

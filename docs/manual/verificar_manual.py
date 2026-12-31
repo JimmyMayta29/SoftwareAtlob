@@ -42,11 +42,23 @@ def main():
     assert xml.count("<w:tblHeader") >= 5, "Faltan encabezados repetibles de tablas"
     numbering = word.part.numbering_part.element
     definitions = {int(n.get(qn("w:numId"))): n for n in numbering.findall(qn("w:num"))}
+    abstractas = {int(n.get(qn("w:abstractNumId"))): n for n in numbering.findall(qn("w:abstractNum"))}
     lists = [p for p in word.paragraphs if p.style.name == "List Number"]
     list_ids = {p._p.pPr.numPr.numId.val for p in lists}
     for list_id in list_ids:
         start = definitions[list_id].find(qn("w:lvlOverride") + "/" + qn("w:startOverride"))
-        assert start is not None and start.get(qn("w:val")) == "1", "Lista sin reinicio explícito"
+        if start is None:
+            abstract_id = int(definitions[list_id].find(qn("w:abstractNumId")).get(qn("w:val")))
+            nivel = abstractas[abstract_id].find(qn("w:lvl") + "[@" + qn("w:ilvl") + "='0']")
+            start = nivel.find(qn("w:start")) if nivel is not None else None
+        assert start is not None and start.get(qn("w:val")) == "1", "Lista sin inicio definido en 1"
+    iniciadas, anterior = set(), None
+    for parrafo in word.paragraphs:
+        actual = parrafo._p.pPr.numPr.numId.val if parrafo.style.name == "List Number" else None
+        if actual is not None and actual != anterior:
+            assert actual not in iniciadas, "Dos procedimientos comparten numeración sin reiniciar"
+            iniciadas.add(actual)
+        anterior = actual
     assert "Actualizar el índice en Word." not in " ".join(p.text for p in word.paragraphs), "Índice sin actualizar"
     urls = set(re.findall(r"\]\((https?://[^)]+)\)", source))
     word_urls = {rel.target_ref for rel in word.part.rels.values() if rel.reltype.endswith("/hyperlink")}
@@ -81,7 +93,7 @@ def main():
                 assert len(set(color)) <= 1, "Color no monocromo: " + str(color)
     assert all("ArialNarrow" in name or "Symbol" in name for name in fonts), "Fuente inesperada: " + str(fonts)
     output = {
-        "fecha": "2026-12-20", "versionAplicacion": "1.0.0", "opcionesMenu": len(menu),
+        "fecha": "2026-12-31", "versionAplicacion": "1.0.0", "opcionesMenu": len(menu),
         "opcionesDocumentadas": len(covered), "proximas": sum(x["estado"] == "proximamente" for x in menu),
         "paginasPdf": len(pdf.pages), "titulosComprobados": len(headings), "fuentes": sorted(fonts),
         "coloresMonocromos": sorted(colors), "indiceNativo": True, "listasNativas": True,

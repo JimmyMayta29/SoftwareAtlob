@@ -999,7 +999,7 @@ export const librosEEFFService = {
     // Solo la fuente de pruebas permitida por validarContextoReporte.
     const asientos=await this.obtenerAsientosContabilizados(empresaId,periodo,true);
     return calcularFlujo(empresaId,periodo,asientos.flatMap(a=>{
-      const inicial=a.origen==='APERTURA'||a.periodo===apertura||(!acumulado&&a.fecha.slice(0,7)<periodo);
+      const inicial=a.origen==='APERTURA'||a.periodo===apertura||String(a.subdiario||a.subdiarioCodigo||a.subdiarioId||'').replace(/^sub-/,'')==='00'||(!acumulado&&a.fecha.slice(0,7)<periodo);
       const efectivo=a.items.some((it:any)=>it.codigoCuenta.startsWith('10'));
       return a.items.map((it:any)=>({inicial,efectivo,cuenta:it.codigoCuenta.slice(0,2),
         importe:Money.toNumber(Money.sub(it.haber,it.debe))}));

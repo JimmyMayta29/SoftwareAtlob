@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { descargarArchivoBlob } from './conciliacionV2Api';
+import type { DatosFichaActivo, RegistroActivosDesdeDiario } from '../../shared/activosFijos';
 
 export interface ActivoFijoModel {
   id: string;
@@ -26,6 +27,12 @@ export interface ActivoFijoModel {
   valorNetoEnLibrosFinanciero: number;
   valorNetoEnLibrosTributario: number;
   estado: 'ACTIVO' | 'DEPRECIADO_TOTAL' | 'BAJA';
+  version?: number;
+  depreciable?: boolean;
+  fechaCorteDepreciacionInicial?: string | null;
+  depreciacionInicialFinanciera?: number;
+  depreciacionInicialTributaria?: number;
+  tieneDepreciaciones?: boolean;
 }
 
 export interface CalculoDepreciacionPeriodo {
@@ -141,9 +148,21 @@ export const activosKardexApi = {
     return extractData<ActivoFijoModel[]>(res, []);
   },
 
-  async registrarActivo(empresaId: string, data: any): Promise<ActivoFijoModel> {
+  async registroActivosDesdeDiario(empresaId: string, periodo: string): Promise<RegistroActivosDesdeDiario> {
+    const res = await apiClient.get<RegistroActivosDesdeDiario>(`/empresas/${empresaId}/activos-fijos/registro-contable`, { params: { periodo } });
+    const resultado = extractData<RegistroActivosDesdeDiario>(res);
+    if (!resultado || resultado.empresaId !== empresaId || !Array.isArray(resultado.cuentas)) throw new Error('No se pudo leer el registro de activos de la empresa.');
+    return resultado;
+  },
+
+  async actualizarActivo(empresaId: string, id: string, data: DatosFichaActivo & {version: number}): Promise<ActivoFijoModel> {
+    const res = await apiClient.put<ActivoFijoModel>(`/empresas/${empresaId}/activos-fijos/${id}`,data);
+    return extractData<ActivoFijoModel>(res);
+  },
+
+  async registrarActivo(empresaId: string, data: DatosFichaActivo): Promise<ActivoFijoModel> {
     const res = await apiClient.post<ActivoFijoModel>(`/empresas/${empresaId}/activos-fijos`, data);
-    return extractData<ActivoFijoModel>(res, data);
+    return extractData<ActivoFijoModel>(res);
   },
 
   async calcularDepreciacion(empresaId: string, periodo: string): Promise<CalculoDepreciacionPeriodo> {
