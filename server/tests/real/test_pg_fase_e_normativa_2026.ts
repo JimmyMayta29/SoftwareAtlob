@@ -1122,7 +1122,7 @@ async function main() {
       const librosPleRequeridos: Array<{ codigo: string; nombre: string; camposEsperados: number }> = [
         { codigo: '050100', nombre: '5.1 Libro Diario', camposEsperados: 21 },
         { codigo: '050200', nombre: '5.2 Libro Diario Simplificado', camposEsperados: 21 },
-        { codigo: '060100', nombre: '6.1 Libro Mayor', camposEsperados: 16 },
+        { codigo: '060100', nombre: '6.1 Libro Mayor', camposEsperados: 21 },
         { codigo: '080100', nombre: '8.1 Registro de Compras', camposEsperados: 42 },
         { codigo: '080200', nombre: '8.2 Registro de Compras No Domiciliados', camposEsperados: 36 },
         { codigo: '140100', nombre: '14.1 Registro de Ventas e Ingresos', camposEsperados: 35 },

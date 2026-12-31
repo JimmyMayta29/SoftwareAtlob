@@ -56,7 +56,7 @@ function obtenerGrupoActivoId(activeModuleId?: string | null): string | null {
   }
   // Mapeos rápidos para IDs comunes
   if (['asientos', 'reg-compras', 'reg-ventas', 'registro-compras', 'registro-ventas', 'plan-cuentas', 'dif-cambio', 'consolidar-mes', 'cierre-mensual', 'cierre-anual', 'subdiarios-registro', 'administrar-subdiarios', 'centros-costo'].includes(activeModuleId)) return 'contabilidad';
-  if (['reportes-centros-costo','centro-reportes', 'libro-diario', 'libro-mayor', 'caja-bancos'].includes(activeModuleId)) return 'reportes';
+  if (['reportes-ple','reportes-centros-costo','centro-reportes', 'libro-diario', 'libro-mayor', 'caja-bancos'].includes(activeModuleId)) return 'reportes';
   if (['emitir-cp', 'notas-cd', 'consulta-cp', 'lector-xml-cdr'].includes(activeModuleId)) return 'facturacion';
   if (['declaracion-igv-renta', 'prorrata-igv', 'detracciones-retenciones', 'daot', 'declaracion-renta-anual', 'cronograma-vencimientos', 'parametros-tributarios', 'simulador-fiscalizacion'].includes(activeModuleId)) return 'tributos';
   if (['trabajadores', 'planilla-mensual', 'recibos-honorarios', 'boletas-pago', 'gratificaciones-cts', 'exportar-plame', 't-registro'].includes(activeModuleId)) return 'planillas';

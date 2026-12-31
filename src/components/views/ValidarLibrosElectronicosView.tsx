@@ -1,3 +1,4 @@
+import { librosPle } from '../../../shared/estructuraPle';
 import { SelectorEmergente } from '../ui/SelectorEmergente';
 import React, { useState } from 'react';
 import { FileCheck2, Upload, ShieldCheck } from 'lucide-react';
@@ -107,15 +108,7 @@ export const ValidarLibrosElectronicosView: React.FC = () => {
             onChange={(e) => { setCodigoLibro(e.target.value); setResultado(null); }}
             className="px-2.5 py-1.5 text-xs rounded-lg border border-black/[0.12] bg-white"
           >
-            <option value="010100">010100 — Caja y Bancos Efectivo (1.1)</option>
-            <option value="010200">010200 — Caja y Bancos Cta. Cte. (1.2)</option>
-            <option value="050100">050100 — Libro Diario (5.1)</option>
-            <option value="050200">050200 — Libro Diario de Formato Simplificado (5.2)</option>
-            <option value="050400">050400 — Detalle del Plan Contable del Diario Simplificado (5.4)</option>
-            <option value="060100">060100 — Libro Mayor (6.1)</option>
-            <option value="080100">080100 — Registro de Compras (8.1)</option>
-            <option value="080200">080200 — Compras a sujetos no domiciliados (8.2)</option>
-            <option value="140100">140100 — Registro de Ventas (14.1)</option>
+            {librosPle.filter(l=>l.campos.length).map(l=><option key={l.codigo} value={l.codigo}>{l.codigo} — {l.numero} {l.titulo}</option>)}
           </SelectorEmergente>
         }
       />

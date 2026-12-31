@@ -3,7 +3,6 @@ import crypto, { randomUUID } from 'crypto';
 import { db } from '../config/database';
 import { Money } from '../utils/decimal';
 import { ASIENTO_CONTABILIZADO_SQL } from '../utils/asientoContabilizadoSql';
-import { ASIENTOS_MEMORIA } from './asientoService';
 import { auditoriaRepository } from '../repositories/auditoriaRepository';
 import { empresaRepository } from '../repositories/empresaRepository';
 import { parametroRepository } from '../repositories/parametroRepository';
@@ -97,12 +96,14 @@ export const PLE_LIBROS_CATALOGO: PleLibroConfigModel[] = [
     versionFormato:'PLE_5.2', validadoOficial:true, totalCamposOficial:8,
     especificacionNormativa:'Anexo 2 de la R.S. 286-2009/SUNAT y modificatorias.'
   },
+  {codigoLibro:'050300', nombreLibro:'Libro Diario · Detalle del plan contable (5.3)',
+    versionFormato:'PLE_5.2', validadoOficial:true, totalCamposOficial:8, especificacionNormativa:'Anexo 2'},
   {
     codigoLibro: '060100',
     nombreLibro: 'Libro Mayor (Formato 6.1)',
     versionFormato: 'PLE_5.2',
     validadoOficial: true,
-    totalCamposOficial: 16,
+    totalCamposOficial: 21,
     especificacionNormativa: 'Resolución de Superintendencia N° 286-2009/SUNAT Anexo II y R.S. N° 234-2006/SUNAT.'
   },
   {
@@ -110,7 +111,7 @@ export const PLE_LIBROS_CATALOGO: PleLibroConfigModel[] = [
     nombreLibro: 'Libro Caja y Bancos - Efectivo (Formato 1.1)',
     versionFormato: 'PLE_5.2',
     validadoOficial: true,
-    totalCamposOficial: 15,
+    totalCamposOficial: 19,
     especificacionNormativa: 'Resolución de Superintendencia N° 286-2009/SUNAT Anexo II.'
   },
   {
@@ -356,7 +357,6 @@ function importeRegistro(tipoComprobante: string, importe: string | number) {
   return ['07', '87', '97'].includes(tipoComprobante) ? valor.abs().negated() : valor;
 }
 
-export const PLE_EXPORTACIONES_MEMORIA: PleExportacionModel[] = [];
 
 function sqlDiario(simplificado=false) {
   // Una operación consolidada no tiene una referencia individual en el campo 20.
@@ -438,33 +438,21 @@ export const pleExportService = {
     const config = PLE_LIBROS_CATALOGO.find(l => l.codigoLibro === codigoLibro);
     if (!config) throw new Error('LIBRO_NO_ENCONTRADO: El libro electrónico especificado no existe.');
 
-    let asientosBorrador: number;
-    let cuadreContableOk: boolean;
-    if (['050100','050200','050400','080100','080200','140100'].includes(codigoLibro)) {
-      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
-      const { rows } = await db.query<{ asientosBorrador: number; cuadreContableOk: boolean }>(`
-        SELECT COUNT(*) FILTER (WHERE estado = 'BORRADOR')::int AS "asientosBorrador",
-               COALESCE(BOOL_AND(saldo = 0) FILTER (WHERE contabilizado), TRUE) AS "cuadreContableOk"
-        FROM (
-          SELECT a.estado, ${ASIENTO_CONTABILIZADO_SQL} AS contabilizado,
-                 COALESCE(SUM(ad.debe - ad.haber), 0) AS saldo
-          FROM asientos a
-          JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
-          LEFT JOIN asiento_detalle ad ON ad.asiento_id = a.id AND ad.empresa_id = a.empresa_id
-          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2
-          GROUP BY a.id
-        ) AS asientos_periodo
-      `, [empresaId, periodo]);
-      ({ asientosBorrador, cuadreContableOk } = rows[0]);
-    } else {
-      const asientosPeriodo = ASIENTOS_MEMORIA.filter(a => a.empresaId === empresaId && a.periodoId === `per-${periodo}`);
-      asientosBorrador = asientosPeriodo.filter(a => a.estado === 'BORRADOR').length;
-      cuadreContableOk = asientosPeriodo.filter(a => a.estado === 'CONTABILIZADO').every(a => {
-        const totalD = (a.detalles || []).reduce((acc: any, d: any) => Money.add(acc, d.debe || 0), Money.create(0));
-        const totalH = (a.detalles || []).reduce((acc: any, d: any) => Money.add(acc, d.haber || 0), Money.create(0));
-        return Money.isEqual(totalD, totalH);
-      });
-    }
+    if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+    const { rows } = await db.query<{ asientosBorrador: number; cuadreContableOk: boolean }>(`
+      SELECT COUNT(*) FILTER (WHERE estado = 'BORRADOR')::int AS "asientosBorrador",
+             COALESCE(BOOL_AND(saldo = 0) FILTER (WHERE contabilizado), TRUE) AS "cuadreContableOk"
+      FROM (
+        SELECT a.estado, ${ASIENTO_CONTABILIZADO_SQL} AS contabilizado,
+               COALESCE(SUM(ad.debe - ad.haber), 0) AS saldo
+        FROM asientos a
+        JOIN periodos p ON p.id = a.periodo_id AND p.empresa_id = a.empresa_id
+        LEFT JOIN asiento_detalle ad ON ad.asiento_id = a.id AND ad.empresa_id = a.empresa_id
+        WHERE a.empresa_id = $1 AND p.codigo_periodo = $2
+        GROUP BY a.id
+      ) AS asientos_periodo
+    `, [empresaId, periodo]);
+    const { asientosBorrador, cuadreContableOk } = rows[0];
 
     const advertencias: string[] = [];
     if (!config.validadoOficial) {
@@ -497,7 +485,7 @@ export const pleExportService = {
     codigoLibro: string,
     ruc = '20601234567',
     userId: string,
-    opciones: { sinMovimiento?: boolean; esOficial?: boolean; moneda?: 'PEN' | 'USD'; cuentaFinancieraId?: string } = {}
+    opciones: { sinMovimiento?: boolean; esOficial?: boolean; moneda?: 'PEN' | 'USD'; cuentaFinancieraId?: string; consulta?: boolean } = {}
   ): Promise<PleExportacionModel> {
     const { conTurno } = await import('./turnosEstudio');
     return conTurno('exportacion', () =>
@@ -510,27 +498,25 @@ export const pleExportService = {
     codigoLibro: string,
     ruc = '20601234567',
     userId: string,
-    opciones: { sinMovimiento?: boolean; esOficial?: boolean; moneda?: 'PEN' | 'USD'; cuentaFinancieraId?: string } = {}
+    opciones: { sinMovimiento?: boolean; esOficial?: boolean; moneda?: 'PEN' | 'USD'; cuentaFinancieraId?: string; consulta?: boolean } = {}
   ): Promise<PleExportacionModel> {
     const config = PLE_LIBROS_CATALOGO.find(l => l.codigoLibro === codigoLibro);
     if (!config) throw new Error('LIBRO_NO_ENCONTRADO: El libro electrónico no existe.');
 
     const esModoOficial = opciones.esOficial ?? config.validadoOficial;
-    const esLibroDiario = ['050100','050200','050400'].includes(codigoLibro);
+    const esLibroDiario = ['050100','050200','050300','050400'].includes(codigoLibro);
     const esRegistro = ['080100','080200','140100'].includes(codigoLibro);
-    if (esLibroDiario || esRegistro) {
-      if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
-      if (typeof periodo !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
-        throw new Error('El período debe tener formato YYYY-MM.');
-      }
-      if (esModoOficial) await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
-      const empresa = await empresaRepository.obtenerPorId(empresaId);
-      if (!empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
-      ruc = empresa.ruc;
+    if (!db.isPostgresConnected()) throw new Error('DATABASE_NO_DISPONIBLE');
+    if (typeof periodo !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
+      throw new Error('El período debe tener formato YYYY-MM.');
     }
+    if (esModoOficial && !opciones.consulta) await empresaDemoService.validarOperacionOficialPermitida(empresaId, 'PLE_ENVIO');
+    const empresa = await empresaRepository.obtenerPorId(empresaId);
+    if (!empresa) throw new Error('EMPRESA_NO_ENCONTRADA');
+    ruc = empresa.ruc;
 
     const prevalidacion = await this.prevalidar(empresaId, periodo, codigoLibro);
-    if(esModoOficial && codigoLibro==='050200' && !prevalidacion.cuadreContableOk)
+    if(!opciones.consulta && esModoOficial && codigoLibro==='050200' && !prevalidacion.cuadreContableOk)
       throw new Error('Revise el cuadre de los asientos antes de generar el Diario Simplificado.');
     const fechaRef = `${periodo}-15`;
 
@@ -554,9 +540,7 @@ export const pleExportService = {
       lineas.push(`-- VISTA PREVIA NO OFICIAL - LIBRO ${codigoLibro} - ${config.nombreLibro} --`);
       lineas.push(`-- NOTA: Formato pendiente de validación según ${config.especificacionNormativa} --`);
 
-      const asientos = esLibroDiario ? await obtenerAsientosDiarioPostgres(empresaId, periodo) : ASIENTOS_MEMORIA.filter(
-        a => a.empresaId === empresaId && a.periodoId === `per-${periodo}` && a.estado === 'CONTABILIZADO'
-      );
+      const asientos = await obtenerAsientosDiarioPostgres(empresaId, periodo);
       for (const a of asientos) {
         for (const d of a.detalles || []) {
           lineas.push([
@@ -585,7 +569,7 @@ export const pleExportService = {
         LEFT JOIN comprobantes_compra original ON original.empresa_id = c.empresa_id AND original.id = c.documento_modificado_id
         LEFT JOIN anexos a ON a.empresa_id = c.empresa_id AND a.id = c.proveedor_id
         JOIN periodos p ON p.empresa_id = c.empresa_id AND p.id = c.periodo_id
-        WHERE c.empresa_id = $1 AND p.codigo_periodo = $2 AND c.estado = 'REGISTRADO' AND c.tipo_comprobante <> '00'
+        WHERE c.empresa_id = $1 AND p.codigo_periodo = $2 AND c.estado IN ('CONTABILIZADO','REGISTRADO') AND c.tipo_comprobante <> '00'
         ORDER BY c.fecha_emision ASC, c.numero ASC
       `, [empresaId, periodo]);
 
@@ -683,7 +667,7 @@ export const pleExportService = {
         LEFT JOIN comprobantes_venta original ON original.empresa_id = v.empresa_id AND original.id = v.documento_modificado_id
         LEFT JOIN anexos a ON a.empresa_id = v.empresa_id AND a.id = v.cliente_id
         JOIN periodos p ON p.empresa_id = v.empresa_id AND p.id = v.periodo_id
-        WHERE v.empresa_id = $1 AND p.codigo_periodo = $2 AND v.estado = 'REGISTRADO'
+        WHERE v.empresa_id = $1 AND p.codigo_periodo = $2 AND v.estado IN ('CONTABILIZADO','REGISTRADO')
         ORDER BY v.fecha_emision ASC, v.numero ASC
       `, [empresaId, periodo]);
 
@@ -741,15 +725,15 @@ export const pleExportService = {
         lineas.push(campos.join('|') + '|');
         correlativo++;
       }
-    } else if(codigoLibro==='050400'){
+    } else if(codigoLibro==='050400'||codigoLibro==='050300'){
       const {rows}=await db.query(`SELECT codigo, nombre FROM plan_cuentas
         WHERE empresa_id=$1 AND permite_movimiento AND length(codigo) >= 3 ORDER BY codigo`,[empresaId]);
       for(const cuenta of rows){
         const nombre=sanitizarCampoPlano(cuenta.nombre).trim();
-        if(!/^\d{1,24}$/.test(cuenta.codigo)||!nombre)throw new Error('Revise los códigos y nombres del plan contable antes de generar el formato 5.4.');
+        if(!/^\d{1,24}$/.test(cuenta.codigo)||!nombre)throw new Error('Revise los códigos y nombres del plan contable antes de generar el detalle del plan.');
         lineas.push([anio+mes+'00',cuenta.codigo,nombre.slice(0,100),'01','','','','1'].join('|')+'|');
       }
-    } else if (codigoLibro === '050100' || codigoLibro === '050200') {
+    } else if (['050100','050200','060100','010100'].includes(codigoLibro)) {
       // Libro Diario 5.1 y Libro Diario Simplificado 5.2 (21 campos oficiales)
       let correlativoAsiento = 0;
       let correlativoLinea = 1;
@@ -773,12 +757,16 @@ export const pleExportService = {
         const cuo = a.cuo || a.numero || `D${String(correlativoAsiento).padStart(6, '0')}`;
         const debeVal = importe(d.debe);
         const haberVal = importe(d.haber);
+        if (codigoLibro==='010100' && !/^10[12]/.test(d.cuentaCodigo)) {
+          correlativoLinea++;
+          return;
+        }
         centimosDebe += BigInt(debeVal.replace('.', ''));
         centimosHaber += BigInt(haberVal.replace('.', ''));
 
-        const cuentaCodigo = sanitizarCampoPlano(d.cuentaCodigo || d.cuentaId || '10111').replace(/^cta-/, '');
+        const cuentaCodigo = sanitizarCampoPlano(d.cuentaCodigo).replace(/^cta-/, '');
         const tipoDocTercero = sanitizarCampoPlano(d.anexoTipoDoc || (d.anexoId ? '6' : ''));
-        const numDocTercero = sanitizarCampoPlano(d.anexoNumero || d.anexoNumDoc || (d.anexoId ? '20000000001' : ''));
+        const numDocTercero = sanitizarCampoPlano(d.anexoNumero || '');
         const tipoComp = sanitizarCampoPlano(d.docTipo || (d.docNumero ? '01' : ''));
         const serieComp = sanitizarCampoPlano(d.docSerie || '');
         const numComp = sanitizarCampoPlano(d.docNumero || '');
@@ -793,11 +781,11 @@ export const pleExportService = {
           sanitizarCampoPlano(d.unidadOperacion || ''), // 5. Unidad de operacion
           sanitizarCampoPlano(d.centroCostoCodigo || d.centroCostoId || ''), // 6. Centro costos
           a.moneda || 'PEN', // 7. Moneda
-          tipoDocTercero || (d.docNumero ? '6' : ''), // 8. Tipo doc tercero
-          numDocTercero || (d.docNumero ? '20000000001' : ''), // 9. Num doc tercero
-          tipoComp || '01', // 10. Tipo comprobante
-          serieComp || 'F001', // 11. Serie comprobante
-          numComp || '00000001', // 12. Numero comprobante
+          tipoDocTercero, // 8. Tipo doc tercero
+          numDocTercero, // 9. Num doc tercero
+          tipoComp || '00', // 10. Tipo comprobante
+          serieComp, // 11. Serie comprobante
+          numComp || '0', // 12. Numero comprobante
           fechaCont, // 13. Fecha contable
           fechaVenc, // 14. Fecha vencimiento
           fechaOper, // 15. Fecha operacion
@@ -832,174 +820,19 @@ export const pleExportService = {
             if(!/^[A-Z0-9]{27}$/.test(campos[19]))throw new Error('CAR del comprobante inválido.');
           }
         }
+        if (codigoLibro==='010100') campos.splice(7,2);
         lineas.push(campos.join('|') + '|');
         correlativoLinea++;
       };
       await recorrerDiario(empresaId, periodo, fila => agregar(fila, fila),codigoLibro==='050200');
+      if (codigoLibro==='060100') lineas.sort((a,b)=>a.split('|',4)[3].localeCompare(b.split('|',4)[3]));
       sumaDebe = Money.create(centimosDebe.toString()).div(100);
       sumaHaber = Money.create(centimosHaber.toString()).div(100);
-    } else if (codigoLibro === '060100') {
-      // Libro Mayor 6.1 (16 campos oficiales)
-      let asientos: any[] = ASIENTOS_MEMORIA.filter(
-        a => a.empresaId === empresaId && (a.periodoId === `per-${periodo}` || a.periodoId === periodo || String(a.fecha || '').startsWith(periodo)) && a.estado === 'CONTABILIZADO'
-      );
-      if (asientos.length === 0 && db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        const resA = await db.query(`
-          SELECT a.id, a.numero, a.fecha::text as fecha, a.glosa, a.moneda,
-                 pc.codigo as "cuentaCodigo", ad.debe, ad.haber, ad.glosa_linea as "glosaLinea"
-          FROM asientos a
-          JOIN asiento_detalle ad ON ad.asiento_id = a.id
-          JOIN plan_cuentas pc ON pc.id = ad.cuenta_id
-          JOIN periodos p ON p.id = a.periodo_id
-          WHERE a.empresa_id = $1 AND p.codigo_periodo = $2 AND ${ASIENTO_CONTABILIZADO_SQL}
-          ORDER BY pc.codigo ASC, a.fecha ASC, a.numero ASC
-        `, [empresaId, periodo]);
-        const mapA = new Map<string, any>();
-        for (const r of resA.rows) {
-          if (!mapA.has(r.id)) {
-            mapA.set(r.id, { id: r.id, numero: r.numero, fecha: r.fecha, glosa: r.glosa, moneda: r.moneda, detalles: [] });
-          }
-          mapA.get(r.id).detalles.push({ cuentaCodigo: r.cuentaCodigo, debe: Number(r.debe), haber: Number(r.haber), glosaLinea: r.glosaLinea });
-        }
-        asientos = Array.from(mapA.values());
-      }
-
-      let correlativoAsiento = 1;
-      for (const a of asientos) {
-        const cuo = a.cuo || a.numero || `MY${String(correlativoAsiento).padStart(6, '0')}`;
-        let correlativoLinea = 1;
-
-        for (const d of a.detalles || []) {
-          const debeVal = Money.round(d.debe || 0);
-          const haberVal = Money.round(d.haber || 0);
-          sumaDebe = Money.add(sumaDebe, debeVal);
-          sumaHaber = Money.add(sumaHaber, haberVal);
-
-          const cuentaCodigo = sanitizarCampoPlano(d.cuentaCodigo || d.cuentaId || '10111').replace(/^cta-/, '');
-          const tipoDocTercero = sanitizarCampoPlano(d.anexoTipoDoc || (d.anexoId ? '6' : ''));
-          const numDocTercero = sanitizarCampoPlano(d.anexoNumero || d.anexoNumDoc || (d.anexoId ? '20000000001' : ''));
-          const tipoComp = sanitizarCampoPlano(d.docTipo || (d.docNumero ? '01' : ''));
-          const serieComp = sanitizarCampoPlano(d.docSerie || '');
-          const numComp = sanitizarCampoPlano(d.docNumero || '');
-          const fechaCont = (a.fecha || '').split('-').reverse().join('/');
-
-          const campos = [
-            `${anio}${mes}00`, // 1. Periodo
-            cuo, // 2. CUO
-            d.correlativoPle || `M${correlativoLinea}`, // 3. Correlativo
-            cuentaCodigo, // 4. Cuenta contable
-            sanitizarCampoPlano(d.unidadOperacion || ''), // 5. Unidad operacion
-            sanitizarCampoPlano(d.centroCostoCodigo || d.centroCostoId || ''), // 6. Centro costos
-            a.moneda || 'PEN', // 7. Moneda
-            tipoDocTercero || (d.docNumero ? '6' : ''), // 8. Tipo doc tercero
-            numDocTercero || (d.docNumero ? '20000000001' : ''), // 9. Num doc tercero
-            tipoComp || '01', // 10. Tipo comprobante
-            serieComp || 'F001', // 11. Serie comprobante
-            numComp || '00000001', // 12. Numero comprobante
-            fechaCont, // 13. Fecha contable
-            sanitizarCampoPlano(d.glosaLinea || a.glosa || 'Movimiento de mayor'), // 14. Glosa
-            Money.format(debeVal), // 15. Debe
-            Money.format(haberVal) // 16. Haber
-          ];
-          lineas.push(campos.join('|') + '|');
-          correlativoLinea++;
-        }
-        correlativoAsiento++;
-      }
-    } else if (codigoLibro === '010100') {
-      // Libro Caja Efectivo 1.1 (15 campos oficiales)
-      const asientosCaja = ASIENTOS_MEMORIA.filter(
-        a => a.empresaId === empresaId && a.periodoId === `per-${periodo}` && a.estado === 'CONTABILIZADO' &&
-             (a.detalles || []).some((d: any) => (d.cuentaCodigo || d.cuentaId || '').startsWith('101'))
-      );
-
-      let correlativo = 1;
-      for (const a of asientosCaja) {
-        const cuo = `CJ${String(correlativo).padStart(6, '0')}`;
-        for (const d of a.detalles || []) {
-          if ((d.cuentaCodigo || d.cuentaId || '').startsWith('101')) {
-            const debeVal = Money.round(d.debe || 0);
-            const haberVal = Money.round(d.haber || 0);
-            sumaDebe = Money.add(sumaDebe, debeVal);
-            sumaHaber = Money.add(sumaHaber, haberVal);
-
-            const campos = [
-              `${anio}${mes}00`, // 1. Periodo
-              cuo, // 2. CUO
-              'M1', // 3. Correlativo
-              sanitizarCampoPlano(d.cuentaCodigo || d.cuentaId || '10111'), // 4. Cuenta contable
-              '', // 5. Unidad operacion
-              sanitizarCampoPlano(d.centroCostoId || ''), // 6. Centro costos
-              'PEN', // 7. Moneda
-              '01', // 8. Tipo comprobante
-              'F001', // 9. Serie
-              '00000001', // 10. Numero
-              a.fecha.split('-').reverse().join('/'), // 11. Fecha operacion
-              sanitizarCampoPlano(a.glosa || 'Movimiento efectivo'), // 12. Glosa
-              Money.format(debeVal), // 13. Debe
-              Money.format(haberVal), // 14. Haber
-              '1' // 15. Estado
-            ];
-            lineas.push(campos.join('|') + '|');
-            correlativo++;
-          }
-        }
-      }
     } else if (codigoLibro === '010200') {
-      if (db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
-        const resultadoPg = await exportarLibro010200DesdePostgres(
-          empresaId,
-          periodo,
-          opciones.cuentaFinancieraId
-        );
-        if (resultadoPg.contenidoTxt.length > 0) {
-          lineas.push(...resultadoPg.contenidoTxt.split('\r\n').filter((l) => l.length > 0));
-        }
-        sumaDebe = Money.create(resultadoPg.sumaDebe);
-        sumaHaber = Money.create(resultadoPg.sumaHaber);
-        if (ruc === '20601234567' && resultadoPg.ruc) {
-          ruc = resultadoPg.ruc;
-        }
-      } else {
-        // Libro Caja Bancos Cuenta Corriente 1.2 (15 campos oficiales - fallback en memoria)
-        const asientosBancos = ASIENTOS_MEMORIA.filter(
-          a => a.empresaId === empresaId && a.periodoId === `per-${periodo}` && a.estado === 'CONTABILIZADO' &&
-               (a.detalles || []).some((d: any) => (d.cuentaCodigo || d.cuentaId || '').startsWith('104'))
-        );
-
-        let correlativo = 1;
-        for (const a of asientosBancos) {
-          const cuo = `BC${String(correlativo).padStart(6, '0')}`;
-          for (const d of a.detalles || []) {
-            if ((d.cuentaCodigo || d.cuentaId || '').startsWith('104')) {
-              const debeVal = Money.round(d.debe || 0);
-              const haberVal = Money.round(d.haber || 0);
-              sumaDebe = Money.add(sumaDebe, debeVal);
-              sumaHaber = Money.add(sumaHaber, haberVal);
-
-              const campos = [
-                `${anio}${mes}00`, // 1. Periodo
-                cuo, // 2. CUO
-                'M1', // 3. Correlativo
-                '002', // 4. Entidad financiera (BCP)
-                '191-12345678-0-99', // 5. Cuenta corriente
-                a.fecha.split('-').reverse().join('/'), // 6. Fecha operacion
-                '001', // 7. Medio de pago (deposito en cuenta)
-                sanitizarCampoPlano(a.glosa || 'Operacion bancaria'), // 8. Glosa
-                '6', // 9. Tipo doc tercero
-                '20000000001', // 10. Num doc tercero
-                'PROVEEDOR S.A.C.', // 11. Razon social
-                'OP-998822', // 12. Num transaccion
-                Money.format(debeVal), // 13. Debe
-                Money.format(haberVal), // 14. Haber
-                '1' // 15. Estado
-              ];
-              lineas.push(campos.join('|') + '|');
-              correlativo++;
-            }
-          }
-        }
-      }
+      const banco = await exportarLibro010200DesdePostgres(empresaId, periodo, opciones.cuentaFinancieraId);
+      if (banco.contenidoTxt) for (const linea of banco.contenidoTxt.split('\r\n')) lineas.push(linea);
+      sumaDebe = Money.create(banco.sumaDebe);
+      sumaHaber = Money.create(banco.sumaHaber);
     }
 
     const tieneContenido = (lineas.length > 0 && !opciones.sinMovimiento) ? '1' : '0';
@@ -1008,7 +841,7 @@ export const pleExportService = {
 
     // CRLF (\r\n) y UTF-8 sin BOM conforme a la normativa SUNAT
     const contenidoTxt = lineas.length > 0 ? lineas.join('\r\n') : '';
-    if ((esLibroDiario || esRegistro) && esModoOficial) {
+    if (!opciones.consulta && (esLibroDiario || esRegistro) && esModoOficial) {
       const validacion = archivoValidadorService.validarArchivoTxt(contenidoTxt, codigoLibro, nombreArchivoFinal);
       if (!validacion.esValido || validacion.totalLineas !== lineas.length) {
         if (esRegistro) {
@@ -1051,6 +884,8 @@ export const pleExportService = {
       createdAt: new Date().toISOString()
     };
 
+    // La consulta de Reportes no crea archivos oficiales ni modifica el historial.
+    if (opciones.consulta) return exportacion;
     if (db.isPostgresConnected() && UUID_REGEX.test(empresaId)) {
       await db.query(`
         INSERT INTO ple_exportaciones (
@@ -1064,8 +899,7 @@ export const pleExportService = {
           indicadorOperacion: indOperacionStr, indicadorContenido: tieneContenido }),
         UUID_REGEX.test(userId) ? userId : null
       ]);
-    } else if (!db.isPostgresConnected() && process.env.NODE_ENV !== 'production') {
-      PLE_EXPORTACIONES_MEMORIA.push(exportacion);
+
     } else {
       throw new Error('DATABASE_NO_DISPONIBLE');
     }
@@ -1090,18 +924,11 @@ export const pleExportService = {
 
   async obtenerExportacion(empresaId: string, id: string) {
     if (!empresaId || !id) throw new Error('EMPRESA_O_EXPORTACION_REQUERIDA');
-    if (!db.isPostgresConnected() && process.env.NODE_ENV !== 'production') {
-      return PLE_EXPORTACIONES_MEMORIA.find(p => p.empresaId === empresaId && p.id === id) ?? null;
-    }
     const [archivo] = await leerExportaciones(empresaId, id);
     return archivo ?? null;
   },
 
   async listarExportaciones(empresaId: string) {
-    if (!db.isPostgresConnected() && process.env.NODE_ENV !== 'production') {
-      return PLE_EXPORTACIONES_MEMORIA.filter(p => p.empresaId === empresaId)
-        .map(({ contenidoTxt, ...resumen }) => resumen);
-    }
     return leerExportaciones(empresaId);
   }
 };

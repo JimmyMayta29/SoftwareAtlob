@@ -1,3 +1,5 @@
+import { librosPle } from '../../shared/estructuraPle';
+import { separarTxt, verificarPle } from '../../shared/registroPle';
 import { codigoSunatValido, comprobantesNoDomiciliados, documentosCreditoNoDomiciliados } from '../../shared/catalogoSunat';
 
 const tablasPlePorCampo: Record<string,number> = {
@@ -62,12 +64,17 @@ export const ESPECIFICACION_COLUMNAS_PLE: Record<string, { nombre: string; total
   },
   '060100': {
     nombre: 'Libro Mayor (Formato 6.1)',
-    totalCampos: 16,
+    totalCampos: 21,
     campos: [
       'Periodo', 'CUO', 'CorrelativoAsiento', 'CuentaContable', 'UnidadOperacion',
       'CentroCostos', 'Moneda', 'TipoDocTercero', 'NumDocTercero', 'TipoComprobante',
-      'SerieComprobante', 'NumeroComprobante', 'FechaContable', 'Glosa', 'Debe', 'Haber'
+      'SerieComprobante', 'NumeroComprobante', 'FechaContable', 'FechaVencimiento',
+      'FechaOperacion', 'Glosa', 'GlosaReferencial', 'Debe', 'Haber', 'LibroReferencial', 'Estado'
     ]
+  },
+  '050300': {
+    nombre:'Libro Diario · Detalle del plan contable',totalCampos:8,
+    campos:['Periodo','CuentaContable','Denominacion','Plan','DescripcionPlan','CuentaEquivalente','NombreEquivalente','Estado']
   },
   '080100': {
     nombre: 'Registro de Compras (Formato 8.1)',
@@ -112,11 +119,11 @@ export const ESPECIFICACION_COLUMNAS_PLE: Record<string, { nombre: string; total
   },
   '010100': {
     nombre: 'Libro Caja y Bancos - Efectivo (Formato 1.1)',
-    totalCampos: 15,
+    totalCampos: 19,
     campos: [
       'Periodo', 'CUO', 'CorrelativoAsiento', 'CuentaContable', 'UnidadOperacion',
       'CentroCostos', 'Moneda', 'TipoComprobante', 'SerieComprobante', 'NumeroComprobante',
-      'FechaOperacion', 'Glosa', 'Debe', 'Haber', 'Estado'
+      'FechaContable', 'FechaVencimiento', 'FechaOperacion', 'Glosa', 'GlosaReferencial', 'Debe', 'Haber', 'LibroReferencial', 'Estado'
     ]
   },
   '010200': {
@@ -240,6 +247,7 @@ export const archivoValidadorService = {
     if (nom.includes('140400')) return 'SIRE_RVIE_REEMPLAZO';
     if (nom.includes('140500')) return 'SIRE_RVIE_AJUSTE';
 
+    if (/^LE\d{31}\.TXT$/.test(nom)) return nom.slice(21,27);
     // PLE
     for (const cod of Object.keys(ESPECIFICACION_COLUMNAS_PLE)) {
       if (nom.includes(cod)) return cod;
@@ -284,6 +292,13 @@ export const archivoValidadorService = {
       };
     }
 
+    const libro=librosPle.find(l=>l.codigo===layout && l.campos.length);
+    if(!spec && libro){
+      const filas=separarTxt(contenidoTxt);
+      const control=verificarPle(libro,filas,undefined,contenidoTxt);
+      return {...control,esValido:control.totalErrores===0,tipoFormato:layout,nombreArchivo,totalLineas:filas.length,
+        totalAdvertencias:0,advertencias:[],resumenControl:{totalFilas:filas.length}};
+    }
     if (!spec) {
       return {
         esValido: false,

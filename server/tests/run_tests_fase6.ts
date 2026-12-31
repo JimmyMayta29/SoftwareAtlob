@@ -10,7 +10,7 @@ import { sireLayoutService, generarCarOficial } from '../services/sireLayoutServ
 import { archivoValidadorService } from '../services/archivoValidadorService';
 import { historialGeneracionesService, HISTORIAL_GENERACIONES_MEMORIA } from '../services/historialGeneracionesService';
 import { xmlImportService } from '../services/xmlImportService';
-import { pleExportService, PLE_EXPORTACIONES_MEMORIA } from '../services/pleExportService';
+import { pleExportService } from '../services/pleExportService';
 import { sunatJobsService, SUNAT_JOBS_MEMORIA } from '../services/sunatJobsService';
 import { periodoService } from '../services/periodoService';
 import { compraService, COMPRAS_MEMORIA, CXP_MEMORIA } from '../services/compraService';
@@ -492,10 +492,9 @@ async function ejecutarSuiteFase6() {
     // La estructura del 5.1 se comprueba con asientos persistidos en la Fase C.
     await rejects(pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, '050100', '20601234567', USER_ID), /DATABASE_NO_DISPONIBLE/);
 
-    // 2. Exportar Libro Mayor 6.1 Oficial (16 campos)
-    const expMayor = await pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, '060100', '20601234567', USER_ID);
-    const valMayor = archivoValidadorService.validarArchivoTxt(expMayor.contenidoTxt, '060100', expMayor.nombreArchivo);
-    assert(valMayor.esValido === true && valMayor.totalErrores === 0, 'Libro Mayor 6.1 cumple exactamente los 16 campos exigidos por PLE 5.2');
+    for (const codigo of ['060100','010100','010200','050300']) {
+      await rejects(pleExportService.exportarLibro(EMPRESA_A, PERIODO_TEST, codigo, '20601234567', USER_ID), /DATABASE_NO_DISPONIBLE/);
+    }
 
     // La estructura, signo y nomenclatura se verifican con filas reales en la prueba de PostgreSQL.
     for (const codigo of ['080100','080200','140100']) {

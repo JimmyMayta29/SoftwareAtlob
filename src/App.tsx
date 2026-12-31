@@ -76,6 +76,7 @@ import { SireNoDomiciliadosView } from './components/views/SireNoDomiciliadosVie
 import { SireComplementosTcView } from './components/views/SireComplementosTcView';
 import { SireAjustesReemplazoView } from './components/views/SireAjustesReemplazoView';
 import { DiarioSimplificadoView } from './components/views/DiarioSimplificadoView';
+import { ReportesPleView } from './components/views/ReportesPleView';
 import { LibrosElectronicosView } from './components/views/LibrosElectronicosView';
 import { ValidarLibrosElectronicosView } from './components/views/ValidarLibrosElectronicosView';
 import { ConciliacionBancariaView } from './components/views/ConciliacionBancariaView';
@@ -821,7 +822,8 @@ function DesktopWorkspaceContent({ empresasIniciales, conectado = false }: { emp
               {activeModuleId === 'sire-complementos-tc' && <SireComplementosTcView />}
               {(activeModuleId === 'sire-txt-ajustes' || activeModuleId === 'sire-ajustes-reemplazo') && <SireAjustesReemplazoView />}
               {activeModuleId === 'diario-simplificado' && <DiarioSimplificadoView key={empresaActiva?.id}/>}
-              {(activeModuleId === 'libros-electronicos' || activeModuleId === 'generar-libros-electronicos') && <LibrosElectronicosView />}
+              {(activeModuleId === 'libros-electronicos' || activeModuleId === 'generar-libros-electronicos') && <LibrosElectronicosView puedeImportar={rolActual==='ADMINISTRADOR'||rolActual==='CONTADOR'} />}
+              {activeModuleId === 'reportes-ple' && <ReportesPleView puedeImportar={rolActual==='ADMINISTRADOR'||rolActual==='CONTADOR'} />}
               {activeModuleId === 'validar-libros-electronicos' && <ValidarLibrosElectronicosView />}
 
               {/* Tesorería */}

@@ -1,3 +1,7 @@
+import { reportePle } from '../services/reportePle';
+import { conTurno } from '../services/turnosEstudio';
+import { successResponse } from '../utils/response';
+import { z } from 'zod';
 import { Request, Router } from 'express';
 import { pleController } from '../controllers/pleController';
 import { requireEmpresaMembership } from '../middlewares/auth';
@@ -55,6 +59,22 @@ router.all('/sunat/ple/generar', (req, res, next) => {
     const mensaje = sanitizarMensaje(err);
     return errorResponse(res, mensaje, codigoLibroSolicitado(req) === '050100' && mensaje === 'DATABASE_NO_DISPONIBLE' ? 503 : 400);
   }
+});
+
+const consulta = z.object({periodo:z.string(),codigo:z.string().regex(/^\d{6}$/),manual:z.literal('1').optional()});
+router.get('/empresas/:id/ple/reporte', async(req,res)=>{
+  try{
+    const {periodo,codigo,manual}=consulta.parse(req.query);
+    const datos=await conTurno('exportacion',()=>reportePle(req.params.id,periodo,codigo,!!manual));
+    return successResponse(res,datos);
+  }catch(err){return errorResponse(res,sanitizarMensaje(err),400);}
+});
+router.post('/empresas/:id/ple/complemento',requireEmpresaMembership(['ADMINISTRADOR','CONTADOR_SENIOR']),async(req,res)=>{
+  try{
+    const data=consulta.extend({nombre:z.string().max(37),txt:z.string().max(8000000)}).parse(req.body);
+    const reporte=await reportePle(req.params.id,data.periodo,data.codigo,true,{nombre:data.nombre,txt:data.txt,actor:req.user!.id});
+    return successResponse(res,reporte);
+  }catch(err){return errorResponse(res,sanitizarMensaje(err),400);}
 });
 
 // 1. Catálogo y prevalidación de libros PLE

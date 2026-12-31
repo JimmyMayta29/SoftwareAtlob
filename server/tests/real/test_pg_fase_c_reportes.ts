@@ -519,6 +519,34 @@ async function ejecutar() {
       } as any;
       ASIENTOS_MEMORIA.push(asientoMemoria);
       try {
+        const {librosPle}=await import('../../../shared/estructuraPle');
+        assert.equal(librosPle.length,47);
+        for(const libro of librosPle){
+          const res=await peticion(`/empresas/${empresaId}/ple/reporte?periodo=${periodo}&codigo=${libro.codigo}`);
+          const {data,error}=await res.json() as any;
+          assert.equal(res.status,200,libro.codigo+' '+error);
+          assert.equal(data.ruc,ruc);
+          assert.equal(data.codigo,libro.codigo);
+          assert(!JSON.stringify(data).includes('MEMORIA-EXCLUIDA'));
+          for(const fila of data.filas) assert.equal(fila.length,libro.codigo==='032300'?4:libro.campos.length,libro.codigo);
+          if(['050100','060100'].includes(libro.codigo))assert(data.filas.length>0);
+        }
+        const {nombrePle}=await import('../../../shared/registroPle');
+        const nombreCosto=nombrePle(ruc,periodo,'100100',true);
+        const subir=(nombre:string,txt:string)=>fetch(`http://127.0.0.1:${puerto}/api/empresas/${empresaId}/ple/complemento`,{
+          method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+          body:JSON.stringify({codigo:'100100',periodo,nombre,txt})
+        });
+        const costo='20260000|12.00|8.00|5.00|0.00|1|';
+        assert.equal((await subir(nombreCosto.replace(ruc,'20111111111'),costo)).status,400);
+        const respuesta=await subir(nombreCosto,costo);
+        assert.equal(respuesta.status,200);
+        assert.equal((await respuesta.json() as any).data.totalErrores,0);
+        assert((await (await subir(nombreCosto,costo.slice(0,-1))).json() as any).data.totalErrores>0);
+        const anual=await peticion(`/empresas/${empresaId}/ple/reporte?periodo=2026-06&codigo=100100`);
+        assert.deepEqual((await anual.json() as any).data.filas,[costo.slice(0,-1).split('|')]);
+        const ajena=await peticion(`/empresas/${crypto.randomUUID()}/ple/reporte?periodo=2026-06&codigo=100100`);
+        assert.equal(ajena.status,403);
         const rutaDiario = `/empresas/${empresaId}/reportes/ple-5-1-diario`;
         const rutaLibros = `/sunat/ple/generar?empresaId=${empresaId}&codigoLibro=050100`;
         const respuestaDiario = await peticion(`${rutaDiario}?periodo=${periodo}`);

@@ -98,7 +98,7 @@ export async function runTestsReportesYVouchersNormativos() {
   console.log('  ✅ Todos los 11 reportes y libros cumplen con la estructura unificada del motor.\n');
 
   // =========================================================================
-  // TEST 4: Salida Completa y Sin Pérdida a PLE 5.1 (21 campos) y 6.1 (16 campos)
+  // TEST 4: Salida Completa y Sin Pérdida a PLE 5.1 (21 campos) y 6.1 (21 campos)
   // =========================================================================
   console.log('🔹 Test 4: Persistencia del PLE 5.1 y estructura del PLE 6.1');
   
@@ -167,18 +167,7 @@ export async function runTestsReportesYVouchersNormativos() {
   });
 
   await assert.rejects(pleExportService.exportarLibro(empresa.id, periodo, '050100', empresa.ruc, 'usr-test'), /DATABASE_NO_DISPONIBLE/);
-  const ple61 = await pleExportService.exportarLibro(empresa.id, periodo, '060100', empresa.ruc, 'usr-test');
-
-  assert.ok(ple61.nombreArchivo.startsWith(`LE${empresa.ruc}20260900060100`), 'Nombre archivo PLE 6.1 válido');
-
-  const lineas61 = ple61.contenidoTxt.trim().split('\r\n');
-  assert.ok(lineas61.length > 0, 'PLE 6.1 debe tener líneas');
-  lineas61.forEach((linea, idx) => {
-    const campos = linea.split('|');
-    const cantCampos = linea.endsWith('|') ? campos.length - 1 : campos.length;
-    assert.strictEqual(cantCampos, 16, `Línea ${idx + 1} de PLE 6.1 debe tener exactamente 16 campos, tiene ${cantCampos}`);
-  });
-  console.log(`  ✓ PLE 6.1 validado: ${lineas61.length} líneas con exactamente 16 campos cada una.\n`);
+  await assert.rejects(pleExportService.exportarLibro(empresa.id, periodo, '060100', empresa.ruc, 'usr-test'), /DATABASE_NO_DISPONIBLE/);
 
   // =========================================================================
   // TEST 5: Validación de Cuentas de Mayor (2 dígitos) y Campos Obligatorios

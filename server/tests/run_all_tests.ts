@@ -79,6 +79,7 @@ const suites: SuitePrueba[] = [
   { name: 'Fase 4: Tesorería, Conciliación Bancaria, 4ta & Planilla', path: 'server/tests/run_tests_fase4.ts' },
   { name: 'Fase 5: Libros Oficiales, Balance Comprobación & EEFF', path: 'server/tests/run_tests_fase5.ts' },
   { name: 'Fase 6: Integración SUNAT/SIRE, XML UBL/CDR & PLE', path: 'server/tests/run_tests_fase6.ts' },
+  { name: 'Libros electrónicos · revisión y exportación de los 47 formatos', path: 'src/services/reports/registroPle.test.ts' },
   { name: 'Escaneo de secretos en el frontend', path: 'server/tests/test_secretos_frontend.ts' },
   { name: 'Sonda SUNAT de auditoría y respaldo', path: 'server/tests/test_sonda_sunat.ts' },
   { name: 'Fase 7: Seguridad, RBAC, RLS, Envelope Encryption & Auditoría', path: 'server/tests/run_tests_fase7.ts' },
